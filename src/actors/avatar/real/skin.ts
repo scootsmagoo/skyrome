@@ -16,6 +16,7 @@ import { srgb } from '../build/common';
 import { PAINT_BUMP, PAINT_COLOR, PAINT_PARS, PAINT_SPEC, PAINT_THIN } from './head/paintShader';
 import { faceRest, LID_GLSL, LID_MEET, type EyeOpening } from './head/faceFit';
 import { MARK_MAX } from './bodyFit';
+import { hairAlphaToCoverage, onHairAlphaToCoverage } from './head/hairConfig';
 import { PARAM_SLOT, patchDeform } from './deform';
 
 const SKIN_PARS = /* glsl */ `
@@ -119,6 +120,8 @@ const skinAo = (paint: boolean) => /* glsl */ `
 		vec3 kc = 2.7552 * rho + 0.6903;
 		float x = mix( 0.16, 1.0, ambientOcclusion );
 		reflectedLight.indirectDiffuse *= max( vec3( x ), ( ( x * ka + kb ) * x + kc ) * x );
+		// What the shadow map is too coarse for (under the brow, the nose, the jaw): deep creases get less sun too.
+		reflectedLight.directDiffuse *= mix( vec3( 0.55, 0.42, 0.38 ), vec3( 1.0 ), smoothstep( 0.05, 0.8, ambientOcclusion ) );
 	}
 	#if defined( USE_ENVMAP ) && defined( STANDARD )
 		reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), ambientOcclusion, material.roughness );
@@ -210,6 +213,15 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
 
 const skinCache = new Map<string, THREE.MeshStandardMaterial>();
 const painted: string[] = [];
+/** Pores, mottle and moles (`SK_FINE`, paintShader.ts) are left out where the hair does without MSAA: the Low tier. */
+const setFine = (m: THREE.MeshStandardMaterial) => {
+  const { SK_FINE: _, ...rest } = m.defines ?? {};
+  m.defines = hairAlphaToCoverage() ? { ...rest, SK_FINE: '' } : rest;
+  m.needsUpdate = true;
+};
+onHairAlphaToCoverage(() => {
+  for (const [k, m] of skinCache) if (painted.includes(k)) setFine(m);
+});
 const PAINTED_MAX = 96;
 
 export interface SkinMaps {
@@ -240,6 +252,7 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
     m.customProgramCacheKey = () => (paint ? 'real-skin-v5-paint' : 'real-skin-v5');
     skinCache.set(k, m);
     if (paint) {
+      setFine(m);
       // Painted variants are per appearance: keep the newest PAINTED_MAX (a disposed one that is still on screen just re-uploads).
       painted.push(k);
       while (painted.length > PAINTED_MAX) {

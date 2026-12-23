@@ -71,8 +71,12 @@ export const PAINT_COLOR = /* glsl */ `
 
   // ---- blood under the skin: cheeks, nose, ears and chin run warm, the brow and the mouth's surround pale
   {
+    #ifdef SK_FINE
     float n1 = sk_noise(vec3(q.xy * 55.0, uLook.z)) - 0.5;
     float n2 = sk_noise(vec3(q.xy * 160.0, uLook.z + 5.0)) - 0.5;
+    #else
+    float n1 = 0.0, n2 = 0.0;
+    #endif
     float cheek = exp(-pow((ax - 0.047) / 0.021, 2.0) - pow((q.y - (uEye.y - 0.033)) / 0.02, 2.0)) * fr;
     float nose = exp(-pow(ax / 0.017, 2.0) - pow((q.y - uFace.y + 0.002) / 0.015, 2.0)) * smoothstep(uFace.z - 0.036, uFace.z - 0.012, q.z);
     float chin = exp(-pow(ax / 0.017, 2.0) - pow((q.y - uFace.x + 0.031) / 0.011, 2.0)) * fr;
@@ -90,6 +94,13 @@ export const PAINT_COLOR = /* glsl */ `
     tint *= 1.0 - 0.05 * philtrum;
     // Oilier down the middle of the face, drier on the cheeks.
     skRough = -0.11 * (nose + brow) + 0.05 * cheek;
+    #ifdef SK_FINE
+    // Living skin is not one colour: a fine mottle, and the pores (nose and cheeks) a shade darker.
+    float close = smoothstep(0.0011, 0.0004, aa);
+    float grain = sk_noise(q * 420.0) - 0.5;
+    float pore = smoothstep(0.62, 0.86, sk_noise(q * 1150.0));
+    col *= vec3(1.0) + grain * vec3(0.05, 0.095, 0.1) * close;
+    tint *= 1.0 - pore * close * (0.05 + 0.1 * clamp(nose + cheek + 0.6 * brow, 0.0, 1.0));
     // Moles and sun spots: a few, small, soft, more with age.
     vec3 mc = vec3(q.xy * 58.0, uLook.z * 3.7);
     vec2 cell = floor(mc.xy);
@@ -98,8 +109,10 @@ export const PAINT_COLOR = /* glsl */ `
     float mr = 0.025 + 0.05 * sk_hash(vec3(cell, mc.z + 4.1));
     float mole = step(0.984 - 0.04 * uMisc.z, pick) * (1.0 - smoothstep(mr * 0.5, mr + 58.0 * aa, length(mo))) * fr * step(uFace.w * 1.15, length(vec2(ax, (q.y - uFace.x) * 1.6)));
     col *= mix(vec3(1.0), vec3(0.6, 0.46, 0.42), mole * 0.7);
+    #endif
   }
 
+  float rolledIn = 0.0;
   // ---- lips: the skin with the blood showing, soft at the edge; the dark line is where they touch
   {
     float mx = abs(q.x);
@@ -119,10 +132,12 @@ export const PAINT_COLOR = /* glsl */ `
     float near = smoothstep(0.0009, 0.0004, aa);
     vec3 lc = uLipC * mix(0.86, 1.03, smoothstep(0.001, -0.003, my)) * (1.0 - 0.16 * near * (creases - 0.5));
     col = mix(col, lc, inLip * mix(0.72, 0.85, uLook.x));
-    skRough -= 0.16 * inLip * smoothstep(0.002, -0.002, my);
+    skRough -= 0.08 * inLip * smoothstep(0.002, -0.003, my);
     skPaintH -= 0.12 * creases * inLip * near;
     float line = exp(-pow(my / max(0.00085, aa), 2.0)) * smoothstep(1.06, 0.86, lw) * fr;
     col *= mix(vec3(1.0), vec3(0.42, 0.26, 0.24), line * 0.8);
+    // The lips roll inward there: no sky in them.
+    rolledIn = exp(-pow(my / 0.0032, 2.0)) * smoothstep(1.06, 0.86, lw) * fr;
     // The hollow under the lower lip and the corners of the mouth.
     tint *= 1.0 - 0.07 * exp(-pow(q.x / 0.016, 2.0) - pow((my + lipL + 0.005) / 0.0042, 2.0)) * fr;
     tint *= 1.0 - 0.16 * exp(-pow((mx - uFace.w - 0.001) / 0.0035, 2.0) - pow(my / 0.004, 2.0)) * fr;
@@ -136,7 +151,7 @@ export const PAINT_COLOR = /* glsl */ `
     float cavity = behind * inward * mouthBox * fr;
     col = mix(col, vec3(0.16, 0.035, 0.03), cavity);
     tint *= 1.0 - 0.6 * cavity * smoothstep(uFace.z - 0.02, uFace.z - 0.05, q.z);
-    skCavity = cavity;
+    skCavity = max(cavity, rolledIn);
   }
 
   // ---- lids: the lash line and the wet rim along the very opening the lids were fitted to
