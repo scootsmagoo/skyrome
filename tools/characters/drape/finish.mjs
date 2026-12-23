@@ -1,6 +1,6 @@
 /** From settled cloth to game meshes: smoothing, occlusion, levels of detail, turned hems and the packed GLB. */
 import { writeFileSync } from 'node:fs';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
 import { rng } from './solver.mjs';
 
 function normals(position, index) {
