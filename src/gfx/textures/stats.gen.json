@@ -112,19 +112,19 @@
   "paving_basalt": {
     "source": "gen:basolato (acg:Rock050)",
     "albedo": [
-      0.1133,
-      0.1143,
-      0.1189
+      0.1308,
+      0.1281,
+      0.1195
     ],
-    "roughness": 0.658,
+    "roughness": 0.7081,
     "ktx2": true
   },
   "paving_travertine": {
     "source": "gen:slabs (acg:Travertine009, acg:Travertine001)",
     "albedo": [
-      0.5424,
-      0.4848,
-      0.387
+      0.5516,
+      0.4833,
+      0.3811
     ],
     "roughness": 0.7556,
     "ktx2": true
@@ -189,6 +189,16 @@
     "roughness": 0.5337,
     "ktx2": true
   },
+  "wall_decal": {
+    "source": "tools/wall-decals.py",
+    "albedo": [
+      0.3,
+      0.2,
+      0.13
+    ],
+    "roughness": 0.95,
+    "ktx2": true
+  },
   "wood": {
     "source": "ph:weathered_brown_planks",
     "albedo": [
@@ -207,16 +217,6 @@
       0.0494
     ],
     "roughness": 0.8139,
-    "ktx2": true
-  },
-  "wall_decal": {
-    "source": "tools/wall-decals.py",
-    "albedo": [
-      0.3,
-      0.2,
-      0.13
-    ],
-    "roughness": 0.95,
     "ktx2": true
   }
 }

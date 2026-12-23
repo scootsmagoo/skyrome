@@ -1,8 +1,9 @@
 /** The town stands on trodden earth painted by the terrain, not on grass or on hard-edged sheets of dirt. */
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
-import { L, splatWeights, type SplatInput } from '../src/world/terrain/splat';
+import { L, smoothstep, splatWeights, type SplatInput } from '../src/world/terrain/splat';
 import { markTownGrid } from '../src/world/terrain/terrainData';
 import { K } from '../src/world/city/raster';
 import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, townGround } from '../src/world/city/roads';
@@ -111,5 +112,19 @@ describe('town ground', () => {
     const pool = (streetEdge?: boolean) => (new BatchPool(new THREE.Group(), { verts: 64, streetEdge }).get(m, false, true).mesh.material as THREE.MeshStandardMaterial).defines ?? {};
     expect(pool(true)).toHaveProperty('SK_EDGE');
     expect(pool()).not.toHaveProperty('SK_EDGE');
+  });
+
+  it('buries a stone or leaves it, and keeps a whole street at 5 cm clear', () => {
+    // The numbers of SK_EDGE as the shader has them.
+    const src = readFileSync('src/gfx/textures/shaderPatch.ts', 'utf8');
+    const low = /skLow = 1\.0 - smoothstep\( ([\d.]+), ([\d.]+), skEh \+ \( skNe - 0\.5 \) \* ([\d.]+) \)/.exec(src)!.slice(1).map(Number);
+    const line = /skEdgeK = smoothstep\( ([\d.]+), ([\d.]+), skE/.exec(src)!.slice(1).map(Number);
+    // The mean of the noise at the height the margins' cobbles lie (coverSet, 5 cm): no earth but the drifts'.
+    expect(low[1]).toBeLessThan(0.05);
+    expect(1 - smoothstep(low[0], low[1], 0.05)).toBe(0);
+    // At the apron's foot (2.2 cm) most of it is under.
+    expect(1 - smoothstep(low[0], low[1], 0.022)).toBeGreaterThan(0.6);
+    // No wide half-transparent band.
+    expect(line[1] - line[0]).toBeLessThan(0.2);
   });
 });

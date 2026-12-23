@@ -113,6 +113,7 @@ const FRAGMENT_PARS = /* glsl */ `
 #define SDF_RANGE ${SDF_RANGE.toFixed(1)}
 #define T_LAYERS ${LAYER_COUNT}
 #define T_ROCK ${L.rock}
+#define T_DIRT ${L.dirt}
 uniform sampler2D tDataA;
 uniform sampler2D tDataB;
 uniform highp sampler2DArray tAlbedo;
@@ -236,6 +237,15 @@ const FRAGMENT_SPLAT = /* glsl */ `
   float tRockW = ( tI0 == T_ROCK ? tB0 : 0.0 ) + ( tI1 == T_ROCK ? tB1 : 0.0 ) + ( tI2 == T_ROCK ? tB2 : 0.0 );
   if ( tTri && tRockW > 0.0 ) tNW = normalize( mix( tNW, tRockN, tRockW ) );
 
+  // The town's earth: a gentler scan close up, and paths trodden paler and smoother across it (a level line
+  // of the noise the splat has already made).
+  float tEarth = ( tI0 == T_DIRT ? tB0 : 0.0 ) + ( tI1 == T_DIRT ? tB1 : 0.0 ) + ( tI2 == T_DIRT ? tB2 : 0.0 );
+  float tPath = tEarth * smoothstep( 0.84, 0.97, tDB.g ) * ( 1.0 - smoothstep( 0.03, 0.11, abs( tNz.y - 0.5 + ( tNz.z - 0.5 ) * 0.12 ) ) );
+  float tCalm = max( tEarth * 0.3 * ( 1.0 - smoothstep( 4.0, 22.0, tDist ) ), tPath * 0.6 );
+  float tRelief = tA0.a * tB0 + tA1.a * tB1 + tA2.a * tB2 - 0.5;
+  tAlb *= ( 1.0 - tCalm * clamp( tRelief * 1.3, - 0.6, 0.6 ) ) * ( 1.0 + 0.13 * tPath );
+  tNW = normalize( mix( tNW, tGeo, tCalm * 0.7 ) );
+
   // Large-scale variation: sun-bleached and darker patches, slight warm / cool shift.
   float tMac = tNz.x * 0.6 + tNoise( tP * 0.0047 + vec2( 7.3, 1.1 ) ) * 0.4;
   tAlb *= 0.88 + 0.24 * tMac;
@@ -296,7 +306,7 @@ export function createTerrainMaterial(u: TerrainUniforms): THREE.MeshStandardMat
         }`,
       );
   };
-  m.customProgramCacheKey = () => 'skyrome-terrain-v3';
+  m.customProgramCacheKey = () => 'skyrome-terrain-v4';
   return m;
 }
 

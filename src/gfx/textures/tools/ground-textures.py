@@ -4,7 +4,7 @@ The ground's texture sets: two pavings made here, and photographs prepared as th
 
   python3 src/gfx/textures/tools/ground-textures.py [set ...] [--preview DIR]
 
-  paving_basalt       basolato: big polygonal blocks of grey lava, tightly fitted, their tops domed and
+  paving_basalt       basolato: big polygonal blocks of grey lava, tightly fitted, their tops worn flat and
                       polished by wheels, earth in the joints. 5 m repeat. Stone grain: ambientCG Rock050.
   paving_travertine   the slabs of the Forum: courses of travertine, every slab cut from another place of the
                       quarry (ambientCG Travertine009 and Travertine001), close joints with grime beside them,
@@ -131,7 +131,7 @@ def basolato():
     n = 66
     p = rng.uniform(0, M, (n, 2))
     probe = rng.uniform(0, M, (60000, 2))
-    for _ in range(5):
+    for _ in range(3):
         _, own = cKDTree(p, boxsize=M).query(probe)
         for i in range(n):
             q = probe[own == i]
@@ -148,7 +148,7 @@ def basolato():
     own = idx[:, 0]
     d0 = (q - p[own] + M / 2) % M - M / 2
     acc = np.zeros(len(q))
-    soft = 0.010
+    soft = 0.006
     for k in range(1, K):
         sep = (p[idx[:, k]] - p[own] + M / 2) % M - M / 2
         L = np.linalg.norm(sep, axis=1)
@@ -159,15 +159,16 @@ def basolato():
     lx, ly = d0[:, 0].reshape(S, S), d0[:, 1].reshape(S, S)
     r = lambda lo, hi: rng.uniform(lo, hi, n)[own]
 
-    gap = 0.004 + 0.0045 * np.clip(noise(5, 2, 12) * 0.5 + 0.6, 0, 2)
-    # The blocks' tops: domed at the rim over a hand's breadth, worn into shallow dishes, tilted a little.
-    top = 0.016 * (1 - np.exp(-np.maximum(edge - gap, 0) / 0.03))
+    # Joints: closed in places, a finger wide in others.
+    gap = 0.0012 + 0.0072 * np.clip(noise(5, 4, 26, 1.0) * 0.75 + 0.55, 0, 2.4)
+    # The blocks' tops: worn flat, only the arris rounded, tilted a little.
+    top = 0.011 * (1 - np.exp(-np.maximum(edge - gap, 0) / 0.008))
     top += r(-0.003, 0.003) + r(-0.009, 0.009) * lx + r(-0.009, 0.009) * ly
     rough_top = noise(6, 8, 60, 1.4)
     top += rough_top * 0.0009 * r(0.4, 1.6)
     pits = smooth(1.5, 2.6, noise(7, 60, 400, 0.6)) * smooth(0.0, 0.05, edge)
     top -= pits * 0.0008
-    chip = smooth(0.9, 1.7, noise(8, 10, 50, 1.0)) * smooth(0.055, 0.01, edge)
+    chip = smooth(0.6, 1.1, noise(8, 14, 70, 0.9)) * smooth(0.05, 0.012, edge)
     top -= chip * 0.006
     joint = smooth(gap + 0.006, gap - 0.001, edge)
     fill = -0.001 + noise(9, 30, 300, 0.8) * 0.0006
@@ -177,12 +178,13 @@ def basolato():
     grain = lin(photo).mean(-1)
     grain = grain / blur(grain, 40)  # its fine grain without its large blotches
     tone = r(0.78, 1.24)
-    cool = r(-1.0, 1.0)
-    base = np.stack([0.118 - 0.006 * cool, 0.121 + 0 * cool, 0.128 + 0.009 * cool], -1)
+    # Leucitite: grey, some blocks a shade blue, more of them a shade brown.
+    cool = r(-0.55, 0.8)
+    base = np.stack([0.128 - 0.006 * cool, 0.1255 + 0 * cool, 0.1185 + 0.009 * cool], -1)
     alb = base * (tone * (0.55 + 0.45 * grain))[..., None]
     # Wheels and feet polish the crowns paler; the rims stay dark with grease and dust.
-    crown = smooth(0.02, 0.15, edge) * (0.6 + 0.4 * smooth(-1, 1.2, noise(10, 2, 9)))
-    alb *= (0.8 + 0.34 * crown)[..., None]
+    crown = smooth(0.004, 0.03, edge) * (0.45 + 0.55 * smooth(-0.9, 1.1, noise(10, 2, 14, 1.0)))
+    alb *= (0.86 + 0.26 * crown)[..., None]
     alb *= (1 - 0.35 * pits)[..., None]
     alb = alb * (1 - 0.25 * chip[..., None]) + np.array([0.19, 0.185, 0.175]) * 0.25 * chip[..., None]
     dust = smooth(0.2, 1.8, noise(11, 3, 30, 1.2)) * (1 - 0.6 * crown) * 0.45
@@ -190,7 +192,7 @@ def basolato():
     alb = alb * (1 - dust[..., None]) + earth * dust[..., None]
     grit = 0.62 + 0.16 * noise(12, 60, 700, 0.4)
     alb = alb * (1 - joint[..., None]) + (earth * 0.55) * np.clip(grit, 0.2, 1.4)[..., None] * joint[..., None]
-    rough = 0.74 - 0.24 * crown + 0.1 * dust + 0.1 * pits + 0.03 * rough_top
+    rough = 0.80 - 0.17 * crown + 0.1 * dust + 0.1 * pits + 0.03 * rough_top
     rough = rough * (1 - joint) + 0.96 * joint
     ao = 1 - 0.55 * joint - 0.25 * smooth(0.03, 0.0, edge - gap) * (1 - joint)
     return alb, normal_from(h, M), np.clip(rough, 0.3, 1), ao
@@ -214,7 +216,7 @@ def slabs():
     polish = np.zeros((S, S))
     wander = noise(21, 6, 40, 1.2) * 0.0028 + noise(22, 60, 400, 1.0) * 0.0014
     px = S / M
-    target = np.array([0.60, 0.53, 0.415])
+    target = np.array([0.603, 0.530, 0.414])
     n1, n2, n3 = noise(23, 2, 10, 1.3), noise(24, 10, 80, 1.2), noise(25, 80, 700, 0.8)
     crack = np.zeros((S, S))
     for ri in range(len(rows)):
@@ -253,11 +255,12 @@ def slabs():
             iv = (oy + b * S / 3.0 * sc).astype(int) % S
             c = src[iv, iu]
             c = c / c.mean(0)
+            c = 0.3 * c + 0.7 * c.mean(-1, keepdims=True)  # the beds differ in tone, hardly in hue
             # The scans are polished panels; a floor of the open air shows its beds only faintly.
             c = 1 + (c - 1) * (rng.uniform(0.22, 0.48) if src is warm else rng.uniform(0.14, 0.26))
-            c = c * target * (1 if src is warm else np.array([0.9, 0.93, 0.98]))
-            tone = rng.normal(1.0, 0.085)
-            tint = 1 + rng.normal(0, 0.018) * np.array([1.0, 0.25, -1.2])
+            c = c * target * (1 if src is warm else np.array([0.925, 0.925, 0.925]))
+            tone = np.clip(rng.normal(1.0, 0.065), 0.88, 1.12)
+            tint = 1 + rng.normal(0, 0.006) * np.array([1.0, 0.25, -1.2])
             alb[m] = c * tone * tint
             h[m] = rng.uniform(-0.003, 0.002) + rng.normal(0, 0.0035) * (lu / width - 0.5) * width + rng.normal(0, 0.0035) * (lv / H - 0.5) * H
             # Feet dish the middle of a slab.
@@ -283,7 +286,7 @@ def slabs():
     film = smooth(0.1, 1.9, n1 + 0.35 * n2) * (1 - 0.6 * polish)
     soil = np.array([0.215, 0.178, 0.128])
     mix = lambda a, col, k: a * (1 - k[..., None]) + col * k[..., None]
-    alb = mix(alb, alb * np.array([0.68, 0.665, 0.635]), np.clip(film, 0, 1) * 0.85)
+    alb = mix(alb, alb * np.array([0.69, 0.68, 0.665]), np.clip(film, 0, 1) * 0.85)
     alb = mix(alb, soil, np.clip(side * 0.55, 0, 0.7))
     alb = mix(alb, soil * 0.75, pore * 0.55)
     alb = mix(alb, soil * 0.6, np.clip(crack * 0.8, 0, 1))
