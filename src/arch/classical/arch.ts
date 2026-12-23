@@ -13,6 +13,7 @@ import type { MaterialId } from '../../gfx/materialIds';
 import { ProfileBuilder, T, TRS, extrudePolygon, mul, sweep, type V2 } from '../common/geom';
 import { inscriptionPanel } from '../common/inscription';
 import { windowVoidMaterial } from '../common/walls';
+import { archUVs, bandUVs, masonry, voussoirRing } from '../common/voussoir';
 import { column } from './column';
 import { corniceOnlyProfile, entablature } from './entablature';
 import { ORDER_PROPORTIONS, columnDims, diameterForHeight, entablatureDims, type Detail, type Order } from './orders';
@@ -45,6 +46,8 @@ export interface ArchwaySpec {
   rightPier?: boolean;
   /** Pier box colliders (default true). */
   collide?: boolean;
+  /** The ring of wedge blocks beyond the archivolt, on the front (default: detail 'high', both faces). */
+  voussoirs?: 'front' | 'both' | 'none';
 }
 
 function head(span: number, ys: number, top: number, x0: number, n: number): V2[] {
@@ -90,7 +93,7 @@ export function archway(b: MeshBuilder, spec: ArchwaySpec, at?: THREE.Matrix4) {
   const n = detail === 'high' ? 18 : 8;
   const g = extrudePolygon(head(span, ys, top, 0, n), d);
   g.translate(0, 0, d / 2);
-  b.add(g, mat, m);
+  b.add(archUVs(g, 0, ys, r, m), masonry(mat), m, { uv: 'keep' });
   const band = Math.max(0.12, span * 0.09);
   // Archivolts on both faces.
   if (spec.archivolt ?? true) {
@@ -104,7 +107,12 @@ export function archway(b: MeshBuilder, spec: ArchwaySpec, at?: THREE.Matrix4) {
       // Profile's y runs radially outward: sweep the band along the arc with outward = ±z.
       const radial = pts.map((p) => p);
       const geo = sweep(prof, radial, { outward: new THREE.Vector3(0, 0, side), caps: true });
-      b.add(geo, trim, m);
+      b.add(bandUVs(geo, 0, ys, r), masonry(trim), m, { uv: 'keep' });
+    }
+    const ring = spec.voussoirs ?? (detail === 'high' ? 'both' : 'none');
+    if (ring !== 'none') {
+      const r1 = Math.min(r + band + Math.max(0.24, r * 0.22), Math.hypot(r, top - ys));
+      for (const side of ring === 'both' ? ([-1, 1] as const) : ([-1] as const)) voussoirRing(b, mat, m, { cx: 0, cy: ys, r, r0: r + band * 0.9, r1, z: (side * d) / 2, n, side });
     }
   }
   // Impost mouldings at the springing: across both faces of the piers and inside the passage.

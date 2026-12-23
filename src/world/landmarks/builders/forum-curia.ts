@@ -57,9 +57,8 @@ function curia(p: Part) {
   const wins: FOpening[] = [-1, 0, 1].map((k) => ({ x0: k * 2.9 - 0.85, x1: k * 2.9 + 0.85, y0: 7.0, y1: 9.6 }));
   const door: FOpening = { x0: -doorW / 2, x1: doorW / 2, y0: 0, y1: doorH };
   const fd = d.at(0, Y, -hl);
-  fwall(fd, 'plaster_white', -hw, hw, -0.3, H, t, [door, ...wins]);
-  fwall(d.at(0, Y, hl, Math.PI), 'plaster_white', -hw, hw, -0.3, H, t, wins);
-  if (hi) for (const y of [5.6, 6.8, 8.0, 9.2, 10.2]) d.span('plaster_cream', -hw + 0.6, Y + y, -hl - 0.012, hw - 0.6, Y + y + 0.025, -hl);
+  fwall(fd, 'marble_ashlar', -hw, hw, -0.3, H, t, [door, ...wins]);
+  fwall(d.at(0, Y, hl, Math.PI), 'marble_ashlar', -hw, hw, -0.3, H, t, wins);
   doorFrame(fd, door, 'marble', { cornice: true });
   doorLeaves(fd, door, t, 0.85, 'bronze', true);
   for (const w of wins) for (const z of [-hl, hl - 0.12]) d.span('marble', w.x0 - 0.12, Y + w.y0 - 0.14, z - 0.04, w.x1 + 0.12, Y + w.y0, z + 0.16);

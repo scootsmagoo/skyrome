@@ -333,6 +333,8 @@ export interface ArcadeRowSpec {
   storeys: ArcadeStoreySpec[];
   material?: MaterialId;
   trim?: MaterialId;
+  /** The engaged columns' shafts, when they are of another stone. */
+  shafts?: MaterialId;
   /** Column tier for the engaged columns (default 'mid' near, 'low' far). */
   tier?: Tier;
   /** Collide the ground-storey piers. */
@@ -378,7 +380,7 @@ export function arcadeRow(p: Part, spec: ArcadeRowSpec, m: THREE.Matrix4): numbe
       const spring = crown - span / 2;
       for (let i = 0; i < bays; i++) {
         const x = (i + 0.5) * bay;
-        archway(b, { span, springing: spring, pier: 0, depth, top, material: mat, trim: spec.trim ?? mat, detail: hi ? (spec.archDetail ?? 'high') : 'low', leftPier: false, rightPier: false, collide: false, keystone: hi }, mul(m, T(x, y, 0)));
+        archway(b, { span, springing: spring, pier: 0, depth, top, material: mat, trim: spec.trim ?? mat, detail: hi ? (spec.archDetail ?? 'high') : 'low', leftPier: false, rightPier: false, collide: false, keystone: hi, voussoirs: hi ? 'front' : 'none' }, mul(m, T(x, y, 0)));
         if (ped > 0) b.box(mat, span, ped * 0.92, depth * 0.3, mul(m, T(x, y + (ped * 0.92) / 2, -depth / 2 + depth * 0.15)), { collide: false });
       }
       // Piers between the arches (full piers inside, half piers at the ends).
@@ -392,7 +394,7 @@ export function arcadeRow(p: Part, spec: ArcadeRowSpec, m: THREE.Matrix4): numbe
       for (let i = 0; i <= bays; i++) {
         const x = i * bay;
         if (ped > 0) b.box(mat, D * 1.4, ped, D * 0.75, mul(m, T(x, y + ped / 2, -depth / 2 - D * 0.3)));
-        col(b, { order, D, H: colH, tier: hi ? (s.tier ?? tier) : 'stub', material: mat, kind: 'engaged', collide: false }, mul(m, T(x, y + ped, -depth / 2)));
+        col(b, { order, D, H: colH, tier: hi ? (s.tier ?? tier) : 'stub', material: spec.shafts ?? mat, trim: mat, kind: 'engaged', collide: false }, mul(m, T(x, y + ped, -depth / 2)));
       }
       const d = D * ORDER_PROPORTIONS[order].topRatio;
       const ez = -depth / 2 - d / 2;

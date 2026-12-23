@@ -36,10 +36,13 @@
  * - SK_FLAKE: plaster walls lose patches of their skin (most of them low down) and show the brick or
  *   tufa beneath, rougher, with a darker rim around each patch.
  *
+ * - SK_ASHLAR, SK_VEIN, SK_METAL: cut-stone blocks, coloured veins and metal's reflections (stonePatch.ts).
+ *
  * Every patched material shares the same shader source, so Three compiles one program per
  * define combination and only the uniform values differ per material.
  */
 import * as THREE from 'three';
+import { STONE_BLOCKS, STONE_COLOR, STONE_NORMAL, STONE_NORMAL_UV, STONE_PARS, type AshlarSpec, METAL_ENV } from './stonePatch';
 
 const NOISE = /* glsl */ `
 varying vec3 vSkWorld;
@@ -129,6 +132,7 @@ const MAP_FRAGMENT = /* glsl */ `
   #endif
   diffuseColor *= sampledDiffuseColor;
 #endif
+${STONE_COLOR}
 #ifdef SK_MACRO
 {
   float skA = skNoise( vSkWorld * 0.09 ) * 0.62 + skNoise( vSkWorld * 0.41 + 17.0 ) * 0.38;
@@ -289,9 +293,9 @@ function normalFragmentMaps(): string {
       mapN.xy += skDn * skDetail * ( 1.0 - smoothstep( 6.0, 18.0, length( vViewPosition ) ) );
     }
     #endif
-    mapN.xy *= normalScale;`,
+    mapN.xy *= normalScale;${STONE_NORMAL}`,
   );
-  return `${c}
+  return `${STONE_NORMAL_UV}${c}
 #ifdef SK_PUDDLE
   normal = normalize( mix( normal, nonPerturbedNormal, skPuddleK ) );
 #endif
@@ -327,6 +331,8 @@ let nearDetail = true;
 export function setNearMaterialDetail(on: boolean) {
   nearDetail = on;
 }
+/** Whether the cut-stone joints are drawn in the shader (not on Low). */
+export const stoneInShader = () => nearDetail;
 
 /** `?puddle=0` switches the street wetness off, for A/B shots. */
 const NO_PUDDLE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('puddle') === '0';
@@ -400,7 +406,7 @@ export function setWeatherGround(tex: THREE.Texture | null, g: { minX: number; m
  */
 export function applyShaderPatch(
   material: THREE.MeshStandardMaterial,
-  opts: { macro?: number; detile?: boolean; contrast?: number; mean?: readonly number[]; weather?: number; detail?: number; mottle?: number; wear?: number; grain?: number; flake?: number; puddle?: number; edge?: number },
+  opts: { macro?: number; detile?: boolean; contrast?: number; mean?: readonly number[]; weather?: number; detail?: number; mottle?: number; wear?: number; grain?: number; flake?: number; puddle?: number; edge?: number; ashlar?: AshlarSpec; tile?: readonly [number, number]; vein?: { color: THREE.Color; amount: number }; metal?: boolean },
 ) {
   const macro = opts.macro ?? 0;
   const weather = opts.weather ?? 0;
@@ -420,13 +426,17 @@ export function applyShaderPatch(
     ...(macro > 0 ? { SK_MACRO: '' } : {}),
     ...(weather > 0 ? { SK_WEATHER: '' } : {}),
     ...(detile ? { SK_DETILE: '' } : {}),
-    ...(contrast < 1 ? { SK_CONTRAST: '' } : {}),
+    // (cut stone always has it, at 1 when it is not wanted, so that all of it shares its programs)
+    ...(contrast < 1 || (nearDetail && opts.ashlar && opts.tile) ? { SK_CONTRAST: '' } : {}),
     ...(detailV > 0 ? { SK_DETAIL: '' } : {}),
     ...(mottle > 0 ? { SK_MOTTLE: '' } : {}),
     ...(wear > 0 ? { SK_WEAR: '' } : {}),
     ...(puddle > 0 ? { SK_PUDDLE: '' } : {}),
     ...(grain > 0 ? { SK_GRAIN: '' } : {}),
     ...(flake > 0 && weather > 0 ? { SK_FLAKE: '' } : {}),
+    ...(nearDetail && opts.ashlar && opts.tile ? { SK_ASHLAR: '' } : {}),
+    ...(opts.vein && opts.mean ? { SK_VEIN: '' } : {}),
+    ...(opts.metal ? { SK_METAL: '' } : {}),
     // Plaster and brick fronts get their own coats of paint, fade and stains.
     ...(weather > 0 && (flake > 0 || material.name === 'brick') ? { SK_FACADE: '' } : {}),
   };
@@ -441,6 +451,11 @@ export function applyShaderPatch(
   const flakeU = { value: flake };
   const puddleU = { value: puddle };
   const edgeU = { value: edge };
+  const ash = opts.ashlar;
+  const tileU = { value: { x: opts.tile?.[0] ?? 2, y: opts.tile?.[1] ?? 2 } };
+  const ashU = { value: { x: ash?.block[0] ?? 1, y: ash?.block[1] ?? 1, z: (ash?.joint ?? 0) / 2, w: ash?.tone ?? 0 } };
+  const ashDarkU = { value: ash?.dark ?? 0.6 };
+  const veinU = { value: { x: opts.vein?.color.r ?? 0, y: opts.vein?.color.g ?? 0, z: opts.vein?.color.b ?? 0, w: opts.vein?.amount ?? 0 } };
   material.userData.skMacro = uniform;
   material.userData.skWeather = weatherU;
   // The city's street batches switch SK_EDGE on in their copies (city/batches.ts), nobody else.
@@ -462,6 +477,10 @@ export function applyShaderPatch(
       shader.uniforms.skEarth = EARTH.tex;
       shader.uniforms.skEarthK = EARTH.k;
     }
+    shader.uniforms.skTile = tileU;
+    shader.uniforms.skAsh = ashU;
+    shader.uniforms.skAshDark = ashDarkU;
+    shader.uniforms.skVein = veinU;
     shader.uniforms.skGround = GROUND.tex;
     shader.uniforms.skGroundGrid = GROUND.grid;
     shader.uniforms.skGroundN = GROUND.n;
@@ -469,10 +488,11 @@ export function applyShaderPatch(
       .replace('#include <common>', `#include <common>\nvarying vec3 vSkWorld;`)
       .replace('#include <project_vertex>', VERTEX_WORLD);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${NOISE}`)
-      .replace('#include <map_fragment>', MAP_FRAGMENT)
+      .replace('#include <common>', `#include <common>\n${NOISE}${STONE_PARS}`)
+      .replace('#include <map_fragment>', STONE_BLOCKS + MAP_FRAGMENT)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SK_WEAR\nroughnessFactor *= 1.0 - 0.25 * skWearK;\n#endif\n#ifdef SK_PUDDLE\nroughnessFactor = mix( roughnessFactor, 0.07, skPuddleK );\n#endif\n#ifdef SK_EDGE\nroughnessFactor = mix( roughnessFactor, 0.95, skEdgeK );\n#endif\n#ifdef SK_FLAKE\nroughnessFactor = mix( roughnessFactor, 0.95, skFlakeK );\n#endif')
+      .replace('#include <lights_fragment_end>', METAL_ENV + '#include <lights_fragment_end>')
       .replace('#include <normal_fragment_maps>', normalFragmentMaps());
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v9';
+  material.customProgramCacheKey = () => 'skyrome-macro-v10';
 }

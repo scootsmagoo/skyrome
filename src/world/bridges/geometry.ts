@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { extrudePolygon, type V2 } from '../../arch/common/geom';
 import { inscriptionPanel } from '../../arch/common/inscription';
+import { bandUVs, masonry } from '../../arch/common/voussoir';
 import { Draw } from '../../arch/fabric/draw';
 import { placeProp } from '../../arch/props';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
@@ -126,7 +127,7 @@ export function buildStoneBridge(b: MeshBuilder, frame: THREE.Matrix4, inp: Brid
       // extrudePolygon spans z ∈ [−0.07, 0]: shift it so it stands 6 cm proud of either face.
       const g = extrudePolygon(ring, 0.07);
       g.translate(0, 0, side > 0 ? half + 0.06 : -half + 0.01);
-      b.add(g, style.trim, frame);
+      b.add(bandUVs(g, (a.u0 + a.u1) / 2, a.centreY, a.radius), masonry(style.trim), frame, { uv: 'keep' });
       if (hi) {
         const c = (a.u0 + a.u1) / 2;
         const top = a.centreY + a.radius;

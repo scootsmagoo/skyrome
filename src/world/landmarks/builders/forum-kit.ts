@@ -36,6 +36,7 @@ import { placeProp } from '../../../arch/props';
 import type { MaterialId } from '../../../gfx/materialIds';
 import { registerBuildCache } from '../../../gfx/release';
 import { getMaterial } from '../../../gfx/materials';
+import { applyShaderPatch } from '../../../gfx/textures/shaderPatch';
 import { ROADS } from '../../../data/atlas';
 import { toGame } from '../../coords';
 import type { LandmarkBuild, LandmarkContext, Spot } from '../types';
@@ -953,13 +954,14 @@ function taperZ(g: THREE.BufferGeometry, fx: number, fy: number) {
 }
 
 let ramMat: THREE.Material | null = null;
-/** Patinated bronze for the rams: the textured statuary bronze, cooled and dulled so it reads against marble. */
+/** Bronze for the rams: the statuary bronze, a shade cooler and duller. All metal: at half metalness it was brown wood. */
 export function ramBronze(): THREE.Material {
   if (!ramMat) {
     const m = (getMaterial('bronze') as THREE.MeshStandardMaterial).clone();
-    m.color.set('#e6d6a6');
-    m.metalness = 0.45;
-    m.roughness = 0.5;
+    m.color.set('#e8dcc0');
+    m.metalness = 1;
+    m.roughness = 1;
+    applyShaderPatch(m, { metal: true }); // a clone does not carry the patch
     m.name = 'forum:ram-bronze';
     ramMat = m;
   }
@@ -970,7 +972,8 @@ let brightMat: THREE.MeshStandardMaterial | null = null;
 /** Polished, golden-brown bronze for grilles, door leaves and railings (contrasts with `ramBronze`). */
 export function brightBronze(): THREE.MeshStandardMaterial {
   if (!brightMat) {
-    brightMat = new THREE.MeshStandardMaterial({ color: '#b48a46', roughness: 0.3, metalness: 0.8 });
+    brightMat = new THREE.MeshStandardMaterial({ color: '#9c7440', roughness: 0.34, metalness: 1 });
+    applyShaderPatch(brightMat, { metal: true });
     brightMat.name = 'forum:bright-bronze';
   }
   return brightMat;

@@ -117,7 +117,7 @@ function saturn(p: Part) {
     podiumHeight: 4.2,
     material: 'marble',
     podiumMaterial: 'travertine',
-    cellaMaterial: 'plaster_white',
+    cellaMaterial: 'marble_ashlar',
     frieze: text('temple-saturn'),
     crown: 'figures',
   };
@@ -493,7 +493,7 @@ function jupiterStator(p: Part) {
     material: 'marble',
     podiumMaterial: 'tufa',
     stairMaterial: 'travertine',
-    cellaMaterial: 'plaster_white',
+    cellaMaterial: 'marble_ashlar',
     frontTier: 'mid',
     tier: 'low',
     crown: 'palmette',

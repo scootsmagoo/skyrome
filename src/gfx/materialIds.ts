@@ -6,6 +6,7 @@
 export const MATERIAL_IDS = [
   // stone
   'marble', // Luna/Carrara white marble (temples, columns)
+  'marble_ashlar', // the same marble as wall masonry, cut into blocks with joints
   'marble_veined', // grey-veined marble (Proconnesian / cipollino)
   'marble_giallo', // giallo antico (yellow)
   'marble_pavonazzetto', // white with purple veins
@@ -70,6 +71,7 @@ export type MaterialId = (typeof MATERIAL_IDS)[number];
 /** Flat fallback colors (sRGB) and roughness/metalness used until textures load or as LOD. */
 export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: number; metalness?: number; emissive?: number }> = {
   marble: { color: 0xeeeae2, roughness: 0.45 },
+  marble_ashlar: { color: 0xeeeae2, roughness: 0.5 },
   marble_veined: { color: 0xd9d8d3, roughness: 0.45 },
   marble_giallo: { color: 0xd9b56c, roughness: 0.45 },
   marble_pavonazzetto: { color: 0xe8e0dc, roughness: 0.45 },
@@ -90,7 +92,7 @@ export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: numbe
   stucco_painted: { color: 0xb8473a, roughness: 0.85 },
   roof_tile: { color: 0xa9512f, roughness: 0.85 },
   gilded_bronze: { color: 0xd9a94a, roughness: 0.3, metalness: 1 },
-  bronze: { color: 0x8a6a3c, roughness: 0.45, metalness: 1 },
+  bronze: { color: 0xa87a45, roughness: 0.36, metalness: 1 },
   iron: { color: 0x5b5d61, roughness: 0.5, metalness: 1 },
   lead: { color: 0x7d8086, roughness: 0.6, metalness: 0.6 },
   terracotta: { color: 0xb8653d, roughness: 0.85 },

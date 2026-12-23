@@ -274,24 +274,30 @@ function gilded(seed: number): ProcImage {
   return img.finish(0.9);
 }
 
-/** Polished statuary bronze: warm golden-brown with soft, low-contrast tarnish and fine grain. */
+/**
+ * Statuary bronze, kept oiled and rubbed as Roman bronzes were: golden-brown metal, polished in broad
+ * soft patches, browner and duller between them, with a few thin freckles of green where the oil missed.
+ */
 function bronze(seed: number): ProcImage {
   const S = 256;
   const img = new Img(S);
   const tarnish = fbm2D(seed, 3, 5, 0.5);
   const grain = fbm2D(seed + 4, 48, 2);
-  const warm = [178, 132, 80];
-  const dark = [128, 90, 56];
+  const spots = fbm2D(seed + 7, 7, 4, 0.6);
+  const warm = [212, 160, 98];
+  const dark = [190, 138, 84];
+  const green = [92, 122, 98];
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
       const u = x / S;
       const v = y / S;
       const p = tarnish(u, v);
       const g = grain(u, v);
-      const t = smooth(0.25, 0.85, p) * 0.35;
-      const rgb = mixRgb(warm, dark, t);
-      const k = 0.96 + 0.08 * (g - 0.5);
-      img.set(x, y, [rgb[0] * k, rgb[1] * k, rgb[2] * k], p * 0.8 + g * 0.3, 0.3 + 0.22 * t + 0.06 * g, 1, 1);
+      const t = smooth(0.35, 0.72, p);
+      const s = smooth(0.62, 0.86, spots(u, v)) * 0.35;
+      const k = 0.95 + 0.1 * (g - 0.5);
+      const rgb = mixRgb(mixRgb(warm, dark, t), green, s);
+      img.set(x, y, [rgb[0] * k, rgb[1] * k, rgb[2] * k], p * 0.8 + g * 0.3 + s * 0.4, 0.28 + 0.12 * t + 0.06 * g + 0.35 * s, 1, 1 - 0.7 * s);
     }
   return img.finish(0.5);
 }
@@ -484,78 +490,67 @@ function testaceum(seed: number): ProcImage {
 }
 
 /**
- * Lapis Tiburtinus as cut for Roman ashlar (fresh in AD 113, honed, never pockmarked): warm cream
- * with wavy horizontal laminae, sparse small voids drawn out along the bedding, and fine tight
- * joints of opus quadratum (two 0.6 m courses per repeat, staggered head joints). Designed for a
- * 2.4 × 1.2 m repeat, so features are drawn half as wide as they appear.
+ * Lapis Tiburtinus (fresh in AD 113, honed, never pockmarked): warm cream laid down in wavy beds, some
+ * tight and pale, some honey-coloured and porous, with strings of small ragged voids drawn out along
+ * them. No joints: the shader cuts it into blocks (stonePatch.ts), each from its own place in this
+ * sheet. Designed for a 2.4 × 1.2 m repeat, so features are drawn half as wide as they appear.
  */
 function travertine(seed: number): ProcImage {
   const S = 1024;
   const img = new Img(S);
   const warp = fbm2D(seed, 3, 3, 0.5, 2);
-  // One lattice cell across u: the laminae run straight across, then get warped.
-  const lam = fbm2D(seed + 1, 1, 5, 0.62, 18);
-  const lamFine = fbm2D(seed + 2, 2, 3, 0.5, 90);
-  const mott = fbm2D(seed + 3, 5, 4, 0.5, 3);
-  const grain = fbm2D(seed + 4, 96, 2);
-  const porous = fbm2D(seed + 5, 1, 3, 0.5, 7);
-  // Voids: small ellipses elongated along the bedding, clustered in porous laminae (wrapping).
-  const voids = new Float32Array(S * S);
-  const rnd = prng(seed + 99);
-  let placed = 0;
-  for (let tries = 0; placed < 1300 && tries < 40000; tries++) {
-    const cx = rnd() * S;
-    const cy = rnd() * S;
-    // Porosity varies by lamina, but every band has a few voids (no stripes of holes).
-    if (rnd() > 0.3 + 0.7 * smooth(0.35, 0.75, porous(cx / S, cy / S))) continue;
-    placed++;
-    const rx = 1.2 + rnd() ** 4 * 7;
-    const ry = Math.max(0.7, rx * (0.35 + rnd() * 0.35));
-    const depth = 0.45 + rnd() * 0.45;
-    for (let dy = -Math.ceil(ry) - 1; dy <= Math.ceil(ry) + 1; dy++)
-      for (let dx = -Math.ceil(rx) - 1; dx <= Math.ceil(rx) + 1; dx++) {
-        const d = Math.hypot(dx / rx, dy / ry);
-        if (d >= 1.15) continue;
-        const px = ((((cx | 0) + dx) % S) + S) % S;
-        const py = ((((cy | 0) + dy) % S) + S) % S;
-        const i = py * S + px;
-        voids[i] = Math.max(voids[i], depth * smooth(1.15, 0.6, d));
-      }
-  }
-  const cream = hexRgb(0xe3dac6);
-  const light = hexRgb(0xeee6d4);
-  const warm = hexRgb(0xd9c7a4);
-  const weathered = hexRgb(0xcfc4ac);
-  const pore = hexRgb(0x8f826a);
-  // Head joints per course (u position), courses at v = 0 and 0.5.
-  const heads = [0.31, 0.83];
+  const bed = fbm2D(seed + 1, 1, 3, 0.6, 9);
+  const lam = fbm2D(seed + 6, 1, 3, 0.6, 40);
+  const lamFine = fbm2D(seed + 2, 3, 2, 0.5, 170);
+  const mott = fbm2D(seed + 3, 5, 4, 0.5, 5);
+  const grain = fbm2D(seed + 4, 110, 2, 0.6, 220);
+  const rag = fbm2D(seed + 5, 60, 3, 0.6, 150);
+  const where = fbm2D(seed + 8, 9, 3, 0.6, 14);
+  const cream = hexRgb(0xe4dac4);
+  const light = hexRgb(0xece4d3);
+  const honey = hexRgb(0xd3bd94);
+  const grey = hexRgb(0xc9c1b0);
+  const pore = hexRgb(0x7d6d53);
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
       const u = x / S;
       const v = y / S;
-      const lv = v + (warp(u, v) - 0.5) * 0.07;
+      const lv = v + (warp(u, v) - 0.5) * 0.06;
+      const B = bed(u, lv);
       const L = lam(u, lv);
       const lf = lamFine(u, lv);
       const m = mott(u, v);
       const g = grain(u, v);
-      let rgb = mixRgb(cream, light, smooth(0.5, 0.75, L));
-      rgb = mixRgb(rgb, warm, smooth(0.52, 0.32, L) * 0.4);
-      rgb = mixRgb(rgb, weathered, smooth(0.45, 0.8, m) * 0.5);
-      const k = 0.97 + 0.06 * (lf - 0.5) + 0.05 * (g - 0.5);
+      let rgb = mixRgb(cream, light, smooth(0.48, 0.72, B));
+      rgb = mixRgb(rgb, honey, smooth(0.5, 0.28, B) * 0.36 * (0.45 + L));
+      rgb = mixRgb(rgb, grey, smooth(0.5, 0.8, m) * 0.3);
+      const k = 1 + 0.07 * (L - 0.5) + 0.05 * (lf - 0.5) + 0.05 * (g - 0.5);
       rgb = [rgb[0] * k, rgb[1] * k, rgb[2] * k];
-      const vd = voids[y * S + x];
+      // Voids: the ragged noise, squeezed along the bedding, breaks through where a bed is porous.
+      const porous = smooth(0.62, 0.3, B) * 0.075 + smooth(0.55, 0.8, L) * 0.05 + (where(u, lv) - 0.5) * 0.16;
+      const vd = smooth(0.75 - porous, 0.805 - porous, rag(u, lv));
       rgb = mixRgb(rgb, pore, vd * 0.55);
-      // Ashlar joints: hairline, slightly darker and recessed.
-      const course = v < 0.5 ? 0 : 1;
-      const dv = Math.min(Math.abs(v - 0), Math.abs(v - 0.5), Math.abs(v - 1)) * S;
-      let du = Math.abs(u - heads[course]);
-      du = Math.min(du, 1 - du) * S;
-      const joint = Math.max(smooth(2.2, 0.6, dv), smooth(1.6, 0.4, du));
-      rgb = mixRgb(rgb, [rgb[0] * 0.72, rgb[1] * 0.7, rgb[2] * 0.66], joint);
-      const h = (L - 0.5) * 0.25 + (lf - 0.5) * 0.15 + g * 0.08 - vd * 1.6 - joint * 0.9;
-      img.set(x, y, rgb, h, 0.8 + 0.1 * g + 0.08 * vd, 1 - 0.45 * vd - 0.3 * joint);
+      const h = (B - 0.5) * 0.3 + (L - 0.5) * 0.35 + (lf - 0.5) * 0.12 + g * 0.12 - vd * 1.5;
+      img.set(x, y, rgb, h, 0.8 + 0.1 * g + 0.08 * vd, 1 - 0.45 * vd);
     }
   return img.finish(2.0);
+}
+
+/**
+ * Two courses of blocks darkened into a stone sheet (in place), for the Low tier, whose shader does not cut
+ * the joints: bed joints at v = 0 and 0.5, two head joints a course.
+ */
+export function bakeCourses(img: ProcImage) {
+  const S = img.size;
+  const heads = [0.31, 0.83];
+  const w = Math.max(1, Math.round(S / 512));
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const row = y < S / 2 ? 0 : 1;
+      if (y % (S / 2) >= w && Math.abs(x - Math.round(heads[row] * S)) >= w) continue;
+      const i = (y * S + x) * 4;
+      for (let c = 0; c < 3; c++) img.color[i + c] *= 0.72;
+    }
 }
 
 /** Leaf clusters for foliage cards/blobs: dark interiors, lit leaf edges. */

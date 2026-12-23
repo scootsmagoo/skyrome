@@ -271,12 +271,13 @@ export function entablature(b: MeshBuilder, path: THREE.Vector3[], spec: Entabla
         }
       }
     }
-    // Doric triglyphs (over each axis and midway) and mutules under the corona.
+    // Doric triglyphs (over each axis, and between so that the metopes come out about square) and mutules under the corona.
     if (props.triglyphs) {
       const tw = D / 2;
-      const spacing = spec.axial ? spec.axial / 2 : 1.5 * D;
+      const spacing = spec.axial ? spec.axial / Math.max(2, Math.round(spec.axial / (tw + F))) : tw + F;
       const tri = new THREE.BoxGeometry(tw, F, 0.06 * D);
-      const groove = new THREE.BoxGeometry(tw / 7, F * 0.86, 0.02 * D);
+      // the two glyphs: V-cuts, so a shade of the stone and not a black bar; one quad each
+      const groove = new THREE.PlaneGeometry(tw / 7, F * 0.86).rotateY(Math.PI);
       const mutule = new THREE.BoxGeometry(tw, 0.05 * D, (bands.soffitX - 0.05 * D) * 0.9);
       for (const s of segs) {
         const n = Math.round(s.len / spacing);
@@ -285,7 +286,7 @@ export function entablature(b: MeshBuilder, path: THREE.Vector3[], spec: Entabla
           if (opts.closed && i === n) continue; // the next segment starts with this corner
           const fm = mulOpt(m, frameMatrix(s, x, friezeX, A));
           b.add(tri.clone().translate(0, F / 2, -0.03 * D), mat, fm);
-          for (const gx of [-tw / 7, tw / 7]) b.add(groove.clone().translate(gx, F * 0.43, -0.065 * D), 'black', fm, { castShadow: false });
+          for (const gx of [-tw / 7, tw / 7]) b.add(groove.clone().translate(gx, F * 0.43, -0.063 * D), 'peperino', fm, { castShadow: false });
           b.add(mutule.clone().translate(0, -0.025 * D, -(bands.soffitX - 0.05 * D) * 0.45), mat, mulOpt(m, frameMatrix(s, x, friezeX + 0.05 * D, cy + bands.soffitY)));
         }
       }

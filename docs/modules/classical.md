@@ -16,8 +16,8 @@ Add `&detail=low` to see the far-LOD versions.
   in one go. Await `whenTexturesLoaded()` in scene setup to avoid the pop.
 - **Real-world tiling.** MeshBuilder's box UVs are one unit per 2 m (`UV_METERS`). Each recipe in
   `textures/catalog.ts` gives the metres covered by one texture repeat, for example brick 1.1 m,
-  basalt paving 5 m and travertine 2.4 × 1.2 m (two 0.6 m ashlar courses). Travertine is
-  procedural: cream laminae, voids along the bedding and hairline joints, smooth as it was in
+  basalt paving 5 m and travertine 2.4 × 1.2 m. Travertine is
+  procedural: cream and honey beds with small voids along them, honed as it was in
   AD 113 (the Colosseum's pockmarks are medieval). Generators that write their own UVs
   (`uv: 'keep'`) must use the same convention: metres / `UV_METERS`.
 - **Tint normalisation.** `tools/fetch-textures.mjs` records each set's average linear albedo and
@@ -28,6 +28,14 @@ Add `&detail=low` to see the far-LOD versions.
   varies albedo brightness and warmth over 10–30 m (`macro`). Natural ground also blends a
   second, rotated sample of the albedo by a noise mask (`detile`, one extra fetch). All patched
   materials share one program per define set.
+- **Cut stone.** `textures/stonePatch.ts` (arithmetic only, no texture reads). A recipe's `ashlar` cuts the wall into
+  0.6 m courses of uneven blocks, each from its own part of the maps and with its own tone, with a thin dark joint:
+  travertine, tufa, peperino and `marble_ashlar`. MeshBuilder turns wall-sized `marble` boxes into `marble_ashlar`
+  (`masonryBox`); extruded walls must name it. `vein` gives the veins of the veined marble a colour of their own
+  (pavonazzetto, giallo antico). `SK_METAL` lets metal mirror the sky at full strength. Low has no `ashlar`; its travertine gets
+  baked joints (`bakeCourses`).
+- **Arches.** `arch/common/voussoir.ts`: `archUVs` runs the courses round a soffit, `bandUVs` and `voussoirRing`
+  make the wedge blocks on the face. Add the result with `uv: 'keep'`.
 - **Albedo contrast.** A recipe's `contrast` (< 1) pulls the photo albedo towards its mean in the
   shader. White marble uses 0.5: the scan's grey veining otherwise dominates columns and
   mouldings in shade, where there is no AO to show the form.
@@ -186,4 +194,3 @@ vertices, 39 MB on the GPU and 5 MB in the JS heap (high).
 - Statues use the 'low' geometry at 'far'. Trajan's Column and the statues would suit impostor
   billboards at skyline distance (research LOD3).
 - Corinthian leaves are scalloped bands, not individually sculpted acanthus.
-- Pavonazzetto uses the veined marble with a tint, so its veins are grey rather than purple.

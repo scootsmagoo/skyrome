@@ -24,9 +24,9 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { releaseCompressedAfterUpload, releaseTextureAfterUpload } from './release';
 import { MATERIAL_BASE, type MaterialId } from './materialIds';
 import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
-import { generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
+import { bakeCourses, generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
 import { lite } from './mobileLite';
-import { applyShaderPatch, setEdgeEarth } from './textures/shaderPatch';
+import { applyShaderPatch, setEdgeEarth, stoneInShader } from './textures/shaderPatch';
 import { applyUvCheck, uvCheckEnabled } from './uvcheck';
 
 export { applyDefaultEnvironment } from './textures/environment';
@@ -110,6 +110,10 @@ function createMaterial(id: MaterialId): THREE.Material {
     flake: recipe.flake,
     puddle: recipe.puddle,
     edge: recipe.edge,
+    ashlar: recipe.ashlar,
+    tile: typeof recipe.tile === 'number' ? [recipe.tile, recipe.tile] : recipe.tile,
+    metal,
+    vein: recipe.vein && { color: new THREE.Color(recipe.vein.color), amount: recipe.vein.amount },
   });
   // The earth in the joints and over the edges of the street paving is the ground's own.
   if (m.userData.skEdge) {
@@ -426,6 +430,7 @@ function applyProcedural(m: THREE.MeshStandardMaterial, id: MaterialId, recipe: 
   let tx = procTextures.get(key);
   if (!tx) {
     const img = generateProcedural(key);
+    if (key === 'travertine' && !stoneInShader()) bakeCourses(img);
     tx = {
       img,
       color: dataTexture(img.color, img.size, true),

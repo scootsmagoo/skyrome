@@ -109,8 +109,9 @@ function basilicaIulia(p: Part) {
     for (const z of [nz0 + (nz1 - nz0) / 3, nz0 + (2 * (nz1 - nz0)) / 3]) piers.push([x, z]);
   }
   for (const [x, z] of piers) {
-    d.box('marble', x, yA + top / 2, z, pier, top, pier, { collide: true });
-    if (hi) d.box('marble', x, yA + top - 0.1, z, pier + 0.16, 0.2, pier + 0.16);
+    // travertine inside: only the front piers are faced with marble
+    d.box('travertine', x, yA + top / 2, z, pier, top, pier, { collide: true });
+    if (hi) d.box('travertine', x, yA + top - 0.1, z, pier + 0.16, 0.2, pier + 0.16);
   }
   // arches along the rows, at low detail (they sit in shade under the ceiling)
   const spring = top - 2.2;
@@ -119,7 +120,7 @@ function basilicaIulia(p: Part) {
     for (let i = 0; i < nx; i++) {
       const x = ax0 + (i + 0.5) * bay;
       if (nave && (x < nx0 || x > nx1)) continue;
-      archway(b, { span: bay - pier, springing: spring, pier: 0, depth: pier, top, material: 'marble', detail: 'low', leftPier: false, rightPier: false, archivolt: false, impost: false, keystone: false, collide: false }, T(x, yA, z));
+      archway(b, { span: bay - pier, springing: spring, pier: 0, depth: pier, top, material: 'travertine', detail: 'low', leftPier: false, rightPier: false, archivolt: false, impost: false, keystone: false, collide: false }, T(x, yA, z));
     }
   }
   }
@@ -324,7 +325,7 @@ function basilicaAemilia(p: Part) {
     { order: 'doric' as const, height: 5.2 },
     { order: 'ionic' as const, height: 4.0, pedestal: 0.9, tier: 'low' as const },
   ];
-  const hP = arcadeRow(p, { bays, bay, pier: 0.85, depth, storeys, material: 'marble', collide: true, archDetail: 'low' }, T(-(bays * bay) / 2, fy, z0 + depth / 2));
+  const hP = arcadeRow(p, { bays, bay, pier: 0.85, depth, storeys, material: 'marble', shafts: 'marble_pavonazzetto', collide: true, archDetail: 'low' }, T(-(bays * bay) / 2, fy, z0 + depth / 2));
   // portico ceiling, upper floor and roof
   const zb = z0 + depth + pz;
   d.span('wood_dark', -hw + 0.6, fy + 5.2 - 0.9, z0 + depth, hw - 0.6, fy + 5.2 - 0.6, zb, { shadow: false });
@@ -342,7 +343,7 @@ function basilicaAemilia(p: Part) {
     const w = kind === 'door' ? 2.0 : bay - 0.9;
     openings.push({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: kind === 'door' ? 3.4 : 2.9 });
   }
-  const cut = fwall(fd, 'marble', -hw + 0.6, hw - 0.6, -0.3, 5.2 - 0.9, 0.35, openings);
+  const cut = fwall(fd, 'marble_ashlar', -hw + 0.6, hw - 0.6, -0.3, 5.2 - 0.9, 0.35, openings);
   if (p.main) {
     let xPrev = -hw + 0.6;
     for (const o of [...cut].sort((a, c) => a.x0 - c.x0)) {
@@ -424,7 +425,7 @@ function basilicaAemilia(p: Part) {
   shedRoof(b, -hw, hw, nz0, hz0 - 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
   shedRoof(b, -hw, hw, nz1, hz1 + 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
   // the dedication to Lucius Caesar on the portico's upper storey, at the centre
-  if (hi) inscription(b, T(0, fy + 5.2 + 2.0, z0 - 0.06), text('basilica-aemilia-lucius'), 5.0, 1.5, 'carved', { depth: 0.05 });
+  if (hi) inscription(b, T(0, fy + 5.2 + 2.0, z0 - 0.3), text('basilica-aemilia-lucius'), 5.0, 1.5, 'carved', { depth: 0.3 });
   p.spot('basilica-aemilia-lucius', 'inscription', 0, p.ctx.groundAt(0, -hd - 2.0) + 0.06, -hd - 2.0, 0);
 }
 
