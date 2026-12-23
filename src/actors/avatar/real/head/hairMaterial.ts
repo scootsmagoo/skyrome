@@ -120,7 +120,8 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
       `{
         float hd = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) + ( vMapUv.x > 0.75 ? 0.0 : vFade ) );
         #ifdef ALPHA_TO_COVERAGE
-          diffuseColor.a = saturate( diffuseColor.a * 1.12 + ( hd - 0.5 ) * 0.25 );
+          // Bare texels stay bare: the dither alone would leave a dust of dots round every card.
+          diffuseColor.a = diffuseColor.a < 0.03 ? 0.0 : saturate( diffuseColor.a * 1.12 + ( hd - 0.5 ) * 0.25 );
           if ( diffuseColor.a < 0.1 ) discard;
         #else
           if ( diffuseColor.a < 0.3 + 0.4 * hd ) discard;
@@ -144,6 +145,6 @@ export function hairMaterial(): THREE.MeshStandardMaterial {
     envMapIntensity: 0.55,
   });
   mat.onBeforeCompile = patchHair;
-  mat.customProgramCacheKey = () => 'real-hair-v8';
+  mat.customProgramCacheKey = () => 'real-hair-v9';
   return mat;
 }

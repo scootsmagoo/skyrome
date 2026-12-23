@@ -187,7 +187,7 @@ export const PAINT_COLOR = /* glsl */ `
     float n = sk_noise(q * 2100.0) * 0.6 + sk_noise(q * 1100.0 + 7.0) * 0.4;
     float dots = mix(0.4, smoothstep(0.42, 0.72, n), smoothstep(0.0012, 0.0005, aa));
     float bearded = step(1.5, uMisc.x);
-    col = mix(col, uStubC.rgb * 0.7 + col * 0.12, zone * mix(uStubC.a * (0.2 + 0.36 * dots), 0.62 + 0.28 * zone, bearded));
+    col = mix(col, uStubC.rgb * 0.7 + col * 0.12, zone * mix(uStubC.a * (0.24 + 0.5 * dots), 0.62 + 0.28 * zone, bearded));
   }
 
   // ---- the scalp under the hair: dark with roots, thinning out over a centimetre at the hairline (the hair's own

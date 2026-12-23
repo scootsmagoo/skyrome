@@ -394,25 +394,11 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       break;
     }
     case 'receding': {
-      // The ring of hair of a balding man, thinning up into the bare crown, and a few long hairs left on top.
+      // The ring of hair of a balding man, thinning up into the bare crown (loose hairs left on top looked like a floating patch).
       cap(3 * mm, 0.78);
       const ok = (d: THREE.Vector3) => (S.inside(d) > 2 * mm + taper(d) && shows(d, 0.03) ? Math.pow(1 - bareness(d), 1.4) : 0);
       spread(count(inp.hat ? 130 : 210), ok, (d) => lock(d, { len: 24 * mm, width: 15 * mm, low: 2.5 * mm * flat, high: 7 * mm * flat, fringe: 3 * mm, shade: 0.95, stray: 0.3 }));
       wisps(36, 18 * mm);
-      if (lod < 2 && !inp.hat)
-        for (let k = 0; k < count(9); k++) {
-          const d = fromCrown(rng.range(-0.9, 0.9) + Math.PI, rng.range(0.1, 0.7));
-          const g = combed(d);
-          const path: THREE.Vector3[] = [];
-          const nrm: THREE.Vector3[] = [];
-          for (let i = 0; i < 3; i++) {
-            const a = i * 0.2;
-            const q = d.clone().multiplyScalar(Math.cos(a)).addScaledVector(g, Math.sin(a)).normalize();
-            path.push(S.at(q, (0.6 + 0.8 * i) * mm));
-            nrm.push(S.normal(q));
-          }
-          b.card(path, () => 16 * mm, nrm, jitter(0.1), LOCKS[2], { rnd: rng.next(), flip: rng.chance(0.5) });
-        }
       break;
     }
     case 'curly-short': {
