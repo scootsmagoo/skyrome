@@ -416,6 +416,8 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
   forearm that comes nearer than the cloth hangs at rest lifts it to its own side, as a tent falls away from its
   pole; an outer layer is lifted over a wider stretch than the one under it. Never more than the cloth's own distance at
   rest: the old push was larger than that and stood cloaks out in wings.
+- **Arms under a mantle** (`mantledArms`, `anim/poses.ts`; the controller's `mantled`): with empty hands the covered arm hardly
+  swings and its palm turns to the thigh, or the hand walks through the cloth. A drawn weapon frees it.
 - **Layers**: what lies wholly under another garment is dropped (`coveredVertices`), the rest is kept 16 mm behind it
   (`tuckUnder`). **Hems** keep their level on short and tall people (`levelHang`).
 - **Belt, apron, shoes** (`shells.ts`, `fit.ts`, `shoes.ts`): the belt is measured on the fitted cloth; an apron is the

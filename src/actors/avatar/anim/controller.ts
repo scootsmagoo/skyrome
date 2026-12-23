@@ -23,7 +23,7 @@ import { actionInfo, airClips, blockClip, gaitClip, idleLoopClip, stanceIdleClip
 import { qAxis, qMul } from './quat';
 import { ARM_LEFT, ARM_RIGHT, fistTo, fk, forwardKinematics, leftHandOnShaft } from './armIK';
 import { BOW } from '../../equipment/weapons';
-import { ARM_L_NET, ARM_L_TORCH, FP_ARMS, hasShield, stanceArmMask, stancePose, weaponClass, type ArmMask } from './poses';
+import { ARM_L_NET, ARM_L_TORCH, FP_ARMS, hasShield, mantledArms, stanceArmMask, stancePose, weaponClass, type ArmMask } from './poses';
 import type { HumanoidAvatar } from '../HumanoidAvatar';
 import type { DropBody, OffHand } from '../../equipment/Equipment';
 
@@ -263,6 +263,9 @@ export class AnimationController {
 
   /** Wears a toga or himation: the left forearm carries the drape when the hands are free. */
   togate = false;
+  /** Cloth hangs over the arm (a mantle over the left, a paenula over both): it swings little under it, or it would come through. */
+  private mantled = { L: false, R: false };
+  private mantleW = 1;
 
   constructor(private readonly avatar: HumanoidAvatar) {
     this.refreshAppearance(true);
@@ -280,6 +283,7 @@ export class AnimationController {
       this.stanceFade = 0;
     }
     this.togate = togate;
+    this.mantled = mantledArms(g);
     this.legScale = (rig.thigh + rig.shin) / REF_LEG;
     this.restHips.set(rig.joints[B.hips * 3], rig.joints[B.hips * 3 + 1], rig.joints[B.hips * 3 + 2]);
     this.stoopW = rig.stoop;
@@ -635,8 +639,16 @@ export class AnimationController {
 
     // --- 3. stance arms while moving
     const am = stanceArmMask(this.stance, this.drawn, offPose, this.togate, this.armSides);
-    this.buildArmMask(am.L, am.R, am.chest);
+    this.mantleW = approach(this.mantleW, this.drawn ? 0 : 1, 8, dt);
+    // Under a mantle: nearly still at a walk, more at a run.
+    const still = this.mantleW * (0.85 - 0.25 * smooth(2.2, 4.5, this.speedSm));
+    this.buildArmMask(Math.max(am.L, this.mantled.L ? still : 0), Math.max(am.R, this.mantled.R ? still : 0), am.chest);
     if (moveW > 0.01) blendMasked(base, base, this.stanceP, moveW, this.armMask);
+
+    // Hands under a mantle turn thumb to thigh: held as usual, the thumb stands out through the cloth.
+    const palm = 55 * this.mantleW;
+    if (this.mantled.L && !offPose && !this.togate) this.add(base, B.forearmL, 1, -palm);
+    if (this.mantled.R) this.add(base, B.forearmR, 1, palm);
 
     // --- 4. air / landing
     if (this.airW > 0.01) {
@@ -662,8 +674,8 @@ export class AnimationController {
     }
     if (this.loopClip && this.loopW > 0.01) {
       sampleClip(this.loopClip, this.loopT, this.tmpA);
-      // Togate figures keep the drape on the left forearm through calm loops.
-      if (this.togate && !this.drawn && (this.idleLoop === 'stand' || this.idleLoop === 'talk' || this.idleLoop === 'guard')) blendMasked(base, base, this.tmpA, smooth(0, 1, this.loopW), NOT_ARM_L);
+      // Togate figures keep the drape on the left forearm through calm loops; under a mantle that arm stays down.
+      if ((this.togate || this.mantled.L) && !this.drawn && (this.idleLoop === 'stand' || this.idleLoop === 'talk' || this.idleLoop === 'guard')) blendMasked(base, base, this.tmpA, smooth(0, 1, this.loopW), NOT_ARM_L);
       else blendPose(base, base, this.tmpA, smooth(0, 1, this.loopW));
     }
 
