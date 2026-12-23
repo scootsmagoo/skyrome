@@ -168,10 +168,18 @@ function ensurePoll(q: QuestContext) {
         acc += dt;
         if (acc < 0.5) return;
         acc -= 0.5;
-        if (q.running) stageNow(q);
+        if (!q.running) return;
+        stageNow(q);
+        if (q.stage === 'feast') mayDie(g);
       },
     }),
   );
+}
+
+/** Mardonius cannot be killed before the feast (there would be nobody to face there); at the feast he can. */
+function mayDie(g: Game) {
+  const men = [g.actors?.get?.(MARDONIUS), g.combat?.get?.(MARDONIUS)] as ({ essential?: boolean } | undefined)[];
+  for (const m of men) if (m?.essential) m.essential = false;
 }
 
 function stopPoll(g: Game) {
@@ -428,6 +436,10 @@ export default defineQuest({
     'location:entered': (q, e) => {
       if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees visitors by day. Press T to wait until morning.');
       stageNow(q);
+    },
+    // Beaten and carried off to the Tiber Island: the knife-men don't wait for a second round (as after a load).
+    'combat:rescued': (q) => {
+      if (q.stage === 'feast' && q.vars.knivesSpawned && !q.flag('mq07-knives-dead')) q.setFlag('mq07-knives-dead', true);
     },
     'save:loaded': (q) => {
       // Staging, the poll, the interactions and the knife-men are not saved: put back what this stage needs.

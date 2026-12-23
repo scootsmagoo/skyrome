@@ -55,6 +55,24 @@ function ambushOver(q: QuestContext) {
   if (q.stage === 'ambush') q.progress('fight', 2);
 }
 
+/** The two who stay to finish it: those not beaten yet (a load brings them back). Returns how many came. */
+function spawnGrassatores(q: QuestContext): number {
+  const down = String(q.vars['foes:down'] ?? '').split(',');
+  let spawned = 0;
+  (['a', 'b'] as const).forEach((which, i) => {
+    const id = GRASSATORES[i];
+    if (down.includes(id)) return;
+    // Where the world (or the content's fallback) says each one waits; else around the ambush.
+    const spot = `capena-grassator-${which}`;
+    const at = q.game.locations?.get(spot) ? spot : 'courier-ambush';
+    const offset = at === spot ? {} : { x: i ? 2.5 : -0.5, z: i ? -1.5 : 2.5 };
+    const placed = spawnEnemy(q.game, 'grassator', at, { id, name: which === 'a' ? 'Grassator with a knife' : 'Grassator with a cudgel', tags: [QUEST_ID, 'mq01-grassator'], quest: QUEST_ID, profile: mq01GrassatorProfile(which) }, offset);
+    addFoe(q, 'foes', placed);
+    if (placed) spawned++;
+  });
+  return spawned;
+}
+
 export default defineQuest({
   id: QUEST_ID,
   title: 'The Dripping Gate',
@@ -107,17 +125,7 @@ export default defineQuest({
         runner(q.game, 'grassator', 'courier-ambush', 'astrologi-circi', { id: 'mq01-hooded-man', npc: 'npc-mus', name: 'Hooded man' }, { x: 2, z: -2 });
         q.setFlag('mus-has-satchel', true);
         say(q.game, 'Hooded man', 'Got the bag! Finish it!');
-        let spawned = 0;
-        (['a', 'b'] as const).forEach((which, i) => {
-          const id = GRASSATORES[i];
-          // Where the world (or the content's fallback) says each one waits; else around the ambush.
-          const spot = `capena-grassator-${which}`;
-          const at = q.game.locations?.get(spot) ? spot : 'courier-ambush';
-          const offset = at === spot ? {} : { x: i ? 2.5 : -0.5, z: i ? -1.5 : 2.5 };
-          const placed = spawnEnemy(q.game, 'grassator', at, { id, name: which === 'a' ? 'Grassator with a knife' : 'Grassator with a cudgel', tags: [QUEST_ID, 'mq01-grassator'], quest: QUEST_ID, profile: mq01GrassatorProfile(which) }, offset);
-          addFoe(q, 'foes', placed);
-          if (placed) spawned++;
-        });
+        const spawned = spawnGrassatores(q);
         if (spawned) {
           setTimeout?.(() => q.stage === 'ambush' && say(q.game, 'Grassator', 'The tablet’s not in the bag! Kill the stranger, then search the soldier!'), 2200);
           hint(q.game, 'R readies your weapon, F attacks (hold for a power attack), Q blocks (tap it just before a blow lands to parry), X locks on to a foe.');
@@ -212,6 +220,7 @@ export default defineQuest({
     },
     'save:loaded': (q) => {
       if (q.stage === 'ambush' || q.stage === 'dying') festusDown(q);
+      if (q.stage === 'ambush') spawnGrassatores(q);
     },
   },
   rewards: {},

@@ -203,6 +203,29 @@ describe('mq-05-tabula: The Board', () => {
     expect(opening(w, 'npc-aquarius-caelius')).toContain('man in the dark cloak');
   });
 
+  it('beaten and carried off to the Tiber Island: he is there again near the camp, and not before', () => {
+    const w = summonsWorld();
+    goTo(w, 'castra-peregrina');
+    expect(w.spawned).toHaveLength(1);
+    (w.game.player!.position as Vector3).set(5000, 0, 5000);
+    w.events.emit('combat:rescued', { fee: 0, place: null });
+    w.step(120);
+    expect(w.spawned).toHaveLength(1);
+    goTo(w, 'castra-peregrina');
+    w.step(60);
+    expect(w.spawned).toHaveLength(2);
+    expect(status(w)!.stage).toBe('followed');
+  });
+
+  it('knocked out instead of killed, he leaves no body: the tablet is taken from him at once', () => {
+    const w = summonsWorld();
+    setHour(w, 7);
+    goTo(w, 'arch-dolabella');
+    w.events.emit('actor:killed', { victimId: SICARIUS, killerId: 'player', tags: ['ko'] });
+    expect(w.rpg.inventory.count(TABLET)).toBe(1);
+    expect(status(w)!.stage).toBe('gate');
+  });
+
   it('his body carries the couriers’ tablet; searching it leads to the gate', () => {
     const w = gateWorld();
     expect(w.rpg.quests.state(Q)!.journal.at(-1)!.text).toContain('THE NEW ONE. CAELIAN. BEFORE THE CAMP.');

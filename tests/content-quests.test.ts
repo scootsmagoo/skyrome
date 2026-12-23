@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpawnOptions } from '../src/content/director';
 import type { DialogueView } from '../src/dialogue/DialogueSystem';
 import { arenaPurse } from '../src/rpg/arena';
+import { LUSIO_CURE } from '../src/life/jobs/runtime';
 import { installRpg } from '../src/rpg/install';
 import { MemoryStorage } from '../src/save/storage';
 import { fakeGame, record } from './rpg-fakes';
@@ -208,6 +209,17 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
     expect(status(w, 'mq-01-madida-capena')!.stage).toBe('ambush');
     kill(w, 'mq01-grassator-a');
     goTo(w, 'circus-maximus'); // far away: the other one gives up
+    expect(status(w, 'mq-01-madida-capena')!.stage).toBe('dying');
+  });
+
+  it('a save made in the ambush brings back the knife-man not beaten yet', () => {
+    const w = world({ actors: ['npc-festus'] });
+    goTo(w, 'courier-ambush');
+    kill(w, 'mq01-grassator-a');
+    w.spawned.length = 0;
+    w.events.emit('save:loaded', { slot: 'a', meta: {} as never });
+    expect(w.spawned.map((s) => s.opts.id)).toEqual(['mq01-grassator-b']);
+    kill(w, 'mq01-grassator-b');
     expect(status(w, 'mq-01-madida-capena')!.stage).toBe('dying');
   });
 
@@ -532,6 +544,13 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
   });
 });
 
+describe('people the main quest cannot do without', () => {
+  it('cannot be killed: nobody else gives what they give', () => {
+    const w = world();
+    for (const id of ['npc-chrysippus', 'npc-horrearius', 'npc-mardonius']) expect(w.rpg.npcs.get(id)?.essential, id).toBe(true);
+  });
+});
+
 describe('mq-03-lemuria: Beans for the Dead', () => {
   function lemuria(o: WorldOptions = {}) {
     const w = afterArrival({ combat: false, interactions: true, actors: ['npc-helpis', 'npc-marius-fuscus', 'npc-gemellus', 'npc-gratus'], ...o });
@@ -539,6 +558,34 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
     expect(status(w, 'mq-03-lemuria')!.stage).toBe('start');
     return w;
   }
+
+  it('a save made during the rite plays it again when loaded (its timers are not saved), once', () => {
+    vi.useFakeTimers();
+    try {
+      const w = lemuria();
+      waitUntil(w, 21);
+      goTo(w, 'insula-mariorum');
+      w.rpg.quests.setStage('mq-03-lemuria', 'rite');
+      waitUntil(w, 23.5);
+      vi.advanceTimersByTime(20_000);
+      const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
+      // In the same page: the timers of the first performance are still running, and must not end the second.
+      w.rpg.quests.restore(saved);
+      w.events.emit('save:loaded', { slot: 'a', meta: {} as never });
+      vi.advanceTimersByTime(25_000);
+      expect(status(w, 'mq-03-lemuria')!.stage).toBe('rite');
+      vi.advanceTimersByTime(20_000);
+      expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
+      // In a fresh page: no timers at all.
+      vi.clearAllTimers();
+      w.rpg.quests.restore(JSON.parse(JSON.stringify(saved)));
+      w.events.emit('save:loaded', { slot: 'a', meta: {} as never });
+      vi.advanceTimersByTime(45_000);
+      expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('the house → Helpis → the midnight rite → two clues → Gemellus’ key → warn Gratus → “Tomorrow, the Column.”', () => {
     vi.useFakeTimers();
@@ -751,7 +798,11 @@ describe('lud-01-sacramentum: The Oath', () => {
     talk(w, 'npc-asiaticus', 'Ready.');
     close(w);
     const before = w.rpg.inventory.denarii;
+    const store = new Map<string, unknown>();
+    (w.game as unknown as { life: unknown }).life = { store: { set: (k: string, v: unknown) => store.set(k, v) } };
     yieldTo(w, 'player');
+    // The quest is over: the life module's clock heals the bout's injury in an hour, not the quest's.
+    expect(store.get(LUSIO_CURE)).toBeCloseTo(w.game.time.totalHours + 1, 5);
     expect(status(w, 'lud-01-sacramentum')).toMatchObject({ completed: true, stage: 'done' });
     expect(w.rpg.inventory.denarii).toBe(before + Math.round(arenaPurse(30, 80) / 2));
     expect(lastJournal(w, 'lud-01-sacramentum')).toContain('Hermippus');

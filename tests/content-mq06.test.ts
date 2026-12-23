@@ -708,6 +708,15 @@ describe('mq-06-sacculus: The Purse', () => {
       expect(stageOf(w)).toBe('report');
     });
 
+    it('beaten by the knife-men and carried off (the rescue): they are gone, Avitus is asked, no soft-lock', () => {
+      const w = avitusWorld();
+      roll(w, true);
+      say(w, 'npc-avitus', 'No.');
+      w.events.emit('combat:rescued', { fee: 0, place: null });
+      expect(flag(w, 'mq06-knives-dead')).toBe(true);
+      expect(w.rpg.dialogue.start('npc-avitus')!.nodeId).toBe('aDecide');
+    });
+
     it('loading with the knife-men still in the world keeps the fight on', () => {
       const w = avitusWorld();
       roll(w, true);

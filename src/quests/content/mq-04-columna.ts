@@ -326,6 +326,7 @@ function tick(q: QuestContext) {
   checkDawn(q);
   if (q.stage === 'ceremony') tryCeremony(q);
   if (q.stage === 'climb') tryLandings(q);
+  bringBackFoes(q);
   if (isClimbing(q.stage)) checkCrito(q);
 }
 
@@ -450,6 +451,22 @@ function spawnBitus(q: QuestContext) {
   if (!spot) return;
   q.vars.bitusSpawned = true;
   spawnEnemyAt(g, 'sagittarius', spot.position, { id: BITUS, npc: BITUS, name: 'Bitus', profile: BITUS_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'bitus'], aggro: 12 });
+}
+
+/**
+ * The Aesculapian rescue carries the player to the Tiber Island, and fighters nobody is near leave the
+ * world: back in the stair or on the platform, those not beaten yet are there again.
+ */
+function bringBackFoes(q: QuestContext) {
+  const g = q.game;
+  if (!q.vars.rescued) return;
+  if (q.stage === 'climb' && g.interiors?.isInside('dun-columna')) spawnStairFoes(q, true);
+  else if (q.stage === 'archer' && g.interiors?.isInside('columna-summa')) {
+    // (the combat module replaces him if he is still there)
+    q.vars.bitusSpawned = false;
+    spawnBitus(q);
+  } else return;
+  q.vars.rescued = false;
 }
 
 /** Is the archer still yielded? (CombatCore releases an undecided yield on its own, with no event.) */
@@ -718,6 +735,9 @@ export default defineQuest({
         advanceAfterKill(q);
       }
     },
+    'combat:rescued': (q) => {
+      q.vars.rescued = true;
+    },
     'save:loaded': (q) => {
       // Staging, the poll, the crowd, the cell examines and the foes are not saved: put back what this stage needs.
       const g = q.game;
@@ -729,10 +749,9 @@ export default defineQuest({
       if (q.stage !== 'done') forumCrowd(g);
       // The body is not saved: a killed archer cannot be searched any more.
       if (q.stage === 'aftermath-killed' && !q.isObjectiveDone('search')) q.completeObjective('search');
-      if (q.stage === 'ceremony') {
-        q.vars.ceremonyStarted = false;
-        dropDedication(g);
-      }
+      // (whatever the stage: one still running from before the load would play on, and shoot, in an earlier stage)
+      dropDedication(g);
+      if (q.stage === 'ceremony') q.vars.ceremonyStarted = false;
       if (q.stage === 'climb' && g.interiors?.isInside('dun-columna')) enterStair(q);
       if (q.stage === 'climb' && q.vars.stairFoes && g.interiors?.isInside('dun-columna')) spawnStairFoes(q, true);
       if (q.stage === 'archer') spawnBitus(q);

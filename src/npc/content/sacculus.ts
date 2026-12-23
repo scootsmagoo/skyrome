@@ -17,6 +17,7 @@ import type { NpcDef } from '../types';
 const npcs: NpcDef[] = [
   {
     id: 'npc-horrearius',
+    essential: true, // mq-06 needs the names only he has
     name: 'Primigenius',
     title: 'Keeper (horrearius) of the Horrea Agrippiana',
     home: 'agrippiana-gate',

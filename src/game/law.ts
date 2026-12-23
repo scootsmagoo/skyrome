@@ -94,6 +94,12 @@ export class LawSystem implements System {
     ev.on('combat:playerYielded', (e) => {
       if (e.context === 'arrest') setTimeout(() => this.openTalk(this.nearestGuard(12)), 400);
     });
+    // Another game, or an earlier hour of this one: the guard who was coming and the blows remembered belong to the old one.
+    ev.on('game:started', () => {
+      this.assaulted.clear();
+      this.endConfront();
+      this.quietUntil = 0;
+    });
     ev.on('crime:cleared', () => {
       if (this.s.crime && this.s.crime.totalBounty() <= 0) this.s.combat?.clearAggressor();
     });

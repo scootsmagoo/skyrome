@@ -374,6 +374,10 @@ export default defineQuest({
       if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees visitors by day. Press T to wait until morning.');
       stageNow(q);
     },
+    // Beaten and carried off to the Tiber Island: the knife-men don't wait for a second round (as after a load).
+    'combat:rescued': (q) => {
+      if (q.stage === 'avitus' && q.vars.knivesSpawned && !q.flag('mq06-knives-dead')) q.setFlag('mq06-knives-dead', true);
+    },
     'save:loaded': (q) => {
       // Staging, the poll, the interactions and the knife-men are not saved: put back what this stage needs.
       const g = q.game;

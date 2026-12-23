@@ -570,6 +570,45 @@ describe('mq-04-columna: One Hundred Feet', () => {
     expect(status(w, Q)!.stage).toBe('climb');
   });
 
+  it('beaten and carried off to the Tiber Island: the foes not down are there again on the way back, stair and platform', () => {
+    const w = climbWorld();
+    w.inside.add('dun-columna');
+    w.events.emit('interior:entered', { id: 'dun-columna' });
+    kill(w, 'mq04-dacian-a');
+    w.inside.delete('dun-columna');
+    w.events.emit('combat:rescued', { fee: 0, place: null });
+    w.step(60);
+    expect(w.spawned.length).toBe(2); // not before the player is back
+    w.inside.add('dun-columna');
+    w.step(60);
+    expect(w.spawned.map((s) => s.opts.id)).toEqual(['mq04-dacian-a', 'mq04-dacian-b', 'mq04-dacian-b']);
+
+    const a = archerWorld();
+    const bitus = () => a.spawned.filter((s) => s.opts.id === 'npc-bitus').length;
+    expect(bitus()).toBe(1);
+    a.inside.clear();
+    a.events.emit('combat:rescued', { fee: 0, place: null });
+    a.step(60);
+    expect(bitus()).toBe(1);
+    a.inside.add('columna-summa');
+    a.step(120);
+    expect(bitus()).toBe(2);
+  });
+
+  it('loading an earlier stage drops a dedication still running from before the load', () => {
+    const w = postWorld();
+    const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
+    talk(w, 'npc-gratus', 'Where do you want me?');
+    close(w);
+    goTo(w, 'column-door');
+    const d = ded.made[0];
+    expect(d.stops).toBe(0);
+    w.rpg.quests.restore(saved);
+    expect(status(w, Q)!.stage).not.toBe('ceremony');
+    w.events.emit('save:loaded', { slot: 'a', meta: {} as never });
+    expect(d.stops).toBe(1);
+  });
+
   it('the Forum fills for the day (×1.3 near the forum) and the crowd boost goes at the end', () => {
     const w = dawnWorld();
     const f = w.rpg.locations.get('forum-trajan')!;

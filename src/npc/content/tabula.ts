@@ -39,6 +39,7 @@ const npcs: NpcDef[] = [
   },
   {
     id: 'npc-mardonius',
+    essential: true, // until the feast of mq-07, where he may die
     name: 'Mardonius',
     title: 'Courier of the Castra Peregrina',
     home: 'castra-peregrina',

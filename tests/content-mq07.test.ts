@@ -1161,6 +1161,27 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(stageOf(w)).toBe('feast');
     });
 
+    it('beaten by the knife-men and carried off (the rescue): the fight counts as over', () => {
+      const w = caveWorld({ told: true });
+      expect(w.spawned).toHaveLength(2);
+      w.events.emit('combat:rescued', { fee: 0, place: null });
+      expect(flag(w, 'mq07-knives-dead')).toBe(true);
+      expect(stageOf(w)).toBe('feast');
+    });
+
+    it('Mardonius cannot be killed before the feast, and can be at it', () => {
+      const w = namesWorld();
+      const man = { id: 'npc-mardonius', essential: true, position: new Vector3(), teleport: () => {} };
+      const actors = (w.game as unknown as { actors: { get(id: string): unknown } }).actors;
+      const get = actors.get;
+      actors.get = (id) => (id === man.id ? man : get(id));
+      w.step(60);
+      expect(man.essential).toBe(true);
+      w.rpg.quests.setStage(Q, 'feast');
+      w.step(60);
+      expect(man.essential).toBe(false);
+    });
+
     it('loading puts the sack back when it was found uncut, and the nativity when the player was left alone with it', () => {
       const w = namesWorld();
       roll(w, true);

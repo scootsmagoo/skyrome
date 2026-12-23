@@ -76,6 +76,7 @@ const npcs: NpcDef[] = [
   },
   {
     id: 'npc-chrysippus',
+    essential: true, // mq-02 begins with him, and nobody else can give it
     name: 'Chrysippus',
     title: 'Keeper of the Castor strongrooms',
     home: 'castor-strongroom',

@@ -16,6 +16,7 @@
  * (GDD §2.4). Hooks: npc-helpis 'stay' / 'tryphon', npc-gemellus 'keyEnd' (and the item
  * 'quest-clavis-cifrae'), npc-gratus 'warnEnd', 'content:interact' for the three clues.
  */
+import type { Game } from '../../core/Game';
 import { hint, holdPose, isLemuriaMidnight, placeExamine, release, removeExamine, runner, say } from '../../content/director';
 import { giveItem, hasItem } from '../../content/questkit';
 import { defineQuest, type QuestContext } from '../types';
@@ -42,10 +43,16 @@ function clearClues() {
   for (const c of CLUES) removeExamine(c.id);
 }
 
+/** Counts the performances per game: the timers of one a load has overtaken do nothing. */
+const rites = new WeakMap<Game, number>();
+
 /** The rite: Fuscus at his door, the beans, the bronze, and a figure at the end of the street. */
 function playRite(q: QuestContext) {
   if (q.vars.riteStarted) return;
   q.vars.riteStarted = true;
+  const nth = (rites.get(q.game) ?? 0) + 1;
+  rites.set(q.game, nth);
+  const on = () => q.stage === 'rite' && rites.get(q.game) === nth;
   holdPose(q.game, 'npc-marius-fuscus', 'pray');
   holdPose(q.game, 'npc-helpis', 'stand');
   const lines: [number, string, string][] = [
@@ -58,15 +65,15 @@ function playRite(q: QuestContext) {
     [33, 'Fuscus', 'Manes exite paterni! Ghosts of my fathers, go out!'],
   ];
   const run = (fn: () => void, s: number) => (typeof setTimeout === 'function' ? setTimeout(fn, s * 1000) : fn());
-  for (const [t, who, text] of lines) run(() => q.stage === 'rite' && say(q.game, who, text, 5), t);
+  for (const [t, who, text] of lines) run(() => on() && say(q.game, who, text, 5), t);
   // At the ninth throw: a figure in Festus' brown cloak at the end of the street, gone at once.
   run(() => {
-    if (q.stage !== 'rite') return;
+    if (!on()) return;
     runner(q.game, 'grassator', 'insula-mariorum', 'taberna-tryphonis', { id: 'mq03-figure', npc: 'npc-gemellus', name: 'A figure in a brown cloak' }, { x: 9, z: 3 }, 8);
     q.notify('Someone in a brown courier’s cloak stands at the end of the street, and then is gone.');
   }, 18);
   run(() => {
-    if (q.stage !== 'rite') return;
+    if (!on()) return;
     release(q.game, 'npc-marius-fuscus');
     release(q.game, 'npc-helpis');
     q.completeObjective('wait');
@@ -171,6 +178,13 @@ export default defineQuest({
     },
     'save:loaded': (q) => {
       if (q.stage === 'clues') placeClues(q);
+      // The rite is played by timers, which are not saved (and the wait for midnight autosaves right as it
+      // starts): play it again from the top, or the quest stays here for good.
+      if (q.stage === 'rite') {
+        rites.set(q.game, (rites.get(q.game) ?? 0) + 1);
+        q.vars.riteStarted = false;
+        tryRite(q);
+      }
     },
   },
   rewards: { denarii: 40, skillXp: ['rhetoric'] },

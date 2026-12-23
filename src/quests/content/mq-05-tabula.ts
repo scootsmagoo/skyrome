@@ -26,6 +26,7 @@ import type { Game } from '../../core/Game';
 import { BOARD_FLAG } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, streetPoint, unstage } from '../../content/director';
 import { SICARIUS_PROFILE } from '../../content/profiles';
+import { giveItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
 import { CAMP_OPEN_FLAG, WATER_CARRIER_WARNING } from '../../dialogue/content/tabula';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
@@ -248,7 +249,8 @@ function tick(q: QuestContext) {
   if (q.vars.staged !== q.stage) stageNow(q);
   syncOpen(q);
   startFollower(q);
-  if (q.stage === 'followed') spawnSicarius(q);
+  // (near the camp: after a rescue he waits there, not on the Tiber Island)
+  if (q.stage === 'followed' && nearCamp(q.game)) spawnSicarius(q);
 }
 
 /** Run `fn` after `seconds` of game time, if the quest is still in the stage it was set in. */
@@ -445,6 +447,8 @@ export default defineQuest({
       if (q.stage === 'followed') {
         q.completeObjective('follower');
         q.setStage('search');
+        // Knocked out rather than killed: there is no body to search, so the tablet is taken from him now.
+        if (e.tags?.includes('ko') || e.tags?.includes('fled')) giveItem(q, TABLET);
       }
     },
     'item:added': (q, e) => {
@@ -454,6 +458,11 @@ export default defineQuest({
         q.completeObjective('search');
         q.setStage('gate');
       }
+    },
+    // Beaten and carried off to the Tiber Island: the man left behind leaves the world, so he is put back
+    // when the player comes to the camp again.
+    'combat:rescued': (q) => {
+      if (q.stage === 'followed') q.vars.sicariusSpawned = false;
     },
     'save:loaded': (q) => {
       // Staging, the poll, the board and the foe are not saved: put back what this stage needs.

@@ -24,6 +24,7 @@
 import { beat, hint, moveActor, fight, say } from '../../content/director';
 import { AUCTUS_PROFILE, NEREUS_PROFILE, PULLUS_PROFILE } from '../../content/profiles';
 import { addFoe, beatFoe, giveItem, hasItem, isPlayer, takeItem } from '../../content/questkit';
+import { LUSIO_CURE } from '../../life/jobs/runtime';
 import { arenaPurse, missioChance, startingFavor } from '../../rpg/arena';
 import type { CombatProfile } from '../../rpg/types';
 import { defineQuest, type QuestContext } from '../types';
@@ -153,6 +154,8 @@ function loseBout(q: QuestContext) {
     moveActor(q.game, 'player', 'ludus-saniarium');
     q.game.player?.sheet?.applyCondition('injured');
     q.vars.cureAt = hoursNow(q) + 1;
+    // Spared by the crowd, the quest ends here and its clock with it: the life module's goes on.
+    q.game.life?.store.set(LUSIO_CURE, hoursNow(q) + 1);
   };
   if (n !== 3) {
     inSaniarium();
