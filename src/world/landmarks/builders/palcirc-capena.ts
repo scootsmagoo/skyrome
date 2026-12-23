@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { Draw } from '../../../arch/fabric/draw';
 import { lacus } from '../../../arch/fabric/fountain';
 import { wall } from '../../../arch/common/walls';
+import { archUVs } from '../../../arch/common/voussoir';
 import { inscriptionPanel } from '../../../arch/common/inscription';
 import { groundIn, placeProp } from '../../../arch/props/props';
 import { ivy } from '../../../arch/vegetation/decor';
@@ -94,7 +95,7 @@ function capena(ctx: LandmarkContext) {
 
   // ------------------------------------------------------------ gate block (tufa ashlar, travertine arch)
   const gb = d.at(0, 0, -GZ);
-  gb.geo(archDoorWall(2 * GX, GH, SPAN, SPRING, 2 * GZ, hi ? 10 : 6), 'tufa');
+  gb.geo(archUVs(archDoorWall(2 * GX, GH, SPAN, SPRING, 2 * GZ, hi ? 10 : 6), 0, SPRING, SPAN / 2, gb.m), 'tufa', 0, 0, 0, { keepUV: true });
   // Footing on the downhill side.
   const gr = groundRange(ctx, -GX, -GZ, GX, GZ);
   if (gr.min < -0.05) d.span('tufa', -GX, gr.min - 0.5, -GZ, GX, 0, GZ);
@@ -105,7 +106,7 @@ function capena(ctx: LandmarkContext) {
   // Travertine voussoirs and imposts on both faces (a later facing of the old arch), keystones.
   for (const [z, rot] of [[-GZ, 0], [GZ, Math.PI]] as const) {
     const f = d.at(0, 0, z, rot);
-    f.geo(archBandLite(SPAN / 2, SPAN / 2 + 0.55, SPRING, 0.08, hi ? 8 : 5), 'travertine');
+    f.geo(archBandLite(SPAN / 2, SPAN / 2 + 0.55, SPRING, 0.08, hi ? 12 : 5), 'travertine', 0, 0, 0, { keepUV: true });
     f.box('travertine', 0, SPRING + SPAN / 2 + 0.32, -0.1, 0.5, 0.7, 0.2);
     for (const s of [-1, 1]) f.box('travertine', s * (SPAN / 2 + 0.35), SPRING - 0.12, -0.06, 0.8, 0.24, 0.14);
     // Crowning cornice and a low parapet (the gate is no longer manned).
@@ -177,9 +178,9 @@ function capena(ctx: LandmarkContext) {
     // Arch: a slab with an arched opening between the piers (only the part above the springing).
     const ah = top - bay.spring;
     const m = d.at(cx, bay.spring, AZ - AT);
-    m.geo(archDoorWall(w + 0.6, ah, bay.span, 0.01, 2 * AT, hi ? 9 : 5), pierMat);
+    m.geo(archUVs(archDoorWall(w + 0.6, ah, bay.span, 0.01, 2 * AT, hi ? 16 : 5), 0, 0.01, bay.span / 2, m.m), pierMat, 0, 0, 0, { keepUV: true });
     for (const [z, rot] of [[AZ - AT, 0], [AZ + AT, Math.PI]] as const) {
-      d.at(cx, 0, z, rot).geo(archBandLite(bay.span / 2, bay.span / 2 + 0.45, bay.spring, 0.06, hi ? 8 : 5), 'travertine');
+      d.at(cx, 0, z, rot).geo(archBandLite(bay.span / 2, bay.span / 2 + 0.45, bay.spring, 0.06, hi ? 16 : 5), 'travertine', 0, 0, 0, { keepUV: true });
     }
     d.solid(cx - w / 2, bay.spring + bay.span / 2 - 0.1, AZ - AT, cx + w / 2, top, AZ + AT);
   }

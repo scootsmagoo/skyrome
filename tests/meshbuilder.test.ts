@@ -5,8 +5,8 @@ import { MeshBuilder, transformCollider } from '../src/gfx/MeshBuilder';
 describe('MeshBuilder', () => {
   it('merges per material and collects colliders', () => {
     const b = new MeshBuilder();
-    b.box('marble', 1, 2, 1, new THREE.Matrix4().makeTranslation(0, 1, 0), { collide: true });
-    b.box('marble', 1, 2, 1, new THREE.Matrix4().makeTranslation(3, 1, 0));
+    b.box('marble', 1, 1, 1, new THREE.Matrix4().makeTranslation(0, 1, 0), { collide: true });
+    b.box('marble', 1, 1, 1, new THREE.Matrix4().makeTranslation(3, 1, 0));
     b.add(new THREE.CylinderGeometry(0.3, 0.3, 4, 8), 'travertine');
     const g = b.build('t');
     expect(g.children.length).toBe(2);

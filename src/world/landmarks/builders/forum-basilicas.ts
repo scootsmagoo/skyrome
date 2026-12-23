@@ -342,7 +342,7 @@ function basilicaAemilia(p: Part) {
     const w = kind === 'door' ? 2.0 : bay - 0.9;
     openings.push({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: kind === 'door' ? 3.4 : 2.9 });
   }
-  const cut = fwall(fd, 'marble', -hw + 0.6, hw - 0.6, -0.3, 5.2 - 0.9, 0.35, openings);
+  const cut = fwall(fd, 'marble_ashlar', -hw + 0.6, hw - 0.6, -0.3, 5.2 - 0.9, 0.35, openings);
   if (p.main) {
     let xPrev = -hw + 0.6;
     for (const o of [...cut].sort((a, c) => a.x0 - c.x0)) {
@@ -424,7 +424,7 @@ function basilicaAemilia(p: Part) {
   shedRoof(b, -hw, hw, nz0, hz0 - 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
   shedRoof(b, -hw, hw, nz1, hz1 + 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
   // the dedication to Lucius Caesar on the portico's upper storey, at the centre
-  if (hi) inscription(b, T(0, fy + 5.2 + 2.0, z0 - 0.06), text('basilica-aemilia-lucius'), 5.0, 1.5, 'carved', { depth: 0.05 });
+  if (hi) inscription(b, T(0, fy + 5.2 + 2.0, z0 - 0.3), text('basilica-aemilia-lucius'), 5.0, 1.5, 'carved', { depth: 0.3 });
   p.spot('basilica-aemilia-lucius', 'inscription', 0, p.ctx.groundAt(0, -hd - 2.0) + 0.06, -hd - 2.0, 0);
 }
 

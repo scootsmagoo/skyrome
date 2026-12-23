@@ -284,8 +284,8 @@ function bronze(seed: number): ProcImage {
   const tarnish = fbm2D(seed, 3, 5, 0.5);
   const grain = fbm2D(seed + 4, 48, 2);
   const spots = fbm2D(seed + 7, 7, 4, 0.6);
-  const warm = [222, 168, 102];
-  const dark = [150, 100, 58];
+  const warm = [212, 160, 98];
+  const dark = [190, 138, 84];
   const green = [92, 122, 98];
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
@@ -294,10 +294,10 @@ function bronze(seed: number): ProcImage {
       const p = tarnish(u, v);
       const g = grain(u, v);
       const t = smooth(0.35, 0.72, p);
-      const s = smooth(0.66, 0.78, spots(u, v)) * 0.6;
+      const s = smooth(0.62, 0.86, spots(u, v)) * 0.35;
       const k = 0.95 + 0.1 * (g - 0.5);
       const rgb = mixRgb(mixRgb(warm, dark, t), green, s);
-      img.set(x, y, [rgb[0] * k, rgb[1] * k, rgb[2] * k], p * 0.8 + g * 0.3 + s * 0.4, 0.24 + 0.2 * t + 0.06 * g + 0.35 * s, 1, 1 - 0.7 * s);
+      img.set(x, y, [rgb[0] * k, rgb[1] * k, rgb[2] * k], p * 0.8 + g * 0.3 + s * 0.4, 0.28 + 0.12 * t + 0.06 * g + 0.35 * s, 1, 1 - 0.7 * s);
     }
   return img.finish(0.5);
 }
@@ -507,7 +507,7 @@ function travertine(seed: number): ProcImage {
   const rag = fbm2D(seed + 5, 60, 3, 0.6, 150);
   const where = fbm2D(seed + 8, 9, 3, 0.6, 14);
   const cream = hexRgb(0xe4dac4);
-  const light = hexRgb(0xf0e9d9);
+  const light = hexRgb(0xece4d3);
   const honey = hexRgb(0xd3bd94);
   const grey = hexRgb(0xc9c1b0);
   const pore = hexRgb(0x7d6d53);
@@ -522,18 +522,35 @@ function travertine(seed: number): ProcImage {
       const m = mott(u, v);
       const g = grain(u, v);
       let rgb = mixRgb(cream, light, smooth(0.48, 0.72, B));
-      rgb = mixRgb(rgb, honey, smooth(0.5, 0.28, B) * 0.6 * (0.45 + L));
-      rgb = mixRgb(rgb, grey, smooth(0.5, 0.8, m) * 0.45);
-      const k = 1 + 0.13 * (L - 0.5) + 0.07 * (lf - 0.5) + 0.05 * (g - 0.5);
+      rgb = mixRgb(rgb, honey, smooth(0.5, 0.28, B) * 0.36 * (0.45 + L));
+      rgb = mixRgb(rgb, grey, smooth(0.5, 0.8, m) * 0.3);
+      const k = 1 + 0.07 * (L - 0.5) + 0.05 * (lf - 0.5) + 0.05 * (g - 0.5);
       rgb = [rgb[0] * k, rgb[1] * k, rgb[2] * k];
       // Voids: the ragged noise, squeezed along the bedding, breaks through where a bed is porous.
       const porous = smooth(0.62, 0.3, B) * 0.075 + smooth(0.55, 0.8, L) * 0.05 + (where(u, lv) - 0.5) * 0.16;
       const vd = smooth(0.75 - porous, 0.805 - porous, rag(u, lv));
-      rgb = mixRgb(rgb, pore, vd * 0.62);
+      rgb = mixRgb(rgb, pore, vd * 0.55);
       const h = (B - 0.5) * 0.3 + (L - 0.5) * 0.35 + (lf - 0.5) * 0.12 + g * 0.12 - vd * 1.5;
       img.set(x, y, rgb, h, 0.8 + 0.1 * g + 0.08 * vd, 1 - 0.45 * vd);
     }
   return img.finish(2.0);
+}
+
+/**
+ * Two courses of blocks darkened into a stone sheet (in place), for the Low tier, whose shader does not cut
+ * the joints: bed joints at v = 0 and 0.5, two head joints a course.
+ */
+export function bakeCourses(img: ProcImage) {
+  const S = img.size;
+  const heads = [0.31, 0.83];
+  const w = Math.max(1, Math.round(S / 512));
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const row = y < S / 2 ? 0 : 1;
+      if (y % (S / 2) >= w && Math.abs(x - Math.round(heads[row] * S)) >= w) continue;
+      const i = (y * S + x) * 4;
+      for (let c = 0; c < 3; c++) img.color[i + c] *= 0.72;
+    }
 }
 
 /**

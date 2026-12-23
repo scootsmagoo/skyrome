@@ -86,7 +86,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   marble: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.5, weather: 0.15, mottle: 0.05, grain: 0.25 },
   // The same stone as wall masonry (Luna blocks in 0.6 m courses): MeshBuilder.box picks it for wall-sized boxes.
   marble_ashlar: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.2, mottle: 0.04, grain: 0.25, ashlar: { block: [1.5, 0.6], joint: 0.008, tone: 0.06 } },
-  marble_veined: { set: 'marble_veined', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.8, weather: 0.15 },
+  marble_veined: { set: 'marble_veined', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.15 },
   marble_giallo: { set: 'marble_veined', tile: 1.6, normal: 0.6, macro: 0.08, contrast: 0.7, weather: 0.1, vein: { color: 0x9c4a2c, amount: 0.7 } },
   marble_pavonazzetto: { set: 'marble_veined', tile: 2.0, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.1, vein: { color: 0x5e3350, amount: 0.8 } },
   porphyry: { proc: 'porphyry', tile: 0.8, macro: 0.04 },

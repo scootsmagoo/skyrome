@@ -31,6 +31,7 @@ import { column } from '../../../arch/classical/column';
 import { entablature, corniceOnlyProfile } from '../../../arch/classical/entablature';
 import { ORDER_PROPORTIONS, type Order } from '../../../arch/classical/orders';
 import { inscriptionPanel } from '../../../arch/common/inscription';
+import { archUVs, bandUVs, voussoirRing } from '../../../arch/common/voussoir';
 import { Draw } from '../../../arch/fabric';
 import { placeProp, type PropKind } from '../../../arch/props';
 import { Rng } from '../../../core/Rng';
@@ -228,7 +229,7 @@ export function colosseumLayout(): ColosseumLayout {
 type Level = 'near' | 'mid' | 'low';
 
 /** Archway head: the masonry above a semicircular opening (x centred, front face at z = -d/2). */
-function archHead(span: number, spring: number, top: number, depth: number, n: number): THREE.BufferGeometry {
+function archHead(span: number, spring: number, top: number, depth: number, n: number, m: THREE.Matrix4): THREE.BufferGeometry {
   const r = span / 2;
   const pts: V2[] = [[-r, spring]];
   for (let i = 1; i < n; i++) {
@@ -238,7 +239,7 @@ function archHead(span: number, spring: number, top: number, depth: number, n: n
   pts.push([r, spring], [r, top], [-r, top]);
   const g = extrudePolygon(pts, depth);
   g.translate(0, 0, depth / 2);
-  return g;
+  return archUVs(g, 0, spring, r, m);
 }
 
 /** Moulded archivolt band on a face (z = zf, facing −z), following the arch from springing to springing. */
@@ -249,7 +250,8 @@ function archivolt(b: MeshBuilder, mat: MaterialId, m: THREE.Matrix4, cx: number
     const a = Math.PI - (Math.PI * i) / n;
     pts.push(new THREE.Vector3(cx + Math.cos(a) * r, spring + Math.sin(a) * r, zf));
   }
-  b.add(sweep(prof, pts, { outward: new THREE.Vector3(0, 0, -1), caps: true }), mat, m);
+  b.add(bandUVs(sweep(prof, pts, { outward: new THREE.Vector3(0, 0, -1), caps: true }), cx, spring, r), mat, m, { uv: 'keep' });
+  voussoirRing(b, mat, m, { cx, cy: spring, r, r0: r + w * 0.9, r1: r + w + 0.34, z: zf, n });
 }
 
 /** Simple half-column (mid/low LOD): polygonal half shaft, block base and capital. */
@@ -303,7 +305,8 @@ function facadeBay(si: number, level: Level, bay: number, variant: 'window' | 's
     span(b, mat, m, -ext, 0, zf, p2, H, -zf);
     span(b, mat, m, bay - p2, 0, zf, bay + ext, H, -zf);
     const n = level === 'near' ? 12 : level === 'mid' ? 6 : 3;
-    b.add(archHead(COLOS.span, g.spring, H, d, n), mat, new THREE.Matrix4().makeTranslation(bay / 2, 0, 0));
+    const at = new THREE.Matrix4().makeTranslation(bay / 2, 0, 0);
+    b.add(archHead(COLOS.span, g.spring, H, d, n, at), mat, at, { uv: 'keep' });
     if (level === 'low') {
       // Column as a flat pilaster strip, entablature line as a band.
       span(b, mat, m, -g.D * 0.45, g.ped, zf - g.D * 0.35, g.D * 0.45, H - g.entH, zf);
@@ -409,7 +412,8 @@ function innerBay(si: number, level: 'near' | 'mid', bay: number): MeshBuilder {
   const top = si === 2 ? 4.2 : H; // the third storey is closed above by the summum seating
   span(b, 'travertine', m, -0.04, 0, -d / 2, p2, top, d / 2);
   span(b, 'travertine', m, bay - p2, 0, -d / 2, bay + 0.04, top, d / 2);
-  b.add(archHead(spanW, spring, top, d, level === 'near' ? 10 : 4), 'travertine', new THREE.Matrix4().makeTranslation(bay / 2, 0, 0));
+  const at = new THREE.Matrix4().makeTranslation(bay / 2, 0, 0);
+  b.add(archHead(spanW, spring, top, d, level === 'near' ? 10 : 4, at), 'travertine', at, { uv: 'keep' });
   if (level === 'near') {
     for (const zs of [-1, 1]) {
       span(b, 'travertine', m, p2 - 0.3, spring - 0.16, zs * d / 2 - 0.04, p2, spring, zs * d / 2 + 0.04, false, false);

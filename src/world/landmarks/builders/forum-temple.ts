@@ -378,7 +378,7 @@ export function arcadeRow(p: Part, spec: ArcadeRowSpec, m: THREE.Matrix4): numbe
       const spring = crown - span / 2;
       for (let i = 0; i < bays; i++) {
         const x = (i + 0.5) * bay;
-        archway(b, { span, springing: spring, pier: 0, depth, top, material: mat, trim: spec.trim ?? mat, detail: hi ? (spec.archDetail ?? 'high') : 'low', leftPier: false, rightPier: false, collide: false, keystone: hi }, mul(m, T(x, y, 0)));
+        archway(b, { span, springing: spring, pier: 0, depth, top, material: mat, trim: spec.trim ?? mat, detail: hi ? (spec.archDetail ?? 'high') : 'low', leftPier: false, rightPier: false, collide: false, keystone: hi, voussoirs: hi ? 'front' : 'none' }, mul(m, T(x, y, 0)));
         if (ped > 0) b.box(mat, span, ped * 0.92, depth * 0.3, mul(m, T(x, y + (ped * 0.92) / 2, -depth / 2 + depth * 0.15)), { collide: false });
       }
       // Piers between the arches (full piers inside, half piers at the ends).

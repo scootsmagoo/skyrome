@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { extrudePolygon, type V2 } from '../../../../arch/common/geom';
+import { bandUVs } from '../../../../arch/common/voussoir';
 import { registerBuildCache } from '../../../../gfx/release';
 
 const cache = new Map<string, THREE.BufferGeometry>();
@@ -108,7 +109,7 @@ export function archBandLite(r0: number, r1: number, spring: number, depth: numb
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
-    return g;
+    return bandUVs(g, 0, spring, r0);
   });
 }
 

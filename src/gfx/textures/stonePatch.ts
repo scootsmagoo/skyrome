@@ -9,7 +9,11 @@
  * - SK_VEIN: the dark veins of the albedo map take a colour of their own (violet in pavonazzetto,
  *   red-brown in giallo antico) instead of a darker shade of the ground.
  *
- * Both read `vMapUv`, so they only act inside USE_MAP.
+ * - SK_METAL: bare metal mirrors the sky at the sky's own brightness. The scene's environment light is
+ *   turned down because the lights fill the shade on matt surfaces, but metal has nothing else to show, so bronze went
+ *   as dark as wood.
+ *
+ * The first two read `vMapUv`, so they only act inside USE_MAP.
  */
 
 export interface AshlarSpec {
@@ -95,5 +99,13 @@ export const STONE_NORMAL_UV = /* glsl */ `
 export const STONE_NORMAL = /* glsl */ `
 #if defined( SK_ASHLAR ) && defined( USE_MAP )
     mapN.xy += skAshBump;
+#endif
+`;
+
+/** Before lights_fragment_end. */
+export const METAL_ENV = /* glsl */ `
+#if defined( SK_METAL ) && defined( USE_ENVMAP )
+radiance *= 1.7;
+iblIrradiance *= 1.7;
 #endif
 `;
