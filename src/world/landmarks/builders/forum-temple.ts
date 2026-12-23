@@ -333,6 +333,8 @@ export interface ArcadeRowSpec {
   storeys: ArcadeStoreySpec[];
   material?: MaterialId;
   trim?: MaterialId;
+  /** The engaged columns' shafts, when they are of another stone. */
+  shafts?: MaterialId;
   /** Column tier for the engaged columns (default 'mid' near, 'low' far). */
   tier?: Tier;
   /** Collide the ground-storey piers. */
@@ -392,7 +394,7 @@ export function arcadeRow(p: Part, spec: ArcadeRowSpec, m: THREE.Matrix4): numbe
       for (let i = 0; i <= bays; i++) {
         const x = i * bay;
         if (ped > 0) b.box(mat, D * 1.4, ped, D * 0.75, mul(m, T(x, y + ped / 2, -depth / 2 - D * 0.3)));
-        col(b, { order, D, H: colH, tier: hi ? (s.tier ?? tier) : 'stub', material: mat, kind: 'engaged', collide: false }, mul(m, T(x, y + ped, -depth / 2)));
+        col(b, { order, D, H: colH, tier: hi ? (s.tier ?? tier) : 'stub', material: spec.shafts ?? mat, trim: mat, kind: 'engaged', collide: false }, mul(m, T(x, y + ped, -depth / 2)));
       }
       const d = D * ORDER_PROPORTIONS[order].topRatio;
       const ez = -depth / 2 - d / 2;

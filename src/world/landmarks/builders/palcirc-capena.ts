@@ -178,9 +178,9 @@ function capena(ctx: LandmarkContext) {
     // Arch: a slab with an arched opening between the piers (only the part above the springing).
     const ah = top - bay.spring;
     const m = d.at(cx, bay.spring, AZ - AT);
-    m.geo(archUVs(archDoorWall(w + 0.6, ah, bay.span, 0.01, 2 * AT, hi ? 16 : 5), 0, 0.01, bay.span / 2, m.m), pierMat, 0, 0, 0, { keepUV: true });
+    m.geo(archUVs(archDoorWall(w + 0.6, ah, bay.span, 0.01, 2 * AT, hi ? 15 : 5), 0, 0.01, bay.span / 2, m.m), pierMat, 0, 0, 0, { keepUV: true });
     for (const [z, rot] of [[AZ - AT, 0], [AZ + AT, Math.PI]] as const) {
-      d.at(cx, 0, z, rot).geo(archBandLite(bay.span / 2, bay.span / 2 + 0.45, bay.spring, 0.06, hi ? 16 : 5), 'travertine', 0, 0, 0, { keepUV: true });
+      d.at(cx, 0, z, rot).geo(archBandLite(bay.span / 2, bay.span / 2 + 0.45, bay.spring, 0.06, hi ? 15 : 5), 'travertine', 0, 0, 0, { keepUV: true });
     }
     d.solid(cx - w / 2, bay.spring + bay.span / 2 - 0.1, AZ - AT, cx + w / 2, top, AZ + AT);
   }

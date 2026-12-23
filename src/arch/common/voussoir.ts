@@ -19,12 +19,10 @@ export function masonry(mat: MaterialId): MaterialId {
   return mat === 'marble' ? 'marble_ashlar' : mat;
 }
 
-/** v (m) along an arch of radius r: whole courses up each side, half a course either side of the crown. */
+/** v (m) along an arch of radius r: an odd number of whole courses from springing to springing, so a keystone sits at the crown. */
 export function voussoirV(angle: number, r: number): number {
-  const t = angle <= Math.PI / 2 ? angle : Math.PI - angle;
-  const k = Math.max(1, Math.round(((Math.PI / 2) * r) / 0.5 - 0.5)) + 0.5;
-  // The two sides are different stones.
-  return ((t / (Math.PI / 2)) * k + (angle <= Math.PI / 2 ? 0 : 200)) * COURSE;
+  const n = 2 * Math.max(1, Math.round((Math.PI * r) / 0.5 / 2 - 0.5)) + 1;
+  return (angle / Math.PI) * n * COURSE;
 }
 
 /**
@@ -39,18 +37,16 @@ export function archUVs(g: THREE.BufferGeometry, cx: number, cy: number, r: numb
   for (let i = 0; i < pos.count; i += 3) {
     let on = true;
     let flat = true;
-    let mx = 0;
     for (let k = i; k < i + 3; k++) {
       const x = pos.getX(k) - cx;
       const y = pos.getY(k) - cy;
       if (Math.abs(Math.hypot(x, y) - r) > 1e-3 || y < -1e-3) on = false;
       if (Math.abs(pos.getZ(k) - pos.getZ(i)) > 1e-4) flat = false;
-      mx += x;
     }
     if (!on || flat) continue;
     for (let k = i; k < i + 3; k++) {
-      let a = Math.atan2(pos.getY(k) - cy, pos.getX(k) - cx);
-      if (Math.abs(a - Math.PI / 2) < 1e-6) a += mx > 0 ? -1e-5 : 1e-5;
+      const x = pos.getX(k) - cx;
+      const a = Math.min(Math.PI, Math.max(0, Math.atan2(Math.max(0, pos.getY(k) - cy), x)));
       uv.setXY(k, pos.getZ(k) / UV_METERS, voussoirV(a, r) / UV_METERS);
     }
   }
@@ -63,18 +59,12 @@ export function bandUVs(g: THREE.BufferGeometry, cx: number, cy: number, r: numb
   const out = g.index ? g.toNonIndexed() : g.clone();
   const pos = out.getAttribute('position');
   const uv = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i += 3) {
-    const mx = pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2) - 3 * cx;
-    for (let k = i; k < i + 3; k++) {
-      const x = pos.getX(k) - cx;
-      const y = pos.getY(k) - cy;
-      let a = Math.max(0, Math.atan2(y, x));
-      if (y < 0) a = x > 0 ? 0 : Math.PI;
-      if (Math.abs(a - Math.PI / 2) < 1e-6) a += mx > 0 ? -1e-5 : 1e-5;
-      // (z joins u so the band's edges, which run straight back, are not one stretched line)
-      uv[k * 2] = (Math.hypot(x, y) + Math.abs(pos.getZ(k))) / UV_METERS;
-      uv[k * 2 + 1] = voussoirV(a, r) / UV_METERS;
-    }
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k) - cx;
+    const y = pos.getY(k) - cy;
+    // (z joins u so the band's edges, which run straight back, are not one stretched line)
+    uv[k * 2] = (Math.hypot(x, y) + Math.abs(pos.getZ(k))) / UV_METERS;
+    uv[k * 2 + 1] = voussoirV(Math.atan2(Math.max(0, y), x), r) / UV_METERS;
   }
   out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return out;

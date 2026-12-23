@@ -51,11 +51,12 @@ describe('cut stone', () => {
     expect(img.color[3]).toBe(200);
   });
 
-  it('puts a whole keystone at the crown and level joints at the springing', () => {
+  it('puts a keystone at the crown and level joints at both springings', () => {
     for (const r of [0.8, 1.7, 3.1, 6]) {
       expect(voussoirV(0, r)).toBe(0);
       const crown = voussoirV(Math.PI / 2, r) / COURSE;
       expect(crown % 1).toBeCloseTo(0.5);
+      expect((voussoirV(Math.PI, r) / COURSE) % 2).toBeCloseTo(1);
       // wedge blocks of about half a metre
       const size = ((Math.PI / 2) * r) / crown;
       expect(size).toBeGreaterThan(0.3);
@@ -77,7 +78,7 @@ describe('cut stone', () => {
     let checked = 0;
     for (let i = 0; i < pos.count; i++) {
       const a = Math.atan2(pos.getY(i), pos.getX(i));
-      if (a < 0.01 || a > Math.PI / 2 - 0.01) continue;
+      if (a < 0.01 || a > Math.PI - 0.01) continue;
       expect(uv.getY(i) * UV_METERS).toBeCloseTo(voussoirV(a, r), 3);
       expect(uv.getX(i) * UV_METERS).toBeCloseTo(pos.getZ(i), 3);
       checked++;
@@ -86,7 +87,7 @@ describe('cut stone', () => {
     const ring = bandUVs(new THREE.RingGeometry(r, r + 0.6, 16, 1, 0, Math.PI), 0, 0, r);
     const rp = ring.getAttribute('position');
     const ru = ring.getAttribute('uv');
-    // no triangle spans the jump between the two sides
+    // no triangle is stretched over more than a course or so
     for (let i = 0; i < rp.count; i += 3) {
       const v = [0, 1, 2].map((k) => ru.getY(i + k));
       expect(Math.max(...v) - Math.min(...v)).toBeLessThan(1);

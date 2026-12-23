@@ -109,8 +109,9 @@ function basilicaIulia(p: Part) {
     for (const z of [nz0 + (nz1 - nz0) / 3, nz0 + (2 * (nz1 - nz0)) / 3]) piers.push([x, z]);
   }
   for (const [x, z] of piers) {
-    d.box('marble', x, yA + top / 2, z, pier, top, pier, { collide: true });
-    if (hi) d.box('marble', x, yA + top - 0.1, z, pier + 0.16, 0.2, pier + 0.16);
+    // travertine inside: only the front piers are faced with marble
+    d.box('travertine', x, yA + top / 2, z, pier, top, pier, { collide: true });
+    if (hi) d.box('travertine', x, yA + top - 0.1, z, pier + 0.16, 0.2, pier + 0.16);
   }
   // arches along the rows, at low detail (they sit in shade under the ceiling)
   const spring = top - 2.2;
@@ -119,7 +120,7 @@ function basilicaIulia(p: Part) {
     for (let i = 0; i < nx; i++) {
       const x = ax0 + (i + 0.5) * bay;
       if (nave && (x < nx0 || x > nx1)) continue;
-      archway(b, { span: bay - pier, springing: spring, pier: 0, depth: pier, top, material: 'marble', detail: 'low', leftPier: false, rightPier: false, archivolt: false, impost: false, keystone: false, collide: false }, T(x, yA, z));
+      archway(b, { span: bay - pier, springing: spring, pier: 0, depth: pier, top, material: 'travertine', detail: 'low', leftPier: false, rightPier: false, archivolt: false, impost: false, keystone: false, collide: false }, T(x, yA, z));
     }
   }
   }
@@ -324,7 +325,7 @@ function basilicaAemilia(p: Part) {
     { order: 'doric' as const, height: 5.2 },
     { order: 'ionic' as const, height: 4.0, pedestal: 0.9, tier: 'low' as const },
   ];
-  const hP = arcadeRow(p, { bays, bay, pier: 0.85, depth, storeys, material: 'marble', collide: true, archDetail: 'low' }, T(-(bays * bay) / 2, fy, z0 + depth / 2));
+  const hP = arcadeRow(p, { bays, bay, pier: 0.85, depth, storeys, material: 'marble', shafts: 'marble_pavonazzetto', collide: true, archDetail: 'low' }, T(-(bays * bay) / 2, fy, z0 + depth / 2));
   // portico ceiling, upper floor and roof
   const zb = z0 + depth + pz;
   d.span('wood_dark', -hw + 0.6, fy + 5.2 - 0.9, z0 + depth, hw - 0.6, fy + 5.2 - 0.6, zb, { shadow: false });
