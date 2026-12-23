@@ -336,6 +336,8 @@ export interface BindOptions {
   softTo?: number;
   /** Body triangles the garment may bind to (e.g. not the hands). */
   filter?: (tri: number) => boolean;
+  /** The same per garment vertex (a sleeve binds to the arm in it, not to the ribs beside it). */
+  filterOf?: (vertex: number) => ((tri: number) => boolean) | undefined;
 }
 
 /** Bind a garment (reference pose) to the reference body it was simulated on. */
@@ -358,7 +360,8 @@ export function bindGarment(garment: SurfaceMesh, body: SurfaceMesh, grid: TriGr
     const px = garment.position[i * 3];
     const py = garment.position[i * 3 + 1];
     const pz = garment.position[i * 3 + 2];
-    if (!grid.nearest(px, py, pz, maxR, hit, opt.filter)) grid.nearest(px, py, pz, 4, hit, opt.filter);
+    const filter = opt.filterOf?.(i) ?? opt.filter;
+    if (!grid.nearest(px, py, pz, maxR, hit, filter)) grid.nearest(px, py, pz, 4, hit, filter);
     const t = Math.max(0, hit.tri);
     tri[i] = t;
     bu[i] = hit.u;

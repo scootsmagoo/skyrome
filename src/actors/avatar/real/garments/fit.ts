@@ -7,10 +7,10 @@
  * procedural pieces that remain: belts, armour skirts, aprons):
  *   position, normal, color, surf (u8: roughness, occlusion, pattern 12 wool / 13 linen, rim flag),
  *   skinIndex (u8), skinWeight, index, and
- *   cloth  (vec4: distance to the bordered edge (m), 0, pattern u, pattern v)
+ *   cloth  (vec4: distance to the bordered edge (m), the elbow's height where an arm pushes, pattern u, pattern v)
  *   trim   (vec4: border colour (linear), band width (m); 0 = no band)
  *   clavus (vec4: distance to the nearest clavus centre along the cloth (m), 0, half width, 2 = draw)
- *   legs   (vec4: leg axis |x| and z at the vertex's height, leg radius + clearance, 1 thigh / 2 shin / 0 none)
+ *   legs   (vec4: limb axis |x| and z, distance to keep, 1 thigh / 2 shin / 3 left arm / 5 right arm / 0 none)
  */
 import type { Sex } from '../../../appearance';
 import { B, PARENT_INDEX, type BoneName, type Rig } from '../../rig';
@@ -49,6 +49,8 @@ export interface BakedPlan {
   toga: boolean;
   stola: boolean;
   tunic: boolean;
+  /** The tunic above the belt (shoulders, sleeves, kolpos): worn with a tunic's skirt, under a toga or a stola. */
+  top: boolean;
   palla: boolean;
   cloak: boolean;
 }
@@ -77,9 +79,11 @@ interface Spec {
   clear?: (part: number) => number;
   /** Border band width (m at s = 1). */
   band: number;
+  hangsOn?: GarmentRules['hangsOn'];
 }
 
 const LEG_BONES: BoneName[] = ['thighL', 'thighR', 'shinL', 'shinR'];
+const ARMS = [B.upperArmL, B.forearmL, B.upperArmR, B.forearmR];
 const TORSO: BoneName[] = ['hips', 'spine', 'chest'];
 
 function tunicTop(L: Levels, sex: Sex) {
@@ -107,7 +111,23 @@ const skirtSpec = (hem: 'short' | 'knee' | 'long'): Spec => ({
   band: 0.025,
 });
 
+/** The tunic from the shoulders to the belt; `slip` is the same drawn in to lie under a stola's bodice. */
+const TOP: Spec = {
+  fabric: 'wool',
+  rough: 0.93,
+  bones: [...TORSO, 'neck', 'shoulderL', 'shoulderR', 'upperArmL', 'upperArmR', 'forearmL', 'forearmR'],
+  passes: 4,
+  hide: ['hips', 'spine', 'chest', 'shoulderL', 'shoulderR', 'upperArmL', 'upperArmR'],
+  hideMax: 0.12,
+  legs: false,
+  band: 0.02,
+  // Part 4 is the sleeves, 3 the body of the tunic.
+  hangsOn: (part) => (part === 4 ? 'arm' : 'trunk'),
+};
+
 const SPECS: Record<BakedId, Spec> = {
+  top: TOP,
+  slip: TOP,
   tunic_short: skirtSpec('short'),
   tunic_knee: skirtSpec('knee'),
   tunic_long: skirtSpec('long'),
@@ -248,12 +268,25 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
   const hideBones = spec.hide.map((b) => B[b]);
   const rule = new Float32Array(25);
   const half = 0.17 * L.s;
+  const elbow = refRig(sex).joints[B.forearmL * 3 + 1];
   r = {
+    hangsOn: spec.hangsOn,
     weights: (_body: BodyArrays, mesh: BakedMesh): WeightPolicy => ({
       allowed: (b) => allowed.has(b),
       parent: PARENT_INDEX,
       passes: spec.passes,
       adjust: (i, x, y, _z, w) => {
+        if (spec.arms) {
+          // Cloth over an arm goes with it down to the elbow and hangs from there: below, the trunk carries it (and
+          // the arm, when it moves, pushes it: the shell material). Left on the arm's bones it swung like a board.
+          const free = 1 - smooth(elbow - 0.14 * L.s, elbow + 0.16 * L.s, y);
+          for (const b of ARMS) {
+            const d = w[b] * free;
+            w[b] -= d;
+            w[B.spine] += d * 0.4;
+            w[B.hips] += d * 0.6;
+          }
+        }
         const sk = spec.skirt?.(L, sex);
         if (!sk) return;
         const own = !sk.parts || sk.parts.includes(mesh.part[i]);
@@ -286,8 +319,13 @@ registerGarmentRules((sex, id) => rulesFor(id, sex));
 
 /** The baked garments an appearance wears (those available for its sex and LOD), and what they replace. */
 export function bakedPlan(rc: RealContext, outfit: Outfit = resolveOutfit(rc.app)): BakedPlan {
-  const plan: BakedPlan = { ids: [], toga: false, stola: false, tunic: false, palla: false, cloak: false };
+  const plan: BakedPlan = { ids: [], toga: false, stola: false, tunic: false, top: false, palla: false, cloak: false };
   const has = (id: BakedId) => hasBaked(rc.sex, id, rc.lod);
+  const top: BakedId = outfit.stola && !outfit.toga ? 'slip' : 'top';
+  if (outfit.tunic && !outfit.armor.body && has(top)) {
+    plan.ids.push(top);
+    plan.top = true;
+  }
   if (outfit.toga) {
     const velata = rc.app.hair.style === 'veiled' && has('toga_velata');
     if (velata || has('toga')) {
@@ -453,9 +491,10 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
     fitGarment(bg.binding, rc.body, bg.bodyIndex, { position, normal }, undefined, extra);
     for (let v = 0; v < n; v++) if (bg.hide[v]) hide[v] = 1;
     // Colours.
-    const cloth = id.startsWith('tunic') ? outfit.tunic : id.startsWith('toga') ? outfit.toga : id === 'stola' ? outfit.stola : id === 'palla' ? outfit.palla : outfit.cloak;
+    const isTunic = id === 'top' || id === 'slip' || id.startsWith('tunic');
+    const cloth = isTunic ? outfit.tunic : id.startsWith('toga') ? outfit.toga : id === 'stola' ? outfit.stola : id === 'palla' ? outfit.palla : outfit.cloak;
     const base = cloth?.color ?? srgb('#cfc6b4');
-    const trimC = cloth?.trim && !(id.startsWith('tunic') && outfit.tunic?.clavi) ? cloth.trim : null;
+    const trimC = cloth?.trim && !(isTunic && outfit.tunic?.clavi) ? cloth.trim : null;
     const color = new Float32Array(count * 3);
     const surf = new Uint8Array(count * 4);
     const pat = spec.fabric === 'linen' ? PATTERN_BAKED_LINEN : PATTERN_BAKED_WOOL;
@@ -486,7 +525,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
     }
     // Clavi down the tunic skirt: the stripes at |x| = 0.07 s where the cloth leaves the belt, followed down the
     // cloth by its pattern u (a stripe woven into the cloth runs into the folds).
-    if (id.startsWith('tunic') && outfit.tunic?.clavi && !outfit.armor.body) clavi(m, position, count, s, outfit.tunic.clavi, clavus);
+    if (isTunic && outfit.tunic?.clavi && !outfit.armor.body) clavi(m, position, count, s, outfit.tunic.clavi, clavus);
     if (spec.legs) {
       legs ??= legRadii(rc.body, rc.rig);
       for (let i = 0; i < count; i++) {
@@ -496,33 +535,37 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         const k = Math.min(legs.r.length - 1, Math.max(0, Math.round(y / legs.dy)));
         legsA[i * 4] = axisTmp[0];
         legsA[i * 4 + 1] = axisTmp[1];
-        legsA[i * 4 + 2] = legs.r[k] * 1.08 + (spec.clear ? spec.clear(m.part[i]) : 0.016) * s;
+        // Never more than the cloth's own distance from the leg as it hangs at rest: the push answers a moving leg
+        // and leaves the standing drape alone (it used to shove whole hems out into shelves).
+        const rest = Math.hypot(Math.abs(position[i * 3]) - axisTmp[0], position[i * 3 + 2] - axisTmp[1]);
+        legsA[i * 4 + 2] = Math.min(legs.r[k] * 1.08 + (spec.clear ? spec.clear(m.part[i]) : 0.016) * s, rest * 0.98);
         legsA[i * 4 + 3] = y > L.knee + 0.04 * s ? 1 : 2;
       }
     }
     if (spec.arms) {
-      // Cloth beside an arm (from the wrist up to the shoulder, outboard of the shoulder joint) is pushed out of
-      // the upper arm's or forearm's capsule after skinning: the cloth was simulated with the arms hanging, and
-      // a bent elbow came through a palla or a toga's mantle. Codes 3/4 = left upper arm/forearm, 5/6 = right.
+      // Cloth over or beside an arm is pushed out of the moving arm after skinning (clothMaterial.ts): the arm's
+      // axis at rest, the distance to keep (never more than the cloth has at rest, or it stands out in wings) and,
+      // in cloth.y, the elbow's height. Codes 3 = the left arm, 5 = the right.
       arms ??= armRadii(rc.body, rc.rig);
       const J = rc.rig.joints;
-      const wrist = J[B.handL * 3 + 1];
+      const wrist = J[B.handL * 3 + 1] - 0.04 * s;
       const shoulder = J[B.upperArmL * 3 + 1];
       const elbow = J[B.forearmL * 3 + 1];
-      const inboard = Math.abs(J[B.upperArmL * 3]) - 0.07 * s;
+      const thick = arms.r[Math.round((elbow + 0.1 * s) / arms.dy)] * 1.05 + (spec.clear ? spec.clear(1) : 0.016) * s;
       for (let i = 0; i < count; i++) {
         const x = position[i * 3];
         const y = position[i * 3 + 1];
-        if (y <= L.crotch || y < wrist || y > shoulder + 0.03 * s) continue;
+        if (y <= L.crotch || y > shoulder + 0.05 * s) continue;
         const side = x >= 0 ? 1 : -1;
         if (spec.arms === 'left' && side < 0) continue;
-        if (Math.abs(x) < inboard) continue;
-        armAxis(rc.rig, y, axisTmp);
-        const k = Math.min(arms.r.length - 1, Math.max(0, Math.round(y / arms.dy)));
+        armAxis(rc.rig, Math.max(wrist, Math.min(shoulder, y)), axisTmp);
+        const rest = Math.hypot(Math.abs(x) - axisTmp[0], position[i * 3 + 2] - axisTmp[1]);
         legsA[i * 4] = axisTmp[0];
         legsA[i * 4 + 1] = axisTmp[1];
-        legsA[i * 4 + 2] = arms.r[k] * 1.1 + (spec.clear ? spec.clear(m.part[i]) : 0.016) * s;
-        legsA[i * 4 + 3] = (y > elbow ? 3 : 4) + (side > 0 ? 0 : 2);
+        // Over the shoulder the cloth lies on the arm and turns with it: nothing to push there.
+        legsA[i * 4 + 2] = Math.min(thick, rest * 0.98) * (1 - smooth(shoulder - 0.08 * s, shoulder + 0.02 * s, y));
+        legsA[i * 4 + 3] = side > 0 ? 3 : 5;
+        clothA[i * 4 + 1] = elbow;
       }
     }
     garments.push({
@@ -544,10 +587,10 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
   return { garments, hide };
 }
 
-/** The layers worn over a garment of the plan (garments.py's UNDER table), or its own outer parts. */
+/** The layers worn over a garment of the plan (tools/characters/drape/wardrobe.mjs), or its own outer parts. */
 function layerMask(rc: RealContext, plan: BakedPlan, id: BakedId): Uint8Array | null {
   if (id === 'toga' || id === 'toga_velata') return coveredVertices(rc.sex, id, rc.lod, [], 1);
-  const over = plan.ids.filter((o) => (id.startsWith('tunic') && o !== id && (o === 'paenula' || o === 'sagum' || o === 'lacerna' || o === 'palla')) || (id === 'stola' && o === 'palla'));
+  const over = plan.ids.filter((o) => (id.startsWith('tunic') && o !== id && (o === 'paenula' || o === 'sagum' || o === 'lacerna' || o === 'palla')) || (id === 'stola' && o === 'palla') || ((id === 'top' || id === 'slip') && o !== id && !o.startsWith('tunic')));
   return over.length ? coveredVertices(rc.sex, id, rc.lod, over) : null;
 }
 
@@ -577,7 +620,7 @@ function clavi(m: BakedMesh, position: Float32Array, count: number, s: number, k
       let u = 0;
       for (let i = 0; i < count; i++) {
         if (m.pattern[i * 2 + 1] > 0.16) continue;
-        if (position[i * 3 + 2] > 0 !== front) continue;
+        if (m.normal[i * 3 + 2] > 0 !== front) continue;
         const d = Math.abs(position[i * 3] - sx * cx);
         if (d < best) {
           best = d;

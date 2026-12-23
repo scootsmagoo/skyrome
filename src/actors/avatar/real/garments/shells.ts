@@ -149,7 +149,11 @@ export const buildShells: BuildShells = (rc) => {
       hemTilt: (th) => (Math.sin(th) < -0.1 ? 0.3 * s : 0),
     });
   }
-  buildBelt(ctx, L, prof);
+  const baked = plan.ids.length ? fitBaked(rc, plan, outfit) : null;
+  // Over baked cloth the belt lies on the cloth; a toga hides it.
+  if (baked && (plan.top || plan.stola)) {
+    if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments);
+  } else buildBelt(ctx, L, prof);
   let cloakFrom = 0;
   let cloakTo = 0;
   const procPalla = !!o.palla && !o.toga && !plan.palla;
@@ -162,7 +166,6 @@ export const buildShells: BuildShells = (rc) => {
     if (procCloak) buildRealCloak(ctx, L, pr.wide);
     cloakTo = ctx.b.vertexCount;
   }
-  const baked = plan.ids.length ? fitBaked(rc, plan, outfit) : null;
   if (ctx.b.vertexCount === 0 && !baked?.garments.length) return null;
   const proc = ctx.b.vertexCount ? ctx.b.build() : null;
   if (proc && cloakTo > cloakFrom) {
@@ -176,6 +179,61 @@ export const buildShells: BuildShells = (rc) => {
   if (baked) for (let v = 0; v < hide.length; v++) hide[v] |= baked.hide[v];
   return { geometry, hide };
 };
+
+/**
+ * The belt round the fitted cloth: at every angle just outside the furthest cloth under it (measured on the garment
+ * itself, so it neither sinks into the gathers nor floats), leather for men, a cord for a woman's high girdle.
+ */
+export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: FittedGarment[]) {
+  const belt = ctx.outfit.belt;
+  if (!belt) return;
+  const s = L.s;
+  const y0 = belt.high ? L.chest - 0.045 * s : L.belt;
+  const h = (belt.military ? 0.05 : belt.high ? 0.013 : 0.024) * s;
+  const seg = ctx.hi ? 28 : 14;
+  const zc = bp.centre(y0);
+  const N = 72;
+  const r = new Float32Array(N);
+  for (let k = 0; k < N; k++) r[k] = bp.radius(y0, (k / N) * Math.PI * 2) + 0.006 * s;
+  for (const g of garments) {
+    if (!g.id.startsWith('tunic') && g.id !== 'stola') continue;
+    for (let i = 0; i < g.count; i++) {
+      if (Math.abs(g.position[i * 3 + 1] - y0) > h * 0.5 + 0.004 * s) continue;
+      const x = g.position[i * 3], z = g.position[i * 3 + 2] - zc;
+      const k = Math.round((Math.atan2(z, x) / (Math.PI * 2)) * N + N) % N;
+      r[k] = Math.max(r[k], Math.hypot(x, z));
+    }
+  }
+  // Drawn tight: a taut line over the high points.
+  const at = (th: number) => {
+    let m = 0;
+    for (let k = 0; k < N; k++) {
+      const c = Math.cos(th - (k / N) * Math.PI * 2);
+      if (c > 0.94) m = Math.max(m, r[k] * (0.35 + 0.65 * c));
+    }
+    return m;
+  };
+  ctx.b.grid(
+    seg,
+    4,
+    true,
+    (i, j, v) => {
+      const th = (i / seg) * Math.PI * 2;
+      const mid = j === 1 || j === 2;
+      const R = at(th) + (mid ? 0.0045 : 0.0005) * s;
+      v.x = Math.cos(th) * R;
+      v.y = y0 + (j < 2 ? -1 : 1) * (mid ? h / 2 - 0.002 * s : h / 2);
+      v.z = zc + Math.sin(th) * R;
+      v.r = belt.color.r;
+      v.g = belt.color.g;
+      v.b = belt.color.b;
+      v.s = SURF.leather;
+      v.w = [B.hips, 0.5, B.spine, 0.5];
+    },
+    'auto',
+    () => [0, y0, zc],
+  );
+}
 
 /**
  * One geometry for the procedural pieces and the fitted baked garments, in the shell material's layout (see

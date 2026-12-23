@@ -196,15 +196,22 @@ const PAINT_STEP = 2048;
  */
 export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): Generator<void, BodyPaint, void> {
   let outfit = resolveOutfit(app);
+  // What the torso and the arms are painted with (the rest is worn as cloth over them: fit.ts).
+  let onSkin = outfit;
   if (lod !== undefined && lod <= 2) {
     const plan = bakedPlan({ app, rig, sex: app.sex, lod: lod as 0 | 1 | 2, body }, outfit);
     if (plan.toga || plan.stola) outfit = { ...outfit, toga: plan.toga ? null : outfit.toga, stola: plan.stola ? null : outfit.stola };
+    onSkin = { ...outfit, cloak: plan.cloak ? null : outfit.cloak };
+    // The tunic's cloth covers the shoulders and upper arms; only long sleeves are still painted, below its own.
+    if (plan.top) onSkin.tunic = null;
   }
   // The clavi are not painted on the vertices (see BodyPaint.clavus): paintTorso sees a tunic without them.
   const clavi = outfit.tunic?.clavi;
   const ctx: Ctx = makeCtx(rig, app, clavi ? { ...outfit, tunic: { ...outfit.tunic!, clavi: undefined } } : outfit, 'high');
+  const longSleeve = outfit.tunic && (outfit.tunic.sleeve === 'elbow' || outfit.tunic.sleeve === 'long');
   // A palla is built as drapery shells (shells.ts, drape.ts): the torso and the arm are painted with what lies under it.
-  const bodyCtx: Ctx = outfit.palla && !outfit.toga ? { ...ctx, outfit: { ...outfit, palla: null } } : ctx;
+  const bodyCtx: Ctx = { ...ctx, outfit: { ...onSkin, tunic: onSkin.tunic && ctx.outfit.tunic, palla: outfit.toga ? outfit.palla : null } };
+  const armCtx: Ctx = longSleeve ? { ...bodyCtx, outfit: { ...bodyCtx.outfit, tunic: ctx.outfit.tunic } } : bodyCtx;
   const L = levels(rig);
   // A stola's straps are thinner than the sculpt's vertex spacing (they paint as red spikes up the shoulders and the
   // back): over a tunic the stola simply ends at the armpit and the tunic shows above it.
@@ -282,7 +289,7 @@ export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): G
       const lat = (x - axis[0]) * sign;
       const fz = z - axis[1];
       const th = Math.atan2(fz, lat);
-      return r.startsWith('arm') ? paintArm(bodyCtx, L, side, y, th, Math.hypot(lat, fz), false) : paintLeg(ctx, L, side, y, th, false);
+      return r.startsWith('arm') ? paintArm(armCtx, L, side, y, th, Math.hypot(lat, fz), false) : paintLeg(ctx, L, side, y, th, false);
     }
     if (r === 'footL' || r === 'footR') {
       const sign = r.endsWith('L') ? 1 : -1;

@@ -1,20 +1,21 @@
 /**
- * The baked cloth library: garments simulated offline in Blender (tools/characters/garments.py) on the reference
+ * The baked cloth library: garments settled offline by a cloth solver (tools/characters/drape/) on the reference
  * bodies, loaded from public/models/garments/<sex>.glb, and bound once per (sex, garment, LOD) to the reference
  * body of the same LOD (bind.ts). fit.ts fits them to each person.
  *
  * GLB contract (one file per sex): meshes `<id>_lod<k>` (k = 0..2) in the reference bind pose (game space) with
- * TEXCOORD_0 = pattern coordinates (metres on the flat cloth), TEXCOORD_1 = (distance to the nearest bordered
- * edge in metres, ambient occlusion), TEXCOORD_2 = (part id, 1 on the turned hem's rim). glTF stores v flipped
- * (1 - v), so the second component of each is read back as 1 - v.
+ * TEXCOORD_0 = pattern coordinates (on the flat cloth), TEXCOORD_1 = (distance to the nearest bordered edge,
+ * ambient occlusion), TEXCOORD_2 = (part id, 1 on the turned hem's rim). Packed (KHR_mesh_quantization): positions
+ * are int16 in 1/16384 m (the node's scale), pattern coordinates and border distances unorm16 of 8 m.
  */
 import type * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Sex } from '../../../appearance';
+import { B } from '../../rig';
 import type { BodyArrays } from '../morph';
 import { TriGrid, bindGarment, coverMask, transferWeights, type Binding, type CoverOptions, type WeightPolicy, type BindOptions } from './bind';
 
-export const BAKED_IDS = ['tunic_short', 'tunic_knee', 'tunic_long', 'toga', 'toga_velata', 'stola', 'palla', 'paenula', 'sagum', 'lacerna'] as const;
+export const BAKED_IDS = ['top', 'slip', 'tunic_short', 'tunic_knee', 'tunic_long', 'toga', 'toga_velata', 'stola', 'palla', 'paenula', 'sagum', 'lacerna'] as const;
 export type BakedId = (typeof BAKED_IDS)[number];
 
 export interface BakedMesh {
@@ -73,7 +74,7 @@ export async function loadBakedGarments(loader: GLTFLoader, baseUrl: string, tem
         const m = /^([a-z_]+)_lod([0-2])$/.exec(o.name);
         const mesh = o as THREE.Mesh;
         if (!m || !mesh.isMesh || !(BAKED_IDS as readonly string[]).includes(m[1])) return;
-        meshes.set(key(sex, m[1] as BakedId, Number(m[2])), readMesh(mesh.geometry));
+        meshes.set(key(sex, m[1] as BakedId, Number(m[2])), readMesh(mesh.geometry, mesh.scale.x));
       });
     }),
   );
@@ -88,35 +89,39 @@ export async function loadBakedGarments(loader: GLTFLoader, baseUrl: string, tem
     }
 }
 
-function readMesh(g: THREE.BufferGeometry): BakedMesh {
-  const n = g.getAttribute('position').count;
+/** Metres of the packed pattern coordinates' and border distances' full range (tools/characters/drape/finish.mjs). */
+const PATTERN_RANGE = 8;
+
+function readMesh(g: THREE.BufferGeometry, scale: number): BakedMesh {
+  const pos = g.getAttribute('position');
+  const nrm = g.getAttribute('normal');
+  const n = pos.count;
   const uv0 = g.getAttribute('uv');
   const uv1 = g.getAttribute('uv1');
   const uv2 = g.getAttribute('uv2');
+  const position = new Float32Array(n * 3);
+  const normal = new Float32Array(n * 3);
   const pattern = new Float32Array(n * 2);
   const border = new Float32Array(n);
   const ao = new Float32Array(n);
   const part = new Uint8Array(n);
   const rim = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    pattern[i * 2] = uv0 ? uv0.getX(i) : 0;
-    pattern[i * 2 + 1] = uv0 ? 1 - uv0.getY(i) : 0;
-    border[i] = uv1 ? uv1.getX(i) : 9;
-    ao[i] = uv1 ? Math.min(1, Math.max(0, 1 - uv1.getY(i))) : 1;
-    part[i] = uv2 ? Math.round(uv2.getX(i)) : 0;
-    rim[i] = uv2 && 1 - uv2.getY(i) > 0.5 ? 1 : 0;
+    position[i * 3] = pos.getX(i) * scale;
+    position[i * 3 + 1] = pos.getY(i) * scale;
+    position[i * 3 + 2] = pos.getZ(i) * scale;
+    const l = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i)) || 1;
+    normal[i * 3] = nrm.getX(i) / l;
+    normal[i * 3 + 1] = nrm.getY(i) / l;
+    normal[i * 3 + 2] = nrm.getZ(i) / l;
+    pattern[i * 2] = uv0.getX(i) * PATTERN_RANGE;
+    pattern[i * 2 + 1] = uv0.getY(i) * PATTERN_RANGE;
+    border[i] = uv1.getX(i) * PATTERN_RANGE;
+    ao[i] = uv1.getY(i);
+    part[i] = uv2.getX(i);
+    rim[i] = uv2.getY(i);
   }
-  const idx = g.index!.array;
-  return {
-    position: Float32Array.from(g.getAttribute('position').array as ArrayLike<number>),
-    normal: Float32Array.from(g.getAttribute('normal').array as ArrayLike<number>),
-    index: n > 65535 ? Uint32Array.from(idx as ArrayLike<number>) : Uint16Array.from(idx as ArrayLike<number>),
-    pattern,
-    border,
-    ao,
-    part,
-    rim,
-  };
+  return { position, normal, index: Uint16Array.from(g.index!.array as ArrayLike<number>), pattern, border, ao, part, rim };
 }
 
 export function bakedLoaded(): boolean {
@@ -151,12 +156,27 @@ export interface BoundGarment {
 
 export interface GarmentRules {
   bind?: BindOptions;
+  /** Which skin a part of the garment hangs on: a sleeve only on the arm, a tunic's body never (any, when absent). */
+  hangsOn?: (part: number) => 'arm' | 'trunk' | null;
   weights: (body: BodyArrays, mesh: BakedMesh) => WeightPolicy;
   cover: (body: BodyArrays) => Omit<CoverOptions, 'eligible'> & { eligible: (v: number) => boolean };
 }
 
 const bound = new Map<string, BoundGarment>();
 const grids = new Map<string, TriGrid>();
+
+const ARM_BONES = new Set([B.upperArmL, B.forearmL, B.handL, B.fingersL, B.indexL, B.upperArmR, B.forearmR, B.handR, B.fingersR, B.indexR]);
+
+/** Per triangle of a body: 1 where it is mostly the arm's. */
+function armTriangles(body: BodyArrays, index: ArrayLike<number>): Uint8Array {
+  const out = new Uint8Array(index.length / 3);
+  for (let t = 0; t < out.length; t++) {
+    let w = 0;
+    for (let c = 0; c < 3; c++) for (let q = 0; q < 4; q++) if (ARM_BONES.has(body.skinIndex[index[t * 3 + c] * 4 + q])) w += body.skinWeight[index[t * 3 + c] * 4 + q];
+    out[t] = w > 1.5 ? 1 : 0;
+  }
+  return out;
+}
 
 /** The garment bound to its reference body (computed on first use, then shared by every person). */
 export function boundGarment(sex: Sex, id: BakedId, lod: number, rules: GarmentRules): BoundGarment | null {
@@ -172,7 +192,19 @@ export function boundGarment(sex: Sex, id: BakedId, lod: number, rules: GarmentR
     grid = new TriGrid(tpl.body.position, tpl.index, 0.035);
     grids.set(gk, grid);
   }
-  const binding = bindGarment({ position: mesh.position, normal: mesh.normal, index: mesh.index }, { position: tpl.body.position, normal: tpl.body.normal, index: tpl.index }, grid, rules.bind);
+  let bind = rules.bind;
+  if (rules.hangsOn) {
+    const arm = armTriangles(tpl.body, tpl.index);
+    const on = rules.hangsOn;
+    bind = {
+      ...bind,
+      filterOf: (i) => {
+        const w = on(mesh.part[i]);
+        return w === null ? undefined : (t) => arm[t] === (w === 'arm' ? 1 : 0);
+      },
+    };
+  }
+  const binding = bindGarment({ position: mesh.position, normal: mesh.normal, index: mesh.index }, { position: tpl.body.position, normal: tpl.body.normal, index: tpl.index }, grid, bind);
   const w = transferWeights(binding, tpl.body, tpl.index, 25, rules.weights(tpl.body, mesh));
   const cover = rules.cover(tpl.body);
   const gGrid = new TriGrid(mesh.position, mesh.index, 0.04);

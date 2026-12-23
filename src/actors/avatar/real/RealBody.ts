@@ -26,7 +26,7 @@ import { avatarMaterial } from '../material';
 import { realClothMaterial, realShellMaterial } from './garments/clothMaterial';
 import { levels } from '../build/body';
 import { buildArmorPieces } from '../build/armor';
-import { buildBelt, buildLowerGarments } from '../build/garments';
+import { buildLowerGarments } from '../build/garments';
 import { buildCloak } from '../build/cloak';
 import { headFrame } from '../build/head';
 import { makeCtx, srgb } from '../build/common';
@@ -328,8 +328,8 @@ function rigidPieces(e: Entry, lod: number, shells: boolean, torso: TorsoMeasure
   const ctx = makeCtx(e.rig, e.app, o, lod === 0 ? 'high' : 'low');
   const L = levels(e.rig);
   const prof = new MeasuredProfile(ctx, L, torso);
-  if (shells) buildBelt(ctx, L, prof);
-  else {
+  // The belt comes with the shells (garments/shells.ts), fitted to their cloth.
+  if (!shells) {
     buildLowerGarments(ctx, L, prof);
     buildCloak(ctx, L, prof);
   }

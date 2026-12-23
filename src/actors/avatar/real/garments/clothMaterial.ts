@@ -91,21 +91,18 @@ if (vPat > 11.5 && vPat < 13.5) {
 `;
 
 /**
- * Legs inside long cloth (vertex shader, after skinning): a skirt vertex below the crotch is pushed out of the
- * capsule round the thigh or shin at its height (axis and radius per vertex in `legs`, the bone matrices from
- * the skeleton), so a striding leg presses the cloth forward instead of poking through it.
+ * Limbs inside loose cloth (vertex shader, after skinning). A skirt vertex below the crotch is pushed out of the
+ * capsule round the thigh or shin at its height (axis and radius per vertex in `legs`, the bone matrices from the
+ * skeleton), so a striding leg presses the cloth forward instead of poking through it. Cloth over the arms (cloaks,
+ * the palla, the toga's left side) is lifted by the posed upper arm and forearm: always toward the side of the arm it
+ * hangs on at rest, so a raised arm carries the cloth in front of it and never slips out through it.
  */
 const LEG_PUSH = /* glsl */ `
 #ifdef USE_SKINNING
-if (legs.z > 0.0) {
-  // Codes 1/2: thigh/shin (both legs); 3/4: left upper arm/forearm; 5/6: the right arm's.
-  bool arm = legs.w > 2.5;
+if (legs.z > 0.0 && legs.w < 2.5) {
   for (int k = 0; k < 2; k++) {
-    if (arm && k == 1) break;
-    float side = arm ? (legs.w < 4.5 ? 1.0 : -1.0) : (k == 0 ? 1.0 : -1.0);
-    float bi = arm
-      ? (legs.w < 3.5 ? ${B.upperArmL}.0 : legs.w < 4.5 ? ${B.forearmL}.0 : legs.w < 5.5 ? ${B.upperArmR}.0 : ${B.forearmR}.0)
-      : (legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0));
+    float side = k == 0 ? 1.0 : -1.0;
+    float bi = legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0);
     mat4 bm = bindMatrixInverse * getBoneMatrix(bi) * bindMatrix;
     vec3 la = (bm * vec4(side * legs.x, position.y, legs.y, 1.0)).xyz;
     vec3 ld = normalize(mat3(bm) * vec3(0.0, -1.0, 0.0));
@@ -114,6 +111,28 @@ if (legs.z > 0.0) {
     vec3 lr = lq - ld * lt;
     float lrl = length(lr);
     if (lrl < legs.z && lrl > 1e-4) transformed += lr * (legs.z / lrl - 1.0);
+  }
+} else if (legs.z > 0.0) {
+  float side = legs.w < 4.0 ? 1.0 : -1.0;
+  vec3 e = vec3(side * legs.x, cloth.y, legs.y);
+  float seg = cloth.y * 0.285;
+  vec3 out0 = vec3(position.x - e.x, 0.0, position.z - e.z);
+  float o0 = length(out0);
+  if (o0 > 1e-4) {
+    vec3 dir = normalize(mat3(skinMatrix) * (out0 / o0));
+    for (int k = 0; k < 2; k++) {
+      mat4 bm = bindMatrixInverse * getBoneMatrix(side > 0.0 ? (k == 0 ? ${B.upperArmL}.0 : ${B.forearmL}.0) : (k == 0 ? ${B.upperArmR}.0 : ${B.forearmR}.0)) * bindMatrix;
+      vec3 a = (bm * vec4(e, 1.0)).xyz;
+      vec3 b = (bm * vec4(e + vec3(0.0, k == 0 ? seg : -seg, 0.0), 1.0)).xyz;
+      vec3 ab = b - a;
+      vec3 q = transformed - a - ab * clamp(dot(transformed - a, ab) / dot(ab, ab), 0.0, 1.0);
+      float t = dot(q, dir);
+      float lat = length(q - dir * t) / (legs.z * 1.6);
+      if (lat < 1.0) {
+        float need = legs.z * sqrt(1.0 - lat * lat) - t;
+        if (need > 0.0) transformed += dir * min(need, 0.35);
+      }
+    }
   }
 }
 #endif
@@ -191,7 +210,7 @@ function make(name: string, withCover: boolean): THREE.MeshStandardMaterial {
     base.onBeforeCompile(shader, renderer);
     patch(shader, withCover);
   };
-  m.customProgramCacheKey = () => `skyrome-${name}-v8`;
+  m.customProgramCacheKey = () => `skyrome-${name}-v9`;
   return m;
 }
 
