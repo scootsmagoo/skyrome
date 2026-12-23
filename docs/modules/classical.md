@@ -186,11 +186,22 @@ vertices, 39 MB on the GPU and 5 MB in the JS heap (high).
 - `src/scenes/arch.ts` creates a `WorldRegistry` when the game has none (scene-local), so the
   amphitheatre's far shell swaps in beyond 180 m.
 
+## Shelter: why a facade in shade has depth
+
+The sky probe and the environment map light every face alike, and in the Forum they are nearly all the light a
+facade in shade gets (measured: the environment map alone about three quarters), so arches, recesses and wall
+were one pale sheet. `src/world/landmarks/shelter.ts` works out, when a landmark is built, how much open air each
+corner sees (its own triangles in a grid of cells, 20 rays), and keeps it as the **length of the vertex normal**
+(0.3 to 1): no attribute, no memory, no draw. `shelterPatch.ts` dims the fill light by it; sunlight is left
+alone. So never renormalise a landmark's normals: `packNormals`, `LandmarkBatcher` and `simplifyByGrid` keep short
+ones. A builder can add its own (`MeshBuilder.add(..., { shelter })`: the hollows of the Rostra's rams).
+`?lodoff=shelter` builds without it.
+
 ## Known limits / next steps
 
-- There is no ambient occlusion: shaded facades, the cavea and coffers read flatter than they
-  should. The kit compensates (softer marble veining, grey-marble risers, darker coffer backs,
-  a greyer ground behind the passage reliefs); an SSAO/GTAO pass belongs to the gfx/post owner.
+- Shelter is baked per vertex on 0.6 m cells: it shades porticoes, arches and cornices, not joints or
+  mouldings (the screen AO does those, near the camera), and a big plain triangle carries only its corners' values.
+  Runtime-filled landmarks' instances, columns and statues have none.
 - Statues use the 'low' geometry at 'far'. Trajan's Column and the statues would suit impostor
   billboards at skyline distance (research LOD3).
 - Corinthian leaves are scalloped bands, not individually sculpted acanthus.

@@ -888,55 +888,58 @@ export function col(b: MeshBuilder, s: ColSpec, at: THREE.Matrix4) {
 
 // ---------------------------------------------------------------- furniture
 
+/** Along a ram from the wall (share of its length), half width and half height there: flange, socket, collar, then the tall narrow core of the head. */
+const RAM_PROFILE: [number, number, number][] = [[0, 0.6, 0.56], [0.06, 0.57, 0.53], [0.1, 0.48, 0.47], [0.42, 0.38, 0.43], [0.47, 0.43, 0.47], [0.52, 0.34, 0.41], [0.95, 0.13, 0.37]];
+let ramBody: THREE.BufferGeometry | null = null;
+
+/** The socket that wrapped keel and stem, and the head's core: one smooth casting (unit size, toward −z). */
+function ramCasting(): THREE.BufferGeometry {
+  if (ramBody) return ramBody;
+  const N = 10;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const pw = (v: number) => Math.sign(v) * Math.abs(v) ** 0.85;
+  for (const [z, rx, ry] of RAM_PROFILE) for (let i = 0; i < N; i++) {
+    const a = ((i + 0.5) / N) * Math.PI * 2;
+    pos.push(pw(Math.cos(a)) * rx, pw(Math.sin(a)) * ry, -z);
+  }
+  for (let k = 0; k < RAM_PROFILE.length - 1; k++) for (let i = 0; i < N; i++) {
+    const a = k * N + i, b = k * N + ((i + 1) % N), c = a + N, d = b + N;
+    idx.push(a, d, b, a, c, d);
+  }
+  const front = (RAM_PROFILE.length - 1) * N;
+  for (let i = 1; i < N - 1; i++) idx.push(front, front + i + 1, front + i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return (ramBody = g);
+}
+
 /**
  * A bronze warship ram (rostrum), after the Athlit ram: a long socket that wrapped the keel and the
- * stem, tapering to a blunt head of three horizontal blades crossed by a vertical plate, with the
- * fore-deck cap sloping back to the wall. Origin at the mount on a wall face (z = 0), pointing
- * toward −z, `len` long. Dark patinated bronze, so the beaks read against the marble.
+ * stem, cast in one with its collar and the tall core of its head, which three horizontal fins cross,
+ * thick at the root and flaring to a blunt edge. Origin at the mount on a wall face (z = 0), pointing
+ * toward −z, `len` long. Oiled golden-brown bronze, nearly black between the fins and at the wall.
  */
 export function shipRam(b: MeshBuilder, at: THREE.Matrix4, len = 1.4, mat: MaterialId | THREE.Material = ramBronze()) {
   const w = len * 0.4;
   const h = len * 0.5;
-  // socket: an eight-sided frustum from the wall to the head, narrowing as it goes (the bronze
-  // wrapped the keel timber, so the section is a rounded diamond, taller than wide)
-  const sock = new THREE.CylinderGeometry(0.2, 0.5, 1, 8, 1);
-  sock.rotateY(Math.PI / 8);
-  sock.rotateX(-Math.PI / 2);
-  sock.scale(w, h, len * 0.8);
-  sock.translate(0, 0, -len * 0.4);
-  b.add(sock, mat, at);
-  // the flange where the socket met the hull
-  const fl = new THREE.BoxGeometry(w * 1.08, h * 1.0, len * 0.05);
-  fl.translate(0, 0, -len * 0.025);
-  b.add(fl, mat, at);
-  // two cast collars round the socket
-  for (const k of [0.32, 0.62]) {
-    const f = 1 - 0.55 * k;
-    const ring = new THREE.CylinderGeometry(0.5, 0.5, len * 0.035, 8, 1);
-    ring.rotateY(Math.PI / 8);
-    ring.rotateX(-Math.PI / 2);
-    ring.scale(w * (0.56 + 0.44 * f) * 1.06, h * (0.56 + 0.44 * f) * 1.06, 1);
-    ring.translate(0, 0, -len * k);
-    b.add(ring, mat, at);
+  // Soot and old oil where a cloth does not reach: at the wall, and on the core between the fins.
+  const hollow = (p: THREE.Vector3) => {
+    const z = -p.z / len;
+    const wall = Math.min(1, 0.6 + z * 5);
+    const x = Math.abs(p.x) / w;
+    const core = z > 0.5 ? Math.min(1, 0.5 + Math.max(0, x - 0.14) * 1.6) : 1;
+    return Math.max(0.3, Math.min(wall, core) * (p.y < 0 ? 0.88 : 1));
+  };
+  b.add(ramCasting().clone().scale(w, h, len), mat, at, { shelter: hollow });
+  for (const y of [-0.3, 0, 0.3]) {
+    const fin = new THREE.BoxGeometry(w * 0.56, h * 0.2, len * 0.44);
+    taperZ(fin, 1.75, 0.28);
+    fin.translate(0, y * h, -len * 0.78);
+    b.add(fin, mat, at, { shelter: hollow });
   }
-  // the fore-deck cap: a wedge rising back to the wall
-  const cap = new THREE.BoxGeometry(w * 0.55, h * 0.16, len * 0.62);
-  taperZ(cap, 0.35, 1);
-  cap.rotateX(-0.22);
-  cap.translate(0, h * 0.36, -len * 0.33);
-  b.add(cap, mat, at);
-  // the head: three blades, each wedge-shaped (broad at the root, thin at the edge), and the
-  // vertical plate that ran forward between them as a cutwater
-  for (const y of [-0.26, 0, 0.26]) {
-    const fin = new THREE.BoxGeometry(w * 0.9, h * 0.1, len * 0.24);
-    taperZ(fin, 0.3, 0.35);
-    fin.translate(0, y * h, -len * 0.88);
-    b.add(fin, mat, at);
-  }
-  const plate = new THREE.BoxGeometry(w * 0.14, h * 0.78, len * 0.3);
-  taperZ(plate, 0.6, 0.15);
-  plate.translate(0, 0, -len * 0.9);
-  b.add(plate, mat, at);
 }
 
 /** Narrow a z-aligned box toward its −z face: x by `fx`, y by `fy` there (1 = unchanged). */
@@ -954,14 +957,11 @@ function taperZ(g: THREE.BufferGeometry, fx: number, fy: number) {
 }
 
 let ramMat: THREE.Material | null = null;
-/** Bronze for the rams: the statuary bronze, a shade cooler and duller. All metal: at half metalness it was brown wood. */
+/** Bronze for the rams: oiled and rubbed, and plain (the statuary bronze's stains read as wood grain on their flat faces). */
 export function ramBronze(): THREE.Material {
   if (!ramMat) {
-    const m = (getMaterial('bronze') as THREE.MeshStandardMaterial).clone();
-    m.color.set('#e8dcc0');
-    m.metalness = 1;
-    m.roughness = 1;
-    applyShaderPatch(m, { metal: true }); // a clone does not carry the patch
+    const m = new THREE.MeshStandardMaterial({ color: '#c99a5c', roughness: 0.46, metalness: 1 });
+    applyShaderPatch(m, { metal: true });
     m.name = 'forum:ram-bronze';
     ramMat = m;
   }

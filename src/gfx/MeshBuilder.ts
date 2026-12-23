@@ -33,6 +33,8 @@ export interface AddOptions {
   /** Meters per texture repeat for box UVs. */
   uvScale?: number;
   castShadow?: boolean;
+  /** How open to the sky a point is (0.3..1), in the geometry's own frame: kept as the normal's length (world/landmarks/shelter.ts). */
+  shelter?: (p: THREE.Vector3) => number;
 }
 
 /** One piece of a repeated object (see MeshBuilder.instance), in the object's own frame. */
@@ -106,6 +108,16 @@ export function masonryBox(geometry: THREE.BufferGeometry, matrix?: THREE.Matrix
   return Math.max(w, d) >= 0.6 && (h >= 2 || (h >= 1.2 && Math.max(w, d) >= 3));
 }
 
+function shelterOfPoints(g: THREE.BufferGeometry, f: (p: THREE.Vector3) => number): Float32Array {
+  const pos = g.getAttribute('position');
+  return Float32Array.from({ length: pos.count }, (_, i) => f(tmpPos.fromBufferAttribute(pos, i)));
+}
+
+function scaleNormals(g: THREE.BufferGeometry, k: Float32Array) {
+  const n = g.getAttribute('normal');
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * k[i], n.getY(i) * k[i], n.getZ(i) * k[i]);
+}
+
 /** Time spent separating coplanar faces (for profiling). */
 export const coplanarStats = { ms: 0, builds: 0 };
 
@@ -176,9 +188,11 @@ export class MeshBuilder {
   add(geometry: THREE.BufferGeometry, material: MaterialId | THREE.Material, matrix?: THREE.Matrix4, opts: AddOptions = {}): this {
     if (material === 'marble' && (opts.uv ?? 'box') === 'box' && masonryBox(geometry, matrix)) material = 'marble_ashlar';
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const open = opts.shelter && shelterOfPoints(g, opts.shelter);
     if (matrix) g.applyMatrix4(matrix);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     if ((opts.uv ?? 'box') === 'box' || !g.getAttribute('uv')) g = boxProjectUVs(g, opts.uvScale ?? 2);
+    if (open) scaleNormals(g, open);
     // Keep only the attributes every part shares so merging never fails.
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
     g.morphAttributes = {};

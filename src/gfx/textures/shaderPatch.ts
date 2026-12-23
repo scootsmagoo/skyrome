@@ -43,6 +43,7 @@
  */
 import * as THREE from 'three';
 import { STONE_BLOCKS, STONE_COLOR, STONE_NORMAL, STONE_NORMAL_UV, STONE_PARS, type AshlarSpec, METAL_ENV } from './stonePatch';
+import { SHELTER_FILL, SHELTER_PARS, SHELTER_VERTEX } from './shelterPatch';
 
 const NOISE = /* glsl */ `
 varying vec3 vSkWorld;
@@ -485,14 +486,14 @@ export function applyShaderPatch(
     shader.uniforms.skGroundGrid = GROUND.grid;
     shader.uniforms.skGroundN = GROUND.n;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vSkWorld;`)
-      .replace('#include <project_vertex>', VERTEX_WORLD);
+      .replace('#include <common>', `#include <common>\nvarying vec3 vSkWorld;\n${SHELTER_PARS}`)
+      .replace('#include <project_vertex>', VERTEX_WORLD + SHELTER_VERTEX);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${NOISE}${STONE_PARS}`)
+      .replace('#include <common>', `#include <common>\n${SHELTER_PARS}\n${NOISE}${STONE_PARS}`)
       .replace('#include <map_fragment>', STONE_BLOCKS + MAP_FRAGMENT)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SK_WEAR\nroughnessFactor *= 1.0 - 0.25 * skWearK;\n#endif\n#ifdef SK_PUDDLE\nroughnessFactor = mix( roughnessFactor, 0.07, skPuddleK );\n#endif\n#ifdef SK_EDGE\nroughnessFactor = mix( roughnessFactor, 0.95, skEdgeK );\n#endif\n#ifdef SK_FLAKE\nroughnessFactor = mix( roughnessFactor, 0.95, skFlakeK );\n#endif')
-      .replace('#include <lights_fragment_end>', METAL_ENV + '#include <lights_fragment_end>')
+      .replace('#include <lights_fragment_end>', METAL_ENV + SHELTER_FILL + '#include <lights_fragment_end>')
       .replace('#include <normal_fragment_maps>', normalFragmentMaps());
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v10';
+  material.customProgramCacheKey = () => 'skyrome-macro-v11';
 }

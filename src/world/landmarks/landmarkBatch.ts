@@ -161,7 +161,8 @@ export class LandmarkBatcher implements System, ShadowHook {
       const x = na ? na[i * 3] : nor.getX(i);
       const y = na ? na[i * 3 + 1] : nor.getY(i);
       const z = na ? na[i * 3 + 2] : nor.getZ(i);
-      const l = Math.sqrt(x * x + y * y + z * z) || 1;
+      // Shorter than one: the wall's shelter (shelter.ts), kept.
+      const l = Math.max(1, Math.sqrt(x * x + y * y + z * z));
       N[i * 3] = Math.round((x / l) * 127);
       N[i * 3 + 1] = Math.round((y / l) * 127);
       N[i * 3 + 2] = Math.round((z / l) * 127);
