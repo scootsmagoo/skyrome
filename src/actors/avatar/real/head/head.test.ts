@@ -75,10 +75,41 @@ describe('hair texture', () => {
   });
   it('curls are dense in the middle and gone at the rim, the plait is closed', () => {
     for (const k of [0, 1, 2]) {
-      expect(cover(CURLS[k], 0.35, 0.65, 0.35, 0.65), `clump ${k}`).toBeGreaterThan(0.75);
+      const mid = cover(CURLS[k], 0.35, 0.65, 0.35, 0.65);
+      // Clump 2 is the loose one: hair with holes in it.
+      if (k === 2) expect(cover(CURLS[k], 0.2, 0.8, 0.2, 0.8)).toBeLessThan(cover(CURLS[0], 0.2, 0.8, 0.2, 0.8) - 0.1);
+      expect(mid, `clump ${k}`).toBeGreaterThan(k === 2 ? 0.5 : 0.75);
       expect(cover(CURLS[k], 0, 1, 0, 0.02) + cover(CURLS[k], 0, 1, 0.98, 1) + cover(CURLS[k], 0, 0.02, 0, 1) + cover(CURLS[k], 0.98, 1, 0, 1), `rim of clump ${k}`).toBeLessThan(0.05);
     }
     expect(cover([...HAIR_UV.plait, 0, 1], 0.3, 0.7, 0, 1)).toBeGreaterThan(0.98);
+  });
+  it('curls hold the direction of their hairs, in every direction', () => {
+    const [u0, u1, v0, v1] = CURLS[0];
+    const hist = new Array(6).fill(0);
+    let n = 0;
+    for (let y = Math.ceil(v0 * h); y < v1 * h; y++)
+      for (let x = Math.ceil(u0 * w); x < u1 * w; x++) {
+        const o = (y * w + x) * 4;
+        if (px[o + 3] < 200) continue;
+        n++;
+        hist[Math.min(5, Math.floor((px[o + 2] / 256) * 6))]++;
+      }
+    for (let k = 0; k < 6; k++) expect(hist[k] / n, `direction ${k}`).toBeGreaterThan(0.08);
+    // The ringlet winds round its eye: on the right of it hair runs up and down, above and below it across.
+    const [a0, a1, b0, b1] = CURLS[3];
+    let sum = 0;
+    let m = 0;
+    for (let k = 0; k < 720; k++) {
+      const a = (k / 720) * Math.PI * 2;
+      const x = Math.round(((a0 + a1) / 2 + Math.cos(a) * 0.3 * (a1 - a0)) * w);
+      const y = Math.round(((b0 + b1) / 2 + Math.sin(a) * 0.3 * (b1 - b0)) * h);
+      const o = (y * w + x) * 4;
+      if (px[o + 3] < 200) continue;
+      sum += Math.abs(Math.cos((px[o + 2] / 255) * Math.PI - a - Math.PI / 2));
+      m++;
+    }
+    expect(m).toBeGreaterThan(200);
+    expect(sum / m).toBeGreaterThan(0.75);
   });
   it('the sheet holds the full range of ranks: it thins out hair by hair', () => {
     const [u0, u1] = HAIR_UV.fade;
@@ -216,6 +247,27 @@ describe('the hairline and the scalp', () => {
     }
     expect(n).toBeGreaterThan(100);
     expect(far / n).toBeLessThan(0.05);
+  });
+
+  it("a court lady's diadem is a crescent: high over the brow, nothing at the ears", () => {
+    const fb = loadBody('female');
+    const F = headSurface(fb, computeRig(appFor('female')), 'female');
+    for (const lod of [0, 1] as const) {
+      const g = buildHair({ H: F, style: 'trajanic-tower', color: new THREE.Color(0.1, 0.05, 0.02), rng: new Rng(5), lod, helmet: false, age: 'adult', body: () => fb })!.geometry;
+      const S = new Scalp(F, hairlineOf('trajanic-tower', true, earTop), () => fb);
+      const p = g.getAttribute('position');
+      const top = [0, 0, 0];
+      for (let i = 0; i < p.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(p, i);
+        const deg = (Math.abs(Math.atan2(v.x, v.z - S.c.z)) * 180) / Math.PI;
+        if (deg > 90) continue;
+        const d = v.clone().sub(S.c).normalize();
+        const k = deg < 25 ? 0 : deg < 76 ? 1 : 2;
+        top[k] = Math.max(top[k], v.distanceTo(S.at(d, 0)) / F.hs);
+      }
+      expect(top[0], `lod ${lod}: ${top}`).toBeGreaterThan(0.035);
+      expect(top[2]).toBeLessThan(top[0] * 0.6);
+    }
   });
 
   it('a man under a drawn-up toga keeps his short hair, only where it shows', () => {

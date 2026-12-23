@@ -5,8 +5,8 @@
  *   strand  (u 0 .. 0.25)     four locks (LOCKS, 128 x 512 each, root at v = 0): 0 and 1 are dense locks whose
  *                             hairs gather into a few points, 2 is a wisp of loose hairs, 3 a strand ragged at
  *                             both ends, to lie on combed hair. Hairs start at different heights, so a card has no root line;
- *   curl    (u 0.25 .. 0.5)   four clumps of curls (CURLS, 256 x 256 each): 0 to 2 of many locks that wind up
- *                             toward their tips, each a bundle of hairs, shadowed where one lies over another; 3 one ringlet;
+ *   curl    (u 0.25 .. 0.5)   four clumps of curls (CURLS, 256 x 256 each): 0 and 1 of many locks that wind up
+ *                             toward their tips, each a bundle of hairs, shadowed where one lies over another; 2 a few loose ones; 3 one ringlet;
  *   plait   (u 0.5 .. 0.75)   a braid of three bundles seen from its face (v along it, u across it, repeats);
  *   sheet   (u 0.75 .. 1)     combed hair, hair beside hair along v (repeats in v). Alpha is each hair's rank:
  *                             the material keeps the hairs ranked above the vertex's `fade`, so a hairline or a
@@ -63,7 +63,7 @@ class Patch {
     this.id = new Float32Array(n);
   }
   /** A dab of hair of coverage `a` over what is there. */
-  put(x: number, y: number, tone: number, a: number, height: number, id: number) {
+  put(x: number, y: number, tone: number, a: number, height: number, id: number, whole = false) {
     if (x < 0 || x >= this.w) return;
     if (y < 0 || y >= this.h) {
       if (!this.wrapY) return;
@@ -75,14 +75,16 @@ class Patch {
     const k = out > 0 ? a / out : 0;
     this.tone[o] += (tone - this.tone[o]) * k;
     this.height[o] += (height - this.height[o]) * k;
-    this.id[o] += (id - this.id[o]) * k;
+    // A direction is not mixed with another (the mean of two is a third): the upper hair's stands.
+    if (!whole) this.id[o] += (id - this.id[o]) * k;
+    else if (k > 0.4) this.id[o] = id;
     this.alpha[o] = out;
   }
   /**
    * A hair along (x(t), y(t)) in `steps` straight pieces, `half(t)` its half width in texels.
    * A hair thinner than a texel is drawn a texel wide and fainter.
    */
-  hair(steps: number, at: (t: number, out: Float64Array) => void, half: (t: number) => number, tone: (t: number) => number, height: (t: number) => number, id: number) {
+  hair(steps: number, at: (t: number, out: Float64Array) => void, half: (t: number) => number, tone: (t: number) => number, height: (t: number) => number, id: number | 'angle') {
     const p = new Float64Array(2);
     const q = new Float64Array(2);
     at(0, p);
@@ -95,6 +97,9 @@ class Patch {
         const dy = q[1] - p[1];
         const tn = tone(t);
         const hg = height(t);
+        // Curls keep the direction of the hair (0 ... 1 for half a turn) where other hair keeps its number.
+        const turn = Math.atan2(dy, dx) / Math.PI;
+        const mark = id === 'angle' ? turn - Math.floor(turn) : id;
         const faint = Math.min(1, hw * 2);
         const r = Math.max(0.5, hw);
         // Dabs across the hair, along the axis it crosses more steeply (one dab per texel crossed).
@@ -110,8 +115,8 @@ class Patch {
           for (let k = Math.floor(c - rr - 0.5); k <= Math.ceil(c + rr + 0.5); k++) {
             const a = clamp01(rr + 0.5 - Math.abs(k + 0.5 - c)) * faint;
             if (a <= 0) continue;
-            if (steep) this.put(k, line, tn, a, hg, id);
-            else this.put(line, k, tn, a, hg, id);
+            if (steep) this.put(k, line, tn, a, hg, mark, id === 'angle');
+            else this.put(line, k, tn, a, hg, mark, id === 'angle');
           }
         }
       }
@@ -217,7 +222,7 @@ function drawCurls(p: Patch, rng: Rng, o: { locks: number; size: [number, number
     const hairs = Array.from({ length: n }, (_, i) => {
       // A few hairs leave the bundle: without them a lock reads as a worm.
       const loose = rng.chance(0.22);
-      return { off: (((i + 0.5) / n) * 2 - 1) * (loose ? 1.4 : 1) + rng.range(-0.08, 0.08), loose, tone: base * rng.range(0.66, 1.08), id: rng.next(), end: rng.range(0.7, 1), ph: rng.range(0, 6.3) };
+      return { off: (((i + 0.5) / n) * 2 - 1) * (loose ? 1.4 : 1) + rng.range(-0.08, 0.08), loose, tone: base * rng.range(0.66, 1.08), end: rng.range(0.7, 1), ph: rng.range(0, 6.3) };
     }).sort((x, y) => Math.abs(y.off) - Math.abs(x.off));
     for (const s of hairs) {
       const cyl = Math.sqrt(Math.max(0, 1 - s.off * s.off * 0.9));
@@ -233,7 +238,7 @@ function drawCurls(p: Patch, rng: Rng, o: { locks: number; size: [number, number
         (t) => (s.loose ? 0.55 : 0.95) * smooth(0, 0.12, t) * (1 - 0.7 * smooth(0.7, 1, t)),
         () => s.tone * (0.5 + 0.5 * cyl),
         (t) => 1.6 * z + 0.4 * cyl + 0.25 * t,
-        s.id,
+        'angle',
       );
     }
   }
@@ -283,13 +288,13 @@ export function hairPixels(seed = 7): Uint8Array {
   const curls: Parameters<typeof drawCurls>[2][] = [
     { locks: 34, size: [0.09, 0.15], turn: [0.7, 1.3] },
     { locks: 30, size: [0.1, 0.18], turn: [0.55, 1.1] },
-    { locks: 40, size: [0.08, 0.14], turn: [0.8, 1.4] },
-    { locks: 5, size: [0.34, 0.37], turn: [1.5, 2.1], wide: 0.085, spread: 0.12 },
+    { locks: 13, size: [0.11, 0.19], turn: [0.7, 1.3] },
+    { locks: 4, size: [0.27, 0.36], turn: [1.3, 1.9], wide: 0.075, spread: 0.3 },
   ];
   curls.forEach((o, k) => {
     const p = new Patch(rw, h / 4);
     drawCurls(p, rng.fork(`curl${k}`), o);
-    write(p, rw, k * (h / 4), p.shadow(9, 1.1));
+    write(p, rw, k * (h / 4), p.shadow(9, 1.5));
   });
 
   // --- plait: three bundles braided; the one nearest the eye shows, and the plait's sides bulge with them.
