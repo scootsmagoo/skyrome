@@ -43,6 +43,7 @@ import { MOUTH } from './head/beard';
 import { HandDriver } from '../anim/hands';
 import { FaceDriver } from '../anim/face';
 import { clusterDecimate, REAL_HEAD_CELL } from './decimate';
+import { skinMarks, smoothGroin } from './bodyFit';
 import { handParts, measureHand, reshapeHand, type HandMeasure, type HandParts } from './handShape';
 import { paintBodySteps, type TorsoMeasure } from './garments/paint';
 import { MeasuredProfile } from './garments/measured';
@@ -101,6 +102,8 @@ interface Template {
   face: FaceFit;
   /** The axes faces differ along, per LOD, made on first use (head/identity.ts). */
   shapes: (FaceShapes | undefined)[];
+  /** What the skin shader does with each vertex of LOD 0 (bodyFit.ts), made on first use. */
+  marks?: Float32Array;
 }
 
 const templates = new Map<Sex, Template>();
@@ -213,6 +216,7 @@ function extract(scene: THREE.Object3D, normalMaps: THREE.Texture[], aoMaps: THR
     for (const h of hands) if (h) reshapeHand(lods[i], h, refRig(sex), parts);
     partsByLod.push(parts);
   }
+  if (sex === 'male') for (let i = 0; i < MAP_LODS; i++) smoothGroin(lods[i], index[i]);
   // The eyes and the face at rest (head/faceFit.ts), before anything is measured on or made from the heads.
   const em = find('eyes');
   const eyes = arrays(em);
@@ -309,16 +313,18 @@ function withFace(tpl: Template, lod: number, e: Entry): BodyArrays {
 /**
  * Where each vertex of LOD 0 sits on the template's own head (metres from the head joint, before the person's
  * face and size): the painted face is drawn from it, so brows, lips and lids lie on the features wherever a
- * face has them. w = 0 marks the attribute as there (a geometry without it reads 1; skin.ts).
+ * face has them. w is the vertex's skin mark (bodyFit.ts), always below 0.5: a geometry without the attribute reads 1.
  */
 function facePositions(tpl: Template, sex: Sex, count: number): Float32Array {
   const p = tpl.lods[0].position;
   const J = refRig(sex).joints;
+  tpl.marks ??= skinMarks(sex, tpl.lods[0], refRig(sex));
   const out = new Float32Array(count * 4);
   for (let v = 0; v < p.length / 3; v++) {
     out[v * 4] = Math.max(-1, Math.min(1, p[v * 3] - J[B.head * 3]));
     out[v * 4 + 1] = Math.max(-1, p[v * 3 + 1] - J[B.head * 3 + 1]);
     out[v * 4 + 2] = p[v * 3 + 2] - J[B.head * 3 + 2];
+    out[v * 4 + 3] = tpl.marks[v];
   }
   return out;
 }

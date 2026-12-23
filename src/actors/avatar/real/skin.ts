@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { srgb } from '../build/common';
 import { PAINT_BUMP, PAINT_COLOR, PAINT_PARS, PAINT_SPEC, PAINT_THIN } from './head/paintShader';
 import { faceRest, LID_GLSL, LID_MEET, type EyeOpening } from './head/faceFit';
+import { MARK_MAX } from './bodyFit';
 import { PARAM_SLOT, patchDeform } from './deform';
 
 const SKIN_PARS = /* glsl */ `
@@ -71,9 +72,11 @@ attribute vec4 aFace;
 uniform vec3 uHeadJ;
 uniform float uHeadK;
 varying vec3 vFaceQ;
+varying float vMark;
 `;
 const FACE_VERT = /* glsl */ `
 vFaceQ = aFace.w > 0.5 ? ( position - uHeadJ ) / uHeadK : aFace.xyz;
+vMark = aFace.w > 0.5 ? 0.0 : aFace.w / ${MARK_MAX};
 `;
 
 /**
@@ -174,6 +177,8 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
           float skAo = texture2D( aoMap, vAoMapUv ).r;
           diffuseColor.rgb *= mix(vec3(0.84, 0.64, 0.58), vec3(1.0), smoothstep(0.2, 0.9, skAo));
         #endif
+        ${paint ? `// Elbows, knees, knuckles, soles: more blood, less of the skin's own yellow (bodyFit.ts).
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.82, 0.77), max(-vMark, 0.0) * (0.75 + 0.5 * bl));` : ''}
       }
       ${paint ? PAINT_COLOR : ''}`,
     )
@@ -182,6 +187,7 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
+      ${paint ? '// Where the baked relief is wrong, the mesh alone (bodyFit.ts).\n      normal = normalize( mix( normal, nonPerturbedNormal, clamp( vMark * 1.1, 0.0, 1.0 ) ) );' : ''}
       {
         // Detail normal: pores and micro-bumps, triplanar-free (the rest-pose position is smooth).
         vec3 q = vRest;
@@ -231,7 +237,7 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
     });
     m.name = `skin:${k}`;
     m.onBeforeCompile = (s) => patchSkin(s, paint);
-    m.customProgramCacheKey = () => (paint ? 'real-skin-v4-paint' : 'real-skin-v4');
+    m.customProgramCacheKey = () => (paint ? 'real-skin-v5-paint' : 'real-skin-v5');
     skinCache.set(k, m);
     if (paint) {
       // Painted variants are per appearance: keep the newest PAINTED_MAX (a disposed one that is still on screen just re-uploads).

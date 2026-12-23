@@ -17,6 +17,7 @@ ${LID_GLSL}
 uniform vec3 uHeadJ;
 uniform float uHeadK;
 varying vec3 vFaceQ;
+varying float vMark;
 uniform vec4 uLids;     // the eye's opening: corners' azimuth (in, out) and elevation (in, out), rad
 uniform vec2 uLidH;     // how far its upper and lower edges stand from the line between the corners
 uniform vec3 uEye;      // eye centre (x > 0), relative to the head joint, reference metres
