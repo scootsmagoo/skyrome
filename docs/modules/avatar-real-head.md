@@ -52,7 +52,7 @@ Hair triangles per head (LOD 0 / 1 / 2; before the art round in brackets; `head.
 |---|---|---|
 | cropped | 2820 / 900 / 284 | 3304 / 1344 / 512 |
 | curly-short | 2464 / 964 / 292 | 3568 / 1724 / 776 |
-| receding | 2076 / 668 / 232 | 2304 / 984 / 408 |
+| receding | 2100 / 672 / 232 | 2304 / 984 / 408 |
 | long-tied | 1684 / 574 / 218 | 2948 / 1392 / 708 |
 | bun | 2512 / 564 / 228 | 2512 / 982 / 506 |
 | braided-crown | 2628 / 630 / 272 | 3136 / 1192 / 784 |

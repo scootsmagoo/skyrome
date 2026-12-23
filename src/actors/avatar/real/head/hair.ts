@@ -207,7 +207,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
     const path: THREE.Vector3[] = [];
     const nrm: THREE.Vector3[] = [];
     // Flat at the hairline and at the crown, where the locks part ways.
-    const lift = lerp(o.low, o.high, rng.next()) * smooth(-2 * mm, 16 * mm, from - thinEdge(d)) * (0.65 + 0.35 * smooth(0.97, 0.75, W.dot(d)));
+    const lift = lerp(o.low, o.high, rng.next()) * smooth(-2 * mm, 16 * mm, from - thinEdge(d)) * (0.65 + 0.35 * smooth(0.97, 0.75, W.dot(d))) * (S.line.bald ? 1 - 0.7 * smooth(0, 0.4, bareness(d)) : 1);
     for (let i = 0; i < M; i++) {
       const t = i / (M - 1);
       along(len * t, e);
@@ -215,7 +215,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       nrm.push(S.normal(e).addScaledVector(g, 0.05 + 0.15 * t).normalize());
     }
     // Near a thinning edge single hairs, no tufts.
-    const pick = o.rect || from < 1.8 * thinEdge(d) ? { rect: o.rect ?? LOCKS[2], k: 1 } : cut();
+    const pick = o.rect || from < 1.8 * thinEdge(d) || (S.line.bald > 0 && bareness(d) > 0.06) ? { rect: o.rect ?? LOCKS[2], k: 1 } : cut();
     const w = o.width * wide * pick.k * rng.range(0.75, 1.3);
     b.card(path, (t) => w * (1 - 0.2 * t), nrm, jitter(0.13, o.shade), pick.rect, { shade: (t) => 0.8 + 0.22 * t, w: S.weights(d), flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
   };
