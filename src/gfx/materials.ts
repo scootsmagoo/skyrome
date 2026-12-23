@@ -134,6 +134,9 @@ function decalMaterial(id: MaterialId, recipe: MaterialRecipe, lit: THREE.MeshSt
     m.blending = THREE.CustomBlending;
     m.blendSrc = THREE.ZeroFactor;
     m.blendDst = THREE.SrcColorFactor;
+    // The target's alpha is the post chain's mark for characters (post/ao.ts): leave the wall's 1 there.
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.OneFactor;
     m.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkWorld;').replace('#include <project_vertex>', VERTEX_WORLD);
       shader.fragmentShader = shader.fragmentShader

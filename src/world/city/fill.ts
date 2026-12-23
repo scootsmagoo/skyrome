@@ -42,6 +42,8 @@ export interface FillUnit {
   torches?: boolean;
   /** Doorways for the door system, in the world (full detail only). */
   doors?: DoorSlot[];
+  /** The building's seed for its own shade of wall and roof (massing.ts `coat`). */
+  coat?: number;
 }
 
 /** A building's door slots in the world, their ids prefixed with the lot's. */
@@ -129,7 +131,7 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
       b.append(out.builder, m);
       for (const sp of out.spots) spots.push({ ...sp, id: `${p.id}:${sp.id}`, position: sp.position.clone().applyMatrix4(m), facing: sp.facing + p.rotationY });
     }
-    yield { ...unit(b, spots), doors: full && out ? placeDoors(out, m, p.id) : undefined };
+    yield { ...unit(b, spots), doors: full && out ? placeDoors(out, m, p.id) : undefined, coat: p.seed };
   }
 
   if (full) {
@@ -150,13 +152,13 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
     });
     const bm = new THREE.Matrix4().makeTranslation(c[0], bl.floorY, c[1]).multiply(new THREE.Matrix4().makeRotationY(bl.rotationY));
     b.append(ins.builder, bm);
-    yield { ...unit(b), doors: full ? placeDoors(ins, bm, `${blk.id}:back${bl.seed}`) : undefined };
+    yield { ...unit(b), doors: full ? placeDoors(ins, bm, `${blk.id}:back${bl.seed}`) : undefined, coat: bl.seed };
   }
 
   if (layout.walls.length) {
     const b = new MeshBuilder();
     for (const w of layout.walls) compoundWall(new Draw(b), w, H, blk.wealth, !low);
-    yield unit(b);
+    yield { ...unit(b), coat: blk.seed };
   }
 
   if (!low && layout.torches.length) {

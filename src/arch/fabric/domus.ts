@@ -129,7 +129,7 @@ export function domus(spec: DomusSpec): BuildingOutput {
   if (upper) band(F, trim, -W / 2 - 0.02, W / 2 + 0.02, 4.3, 0.12, 0.07);
   for (const o of upWins) {
     const sh = rng.chance(0.5) ? 'closed' : 'open';
-    if (cut.includes(o) && !low) windowDetails(F, o, { t: T, sill: 'travertine', shutters: sh, shutterMat: 'wood_painted', grille: !upper });
+    if (cut.includes(o) && !low) windowDetails(F, o, { t: T, sill: 'travertine', shutters: sh, shutterMat: 'wood_painted', grille: !upper, fine: full });
   }
   if (!low) weatherWall(F, {
     x0: -W / 2, x1: W / 2, top: hf, openings: cut, sills: upWins.filter((o) => cut.includes(o)), courses: upper ? [4.3, hf - 0.5] : [hf - 0.5],

@@ -44,7 +44,6 @@ export const SOURCES = {
   rock: 'ph:rock_face',
   concrete: 'ph:stone_wall_03',
   plaster: 'acg:Plaster001',
-  roof_tile: 'acg:RoofingTiles006',
   wood: 'ph:weathered_brown_planks',
   wood_dark: 'ph:old_wood_floor',
   paving_basalt: 'ph:grey_stone_path',

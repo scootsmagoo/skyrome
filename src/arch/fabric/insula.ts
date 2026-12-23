@@ -328,6 +328,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
       relieving: finish === 'brick' ? 'brick' : null,
       shutters: sh,
       shutterMat,
+      fine: full,
     });
   }
 
@@ -402,7 +403,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
     // Socle and dado along free sides (the side span includes the front and back wall ends).
     if (open) socleAndDado(frame, side === 0 ? -W / 2 - 0.03 : -Db / 2, side === 0 ? W / 2 + 0.03 : Db / 2, yMin, terrain, { dado: finish === 'plaster' ? dadoMat : null, socle: socleMat, skip: cutS });
     if (open) {
-      if (!low) for (const o of cutS) if (!shops.some((s) => s.o === o)) windowDetails(frame, o, { t: T, sill: 'travertine', relieving: finish === 'brick' ? 'brick' : null, shutters: drng.weighted([['open', 2], ['closed', 1.5], [null, 2]]), shutterMat, grille: o.y0 < G && o.y0 > 2 });
+      if (!low) for (const o of cutS) if (!shops.some((s) => s.o === o)) windowDetails(frame, o, { t: T, sill: 'travertine', relieving: finish === 'brick' ? 'brick' : null, shutters: drng.weighted([['open', 2], ['closed', 1.5], [null, 2]]), shutterMat, grille: o.y0 < G && o.y0 > 2, fine: full });
       for (let k = 1; k < n; k++) band(frame, courseMat, -len / 2 - (len === W ? 0.02 : T + 0.02), len / 2 + (len === W ? 0.02 : T + 0.02), floorY(k) - 0.07, 0.12, 0.07);
       cornice(frame, trim, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), eave);
       if (timber) timberTop(frame, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), floorY(n - 1), eave - 0.3, cutS, timberPlaster);

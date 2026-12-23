@@ -55,6 +55,33 @@ function unitSphere(w: number, h: number): THREE.BufferGeometry {
   return g;
 }
 
+const _cornerPos = UNIT_BOX.getAttribute('position'), _cornerNor = UNIT_BOX.getAttribute('normal');
+
+/**
+ * A unit box whose UVs run U (the way the planks of the wood textures lie) along the longest side of
+ * a w × h × d timber: boards of a shutter stand up, beams run along themselves. `at` shifts the
+ * sheet, so that the next board is another board.
+ */
+function timberBox(w: number, h: number, d: number, at: number, scale: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', _cornerPos);
+  g.setAttribute('normal', _cornerNor);
+  const size = [w, h, d];
+  const long = h >= w && h >= d ? 1 : w >= d ? 0 : 2;
+  const uv = new Float32Array(_cornerPos.count * 2);
+  const du = (at * 0.618) % 1, dv = (Math.floor(at * 7.3) % 13) / 13;
+  for (let i = 0; i < _cornerPos.count; i++) {
+    const p = [_cornerPos.getX(i) * w, _cornerPos.getY(i) * h, _cornerPos.getZ(i) * d];
+    const face = Math.abs(_cornerNor.getX(i)) > 0.5 ? 0 : Math.abs(_cornerNor.getY(i)) > 0.5 ? 1 : 2;
+    const [a, b] = [0, 1, 2].filter((k) => k !== face);
+    const u = face === long ? (size[a] >= size[b] ? a : b) : long;
+    uv[i * 2] = p[u] / scale + du;
+    uv[i * 2 + 1] = p[a === u ? b : a] / scale + dv;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
 /** Per-frame drawing flags, inherited by child frames. */
 export interface DrawFlags {
   /** false: nothing drawn through this frame casts shadows (shop interiors, props behind openings). */
@@ -109,7 +136,9 @@ export class Draw {
     if (w <= 0 || h <= 0 || d <= 0) return this;
     _q.setFromEuler(_e.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0));
     const local = new THREE.Matrix4().compose(_p.set(cx, cy, cz), _q, _s.set(w, h, d));
-    this.b.add(UNIT_BOX, mat, this.m.clone().multiply(local), { castShadow: this.casts(mat), uvScale: o.uvScale });
+    if (mat === 'wood' || mat === 'wood_dark' || mat === 'wood_painted') {
+      this.b.add(timberBox(w, h, d, Math.abs(cx * 3.1 + cy * 1.7 + cz * 2.3), o.uvScale ?? 2), mat, this.m.clone().multiply(local), { castShadow: this.casts(mat), uv: 'keep' });
+    } else this.b.add(UNIT_BOX, mat, this.m.clone().multiply(local), { castShadow: this.casts(mat), uvScale: o.uvScale });
     if (o.collide) this.solidRot(cx, cy, cz, w, h, d, _q.clone());
     return this;
   }
@@ -164,14 +193,16 @@ export class Draw {
 
   /**
    * Raw triangles (flat array of xyz triples, counter-clockwise = front) in this frame. `uvs` (one
-   * uv pair per vertex) keeps hand-made UVs, e.g. roof planes whose tile rows must follow the eaves.
+   * uv pair per vertex) keeps hand-made UVs, e.g. roof planes whose tile rows must follow the eaves;
+   * `normals` (one per vertex) shades it as something rounder than it is.
    */
-  tris(mat: MaterialId, positions: number[], o: PartOpts & { uvs?: number[] } = {}): this {
+  tris(mat: MaterialId, positions: number[], o: PartOpts & { uvs?: number[]; normals?: number[] } = {}): this {
     if (positions.length < 9) return this;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     if (o.uvs) g.setAttribute('uv', new THREE.Float32BufferAttribute(o.uvs, 2));
-    g.computeVertexNormals();
+    if (o.normals) g.setAttribute('normal', new THREE.Float32BufferAttribute(o.normals, 3));
+    else g.computeVertexNormals();
     this.b.add(g, mat, this.m, { castShadow: this.casts(mat), uvScale: o.uvScale, uv: o.uvs ? 'keep' : 'box' });
     return this;
   }

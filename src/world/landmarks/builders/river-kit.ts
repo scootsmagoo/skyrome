@@ -241,7 +241,7 @@ export function gableRoof(b: MeshBuilder, x0: number, x1: number, z0: number, z1
   const xr = (x0 + x1) / 2;
   const rise = halfW * Math.tan(pitch);
   const slope = halfW / Math.cos(pitch);
-  const L = (z1 - z0) / UV_METERS;
+  const L = (Math.floor((z1 - z0) / 0.5) * 0.48) / UV_METERS; // the texture's cover tiles under the ribs
   const Sv = slope / UV_METERS;
   for (const side of [-1, 1]) {
     const xe = side < 0 ? x0 : x1;

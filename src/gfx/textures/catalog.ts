@@ -95,26 +95,27 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // masonry / plaster
   // Procedural opus testaceum (long thin bricks in thick mortar); the photo set was modern brick.
   // Not normalised: a tint would turn the grey mortar red. MATERIAL_BASE.brick is the texture's mean.
-  brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.08, weather: 0.6, detail: 0, grain: 0.5, facade: true },
+  brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.08, normal: 0.65, weather: 0.8, detail: 0, grain: 0.4, facade: true },
   reticulatum: { proc: 'reticulatum', tile: 0.85, macro: 0.08, weather: 0.6 },
   concrete: { set: 'concrete', tile: 2.2, macro: 0.1, weather: 0.8, grain: 1 },
-  plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.45, weather: 1, grain: 0.8, facade: true },
-  plaster_cream: { set: 'plaster', tile: 2.5, macro: 0.07, normal: 0.45, weather: 1, grain: 0.8, facade: true },
-  plaster_ochre: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.45, weather: 1, grain: 0.8, facade: true },
-  plaster_red: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.45, weather: 0.9, grain: 0.8, facade: true },
-  plaster_dark: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.45, weather: 0.6, grain: 0.8, facade: true },
+  plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.25, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
+  plaster_cream: { set: 'plaster', tile: 2.5, macro: 0.07, normal: 0.25, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
+  plaster_ochre: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.25, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
+  plaster_red: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.25, detail: 0, mottle: 0.03, weather: 0.9, grain: 0.3, facade: true },
+  plaster_dark: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.25, detail: 0, mottle: 0.03, weather: 0.6, grain: 0.3, facade: true },
   stucco_painted: { proc: 'stucco', tile: [3.2, 3.2], macro: 0.04, normalize: false, weather: 0.8 },
   // roofs & metal
-  roof_tile: { set: 'roof_tile', tile: 3.2, macro: 0.1 },
+  // Drawn by tools/roof-tiles.py in step with the ribs and courses of arch/fabric/roof.ts.
+  roof_tile: { set: 'roof_tile', tile: 3.36, macro: 0.12, detail: 0, grain: 0.5 },
   gilded_bronze: { proc: 'gilded', tile: 1.2, normalize: false },
   bronze: { proc: 'bronze', tile: 1.2, normalize: false },
   iron: { proc: 'metal', tile: 1.0 },
   lead: { proc: 'metal', tile: 1.5 },
   terracotta: { set: 'plaster', tile: 1.5, normal: 0.5, macro: 0.06, roughness: 0.8 },
   // wood & fabric
-  wood: { set: 'wood', tile: 1.8, macro: 0.08, weather: 0.4 },
-  wood_dark: { set: 'wood_dark', tile: 2.0, macro: 0.06, weather: 0.3 },
-  wood_painted: { set: 'wood', tile: 1.8, macro: 0.06, weather: 0.5 },
+  wood: { set: 'wood', tile: 1.8, macro: 0.08, weather: 0.4, detail: 0 },
+  wood_dark: { set: 'wood_dark', tile: 2.0, macro: 0.06, weather: 0.3, detail: 0 },
+  wood_painted: { set: 'wood', tile: 1.8, macro: 0.06, weather: 0.5, detail: 0 },
   fabric_white: { proc: 'fabric', tile: 0.6 },
   fabric_red: { proc: 'fabric', tile: 0.6 },
   fabric_purple: { proc: 'fabric', tile: 0.6 },

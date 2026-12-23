@@ -47,6 +47,8 @@ export class Batch {
   /** Family of geometry (BatchPool.get) and whether the batch casts shadows when allowed to. */
   tag = '';
   shadowCaster = false;
+  /** Every instance carries a colour that multiplies the material's (set before anything is added). */
+  tinted = false;
 
   private readonly initialCap: number;
 
@@ -123,7 +125,7 @@ export class Batch {
    * Add a geometry with one instance (identity matrix: the geometry is in world space). The batch takes the
    * geometry over: its normals are repacked to bytes in place (every caller disposes or discards it after).
    */
-  add(geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4): BatchRef {
+  add(geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4, tint: THREE.Color = WHITE): BatchRef {
     packNormals(geometry);
     const n = geometry.getAttribute('position').count;
     this.ensure(n);
@@ -131,6 +133,7 @@ export class Batch {
     const geom = this.mesh.addGeometry(geometry);
     const inst = this.mesh.addInstance(geom);
     if (matrix) this.mesh.setMatrixAt(inst, matrix);
+    if (this.tinted) this.mesh.setColorAt(inst, tint); // always: ids are used again
     this.live += n;
     this.reserved += n;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
@@ -155,6 +158,7 @@ export class Batch {
     this.ensureInstances();
     const inst = this.mesh.addInstance(s.geom);
     this.mesh.setMatrixAt(inst, matrix);
+    if (this.tinted) this.mesh.setColorAt(inst, WHITE);
     this.track(inst, s.sphere, matrix);
     return { batch: this, geom: s.geom, inst, verts: 0 };
   }
@@ -192,6 +196,7 @@ export class Batch {
     this.ensureInstances();
     const inst = this.mesh.addInstance(geom);
     this.mesh.setMatrixAt(inst, matrix);
+    if (this.tinted) this.mesh.setColorAt(inst, WHITE);
     this.track(inst, sphere, matrix);
     return { batch: this, geom, inst, verts: 0 };
   }
@@ -251,6 +256,11 @@ export interface PoolOptions {
    * retired ones (`takeRetired`), so only the current generation's arrays are alive. Landmarks on phones.
    */
   maxLive?: number;
+  /**
+   * Materials whose instances may each have a colour (`addGroup`'s `tint`). All batches of such a
+   * material carry the colours, so its program never flips between draws.
+   */
+  tinted?: ReadonlySet<string>;
 }
 
 /** A set of instances added together (a block level, a street piece…), toggled and removed as one. */
@@ -306,6 +316,7 @@ export class BatchPool {
       b = new Batch(this.own(material, offset), castShadow, name, this.opts.presize?.(name) ?? this.opts.verts, 64, this.opts.growth);
       b.tag = tag;
       b.shadowCaster = castShadow;
+      b.tinted = !!this.opts.tinted?.has(material.name);
       if (castShadow && this.shadowsOff.has(tag)) b.mesh.castShadow = false;
       this.batches.set(key, b);
       this.group.add(b.mesh);
@@ -372,7 +383,7 @@ export class BatchPool {
   }
 
   /** Add every mesh of a MeshBuilder-built group (world-space geometry) as one instance each. */
-  addGroup(group: THREE.Object3D, opts: { offset?: boolean | ((material: THREE.Material) => boolean); shadows?: boolean; tag?: string } = {}): BatchHandle {
+  addGroup(group: THREE.Object3D, opts: { offset?: boolean | ((material: THREE.Material) => boolean); shadows?: boolean; tag?: string; tint?: (material: string) => THREE.Color | undefined } = {}): BatchHandle {
     const refs: BatchRef[] = [];
     group.updateMatrixWorld(true);
     group.traverse((o) => {
@@ -396,7 +407,7 @@ export class BatchPool {
         return;
       }
       const isIdentity = mesh.matrixWorld.equals(IDENTITY);
-      refs.push(batch.add(g.index ? g.toNonIndexed() : g, isIdentity ? undefined : mesh.matrixWorld));
+      refs.push(batch.add(g.index ? g.toNonIndexed() : g, isIdentity ? undefined : mesh.matrixWorld, opts.tint?.(mat.name)));
     });
     // The batches copied the data: free the builder's geometry.
     group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
@@ -425,6 +436,7 @@ export class BatchPool {
 }
 
 const IDENTITY = new THREE.Matrix4();
+const WHITE = new THREE.Color(1, 1, 1);
 
 /** A copy of a library material, shader patch included (three's copy() drops it). */
 function copyMaterial(src: THREE.Material, offset: boolean): THREE.Material {

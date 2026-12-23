@@ -33,7 +33,6 @@ Textures were downloaded at 1K and re-encoded (resized ARM maps, JPEG quality 80
 | peperino | Concrete025 | https://ambientcg.com/view?id=Concrete025 |
 | basalt | Rock050 | https://ambientcg.com/view?id=Rock050 |
 | plaster (all plaster_* ids, terracotta) | Plaster001 | https://ambientcg.com/view?id=Plaster001 |
-| roof_tile | RoofingTiles006 | https://ambientcg.com/view?id=RoofingTiles006 |
 | paving_travertine | PavingStones126A | https://ambientcg.com/view?id=PavingStones126A |
 
 ambientCG assets are created by Lennart Demes and published at ambientcg.com.

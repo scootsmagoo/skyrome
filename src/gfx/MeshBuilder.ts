@@ -16,7 +16,7 @@ import type { Game } from '../core/Game';
 import { Layer } from '../core/Physics';
 import { getMaterial } from './materials';
 import type { MaterialId } from './materialIds';
-import { boxProjectUVs } from './uv';
+import { boxProjectUVs, roofProjectUVs } from './uv';
 import { UV_AUDIT, uvAuditRecord } from './uvstretch';
 import { separateCoplanar } from './coplanar';
 import { AUDIT, auditRecordBuild, currentAuditSource } from '../dev/audit/geomAudit';
@@ -164,7 +164,10 @@ export class MeshBuilder {
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     if (matrix) g.applyMatrix4(matrix);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
-    if ((opts.uv ?? 'box') === 'box' || !g.getAttribute('uv')) g = boxProjectUVs(g, opts.uvScale ?? 2);
+    if ((opts.uv ?? 'box') === 'box' || !g.getAttribute('uv')) {
+      g = boxProjectUVs(g, opts.uvScale ?? 2);
+      if (material === 'roof_tile') roofProjectUVs(g, opts.uvScale ?? 2);
+    }
     // Keep only the attributes every part shares so merging never fails.
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
     g.morphAttributes = {};

@@ -160,13 +160,13 @@
     "ktx2": true
   },
   "roof_tile": {
-    "source": "acg:RoofingTiles006",
+    "source": "tools/roof-tiles.py",
     "albedo": [
-      0.1819,
-      0.0614,
-      0.0285
+      0.2871,
+      0.1213,
+      0.0648
     ],
-    "roughness": 0.7011,
+    "roughness": 0.8766,
     "ktx2": true
   },
   "sand": {
