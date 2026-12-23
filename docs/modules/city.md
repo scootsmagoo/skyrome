@@ -356,13 +356,16 @@ at shop fronts in the Velabrum and the Subura stops at the walls.
 
 ## Facades (R4b, 2026-10)
 
-Plaster and brick fronts share one library material per colour, so their variety comes from the
-shader (`src/gfx/textures/shaderPatch.ts`, `SK_FACADE`, on every weathered plaster material and on
-brick): each ~11 m stretch of wall and each wall plane has its own coat (lightness, warm-cool and
-yellow-green slide), faded chalky paint above ~3.5 m, and tall damp stains. Weathering patterns (plaster
-flaking, moss, ivy, rain streaks) are now laid in planar wall coordinates (metres along the wall, metres
-up) via `skNoise2`/`skWc`: the old 3D lattice noise shears with height, which tilted every patch about
-30 degrees and read as slashes and camouflage. Specular AA (`SK_SPECAA`) is in every patched library
+Plaster and brick fronts share one library material per colour. Their variety comes from three places:
+
+- **A coat per building.** `massing.ts` `coat(seed, material)` is a colour that multiplies brick, plaster and
+  roof tile, the same for the detailed building (`FillUnit.coat` → `BatchPool.addGroup`'s `tint`, a colour per
+  batch instance, no extra draw) and for its far box. Batches of `PoolOptions.tinted` materials carry it.
+- **What the wall can know in the shader** (`shaderPatch.ts` `SK_WEATHER`): a film of street dirt and damp by the
+  height above the terrain, soft clouding, paint faded high up (`facade`). Nothing with an outline.
+- **What only the builder knows** (`arch/fabric/stains.ts`): lost plaster and runs of dirt, see fabric.md "Weathered walls".
+
+Specular AA (`SK_SPECAA`) is in every patched library
 material, which the city batches copy (`BatchPool.copyMaterial` keeps `defines` and `onBeforeCompile`).
 The far massing material is flat-shaded (no normal variance), so it needs none.
 

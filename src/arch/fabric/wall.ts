@@ -195,26 +195,31 @@ export function socleAndDado(d: Draw, x0: number, x1: number, yMin: number, grou
   }
 }
 
-/** Curved band (relieving arch / archivolt) over an opening, protruding `out` from the face. */
+/**
+ * Curved band (relieving arch / archivolt) over an opening, protruding `out` from the face. The
+ * texture turns with it (U across the band, V along the arc), so a brick arch is bricks on end.
+ */
 export function archBand(d: Draw, mat: MaterialId, cx: number, spring: number, halfW: number, rise: number, thick: number, out: number) {
   const c = halfW, R = (c * c + rise * rise) / (2 * rise);
   const cy = spring + rise - R;
   const a0 = Math.atan2(spring - cy, c), a1 = Math.PI - a0;
-  const shape = new THREE.Shape();
   const n = ARC_SEG;
-  for (let i = 0; i <= n; i++) {
-    const a = a0 + ((a1 - a0) * i) / n;
-    const p = new THREE.Vector2(cx + Math.cos(a) * (R + thick), cy + Math.sin(a) * (R + thick));
-    if (i === 0) shape.moveTo(p.x, p.y);
-    else shape.lineTo(p.x, p.y);
+  const pos: number[] = [], uv: number[] = [];
+  const put = (a: number, r: number, z: number) => {
+    pos.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z);
+    uv.push((r - R - z) / 2, (a * (R + thick / 2)) / 2);
+  };
+  const quad = (q: [number, number, number][]) => { for (const k of [0, 1, 2, 0, 2, 3]) put(...q[k]); };
+  const R1 = R + thick, zb = 0.02;
+  for (let i = 0; i < n; i++) {
+    const p = a0 + ((a1 - a0) * i) / n, q = a0 + ((a1 - a0) * (i + 1)) / n;
+    quad([[p, R, -out], [q, R, -out], [q, R1, -out], [p, R1, -out]]);
+    quad([[p, R1, -out], [q, R1, -out], [q, R1, zb], [p, R1, zb]]);
+    quad([[q, R, -out], [p, R, -out], [p, R, zb], [q, R, zb]]);
   }
-  for (let i = n; i >= 0; i--) {
-    const a = a0 + ((a1 - a0) * i) / n;
-    shape.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-  }
-  const g = new THREE.ExtrudeGeometry(shape, { depth: out + 0.02, bevelEnabled: false, curveSegments: 1 });
-  d.geo(g, mat, 0, 0, -out, { shadow: false });
-  g.dispose();
+  quad([[a0, R, zb], [a0, R, -out], [a0, R1, -out], [a0, R1, zb]]);
+  quad([[a1, R, -out], [a1, R, zb], [a1, R1, zb], [a1, R1, -out]]);
+  d.tris(mat, pos, { uvs: uv, shadow: false });
 }
 
 export interface WindowStyle {
@@ -229,6 +234,8 @@ export interface WindowStyle {
   t: number;
   /** Iron grille (ground-floor / storeroom windows). */
   grille?: boolean;
+  /** Near detail: a timber frame in the reveal and battens on open shutters. */
+  fine?: boolean;
 }
 
 /** Sill, lintel / arch, shutters and grille for one window opening. */
@@ -236,7 +243,7 @@ export function windowDetails(d: Draw, o: Opening, s: WindowStyle) {
   const w = o.x1 - o.x0, h = o.y1 - o.y0, cx = (o.x0 + o.x1) / 2;
   if (s.sill) d.span(s.sill, o.x0 - 0.08, o.y0 - 0.09, -0.07, o.x1 + 0.08, o.y0 + 0.005, 0.12, { shadow: false });
   if (s.lintel) d.span(s.lintel, o.x0 - 0.12, o.y1, -0.025, o.x1 + 0.12, o.y1 + 0.2, 0.05, { shadow: false });
-  if (s.relieving && !s.lintel) archBand(d, s.relieving, cx, o.y1 - 0.04, w / 2 + 0.1, Math.min(0.22, w * 0.18), 0.22, 0.025);
+  if (s.relieving && !s.lintel) archBand(d, s.relieving, cx, o.y1 - 0.04, w / 2 + 0.1, Math.min(0.22, w * 0.18), 0.22, 0.012);
   const sm = s.shutterMat ?? 'wood_painted';
   if (s.shutters === 'closed') {
     // Two leaves set back in the reveal, with a vertical gap and horizontal battens.
@@ -254,7 +261,16 @@ export function windowDetails(d: Draw, o: Opening, s: WindowStyle) {
       const cx = hingeX + dx * (lw / 2), cz = -0.06 + dz * (lw / 2);
       const ry = side < 0 ? phi : Math.PI - phi;
       d.box(sm, cx, o.y0 + 0.02 + lh / 2, cz, lw, lh, 0.035, { ry });
+      // Ledges on the room side, which an open leaf turns to the street.
+      if (s.fine) for (const fy of [0.16, 0.84]) d.box(sm, cx + side * dz * 0.028, o.y0 + 0.02 + lh * fy, cz - side * dx * 0.028, lw - 0.06, 0.085, 0.022, { ry });
     }
+  }
+  if (s.fine && s.shutters !== 'closed' && !o.arch) {
+    const z0 = s.t * 0.3, z1 = z0 + 0.07, f = 0.055;
+    d.span('wood_dark', o.x0, o.y0, z0, o.x0 + f, o.y1, z1);
+    d.span('wood_dark', o.x1 - f, o.y0, z0, o.x1, o.y1, z1);
+    d.span('wood_dark', o.x0 + f, o.y1 - f, z0, o.x1 - f, o.y1, z1);
+    d.span('wood_dark', o.x0 + f, o.y0, z0, o.x1 - f, o.y0 + f, z1);
   }
   if (s.grille) {
     const bars = Math.max(2, Math.round(w / 0.16));

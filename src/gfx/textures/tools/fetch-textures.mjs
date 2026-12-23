@@ -4,7 +4,7 @@
  * and records their average albedo/roughness (used to normalise tints at runtime).
  *
  *   node src/gfx/textures/tools/fetch-textures.mjs            # all sets
- *   node src/gfx/textures/tools/fetch-textures.mjs brick tufa # some sets
+ *   node src/gfx/textures/tools/fetch-textures.mjs wood tufa # some sets
  *   node src/gfx/textures/tools/fetch-textures.mjs --ktx2 [sets…] # compressed versions (below)
  *
  * Needs ImageMagick 7 (`magick`) and `unzip` on PATH. Writes:
@@ -43,10 +43,8 @@ export const SOURCES = {
   peperino: 'acg:Concrete025',
   basalt: 'acg:Rock050',
   rock: 'ph:rock_face',
-  brick: 'acg:Bricks094',
   concrete: 'ph:stone_wall_03',
   plaster: 'acg:Plaster001',
-  roof_tile: 'acg:RoofingTiles006',
   wood: 'ph:weathered_brown_planks',
   wood_dark: 'ph:old_wood_floor',
   cobbles: 'ph:cobblestone_floor_04',

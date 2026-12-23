@@ -36,7 +36,7 @@ import { cityDoorDef } from '../doors/city';
 import { MeshBuilder, type ColliderSpec } from '../../gfx/MeshBuilder';
 import { BatchHandle, type BatchPool, type BatchRef } from './batches';
 import { fillUnits, type FillUnit } from './fill';
-import type { BlockLayout, HeightFn } from './massing';
+import { COATED, coat, type BlockLayout, type HeightFn } from './massing';
 import type { PlanBlock } from './plan';
 import type { CellWork } from './roads';
 import { torchFlames } from './life';
@@ -124,8 +124,8 @@ export interface StreamerOptions {
   shadowBudget?: { high: number; low: number };
 }
 
-const OFFSET_MATS = new Set(['paving_basalt', 'paving_travertine', 'cobbles', 'gravel', 'dirt', 'grass', 'dry_grass', 'sand', 'mud', 'mosaic']);
-/** Ground-like materials get the polygon offset so they never fight the terrain. */
+const OFFSET_MATS = new Set(['paving_basalt', 'paving_travertine', 'cobbles', 'gravel', 'dirt', 'grass', 'dry_grass', 'sand', 'mud', 'mosaic', 'wall_damage', 'wall_stain']);
+/** Ground-like materials and wall decals get the polygon offset so they never fight what they lie on. */
 export const groundOffset = (m: THREE.Material) => OFFSET_MATS.has(m.name);
 
 /**
@@ -418,7 +418,7 @@ export class CityStreamer implements System {
       if (m.isMesh && m.name.endsWith(':glow_fire')) m.material = torchFlames();
     });
     // The low level (beyond ~85 m) casts no shadows: the shadow pass is the expensive half there.
-    const h = this.pool.addGroup(group, { offset: groundOffset, shadows: l !== 'low' && !u.torches, tag: l === 'mid' ? 'mid' : '' });
+    const h = this.pool.addGroup(group, { offset: groundOffset, shadows: l !== 'low' && !u.torches, tag: l === 'mid' ? 'mid' : '', tint: u.coat === undefined ? undefined : (mat) => (COATED.has(mat) ? coat(u.coat!, mat) : undefined) });
     h.setVisible(false);
     job.refs.push(...h.refs);
     if (l === 'full' && u.builder.colliders.length) job.colliders.push(...addColliders(this.game, u.builder.colliders, { city: r.blk.id }));

@@ -51,6 +51,28 @@ export interface LotMass {
   /** 'flat': a roof terrace behind a parapet (arch/fabric/tops.ts). */
   roof: 'hip' | 'gable' | 'flat';
   wall: MaterialId;
+  /** The building's seed for `coat`. */
+  seed: number;
+}
+
+/** Materials that take a building's own `coat`. */
+export const COATED: ReadonlySet<string> = new Set<MaterialId>(['brick', 'plaster_white', 'plaster_cream', 'plaster_ochre', 'plaster_red', 'plaster_dark', 'roof_tile']);
+
+/**
+ * How one building's walls or roof differ from its neighbours' in the same material: older or newer
+ * paint, bricks and tiles of another kiln. A colour that multiplies the material's, the same near
+ * (batches.ts `tint`) and in the far massing.
+ */
+export function coat(seed: number, material: string): THREE.Color {
+  const h = (k: number) => {
+    let x = Math.imul((seed ^ Math.imul(k, 0x9e3779b1)) >>> 0, 0x85ebca6b);
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  };
+  const roof = material === 'roof_tile', brick = material === 'brick';
+  const lum = roof ? 0.8 + 0.38 * h(3) : brick ? 0.8 + 0.36 * h(1) : 0.84 + 0.24 * h(1);
+  const warm = (h(roof ? 4 : 2) - 0.5) * (roof ? 0.2 : brick ? 0.18 : 0.12);
+  return new THREE.Color(lum * (1 + warm * 0.5), lum, lum * (1 - warm));
 }
 
 const storeyH = (k: number) => 3.05 - 0.08 * Math.max(0, k - 2);
@@ -123,13 +145,13 @@ export function lotMass(p: LotPlan, blk: PlanBlock, H: HeightFn): LotMass | null
     while (n > 2 && floorAt(n) + 0.3 > MAX_BUILDING_HEIGHT) n--;
     const brick = rng.chance(0.6 - 0.25 * wealth);
     const wall: MaterialId = brick ? 'brick' : rng.weighted<MaterialId>([['plaster_cream', 3], ['plaster_ochre', 2], ['plaster_white', 1.5 + wealth], ['plaster_red', 0.4]]);
-    return { obb: p.obb, windows: [true, !p.party.right, !p.party.back, !p.party.left], floorY, base, eave: floorY + floorAt(n), roof: p.kind === 'shops' ? 'gable' : flat ? 'flat' : 'hip', wall };
+    return { obb: p.obb, windows: [true, !p.party.right, !p.party.back, !p.party.left], floorY, base, eave: floorY + floorAt(n), roof: p.kind === 'shops' ? 'gable' : flat ? 'flat' : 'hip', wall, seed: p.seed };
   }
   if (p.kind === 'domus') {
     const r = new Rng(p.seed ^ 0x9e37);
-    return { obb: p.obb, windows: [false, false, false, false], floorY, base, eave: floorY + (r.chance(0.5) ? 7.2 : 4.7), roof: 'hip', wall: r.chance(0.7) ? 'plaster_white' : 'plaster_cream' };
+    return { obb: p.obb, windows: [false, false, false, false], floorY, base, eave: floorY + (r.chance(0.5) ? 7.2 : 4.7), roof: 'hip', wall: r.chance(0.7) ? 'plaster_white' : 'plaster_cream', seed: p.seed };
   }
-  return { obb: p.obb, windows: [false, false, false, false], floorY, base, eave: floorY + 8.8, roof: 'hip', wall: 'brick' };
+  return { obb: p.obb, windows: [false, false, false, false], floorY, base, eave: floorY + 8.8, roof: 'hip', wall: 'brick', seed: p.seed };
 }
 
 /** Yard trees: points inside the block, clear of every lot (and of each other). */
@@ -273,7 +295,7 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], H: HeightFn): BackLot[
         const wall: MaterialId = brick ? 'brick' : r2.weighted<MaterialId>([['plaster_cream', 3], ['plaster_ochre', 2], ['plaster_white', 1.5 + blk.wealth], ['plaster_red', 0.4]]);
         out.push({
           id: `${blk.id}:back${out.length}`, obb: o, rotationY: Math.atan2(v[0], v[1]), width: w, depth: d, floorY, storeys: n, seed,
-          mass: { obb: o, windows: [true, true, true, true], floorY, base, eave: floorY + floorAt(n), roof: insulaTop(seed, blk.wealth, false) === 'terrace' ? 'flat' : 'hip', wall },
+          mass: { obb: o, windows: [true, true, true, true], floorY, base, eave: floorY + floorAt(n), roof: insulaTop(seed, blk.wealth, false) === 'terrace' ? 'flat' : 'hip', wall, seed },
         });
         // Keep ~1.5 m (1 cell) of light and passage around it.
         for (let j = Math.max(0, j0 - 1); j < Math.min(gv, j0 + nj + 1); j++) for (let i = Math.max(0, i0 - 1); i < Math.min(gu, i0 + ni + 1); i++) free[j * gu + i] = 0;
@@ -317,26 +339,27 @@ export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
   // The filler keeps its yard surface and yard props off the back buildings and the tree pits.
   const opts = blockFillOptions(blk, H, trees);
   for (const bl of back) opts.avoid!.push(obbCorners({ ...bl.obb, hu: bl.obb.hu + 0.3, hv: bl.obb.hv + 0.3 }) as Polygon);
-  for (const w of walls) masses.push(wallMass(w, H));
+  for (const w of walls) masses.push(wallMass(w, H, blk.seed));
   return { opts, lots, walls, back, masses, trees, torches: blockTorches(blk, lots, H) };
 }
 
 /** Far stand-in of a compound wall (a 2.6 m slab with a low ridge for the coping). */
-function wallMass(w: FrontWall, H: HeightFn): LotMass {
+function wallMass(w: FrontWall, H: HeightFn, seed: number): LotMass {
   const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1];
   const L = Math.hypot(dx, dz) || 1;
   const u: Pt = [dx / L, dz / L], v: Pt = [-u[1], u[0]];
   const c: Pt = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
   const obb: OBB = { c, u, v, hu: L / 2, hv: 0.22 };
   const eg = edgeGround(obb, H);
-  return { obb, windows: [false, false, false, false], floorY: eg.max, base: massBase(eg), eave: eg.max + 2.5, roof: 'gable', wall: 'plaster_cream' };
+  return { obb, windows: [false, false, false, false], floorY: eg.max, base: massBase(eg), eave: eg.max + 2.5, roof: 'gable', wall: 'plaster_cream', seed };
 }
 
 // ---------------------------------------------------------------- geometry
 
 /** Linear-space RGB bytes of a material's palette colour, with a little seeded variation. */
-function colorOf(id: MaterialId, vary: number, out: number[]) {
+function colorOf(id: MaterialId, vary: number, out: number[], tint?: THREE.Color) {
   const c = new THREE.Color(MATERIAL_BASE[id].color); // hex is sRGB → stored linear
+  if (tint) c.multiply(tint);
   out[0] = Math.max(0, Math.min(255, Math.round(c.r * 255 * vary)));
   out[1] = Math.max(0, Math.min(255, Math.round(c.g * 255 * vary)));
   out[2] = Math.max(0, Math.min(255, Math.round(c.b * 255 * vary)));
@@ -350,8 +373,8 @@ export class FlatSoup {
   fac: number[] = [];
   private c = [0, 0, 0];
 
-  color(id: MaterialId, vary = 1) {
-    colorOf(id, vary, this.c);
+  color(id: MaterialId, vary = 1, tint?: THREE.Color) {
+    colorOf(id, vary, this.c, tint);
     return this;
   }
 
@@ -387,7 +410,9 @@ export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
   const P = (lx: number, lz: number, y: number) => [obb.c[0] + obb.u[0] * lx + obb.v[0] * lz, y, obb.c[1] + obb.u[1] * lx + obb.v[1] * lz];
   const a = obb.hu, b = obb.hv;
   const corners = [P(-a, -b, 0), P(a, -b, 0), P(a, b, 0), P(-a, b, 0)];
-  s.color(m.wall, rng.range(0.9, 1.05));
+  rng.range(0, 1); // (kept, so that the yards' and ribbons' colours stay as they were)
+  const wall = coat(m.seed, m.wall);
+  s.color(m.wall, 1, wall);
   const lens = [2 * a, 2 * b, 2 * a, 2 * b];
   for (let k = 0; k < 4; k++) {
     const p = corners[k], q = corners[(k + 1) % 4];
@@ -400,7 +425,7 @@ export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
   if (m.roof === 'flat') {
     // Roof terrace: the parapet carries the walls on 1.05 m, a tiled deck behind it.
     const top = m.eave + 1.05;
-    s.color(m.wall, 0.97);
+    s.color(m.wall, 0.97, wall);
     for (let k = 0; k < 4; k++) {
       const p = corners[k], q = corners[(k + 1) % 4];
       s.quad([p[0], m.eave, p[2]], [p[0], top, p[2]], [q[0], top, q[2]], [q[0], m.eave, q[2]]);
@@ -414,7 +439,8 @@ export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
   const o = 0.35;
   const ra = a + o, rb = b + o;
   const e = m.eave - 0.05;
-  s.color('roof_tile', rng.range(0.85, 1.08));
+  rng.range(0, 1);
+  s.color('roof_tile', 1, coat(m.seed, 'roof_tile'));
   const t = Math.tan((22 * Math.PI) / 180);
   const along = ra >= rb; // ridge along u
   const half = along ? rb : ra; // half span across the ridge
@@ -430,7 +456,7 @@ export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
       s.tri(B[0], B[1], B[2], R1[0], R1[1], R1[2], C[0], C[1], C[2]);
       s.tri(D[0], D[1], D[2], R0[0], R0[1], R0[2], A[0], A[1], A[2]);
     } else {
-      s.color(m.wall, 0.95);
+      s.color(m.wall, 0.95, wall);
       s.tri(B[0], B[1] - 0.02, B[2], R1[0], R1[1], R1[2], C[0], C[1] - 0.02, C[2]);
       s.tri(D[0], D[1] - 0.02, D[2], R0[0], R0[1], R0[2], A[0], A[1] - 0.02, A[2]);
     }
@@ -444,7 +470,7 @@ export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
       s.tri(A[0], A[1], A[2], R0[0], R0[1], R0[2], B[0], B[1], B[2]);
       s.tri(C[0], C[1], C[2], R1[0], R1[1], R1[2], D[0], D[1], D[2]);
     } else {
-      s.color(m.wall, 0.95);
+      s.color(m.wall, 0.95, wall);
       s.tri(A[0], A[1] - 0.02, A[2], R0[0], R0[1], R0[2], B[0], B[1] - 0.02, B[2]);
       s.tri(C[0], C[1] - 0.02, C[2], R1[0], R1[1], R1[2], D[0], D[1] - 0.02, D[2]);
     }

@@ -14,6 +14,7 @@ import { Draw } from './draw';
 import { foundationLevel } from './foundation';
 import { roof } from './roof';
 import { flatGround, type BuildingOutput, type Detail, type LocalGround, type Spot } from './types';
+import { weatherWall } from './stains';
 import { archBand, band, doorLeaves, wall, type Opening } from './wall';
 
 export interface HorreaSpec {
@@ -73,6 +74,10 @@ export function horrea(spec: HorreaSpec): BuildingOutput {
   // Cornice, tucked under the roof slab, around all four walls.
   band(F, 'travertine', -W / 2, W / 2, H - 0.45, 0.25, 0.18);
   for (const [fr, len] of sides) band(fr, 'travertine', -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), H - 0.45, 0.25, 0.18);
+
+  if (!low) for (const [fr, len, i] of [[F, W, 0], ...sides.map(([f, l], k) => [f, l === W ? W : D, k + 1])] as [Draw, number, number][]) {
+    weatherWall(fr, { x0: -len / 2, x1: len / 2, top: H, openings: i ? [] : [gate], sills: [], courses: [H1 - 0.1, H - 0.45], ground: terrain, plaster: false, seed: (spec.seed ?? 1) + i });
+  }
 
   // Gateway: engaged brick columns, travertine archivolt, pediment.
   archBand(F, 'travertine', 0, gateH - gateW / 2, gateW / 2, gateW / 2, 0.28, 0.05);

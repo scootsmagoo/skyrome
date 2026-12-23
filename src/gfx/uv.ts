@@ -48,3 +48,29 @@ export function boxProjectUVs(geometry: THREE.BufferGeometry, metersPerTile = 2,
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;
 }
+
+/**
+ * Tile roofs after box projection: sloping faces get U along their eave and V up the slope (world
+ * metres), so the rows of a directional roof texture run down every slope, whichever way it falls.
+ * Level and upright faces keep their box UVs.
+ */
+export function roofProjectUVs(g: THREE.BufferGeometry, metersPerTile = 2): THREE.BufferGeometry {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const nor = g.getAttribute('normal') as THREE.BufferAttribute;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  const n = new THREE.Vector3(), e = new THREE.Vector3(), up = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    p.fromBufferAttribute(pos, i);
+    n.crossVectors(a.fromBufferAttribute(pos, i + 1).sub(p), b.fromBufferAttribute(pos, i + 2).sub(p)).normalize();
+    if (n.dot(a.fromBufferAttribute(nor, i)) < 0) n.negate();
+    if (Math.abs(n.y) < 0.6 || Math.hypot(n.x, n.z) < 0.05) continue;
+    if (n.y < 0) n.negate();
+    e.set(n.z, 0, -n.x).normalize();
+    up.crossVectors(n, e);
+    for (let k = i; k < i + 3; k++) {
+      p.fromBufferAttribute(pos, k);
+      uv.setXY(k, p.dot(e) / metersPerTile, p.dot(up) / metersPerTile);
+    }
+  }
+  return g;
+}

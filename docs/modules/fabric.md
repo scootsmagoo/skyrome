@@ -135,10 +135,15 @@ Everything uses `getMaterial(MaterialId)` with world-scale box-projected UVs (th
 
 - Vegetation **clones** the library material the first time a species is built. Register textured materials with `setMaterial` **before** building the world, which is the same rule `materials.ts` already states.
 - Window and door openings rely on `black` and on interior "dark boxes" (also `black`) behind them. A slightly lifted dark brown or blue would read more naturally than pure black.
-- **`roof_tile`** is mapped per roof plane: U runs along the eave and V up the slope, at 2 m per repeat. A directional tile texture should have its tile rows running along U. Everything else uses world box UVs.
+- **`roof_tile`** is drawn (`gfx/textures/tools/roof-tiles.py`): 7 tegulae of 48 cm along U, 6 courses of 56 cm up V, a cover tile at every (k + ½) × 48 cm. `roof.ts` maps each plane from its lower left corner, so its modelled ribs and courses stand on the drawn ones, and a roof without them (`ridges: false`) still shows its rows. Change `RIDGE_SPACING` / `COURSE` and the script together (tests/fabric.walls.test.ts). Box-mapped slopes of other builders are turned the same way (`uv.ts` `roofProjectUVs`).
+- **Timber** boxes (`wood`, `wood_dark`, `wood_painted` through `Draw.box` / `span`) get UVs with the planks along their longest side. Everything else uses world box UVs.
 - Dados use `plaster_red` or `plaster_ochre`, never `plaster_dark`, which read as voids at street level. The far city LOD ignores textures and uses the MATERIAL_BASE colours as vertex colours, so keep those close to the average colour of each texture.
 
 Shadows: each material either always casts or never casts (`shadow.ts`; ground-like materials, water, `black` and `glow_fire` never do), so each material merges into exactly one mesh per block.
+
+## Weathered walls (`stains.ts`)
+
+`weatherWall(F, spec)` puts decals (materials `wall_damage`, `wall_stain`; one 1024² atlas drawn by `gfx/textures/tools/wall-decals.py`) on a wall frame, near and mid detail only. Every mark has a cause: plaster is lost at the foot, at free corners (both faces of the corner share a seed), under sills and string courses and in a few islands, with brick or tufa behind a broken edge; dirt runs from the ends of sills and from under courses and cornices, and stops at the next opening. Poorer houses lose more. A few quads a wall; they fade out from 50 to 84 m, before the far level. The stain multiplies colour and must leave the target's alpha alone: alpha 0 is the post chain's mark for characters (`post/ao.ts`), and a stained wall lost its ambient occlusion in a clean rectangle.
 
 ## Performance (`?scene=fabric`, M4 Max, Chrome)
 

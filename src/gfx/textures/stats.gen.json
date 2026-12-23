@@ -19,16 +19,6 @@
     "roughness": 0.5652,
     "ktx2": true
   },
-  "brick": {
-    "source": "acg:Bricks094",
-    "albedo": [
-      0.2555,
-      0.161,
-      0.0992
-    ],
-    "roughness": 0.5789,
-    "ktx2": true
-  },
   "cobbles": {
     "source": "ph:cobblestone_floor_04",
     "albedo": [
@@ -170,13 +160,13 @@
     "ktx2": true
   },
   "roof_tile": {
-    "source": "acg:RoofingTiles006",
+    "source": "tools/roof-tiles.py",
     "albedo": [
-      0.1819,
-      0.0614,
-      0.0285
+      0.2871,
+      0.1213,
+      0.0648
     ],
-    "roughness": 0.7011,
+    "roughness": 0.8766,
     "ktx2": true
   },
   "sand": {
@@ -217,6 +207,16 @@
       0.0494
     ],
     "roughness": 0.8139,
+    "ktx2": true
+  },
+  "wall_decal": {
+    "source": "tools/wall-decals.py",
+    "albedo": [
+      0.3,
+      0.2,
+      0.13
+    ],
+    "roughness": 0.95,
     "ktx2": true
   }
 }

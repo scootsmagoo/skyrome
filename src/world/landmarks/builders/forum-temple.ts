@@ -38,7 +38,7 @@ export function gableRoof(b: MeshBuilder, x0: number, x1: number, z0: number, z1
     const B = top(xr, z1);
     const C = top(xe, z1);
     const Dd = top(xe, z0);
-    const L = (z1 - z0) / UV_METERS;
+    const L = (Math.floor((z1 - z0) / 0.48) * 0.48) / UV_METERS; // the texture's cover tiles under the ribs
     const S = slopeLen / UV_METERS;
     const n = new THREE.Vector3(side * Math.sin(pitch), Math.cos(pitch), 0);
     const pos: number[] = [];

@@ -1,13 +1,13 @@
 /**
  * Low-pitched Roman tile roofs (tegulae + imbrices): hip, gable, courtyard "ring" (compluviate)
  * and lean-to (shed). Each roof plane is a thin slab (terracotta top, dark timber underside). Its
- * top is stepped into courses of tegulae (~0.5 m, each lower edge standing a few cm proud of the
- * course below), with rows of imbrex ridges running up-slope over them, so the roof reads as tiled
- * even with flat colours.
+ * top is stepped into courses of tegulae (~0.56 m, each lower edge standing a few cm proud of the
+ * course below), with rows of imbrex ridges running up-slope over them.
  *
- * UVs: every roof plane gets its own planar UVs, U along its eave and V up the slope (2 m per
- * repeat), so a directional roof_tile texture keeps its rows parallel to the eaves on all four
- * faces of a hip roof and on buildings at any angle.
+ * UVs: every roof plane gets its own planar UVs, U along its eave and V up the slope, in step with
+ * the roof_tile texture (tools/roof-tiles.py): the modelled ribs and courses stand exactly on the
+ * drawn ones. So a roof without them (`ridges: false`, beyond ~30 m) keeps its rows of tiles, and
+ * nothing jumps when they go.
  *
  * Frame: the wall-line rectangle is centred at the origin (x across, z deep); `y` is the wall-plate
  * height. Roof planes pass through the wall plate, so overhangs dip slightly below it.
@@ -33,8 +33,10 @@ export interface RoofSpec {
   /** Gable end walls. */
   wallMat?: MaterialId;
   wallT?: number;
-  /** Tile ridges (imbrices); off for small or far roofs. */
+  /** Modelled tile ridges (imbrices); off for small or far roofs, whose texture still draws them. */
   ridges?: boolean;
+  /** Rafter ends under the eaves (default: same as `ridges`). */
+  rafters?: boolean;
   /** Stepped tegula courses on the roof planes (default: same as `ridges`). */
   courses?: boolean;
   /** 'gable' ridge axis; default the long side. */
@@ -46,11 +48,12 @@ export interface RoofSpec {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const THICK = 0.14;
-const RIDGE_SPACING = 0.42;
+/** The roof_tile texture's grid: 7 tiles along the eave by 6 courses up the slope per repeat. */
+export const RIDGE_SPACING = 0.48;
 /** Tegula course length up the slope, and the step at each course's lower edge. */
-const COURSE = 0.5;
+export const COURSE = 0.56;
 const STEP = 0.035;
-/** Meters per texture repeat on the roof planes. */
+/** Meters per UV unit (`UV_METERS`). */
 const ROOF_UV = 2;
 
 /** Builds the roof; returns the ridge height and (ring roofs) the height of the inner eave. */
@@ -119,14 +122,16 @@ export function roof(d: Draw, s: RoofSpec): { top: number; innerEave: number } {
   }
 
   const topMat = s.topMat ?? 'roof_tile';
-  const ridgeTris: number[] = [];
+  const ribs: Soup = { pos: [], uv: [], nor: [] };
+  const rafters = s.rafters ?? s.ridges !== false;
   const courses = s.courses ?? s.ridges !== false;
   for (const f of faces) {
     slab(d, f, topMat, courses);
-    if (s.ridges !== false) imbrices(f, ridgeTris);
+    if (s.ridges !== false) imbrices(f, ribs);
+    if (rafters && o > 0.25) rafterEnds(d, f, o);
   }
-  if (ridgeTris.length) d.tris(topMat, ridgeTris, { shadow: false });
-  for (const [a, b] of caps) if (a.distanceTo(b) > 0.05) d.rod(topMat, V(a.x, a.y + 0.03, a.z), V(b.x, b.y + 0.03, b.z), 0.1, 6, { shadow: false });
+  for (const [a, b] of caps) if (a.distanceTo(b) > 0.05) cap(a, b, ribs);
+  if (ribs.pos.length) d.tris(topMat, ribs.pos, { uvs: ribs.uv, normals: ribs.nor, shadow: false });
   return { top, innerEave };
 }
 
@@ -152,6 +157,12 @@ function faceNormal(f: THREE.Vector3[]): THREE.Vector3 {
   return n.normalize();
 }
 
+interface Soup {
+  pos: number[];
+  uv: number[];
+  nor: number[];
+}
+
 /** In-plane frame of a roof face: eave start `a`, eave direction `e`, up-slope `up`, normal `n`. */
 function faceFrame(f: THREE.Vector3[]) {
   const n = faceNormal(f);
@@ -166,7 +177,14 @@ function faceFrame(f: THREE.Vector3[]) {
   const up = new THREE.Vector3().crossVectors(n, e);
   if (up.y < 0) up.negate();
   const loc = f.map((p) => { const q = p.clone().sub(a); return [q.dot(e), q.dot(up)] as Vec2; });
-  return { a, e, up, n, loc };
+  let smin = Infinity, smax = -Infinity, tmin = Infinity, tmax = -Infinity;
+  for (const [sv, t] of loc) { smin = Math.min(smin, sv); smax = Math.max(smax, sv); tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); }
+  // Whole courses up the face, and the texture coordinates that go with them; a whole number of
+  // tiles apart from face to face, so neighbours do not show the same tiles in the same place.
+  const nC = Math.max(1, Math.round((tmax - tmin) / COURSE)), ct = (tmax - tmin) / nC;
+  const skip = Math.abs(Math.round(a.x * 5.3 + a.z * 7.9 + a.y * 3.7));
+  const uvAt = (sv: number, t: number): Vec2 => [(sv - smin + (skip % 7) * RIDGE_SPACING) / ROOF_UV, (((t - tmin) / ct) * COURSE + ((skip >> 2) % 6) * COURSE) / ROOF_UV];
+  return { a, e, up, n, loc, smin, smax, tmin, tmax, nC, ct, uvAt };
 }
 
 /**
@@ -177,13 +195,14 @@ function faceFrame(f: THREE.Vector3[]) {
 function slab(d: Draw, f0: THREE.Vector3[], topMat: MaterialId, courses: boolean) {
   const f = faceNormal(f0).y < 0 ? [...f0].reverse() : f0;
   const bot = f.map((p) => V(p.x, p.y - THICK, p.z));
-  const { a, e, up, n, loc } = faceFrame(f);
+  const { a, e, up, n, loc, tmin, nC: rows, ct: rowLen, tmax, uvAt } = faceFrame(f);
   const P = (sv: number, t: number, h: number) => a.clone().addScaledVector(e, sv).addScaledVector(up, t).addScaledVector(n, h);
   const pos: number[] = [], uv: number[] = [];
   const vert = (sv: number, t: number, h: number) => {
     const p = P(sv, t, h);
     pos.push(p.x, p.y, p.z);
-    uv.push(sv / ROOF_UV, (t + h) / ROOF_UV);
+    const [u, v] = uvAt(sv, t);
+    uv.push(u, v + h / ROOF_UV);
   };
   /** Triangle (s, t, h) ×3, flipped if needed so it faces `want`. */
   const tri = (p: [number, number, number][], want: THREE.Vector3) => {
@@ -192,10 +211,8 @@ function slab(d: Draw, f0: THREE.Vector3[], topMat: MaterialId, courses: boolean
     if (nn.lengthSq() < 1e-12) return;
     for (const q of nn.dot(want) >= 0 ? p : [p[0], p[2], p[1]]) vert(q[0], q[1], q[2]);
   };
-  let tmin = Infinity, tmax = -Infinity;
-  for (const [, t] of loc) { tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); }
-  const nC = courses ? Math.max(1, Math.round((tmax - tmin) / COURSE)) : 1;
-  const ct = (tmax - tmin) / nC;
+  const nC = courses ? rows : 1;
+  const ct = courses ? rowLen : tmax - tmin;
   const down = up.clone().negate();
   for (let k = 0; k < nC; k++) {
     const t0 = tmin + k * ct, t1 = t0 + ct;
@@ -243,19 +260,20 @@ function slab(d: Draw, f0: THREE.Vector3[], topMat: MaterialId, courses: boolean
     // Outward-facing quad (a, e, c, b) for an up-facing CCW polygon.
     edges.push(a2.x, a2.y, a2.z, e2.x, e2.y, e2.z, c.x, c.y, c.z, a2.x, a2.y, a2.z, c.x, c.y, c.z, b.x, b.y, b.z);
   }
-  d.tris(topMat, edges, { shadow: false });
+  // Boards close the edge under the first tiles.
+  d.tris('wood_dark', edges, { shadow: false });
 }
 
 /**
  * Rows of imbrex ridges running up-slope over the tegula courses, clipped to the face polygon. Each
- * rib is a low triangular prism (two lit faces + an antefix triangle at the eave: 5 triangles).
+ * rib is a low triangular prism (two lit faces + an end triangle at the eave: 5 triangles) with
+ * normals half way to the roof plane's own: the texture's do the rest, as on roofs without ribs.
  */
-function imbrices(f0: THREE.Vector3[], out: number[]) {
+function imbrices(f0: THREE.Vector3[], out: Soup) {
   const f = faceNormal(f0).y < 0 ? [...f0].reverse() : f0;
-  const { a, e, up, n, loc } = faceFrame(f);
-  let smin = Infinity, smax = -Infinity;
-  for (const [sv] of loc) { smin = Math.min(smin, sv); smax = Math.max(smax, sv); }
-  const hw = 0.075, hh = 0.075;
+  const { a, e, up, n, loc, smin, smax, uvAt } = faceFrame(f);
+  const down = up.clone().negate();
+  const hw = 0.085, hh = 0.085;
   for (let sv = smin + RIDGE_SPACING / 2; sv < smax - 0.1; sv += RIDGE_SPACING) {
     let t0 = Infinity, t1 = -Infinity;
     for (let i = 0; i < loc.length; i++) {
@@ -266,15 +284,76 @@ function imbrices(f0: THREE.Vector3[], out: number[]) {
     }
     if (!(t1 - t0 > 0.25)) continue;
     // Keep the ridge inside the face near hips: shrink by half a tile width.
-    const P = (s: number, t: number, h: number) => a.clone().addScaledVector(e, s).addScaledVector(up, t).addScaledVector(n, h);
     const ts = t0 + 0.02, te = t1 - 0.06;
-    const l0 = P(sv - hw, ts, 0), l1 = P(sv - hw, te, 0), r0 = P(sv + hw, ts, 0), r1 = P(sv + hw, te, 0);
-    const c0 = P(sv, ts, hh), c1 = P(sv, te, hh);
-    out.push(l0.x, l0.y, l0.z, c0.x, c0.y, c0.z, c1.x, c1.y, c1.z, l0.x, l0.y, l0.z, c1.x, c1.y, c1.z, l1.x, l1.y, l1.z);
-    out.push(c0.x, c0.y, c0.z, r0.x, r0.y, r0.z, r1.x, r1.y, r1.z, c0.x, c0.y, c0.z, r1.x, r1.y, r1.z, c1.x, c1.y, c1.z);
-    // Eave end (antefix face).
-    out.push(l0.x, l0.y, l0.z, r0.x, r0.y, r0.z, c0.x, c0.y, c0.z);
+    const put = (s: number, t: number, h: number, nn: THREE.Vector3) => {
+      const p = a.clone().addScaledVector(e, s).addScaledVector(up, t).addScaledVector(n, h);
+      out.pos.push(p.x, p.y, p.z);
+      out.uv.push(...uvAt(s, t));
+      out.nor.push(nn.x, nn.y, nn.z);
+    };
+    const L = sv - hw, R = sv + hw;
+    const nl = n.clone().addScaledVector(e, -0.7).normalize(), nr = n.clone().addScaledVector(e, 0.7).normalize();
+    put(L, ts, 0, nl); put(sv, ts, hh, n); put(sv, te, hh, n);
+    put(L, ts, 0, nl); put(sv, te, hh, n); put(L, te, 0, nl);
+    put(sv, ts, hh, n); put(R, ts, 0, nr); put(R, te, 0, nr);
+    put(sv, ts, hh, n); put(R, te, 0, nr); put(sv, te, hh, n);
+    // Eave end.
+    put(L, ts, 0, down); put(R, ts, 0, down); put(sv, ts, hh, down);
   }
+}
+
+/** Ridge or hip cover from a to b: a three-sided vault of cover tiles (the texture's imbrex column). */
+function cap(a: THREE.Vector3, b: THREE.Vector3, out: Soup) {
+  const len = a.distanceTo(b);
+  const along = b.clone().sub(a).normalize();
+  const side = V(-along.z, 0, along.x).normalize();
+  const upv = new THREE.Vector3().crossVectors(side, along);
+  if (upv.y < 0) upv.negate();
+  const prof: Vec2[] = [[-0.15, -0.06], [-0.07, 0.085], [0.07, 0.085], [0.15, -0.06]];
+  const put = (i: number, t: number) => {
+    const [x, y] = prof[i];
+    const p = a.clone().addScaledVector(along, t).addScaledVector(side, x).addScaledVector(upv, y);
+    const nn = upv.clone().addScaledVector(side, x * 2.5).normalize();
+    out.pos.push(p.x, p.y, p.z);
+    out.uv.push((RIDGE_SPACING / 2 + x * 0.52) / ROOF_UV, t / ROOF_UV);
+    out.nor.push(nn.x, nn.y, nn.z);
+  };
+  // Counter-clockwise seen from outside, whichever way `side` came out.
+  const flip = new THREE.Vector3().crossVectors(side, along).dot(upv) < 0;
+  for (let i = 0; i < 3; i++) {
+    const q: [number, number][] = [[i, 0], [i + 1, 0], [i + 1, len], [i, 0], [i + 1, len], [i, len]];
+    if (flip) for (let k = 0; k < 6; k += 3) [q[k + 1], q[k + 2]] = [q[k + 2], q[k + 1]];
+    for (const [j, t] of q) put(j, t);
+  }
+}
+
+/** Rafter ends carrying the overhang, below the slab: what the street sees of a roof. */
+function rafterEnds(d: Draw, f0: THREE.Vector3[], overhang: number) {
+  const f = faceNormal(f0).y < 0 ? [...f0].reverse() : f0;
+  const { a, e, up, loc } = faceFrame(f);
+  const eave = loc.filter((p) => Math.abs(p[1]) < 1e-3).map((p) => p[0]);
+  const s0 = Math.min(...eave), s1 = Math.max(...eave);
+  const run = Math.hypot(up.x, up.z);
+  const len = overhang / run - 0.03;
+  if (!(s1 - s0 > 1) || len < 0.15) return;
+  const n = Math.max(1, Math.round((s1 - s0 - 2 * overhang) / 0.8));
+  const hw = 0.045, h = 0.11;
+  const pos: number[] = [];
+  const P = (s: number, t: number, y: number) => {
+    const p = a.clone().addScaledVector(e, s).addScaledVector(up, t);
+    return [p.x, p.y - THICK + 0.005 - y, p.z];
+  };
+  const quad = (A: number[], B: number[], C: number[], D: number[]) => pos.push(...A, ...B, ...C, ...A, ...C, ...D);
+  for (let i = 0; i <= n; i++) {
+    const s = s0 + overhang + ((s1 - s0 - 2 * overhang) * i) / n;
+    const L0 = P(s - hw, 0.05, 0), L1 = P(s - hw, len, 0), l0 = P(s - hw, 0.05, h * 0.7), l1 = P(s - hw, len, h);
+    const R0 = P(s + hw, 0.05, 0), R1 = P(s + hw, len, 0), r0 = P(s + hw, 0.05, h * 0.7), r1 = P(s + hw, len, h);
+    quad(L0, l0, r0, R0); // end grain
+    quad(L1, l1, l0, L0);
+    quad(R0, r0, r1, R1);
+    quad(l0, l1, r1, r0); // underside
+  }
+  d.tris('wood_dark', pos, { shadow: false });
 }
 
 /** Triangular gable walls closing a gable roof. */

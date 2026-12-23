@@ -24,6 +24,7 @@ import { lacus } from '../../arch/fabric/fountain';
 import { registerSpray } from './spray';
 import { horrea } from '../../arch/fabric/horrea';
 import { insula, MAX_BUILDING_HEIGHT } from '../../arch/fabric/insula';
+import { weatherWall } from '../../arch/fabric/stains';
 import { insulaTop } from '../../arch/fabric/tops';
 import { nearPolygon, obbCorners, pointInOBB, pointInPolygon, polygonBounds } from '../../arch/fabric/polygon';
 import { compitalShrine } from '../../arch/fabric/shrines';
@@ -42,6 +43,8 @@ export interface FillUnit {
   torches?: boolean;
   /** Doorways for the door system, in the world (full detail only). */
   doors?: DoorSlot[];
+  /** The building's seed for its own shade of wall and roof (massing.ts `coat`). */
+  coat?: number;
 }
 
 /** A building's door slots in the world, their ids prefixed with the lot's. */
@@ -130,7 +133,7 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
       b.append(out.builder, m);
       for (const sp of out.spots) spots.push({ ...sp, id: `${p.id}:${sp.id}`, position: sp.position.clone().applyMatrix4(m), facing: sp.facing + p.rotationY });
     }
-    yield { ...unit(b, spots), doors: full && out ? placeDoors(out, m, p.id) : undefined };
+    yield { ...unit(b, spots), doors: full && out ? placeDoors(out, m, p.id) : undefined, coat: p.seed };
   }
 
   if (full) {
@@ -151,13 +154,13 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
     });
     const bm = new THREE.Matrix4().makeTranslation(c[0], bl.floorY, c[1]).multiply(new THREE.Matrix4().makeRotationY(bl.rotationY));
     b.append(ins.builder, bm);
-    yield { ...unit(b), doors: full ? placeDoors(ins, bm, `${blk.id}:back${bl.seed}`) : undefined };
+    yield { ...unit(b), doors: full ? placeDoors(ins, bm, `${blk.id}:back${bl.seed}`) : undefined, coat: bl.seed };
   }
 
   if (layout.walls.length) {
     const b = new MeshBuilder();
     for (const w of layout.walls) compoundWall(new Draw(b), w, H, blk.wealth, !low);
-    yield unit(b);
+    yield { ...unit(b), coat: blk.seed };
   }
 
   if (!low && layout.torches.length) {
@@ -199,8 +202,11 @@ export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number,
       const top = hi + hgt;
       const f = d.at(mx, 0, mz, rot);
       f.box(mat, 0, (lo + top) / 2, 0, L + 0.02, top - lo, th);
-      f.box('roof_tile', 0, top + 0.06, 0, L + 0.06, 0.12, th + 0.16);
+      coping(f, L + 0.06, top, th / 2 + 0.1);
       f.solid(-L / 2, lo, -th / 2, L / 2, top, th / 2);
+      if (gate) for (const face of [0, 1]) weatherWall(f.at(0, hi, face ? th / 2 : -th / 2, face * Math.PI), {
+        x0: -L / 2, x1: L / 2, top: hgt, openings: [], sills: [], courses: [hgt], ground: H, plaster: mat !== 'brick', seed: w.seed + k * 7 + face, wealth: wealth * 0.5,
+      });
     }
   }
   if (gw) {
@@ -216,6 +222,26 @@ export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number,
     f.box('iron', 0, 1.15, -0.06, 0.08, 0.08, 0.04);
     f.solid(-gw / 2, 0, -0.08, gw / 2, 2.4, 0.08);
   }
+}
+
+/** The tiled coping of a wall: two short slopes and their eaves (UVs as roof.ts: tiles run down them). */
+function coping(f: Draw, len: number, y: number, half: number) {
+  const rise = 0.13, lip = 0.05, h = len / 2;
+  const pos: number[] = [], uv: number[] = [];
+  const quad = (p: number[][], v: number[]) => {
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      pos.push(...p[k]);
+      uv.push((p[k][0] + h) / 2, v[k] / 2);
+    }
+  };
+  for (const s of [-1, 1]) {
+    const a = -s * h, b = s * h; // counter-clockwise from outside on both sides
+    quad([[b, y + lip, s * half], [a, y + lip, s * half], [a, y + lip + rise, 0], [b, y + lip + rise, 0]].reverse(), [0.05, 0.05, 0.45, 0.45]);
+    quad([[b, y, s * half], [a, y, s * half], [a, y + lip, s * half], [b, y + lip, s * half]].reverse(), [0.05, 0.05, 0, 0]);
+    f.poly('roof_tile', s > 0 ? [{ x: h, y, z: half }, { x: h, y, z: -half }, { x: h, y: y + lip, z: -half }, { x: h, y: y + lip + rise, z: 0 }, { x: h, y: y + lip, z: half }] : [{ x: -h, y, z: -half }, { x: -h, y, z: half }, { x: -h, y: y + lip, z: half }, { x: -h, y: y + lip + rise, z: 0 }, { x: -h, y: y + lip, z: -half }]);
+  }
+  f.poly('wood_dark', [{ x: -h, y, z: -half }, { x: h, y, z: -half }, { x: h, y, z: half }, { x: -h, y, z: half }]);
+  f.tris('roof_tile', pos, { uvs: uv });
 }
 
 /** Small square in a gap of the frontage (the kit's `piazza`, kept identical). */

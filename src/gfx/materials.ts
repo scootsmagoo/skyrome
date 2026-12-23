@@ -26,7 +26,7 @@ import { MATERIAL_BASE, type MaterialId } from './materialIds';
 import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
 import { bakeCourses, generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
 import { lite } from './mobileLite';
-import { applyShaderPatch, setEdgeEarth, stoneInShader } from './textures/shaderPatch';
+import { applyShaderPatch, setEdgeEarth, stoneInShader, VERTEX_WORLD } from './textures/shaderPatch';
 import { applyUvCheck, uvCheckEnabled } from './uvcheck';
 
 export { applyDefaultEnvironment } from './textures/environment';
@@ -88,6 +88,7 @@ function createMaterial(id: MaterialId): THREE.Material {
     lamplitRooms(m);
     return m;
   }
+  if (recipe.decal) return decalMaterial(id, recipe, m);
   if (!hasDom) return m;
   if (uvCheckEnabled() && id !== 'water' && id !== 'glow_fire') {
     applyUvCheck(m, id);
@@ -107,7 +108,7 @@ function createMaterial(id: MaterialId): THREE.Material {
     mottle: recipe.proc === 'foliage' || metal ? 0 : recipe.mottle ?? (recipe.macro ?? 0) * 1.4,
     wear: recipe.wear,
     grain: recipe.grain,
-    flake: recipe.flake,
+    facade: recipe.facade,
     puddle: recipe.puddle,
     edge: recipe.edge,
     ashlar: recipe.ashlar,
@@ -125,6 +126,62 @@ function createMaterial(id: MaterialId): THREE.Material {
       })
       .catch(() => {});
   }
+  return m;
+}
+
+/** Decals thin out over this distance (m): the city drops them with its mid level (city/streamer.ts). */
+const DECAL_FADE = 'smoothstep( 50.0, 84.0, distance( vSkWorld, cameraPosition ) )';
+
+/**
+ * The wall decals (arch/fabric/stains.ts): transparent quads a centimetre off a wall, all cut from one
+ * small atlas. Damage is a lit surface like the wall around it. A stain multiplies what is already
+ * drawn, so it needs no light of its own and costs one texture read. Both stay invisible until the
+ * atlas is there (it only exists compressed: without KTX2 the walls are simply sound).
+ */
+function decalMaterial(id: MaterialId, recipe: MaterialRecipe, lit: THREE.MeshStandardMaterial): THREE.Material {
+  const stain = recipe.decal === 'stain';
+  const m = stain ? new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }) : lit;
+  m.name = id;
+  m.transparent = true;
+  m.depthWrite = false;
+  m.visible = false;
+  if (stain) {
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.ZeroFactor;
+    m.blendDst = THREE.SrcColorFactor;
+    // The target's alpha is the post chain's mark for characters (post/ao.ts): leave the wall's 1 there.
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.OneFactor;
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSkWorld;').replace('#include <project_vertex>', VERTEX_WORLD);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSkWorld;')
+        .replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb = mix( vec3( 1.0 ), vec3( 0.2, 0.17, 0.14 ), sampledDiffuseColor.a * ( 1.0 - ${DECAL_FADE} ) );`);
+    };
+    m.customProgramCacheKey = () => 'skyrome-stain-v1';
+  } else {
+    applyShaderPatch(lit, { weather: recipe.weather });
+    const patch = m.onBeforeCompile;
+    m.onBeforeCompile = (shader, renderer) => {
+      patch.call(m, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `diffuseColor.a *= 1.0 - ${DECAL_FADE};\n#include <alphatest_fragment>`);
+    };
+    m.customProgramCacheKey = () => 'skyrome-damage-v1';
+  }
+  if (!hasDom || !ktx2) return m;
+  const p = loadSet('wall_decal')
+    .then((tx) => {
+      m.map = releaseCompressedAfterUpload(cloneKeepSource(tx.color));
+      if (!stain) {
+        lit.color.setRGB(1, 1, 1);
+        lit.normalMap = releaseCompressedAfterUpload(cloneKeepSource(tx.normal));
+      }
+      m.visible = true;
+      m.needsUpdate = true;
+    })
+    .catch((err) => console.warn('[materials] no wall decals', err))
+    .finally(() => pending.delete(p));
+  pending.add(p);
   return m;
 }
 

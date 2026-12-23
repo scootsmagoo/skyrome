@@ -598,9 +598,7 @@ Done since this list was written: phase 3 (the second performance pass), phase 4
   - Marble001 and Marble012
   - Rock049 and Rock050
   - Concrete025
-  - Bricks094
   - Plaster001
-  - RoofingTiles006
   - Travertine001 and Travertine009
 
 **Sound effects** (CC0). These were cut, filtered and layered by `scripts/sfx/build.mjs`. Full list in [`public/audio/sfx/CREDITS.md`](public/audio/sfx/CREDITS.md).
