@@ -11,8 +11,9 @@
  */
 import * as THREE from 'three';
 import { registerBuildCache, releaseGeometryAfterUpload } from './release';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game } from '../core/Game';
+import { mergeVertices } from './weld';
 import { Layer } from '../core/Physics';
 import { getMaterial } from './materials';
 import type { MaterialId } from './materialIds';

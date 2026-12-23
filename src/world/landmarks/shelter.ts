@@ -37,8 +37,8 @@ function xyz(a: THREE.BufferAttribute): Float32Array {
   return out;
 }
 
-/** Vertices baked, landmarks, and the main thread's time on them (ms). */
-export const shelterStats = { ms: 0, landmarks: 0, vertices: 0, worker: 0 };
+/** Vertices baked, landmarks (and by the worker), the main thread's time on them and its waits for the worker (ms). */
+export const shelterStats = { ms: 0, landmarks: 0, vertices: 0, worker: 0, waited: 0 };
 
 /** What the bake needs of the plain meshes under `root` (copies), and the geometries its normals go back to. */
 function gather(root: THREE.Object3D, size: number): { job: ShelterJob; targets: THREE.BufferGeometry[] } {
@@ -150,7 +150,7 @@ export class ShelterBaker {
   private next = 0;
 
   /** `most`: vertices that may wait at once (the landmarks' arrays live until their turn). */
-  constructor(private readonly most = 3_000_000, worker: Worker | null = makeWorker()) {
+  constructor(private readonly most = 6_000_000, worker: Worker | null = makeWorker()) {
     this.worker = worker;
     if (!worker) return;
     worker.onmessage = (e: MessageEvent<ShelterAnswer>) => {
@@ -184,11 +184,13 @@ export class ShelterBaker {
 
   /** Wait until there is room for another landmark, or (`all`) until every one is finished. */
   async settle(all = false) {
+    const t0 = performance.now();
     while (this.queue.length && (all || this.queue.reduce((n, w) => n + w.vertices, 0) > this.most)) {
       const silent = setTimeout(() => this.giveUp(), PATIENCE);
       await new Promise<void>((r) => this.wake.push(r));
       clearTimeout(silent);
     }
+    shelterStats.waited += performance.now() - t0;
     if (all) {
       this.worker?.terminate();
       this.worker = null;
