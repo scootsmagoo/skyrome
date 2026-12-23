@@ -298,6 +298,11 @@ export function buildCarceres(b: MeshBuilder, spots: Spots, detail: 'high' | 'lo
       for (let i = 0; i < 3; i++) {
         const x = lo + ((hiX - lo) * (i + 0.5)) / 3;
         d.span('black', x - 0.5, CIRCUS.height + 1.0, zz - 0.01, x + 0.5, CIRCUS.height + 2.6, zz + 0.01);
+        // Jambs, lintel and sill stand out of the wall round the dark, so that it lies in a reveal.
+        const f = z === zo ? -0.22 : 0.22, y0 = CIRCUS.height + 1.0, y1 = CIRCUS.height + 2.6;
+        for (const e of [-1, 1]) d.span(STONE, x + e * 0.5, y0, zz, x + e * 0.72, y1, zz + f);
+        d.span(STONE, x - 0.78, y1, zz, x + 0.78, y1 + 0.28, zz + f * 1.2);
+        d.span(STONE, x - 0.82, y0 - 0.2, zz, x + 0.82, y0, zz + f * 1.4);
       }
     }
     // A statue group on the tower top: a gilded charioteer's quadriga stand-in (Victory).

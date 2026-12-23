@@ -87,6 +87,13 @@ export const OPEN_SPACES: { id: string; kind: 'plaza' | 'grove'; polygon: readon
 /** Atlas landmarks that are district anchors (areas full of ordinary houses), not buildings. */
 export const DISTRICT_LANDMARKS = new Set(['subura', 'jewish-transtiberim']);
 
+/**
+ * What a district anchor does build (the Subura's crossroads shrine, basin and notice board; the
+ * synagogue's court) stands among the houses: its ground, game m along the landmark's own axes, is kept
+ * clear of them (plan.ts), or it ends up inside an insula.
+ */
+export const MARKER_GROUND: Readonly<Record<string, { w: number; d: number }>> = { subura: { w: 8, d: 8 }, 'jewish-transtiberim': { w: 24, d: 28 } };
+
 /** Atlas landmarks whose ground stays wild / wooded rather than paved. */
 export const WILD_LANDMARKS = new Set(['tarpeian-rock', 'asylum', 'monte-testaccio', 'vatican-necropolis', 'lucus-furrinae', 'camenae-grove', 'adonaea']);
 

@@ -162,9 +162,9 @@
   "roof_tile": {
     "source": "tools/roof-tiles.py",
     "albedo": [
-      0.2871,
-      0.1213,
-      0.0648
+      0.2907,
+      0.1221,
+      0.0653
     ],
     "roughness": 0.8766,
     "ktx2": true

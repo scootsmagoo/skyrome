@@ -401,12 +401,36 @@ function reticulatum(seed: number): ProcImage {
 }
 
 /**
+ * Takes out of a sheet's colour what is broader than about two cells of a `n` × `n` grid (bricks of one
+ * colour that happen to lie together), channel by channel: the eye counts those as the sheet repeats.
+ */
+function flattenColor(px: Uint8ClampedArray, S: number, n: number) {
+  const c = S / n, sum = new Float32Array(n * n * 3), mean = [0, 0, 0];
+  for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) {
+    const g = (Math.floor(y / c) * n + Math.floor(x / c)) * 3, j = (y * S + x) * 4;
+    for (let k = 0; k < 3; k++) sum[g + k] += px[j + k];
+  }
+  const per = (c / 2) * (c / 2);
+  for (let g = 0; g < sum.length; g++) mean[g % 3] += (sum[g] /= per) / (n * n);
+  for (let y = 0; y < S; y++) {
+    const fy = (y + 0.5) / c - 0.5 + n, y0 = Math.floor(fy), ty = fy - y0, a = (y0 % n) * n, b = ((y0 + 1) % n) * n;
+    for (let x = 0; x < S; x++) {
+      const fx = (x + 0.5) / c - 0.5 + n, x0 = Math.floor(fx), tx = fx - x0, p = x0 % n, q = (x0 + 1) % n, j = (y * S + x) * 4;
+      for (let k = 0; k < 3; k++) {
+        const top = sum[(a + p) * 3 + k] * (1 - tx) + sum[(a + q) * 3 + k] * tx, low = sum[(b + p) * 3 + k] * (1 - tx) + sum[(b + q) * 3 + k] * tx;
+        px[j + k] *= mean[k] / (top + (low - top) * ty);
+      }
+    }
+  }
+}
+
+/**
  * Opus testaceum as faced in Trajan's Rome: long, thin bricks (about 4 cm tall, 20–42 cm long, cut
  * from bessales and sesquipedales) in courses of 6 cm, so the grey-beige pozzolana mortar is a third
  * of the face, with one bonding course of whole two-foot bricks (bipedales) per repeat. Firing varies
- * a little from brick to brick (pinkish red to buff, few overfired) and more slowly across the wall,
- * as one kiln load ran out and the next came; no brick stands out enough to be counted as the texture
- * repeats. The mortar is flush in places and washed out in others. Designed for a 2.4 × 2.4 m repeat:
+ * a little from brick to brick (pinkish red to buff, few overfired); no brick stands out enough to be
+ * counted as the texture repeats, and nothing in the sheet is wider than a brick or two: clouds of
+ * colour in it came back every 2.4 m across a big wall. Slow changes are the shader's, in the world. The mortar is flush in places and washed out in others. Designed for a 2.4 × 2.4 m repeat:
  * 40 courses. No ARM map: the joints' shade is in the colour and the roughness is even.
  */
 function testaceum(seed: number): ProcImage {
@@ -437,8 +461,7 @@ function testaceum(seed: number): ProcImage {
   }
   const mortarN = fbm2D(seed + 1, 40, 3);
   const face = fbm2D(seed + 2, 24, 4);
-  const load = fbm2D(seed + 6, 5, 2); // kiln loads, half a metre and up
-  const wash = fbm2D(seed + 8, 7, 3); // where the pointing is washed out
+  const wash = fbm2D(seed + 8, 26, 2); // where the pointing is washed out
   const grit = fbm2D(seed + 3, 200, 2);
   const chip = fbm2D(seed + 4, 70, 3);
   const wavy = fbm2D(seed + 5, 10, 2);
@@ -474,11 +497,10 @@ function testaceum(seed: number): ProcImage {
       const dHead = Math.min(uu - h0, h1 - uu) * S - 2.2;
       const e = Math.min(dBed, dHead) - 2.4 * (ch - 0.5) * 2;
       const brick = smooth(-0.6, 1.4, e);
-      // Firing: the kiln load sets the wall's drift, the brick its own small step from it.
-      const fire = clamp01(0.5 + (load(u, v) - 0.5) * 0.7 + (r - 0.5) * 0.85);
+      const fire = clamp01(0.5 + (r - 0.5) * 0.9);
       let pc = fire < 0.55 ? mixRgb(red, orange, fire / 0.55) : mixRgb(orange, buff, (fire - 0.55) / 0.45);
-      if (r2 > 0.955) pc = mixRgb(pc, dark, 0.55);
-      if (c === BOND) pc = mixRgb(pc, buff, 0.35);
+      if (r2 > 0.955) pc = mixRgb(pc, dark, 0.4);
+      if (c === BOND) pc = mixRgb(pc, buff, 0.2);
       const f = face(u, v);
       const g = grit(u, v);
       const tone = 0.93 + 0.14 * hash2(c + 17, bi * 3 + 5, seed + 11);
@@ -497,6 +519,7 @@ function testaceum(seed: number): ProcImage {
       img.set(x, y, rgb, h * 3, 0.9);
     }
   }
+  flattenColor(img.color, S, 16);
   return { ...img.finish(1.5), arm: undefined };
 }
 
