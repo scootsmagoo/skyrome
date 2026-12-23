@@ -168,18 +168,22 @@ function strap(b: Builder, edges: [Ring, Ring], mids: [Ring, Ring] | null, lo: n
 function sole(b: Builder, f: Foot, seg: number, thick: number, out: number) {
   const P: [number, number][] = [];
   const mid = (f.tip + f.heel) / 2;
-  const R = 0.3 * f.s;
-  const r = new Float32Array(seg);
-  for (let i = 0; i < seg; i++) {
-    const th = (i / seg) * Math.PI * 2;
-    for (const y of [0.008, 0.02, 0.032]) {
-      const h = f.grid.raycast(f.x + Math.cos(th) * R, f.low + y * f.s, f.z + mid + Math.sin(th) * R, -Math.cos(th), 0, -Math.sin(th), R);
-      if (h >= 0) r[i] = Math.max(r[i], R - h);
-    }
+  // The hull of the foot near the ground: how far it reaches each way, and the outline those reaches leave.
+  const reach = new Float32Array(72).fill(-Infinity);
+  const { pos, index } = f.grid;
+  for (let i = 0; i < index.length; i++) {
+    const v = index[i] * 3;
+    if (pos[v + 1] > f.low + 0.04 * f.s) continue;
+    for (let j = 0; j < 72; j++) reach[j] = Math.max(reach[j], (pos[v] - f.x) * Math.cos((j / 36) * Math.PI) + (pos[v + 2] - f.z - mid) * Math.sin((j / 36) * Math.PI));
   }
   for (let i = 0; i < seg; i++) {
     const th = (i / seg) * Math.PI * 2;
-    const m = Math.max(r[i], 0.45 * (r[(i + 1) % seg] + r[(i + seg - 1) % seg])) + out;
+    let m = Infinity;
+    for (let j = 0; j < 72; j++) {
+      const c = Math.cos(th - (j / 36) * Math.PI);
+      if (c > 0.1) m = Math.min(m, reach[j] / c);
+    }
+    m += out;
     P.push([f.x + Math.cos(th) * m, f.z + mid + Math.sin(th) * m]);
   }
   // The heel stands a little higher than the ball of the foot: the sole thickens under it.
@@ -194,9 +198,9 @@ function sole(b: Builder, f: Foot, seg: number, thick: number, out: number) {
     });
     return o;
   };
-  // The wall, then the top as a fan to the middle. Points run from +x to +z, so upward rows face outward turned about.
+  // The underside, the wall, then the top as a fan to the middle. Points run from +x to +z, so upward rows face outward turned about.
   const flip = b.index.length;
-  b.loft([row(f.low, 1), row(f.low + thick, 1), row(f.low + thick + 0.001, 0.97), row(f.low + thick + 0.0005, 0.02)], true);
+  b.loft([row(f.low, 0.02), row(f.low, 0.985), row(f.low + 0.0005, 1), row(f.low + thick, 1), row(f.low + thick + 0.001, 0.97), row(f.low + thick + 0.0005, 0.02)], true);
   for (let t = flip; t < b.index.length; t += 3) [b.index[t + 1], b.index[t + 2]] = [b.index[t + 2], b.index[t + 1]];
 }
 
@@ -276,7 +280,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
         strap(b, e, m, 0, 1, true);
       }
       // The heel's leather, and the lace over the ridge of the foot.
-      const back = [50, 64, 78, 90].map((d) => arc(turned(f, d, 0, seg, (lod === 0 ? 0.0042 : 0.005) * s), 0.55, 0.95));
+      const back = [50, 64, 78, 90].map((d) => arc(turned(f, d, 0, seg, (d < 70 ? 0.0065 : 0.0045) * s), 0.55, 0.95));
       b.loft(back, false);
       if (lod === 0) {
         b.paint(lace);
