@@ -276,6 +276,18 @@ const BURIED = 0.6;
 const LONG = 4;
 const ALONG = [0.35, 0.65];
 
+/** One number for a corner's place (2 cm) and facing: two 26-bit hashes side by side. */
+function cornerKey(p: Float32Array, N: Float32Array, q: number): number {
+  let h = 17, l = 5381;
+  for (let k = 0; k < 6; k++) {
+    const v = Math.round((k < 3 ? p[q + k] : N[q + k - 3]) * 50);
+    h = Math.imul(h ^ v, 0x5bd1e995) ^ (h >>> 13);
+    l = Math.imul(l, 33) + Math.imul(v, 0x9e3779b1);
+    l ^= l >>> 15;
+  }
+  return (h >>> 6) * 0x4000000 + (l >>> 6);
+}
+
 function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Matrix4): number {
   const g = mesh.geometry;
   done.add(g);
@@ -297,6 +309,8 @@ function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Mat
   const sum = new Float32Array(verts);
   const cnt = new Uint16Array(verts);
   const o = [0, 0, 0];
+  // The two halves of a long wall lean on their own means: what they give a corner they share is averaged, or the diagonal shows.
+  const shared = new Map<number, { f: number; n: number; at: number[] }>();
   for (let i = 0; i < n; i += 3) {
     const a = (ix ? ix[i] : i) * 3, b = (ix ? ix[i + 1] : i + 1) * 3, c = (ix ? ix[i + 2] : i + 2) * 3;
     const cx = (p[a] + p[b] + p[c]) / 3, cy = (p[a + 1] + p[b + 1] + p[c + 1]) / 3, cz = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
@@ -336,10 +350,19 @@ function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Mat
     for (let k = 0; k < 3; k++) {
       const j = (k === 0 ? a : k === 1 ? b : c) / 3;
       const w = o[k] < 0 ? mean : long ? o[k] * 0.3 + mean * 0.7 : o[k];
-      sum[j] += shelterOf(w);
-      cnt[j]++;
+      const f = shelterOf(w);
+      if (!long) {
+        (sum[j] += f), cnt[j]++;
+        continue;
+      }
+      const q = j * 3;
+      const key = cornerKey(p, N, q);
+      const c0 = shared.get(key);
+      if (c0) (c0.f += f), c0.n++, c0.at.push(j);
+      else shared.set(key, { f, n: 1, at: [j] });
     }
   }
+  for (const { f, n, at } of shared.values()) for (const j of at) (sum[j] += f / n), cnt[j]++;
   for (let i = 0; i < verts; i++) {
     if (!cnt[i]) continue;
     const x = nor.getX(i), y = nor.getY(i), z = nor.getZ(i);

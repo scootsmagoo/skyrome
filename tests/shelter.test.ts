@@ -69,6 +69,20 @@ describe('shelter bake', () => {
     expect(light(course, [0, 0, 1])).toBeLessThan(0.8);
   });
 
+  it('the two halves of a long wall agree at the corners they share', () => {
+    const wall = box(30, 8, 1, 0, 4, 0);
+    bakeShelter(group(wall, box(30, 1, 6, 0, 8.5, 3), box(4, 8, 6, 13, 4, 3)));
+    const pos = wall.geometry.getAttribute('position'), n = wall.geometry.getAttribute('normal');
+    const at = new Map<string, number[]>();
+    for (let i = 0; i < pos.count; i++) if (n.getZ(i) > 0.1) {
+      const k = `${pos.getX(i)},${pos.getY(i)}`;
+      at.set(k, [...(at.get(k) ?? []), n.getZ(i)]);
+    }
+    const two = [...at.values()].filter((v) => v.length > 1);
+    expect(two.length).toBe(2);
+    for (const [a, b] of two) expect(a).toBeCloseTo(b, 4);
+  });
+
   it('works in the landmark\'s own frame: turned, moved and scaled meshes shade alike', () => {
     const make = () => [box(20, 8, 1, 0, 4, 0, 4), box(20, 1, 9, 0, 8.5, 4, 4)] as const;
     const a = make(), b = make();
