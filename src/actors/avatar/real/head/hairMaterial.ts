@@ -1,16 +1,21 @@
 /**
- * The hair material: ONE MeshStandardMaterial for every head's hair, beard and brow-line cards (the colour
- * is in the vertex colours, the strands in the shared texture, see hairTexture.ts).
+ * The hair material: ONE MeshStandardMaterial for every head's hair and beard (the colour is in the vertex
+ * colours at HAIR_GAIN times less than it is drawn, the hairs in the shared texture, see hairTexture.ts).
  *
- *   - cut out of the strand texture with alpha-to-coverage (so edges antialias under MSAA; the Low tier
- *     has no MSAA and gets the plain alpha test: `setHairAlphaToCoverage(false)`);
- *   - Kajiya-Kay anisotropic highlight: two lobes (a sharp white one and a broader one tinted by the hair)
- *     along each card's `strand` direction, shifted per strand so the highlight breaks up into bands;
- *   - a little forward scattering (light through the hair when the sun is behind it).
- * The strand direction is a vertex attribute carried through the skin with the same matrix as the normal.
+ *   - the texture's alpha is coverage. With MSAA it goes to alpha-to-coverage as it is, with a small ordered
+ *     dither between the four sample steps: three.js's own chunk sharpens it to a hard cut at the alpha test,
+ *     which made every hairline and beard a saw-tooth edge. It also keeps a lock's cover right in the far mips.
+ *     The Low tier has no MSAA and gets a dithered alpha test (`setHairAlphaToCoverage(false)`);
+ *   - the sheet region (scalp caps, combed-back hair, beard bases) thins out hair by hair with the `fade`
+ *     attribute (0 solid ... 1 bare); on cards `fade` is a random number per card for the dither;
+ *   - diffuse light wraps round the head a little (light scatters in hair), and the normals are the head's own,
+ *     never flipped for a card's back, so a head of cards shades as one mass;
+ *   - Kajiya-Kay anisotropic highlight along the `strand` attribute (carried through the skin like the normal):
+ *     a sharp pale lobe and a broad one in the hair's colour, shifted per hair, dimmed in the depth of a lock.
  */
 import * as THREE from 'three';
 import { hairAlphaToCoverage, onHairAlphaToCoverage } from './hairConfig';
+import { HAIR_GAIN } from './cards';
 import { hairTexture } from './hairTexture';
 import { patchDeform } from '../deform';
 
@@ -37,25 +42,23 @@ varying float vFade;
 vec3 hrT = vec3(0.0, 1.0, 0.0);
 vec3 hrCol = vec3(1.0);
 float hrShift = 0.0;
-float hr_hash(float x) { return fract(sin(x * 127.1 + 17.3) * 43758.5453); }
+float hrOpen = 1.0;
 `;
 
-const KK = `vec3 irradiance = dotNL * directLight.color;
+const KK = `vec3 hL = directLight.direction;
+	float hNL = saturate( ( dot( geometryNormal, hL ) + 0.3 ) / 1.3 );
+	vec3 irradiance = hNL * directLight.color;
 	{
 		// Kajiya-Kay: highlight where the half vector is perpendicular to the strand.
-		vec3 hL = directLight.direction;
 		vec3 hH = normalize( hL + geometryViewDir );
 		vec3 hT = normalize( hrT );
 		vec3 hT1 = normalize( hT + geometryNormal * ( hrShift - 0.1 ) );
-		vec3 hT2 = normalize( hT + geometryNormal * ( hrShift + 0.25 ) );
+		vec3 hT2 = normalize( hT + geometryNormal * ( hrShift + 0.2 ) );
 		float hd1 = dot( hT1, hH );
 		float hd2 = dot( hT2, hH );
-		float hs1 = pow( sqrt( max( 0.0, 1.0 - hd1 * hd1 ) ), 180.0 );
-		float hs2 = pow( sqrt( max( 0.0, 1.0 - hd2 * hd2 ) ), 48.0 );
-		float hAtt = saturate( dot( geometryNormal, hL ) * 3.0 + 0.25 );
-		reflectedLight.directSpecular += directLight.color * ( vec3( 0.07 * hs1 ) + hrCol * 0.22 * hs2 ) * hAtt;
-		// Light that passes through the hair.
-		reflectedLight.directDiffuse += directLight.color * hrCol * RECIPROCAL_PI * 0.3 * saturate( dot( - geometryNormal, hL ) );
+		float hs1 = pow( max( 0.0, 1.0 - hd1 * hd1 ), 60.0 );
+		float hs2 = pow( max( 0.0, 1.0 - hd2 * hd2 ), 12.0 );
+		reflectedLight.directSpecular += directLight.color * ( vec3( 0.045 * hs1 ) + hrCol * 0.2 * hs2 ) * hNL * hrOpen;
 	}`;
 
 function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
@@ -77,30 +80,42 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
     .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', KK))
+    .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
     .replace(
       '#include <map_fragment>',
-      `#include <map_fragment>
+      `
       #ifdef USE_MAP
+      {
+        vec4 hx = texture2D( map, vMapUv );
+        hrOpen = hx.g * hx.g;
+        hrShift = ( hx.b - 0.5 ) * 0.34;
+        // Tone (with the shadow between hairs), and a little of each hair's own colour.
+        diffuseColor.rgb *= ${HAIR_GAIN.toFixed(1)} * hx.r * ( 0.8 + 0.4 * hx.b );
+        diffuseColor.a = hx.a;
         if ( vMapUv.x > 0.75 ) {
-          // Fade region (scalp and beard caps): keep the streaks whose value is above the vertex's bareness, with
-          // a soft threshold, so a hairline thins out as wisps that alpha-to-coverage dithers, not as a stipple
-          // of dots. The cap is the root layer under the cards: a shade darker.
-          diffuseColor.a = smoothstep( vFade - 0.22, vFade + 0.22, diffuseColor.a ) * ( 1.0 - smoothstep( 0.93, 1.0, vFade ) );
-          diffuseColor.rgb *= 0.8;
-        } else if ( vMapUv.x < 0.5 ) {
-          // Strand and curl cards: dark at the root (v = 0), a touch lighter toward the tips.
-          diffuseColor.rgb *= mix( 0.58, 1.0, smoothstep( 0.0, 0.45, vMapUv.y ) ) * ( 1.0 + 0.1 * vMapUv.y );
+          // Sheet: the hairs ranked above the vertex's bareness. Far away the ranks average out in the mips, so the
+          // threshold widens until a half-bare spot is half covered again.
+          float hw = mix( 0.14, 0.5, saturate( fwidth( vMapUv.x ) * 128.0 - 0.25 ) );
+          diffuseColor.a = smoothstep( vFade - hw, vFade + hw, hx.a + hw * ( 1.0 - 2.0 * vFade ) );
         }
+      }
       #endif`,
     )
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
-      {
-        hrT = vStrand;
-        hrCol = diffuseColor.rgb;
-        #ifdef USE_MAP
-          hrShift = ( hr_hash( floor( vMapUv.x * 90.0 ) ) - 0.5 ) * 0.3;
+      hrT = vStrand;
+      hrCol = diffuseColor.rgb;`,
+    )
+    .replace(
+      '#include <alphatest_fragment>',
+      `{
+        float hd = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) + ( vMapUv.x > 0.75 ? 0.0 : vFade ) );
+        #ifdef ALPHA_TO_COVERAGE
+          diffuseColor.a = saturate( diffuseColor.a * 1.12 + ( hd - 0.5 ) * 0.25 );
+          if ( diffuseColor.a < 0.1 ) discard;
+        #else
+          if ( diffuseColor.a < 0.3 + 0.4 * hd ) discard;
         #endif
       }`,
     );
@@ -121,6 +136,6 @@ export function hairMaterial(): THREE.MeshStandardMaterial {
     envMapIntensity: 0.55,
   });
   mat.onBeforeCompile = patchHair;
-  mat.customProgramCacheKey = () => 'real-hair-v5';
+  mat.customProgramCacheKey = () => 'real-hair-v6';
   return mat;
 }

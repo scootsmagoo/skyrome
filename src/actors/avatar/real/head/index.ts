@@ -139,10 +139,10 @@ export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLa
   const makeHair = (lod: 0 | 1 | 2): Geo => {
     if (enclosed) return null;
     const rng = new Rng(hashString(hairKey(lod)));
-    const hair = buildHair({ H, style: app.hair.style, color, rng, lod, helmet: open, age: app.age });
+    const hair = buildHair({ H, style: app.hair.style, color, rng, lod, helmet: open, age: app.age, body: bodyNow });
     // Only a beard needs the body (and the morph it may have to be made again from); none or stubble
     // builds nothing, and nothing draws from the generator after this.
-    const beard = beardStyle === 'none' || beardStyle === 'stubble' ? null : buildBeard(H, beardStyle, color, rng.fork('beard'), lod, bodyNow());
+    const beard = beardStyle === 'none' || beardStyle === 'stubble' ? null : buildBeard(H, beardStyle, color, rng.fork('beard'), lod, bodyNow(), app.hair.style === 'curly-short');
     const parts = [hair?.geometry, beard?.geometry].filter((g): g is THREE.BufferGeometry => !!g);
     if (!parts.length) return null;
     const geometry = parts.length === 1 ? parts[0] : mergeGeometries(parts, false)!;

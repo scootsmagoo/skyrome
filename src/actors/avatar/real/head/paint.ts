@@ -9,7 +9,7 @@ import { B, type Rig } from '../../rig';
 import { mixC, shade, srgb } from '../../build/common';
 import type { SkinPaint } from '../skin';
 import type { HeadSurface } from './frame';
-import { hairlineYf } from './hair';
+import { hairlineOf } from './scalp';
 import { MOUTH } from './beard';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -32,12 +32,10 @@ export function makeSkinPaint(app: Appearance, H: HeadSurface, rig: Rig, helmet:
   const beard = !female && app.age !== 'child' ? app.beard ?? 'none' : 'none';
   const beardCode = beard === 'full' ? 3 : beard === 'short' ? 2 : beard === 'stubble' ? 1 : !female && app.age !== 'child' ? 1 : 0;
   const stubAmt = beard === 'stubble' ? 0.85 : beard === 'none' ? (beardCode ? 0.16 : 0) : 1;
-  const bw = new THREE.Color();
   const brow = mixC(shade(skin, 0.75), hair, old ? 0.5 : 0.78);
   const lip = mixC(shade(skin, 0.8), srgb(female ? '#a24f4a' : '#8a4a40'), female ? 0.55 : 0.4);
-  const roots = shade(hair, 0.42);
-  bw.copy(hair);
-  const hl = (deg: number) => hairlineYf(style, (deg * Math.PI) / 180, H);
+  const roots = shade(hair, 0.55);
+  const line = hairlineOf(style, female, (H.earTop - H.chin) / H.H);
   const skullX = H.radii.x / K;
   const eye = H.eyes[0];
   const paint: SkinPaint = {
@@ -50,10 +48,10 @@ export function makeSkinPaint(app: Appearance, H: HeadSurface, rig: Rig, helmet:
     ear: new THREE.Vector4(skullX + 0.001, ry(H.earBottom), ry(H.earTop), rz(H.cz) + 0.035),
     brow,
     lip,
-    stub: new THREE.Vector4(bw.r, bw.g, bw.b, stubAmt),
-    hairline: new THREE.Vector4(hl(0), hl(38), hl(100), hl(180)),
+    stub: new THREE.Vector4(hair.r, hair.g, hair.b, stubAmt),
+    hairline: new THREE.Vector4(line.front, line.temple, line.side, line.nape),
     hairRoots: roots,
-    misc: new THREE.Vector4(beardCode, female ? 0.38 : 0.14, old ? 1 : app.age === 'middle' ? 0.35 : 0, style === 'bald' ? 0 : 1),
+    misc: new THREE.Vector4(beardCode, female ? 0.38 : 0.14, old ? 1 : app.age === 'middle' ? 0.35 : 0, style === 'bald' ? 0 : line.burn + line.bald),
     look: new THREE.Vector2(female ? 1 : 0, (female ? 0.85 : 1) * (old ? 0.85 : 1)),
   };
   paint.key = [

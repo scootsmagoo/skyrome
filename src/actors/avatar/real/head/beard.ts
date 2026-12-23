@@ -1,7 +1,7 @@
 /**
- * Beards for the realistic heads (men only; stubble is painted in skin.ts, not built here): a thin beard
- * cap over the jaw, chin and cheeks that stipples out at its edge, cards that hang from it, and a moustache
- * of cards sweeping from the philtrum to the corners of the mouth. `full` is longer and goes below the chin.
+ * Beards for the realistic heads (men only; stubble is painted in skin.ts, not built here): a layer of hair on
+ * the jaw, chin and cheeks that thins out hair by hair at its edge, locks over it (or clumps of curls for a man
+ * with curly hair), and a moustache of small locks combed out along the lip. `full` is longer and goes below the chin.
  */
 import * as THREE from 'three';
 import { Rng } from '../../../../core/Rng';
@@ -9,8 +9,10 @@ import type { BeardStyle } from '../../../appearance';
 import type { HeadSurface } from './frame';
 import type { BodyArrays } from '../morph';
 import { B } from '../../rig';
-import { HairBuilder } from './cards';
-import { HAIR_UV } from './hairTexture';
+import { HairBuilder, sheetU } from './cards';
+import { CURLS, LOCKS } from './hairTexture';
+
+const DOWN = new THREE.Vector3(0, -1, 0);
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (a: number, b: number, x: number) => {
@@ -21,11 +23,11 @@ const smooth = (a: number, b: number, x: number) => {
 /** Mouth line and lip heights as fractions of the head (see frame.ts mouthY). */
 export const MOUTH = { line: 0.245, upperLip: 0.285, lowerLip: 0.205 } as const;
 
-/** Top edge (height fraction) of the beard at azimuth magnitude a (0 chin front ... 1.45 sideburn). */
+/** Top edge (height fraction) of the beard at azimuth magnitude a (0 chin front ... 1.45 sideburn); pt_beardTop in paintShader.ts. */
 function beardTop(a: number): number {
-  if (a < 0.3) return 0.2;
-  if (a < 0.62) return lerp(0.2, 0.4, smooth(0.3, 0.62, a));
-  return lerp(0.4, 0.62, smooth(0.62, 1.45, a));
+  if (a < 0.3) return 0.185;
+  if (a < 0.62) return lerp(0.185, 0.335, smooth(0.28, 0.62, a));
+  return lerp(0.335, 0.56, smooth(0.62, 1.4, a));
 }
 
 /**
@@ -86,118 +88,115 @@ function skinSnap(body: BodyArrays | undefined, H: HeadSurface) {
   };
 }
 
-export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color, rng: Rng, lod: 0 | 1 | 2, body?: BodyArrays): { geometry: THREE.BufferGeometry; triangles: number } | null {
+export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color, rng: Rng, lod: 0 | 1 | 2, body?: BodyArrays, curly = false): { geometry: THREE.BufferGeometry; triangles: number } | null {
   if (style === 'none' || style === 'stubble') return null;
   const hs = H.hs;
+  const mm = 0.001 * hs;
   const full = style === 'full';
   const b = new HairBuilder();
-  const base = color.clone().multiplyScalar(1.4);
-  const lodK = lod === 0 ? 1 : lod === 1 ? 0.5 : 0.25;
-  const jitter = (k = 0.12) => base.clone().multiplyScalar(1 + (rng.next() * 2 - 1) * k);
-  const thick = (full ? 0.0095 : 0.006) * hs;
-  const below = (full ? 0.05 : 0.0) * hs;
-  const A = 1.45;
+  // A shade under the hair of the head, as beards are.
+  const base = color.clone().multiplyScalar(1.2);
+  const jitter = (k = 0.16, m = 1) => base.clone().multiplyScalar(m * (1 + (rng.next() * 2 - 1) * k));
+  const count = (n: number) => Math.round(n * (lod === 0 ? 1 : lod === 1 ? 0.34 : 0.12));
+  const wide = lod === 0 ? 1 : lod === 1 ? 1.5 : 2.2;
+  const thick = (full ? 7 : 3) * mm;
+  const below = (full ? 30 : 5) * mm;
+  const A = 1.5;
 
   const snap = skinSnap(body, H);
   const P = (yf: number, th: number, off: number) => {
     // On the skin itself where it is measured (the jaw, chin and cheeks), else on the head's surface table.
-    if (yf >= 0) return snap ? snap(H.at(yf, th), off + 0.0012 * hs) : H.at(yf, th).addScaledVector(H.normalAt(yf, th), off);
+    if (yf >= 0) return snap ? snap(H.at(yf, th), off + 0.4 * mm) : H.at(yf, th).addScaledVector(H.normalAt(yf, th), off);
     // Below the chin the beard hangs on, jutting forward a little.
-    const p = H.at(0, th).addScaledVector(H.normalAt(0.02, th), off);
+    const p = snap ? snap(H.at(0, th), off + 0.4 * mm) : H.at(0, th).addScaledVector(H.normalAt(0.02, th), off);
     p.y += yf * H.H;
-    p.z += -yf * H.H * 0.3 * Math.max(0, Math.cos(th));
+    p.z += -yf * H.H * 0.25 * Math.max(0, Math.cos(th));
     return p;
   };
+  /** How dense the beard is at (yf, a): thin over the last centimetre and a half to the cheek and the ear. */
+  const dense = (yf: number, a: number) => smooth(-2 * mm, (a < 0.4 ? 7 : 15) * mm, (beardTop(a) - yf) * H.H) * smooth(A, A - 0.22, a);
 
-  // Cap.
+  // The layer on the skin: hair hanging from the cheek line, thinning out hair by hair at its edges.
   {
-    const NC = lod === 0 ? 49 : 25;
-    // Rows packed into the fading top band (so the stipple ramp is not smeared over one big triangle row).
-    const band = [0, 0.004, 0.01, 0.019, 0.03, 0.043, 0.058].map((d) => d * (full ? 1 : 0.45) * hs);
-    const nb = lod === 0 ? band.length : 4;
-    const R = lod === 0 ? 16 : 8;
-    const b0 = b.vertexCount;
-    const c = new THREE.Color();
-    for (let j = 0; j < R; j++)
-      for (let i = 0; i < NC; i++) {
-        const th = lerp(-A, A, i / (NC - 1));
-        const a = Math.abs(th);
-        const top = beardTop(a);
-        // Down to the chin line, then below it at the front.
-        const bottom = -below * (1 - smooth(0.2, 0.9, a)) / H.H;
-        const total = (top - bottom) * H.H;
-        const bj = Math.min(j, nb - 1);
-        const bandD = lod === 0 ? band[bj] : band[bj * 2 > 6 ? 6 : bj * 2];
-        const dTop = j < nb ? Math.min(bandD, total) : lerp(bandD, total, Math.pow((j - nb + 1) / (R - nb), 1.2));
-        const yf = top - dTop / H.H;
-        const edge = smooth(0, 0.014, dTop) * smooth(A, A - 0.25, a);
-        const p = P(yf, th, thick * (0.25 + 0.75 * edge));
-        // Thins at the top edge, a little all over (so the cap is a dense stubble-to-beard, not a sheet), and again at its bottom rows.
-        const bot = j === R - 1 ? 0.8 : j === R - 2 ? 0.3 : 0;
-        // Dense a little sooner below the top edge (the streaky fade reads as bare cheeks when it is long).
-        const fade = Math.max(0.9 * (1 - smooth(0.0, (full ? 0.04 : 0.022) * hs, dTop)), 0.06, bot);
-        const fa = smooth(A - 0.3, A, a) * 0.85;
-        c.copy(base).multiplyScalar(0.75 + 0.2 * Math.sin(th * 13 + yf * 40) * 0.5 + 0.1);
-        // u across the beard, v down it (the streaks run with the hair); the density is the vertex's own.
-        b.vertex({ p, n: H.normalAt(Math.max(0.02, yf), th), u: lerp(HAIR_UV.fade[0], HAIR_UV.fade[1], i / (NC - 1)), v: j / (R - 1), c, t: new THREE.Vector3(0, -1, 0), f: Math.max(fade, fa) });
-      }
-    for (let j = 0; j < R - 1; j++)
-      for (let i = 0; i < NC - 1; i++) {
-        const a = b0 + j * NC + i;
-        const bb = a + 1;
-        const cc = b0 + (j + 1) * NC + i + 1;
-        const d = b0 + (j + 1) * NC + i;
-        b.tri(a, bb, cc);
-        b.tri(a, cc, d);
-      }
+    const NC = lod === 0 ? 31 : lod === 1 ? 19 : 13;
+    const band = lod === 0 ? [-3, 2, 7, 12, 18] : [-3, 6, 16];
+    const inner = lod === 0 ? 5 : lod === 1 ? 3 : 2;
+    const R = band.length + inner;
+    b.sheet(NC, R, (i, j) => {
+      const th = lerp(-A, A, i / (NC - 1));
+      const a = Math.abs(th);
+      const top = beardTop(a);
+      const bottom = (-below * (1 - smooth(0.2, 0.9, a))) / H.H;
+      const total = (top - bottom) * H.H;
+      const down = Math.min(total, j < band.length ? band[j] * mm : lerp(band[band.length - 1] * mm, total, (j - band.length + 1) / inner));
+      const yf = top - down / H.H;
+      const last = j === R - 1 ? 0.75 : j === R - 2 ? 0.2 : 0;
+      const d = dense(yf, a);
+      const c = base.clone().multiplyScalar(0.62 + 0.1 * Math.sin(i * 2.3 + j));
+      return { p: P(yf, th, thick * d * (j === R - 1 ? 0.35 : 1)), n: H.normalAt(Math.max(0.03, yf), th), u: sheetU(i), v: (down / hs) * 11, c, t: DOWN, f: Math.max(1 - d, last) };
+    });
   }
 
-  // Cards hanging off the cap.
-  const nCards = Math.round((full ? 110 : 44) * lodK);
-  for (let i = 0; i < nCards; i++) {
-    const th = lerp(-A * 0.95, A * 0.95, (i + rng.next() * 0.8) / nCards);
+  // Locks (or clumps of curls) over it, evenly over the beard, longest at the chin.
+  const n = count(full ? 210 : 170);
+  const M = lod === 0 && full ? 4 : 3;
+  for (let i = 0; i < n; i++) {
+    const s = ((i * 0.7548777) % 1) * 2 - 1;
+    const th = s * A * 0.93 + rng.range(-0.03, 0.03);
     const a = Math.abs(th);
-    const top = beardTop(a);
-    // Roots start inside the dense part of the cap (below its fading edge), never over bare skin.
-    const root = top - ((full ? 0.07 : 0.032) * hs) / H.H;
-    const yf0 = lerp(Math.max(root, 0.05), 0.02, Math.pow(rng.next(), 0.7));
-    const front = 1 - smooth(0.2, 1.1, a);
-    const len = (full ? 0.016 + 0.08 * front * rng.range(0.7, 1.1) + 0.024 * (1 - front) : 0.01 + 0.008 * rng.next()) * hs;
-    const lenYf = len / H.H;
-    const w = (full ? 0.021 : 0.016) * hs * rng.range(0.85, 1.2);
+    const top = beardTop(a) - (4 * mm) / H.H;
+    const yf0 = lerp(top, (-below * 0.35 * (1 - smooth(0.2, 0.9, a))) / H.H + 0.015, (i * 0.5698403) % 1);
+    const d = dense(yf0, a);
+    if (rng.next() > d + 0.25) continue;
+    const front = 1 - smooth(0.25, 1.1, a);
+    const shade = rng.range(0.82, 1.08);
+    const normal = (yf: number, t: number) => H.normalAt(Math.min(0.9, Math.max(0.04, yf)), t);
+    if (curly && rng.chance(0.75)) {
+      const w = (full ? 19 : 13) * mm * Math.sqrt(wide) * rng.range(0.85, 1.2);
+      const h = (w / H.H) * 0.5;
+      const lift = thick * d * rng.range(0.9, 1.7) + 1 * mm;
+      const nn = normal(yf0, th);
+      const path = [P(yf0 + h, th, lift * 0.6), P(yf0, th, lift + 2 * mm), P(yf0 - h, th, lift * 0.8)];
+      const up = new THREE.Vector3(0, 0.4, 0);
+      b.card(path, () => w, [nn.clone().add(up).normalize(), nn, nn.clone().sub(up).normalize()], jitter(0.18, shade), CURLS[rng.int(0, 3)], { shade: () => 1, round: 0.4, flip: rng.chance(0.5), rnd: rng.next() });
+      continue;
+    }
+    const len = (full ? 17 + 20 * front : 11) * mm * rng.range(0.75, 1.15);
+    const w = (full ? 14 : 10) * mm * wide * rng.range(0.8, 1.2);
+    const drift = rng.range(-0.05, 0.05) - 0.05 * Math.sign(th) * smooth(0.5, 1.1, a);
+    const lift = thick * d * rng.range(0.7, 1.25) + 0.8 * mm;
     const path: THREE.Vector3[] = [];
     const nrm: THREE.Vector3[] = [];
-    const M = lod === 0 ? 5 : 3;
     for (let k = 0; k < M; k++) {
       const t = k / (M - 1);
-      const yf = yf0 - t * lenYf;
-      path.push(P(yf, th, thick * 0.6 + t * (full ? 0.0075 : 0.0025) * hs));
-      nrm.push(H.normalAt(Math.max(0.03, yf), th));
+      const yf = yf0 - (t * len) / H.H;
+      const at = th + drift * t;
+      path.push(P(yf, at, lift * (0.35 + 0.8 * t) + (full ? 2.5 : 1) * mm * t));
+      nrm.push(normal(yf, at));
     }
-    b.ribbon(path, (t) => w * (1 - 0.35 * t), (_t, k) => nrm[k], jitter(0.15), { lift: 0.2 });
+    b.card(path, (t) => w * (1 - 0.25 * t), nrm, jitter(0.16, shade), LOCKS[d < 0.6 ? 2 : rng.int(0, 1)], { shade: (t) => 0.68 + 0.36 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
   }
 
-  // Moustache: from the philtrum out and down to the corner of the mouth.
-  const nM = Math.max(3, Math.round((full ? 8 : 5) * lodK));
-  for (const side of [1, -1]) {
+  // Moustache: short hairs from under the nose, combed out and down along the lip to the corner of the mouth.
+  const nM = count(full ? 17 : 13);
+  for (const side of [1, -1])
     for (let k = 0; k < nM; k++) {
-      const th0 = side * (0.012 + 0.085 * (k / nM));
-      const yTop = MOUTH.upperLip + 0.045 - 0.012 * (k / nM);
-      const yEnd = MOUTH.line + 0.0 + 0.004 * k;
-      const spread = (full ? 0.34 : 0.24) + 0.04 * rng.next();
-      const w = (full ? 0.011 : 0.0085) * hs;
+      const s = (k + rng.next() * 0.7) / nM;
+      const th0 = side * (0.01 + 0.2 * s);
+      const y0 = lerp(0.335, 0.305, s) + rng.range(-0.012, 0.006);
+      const run = (full ? 0.15 : 0.11) * rng.range(0.8, 1.15);
+      const y1 = Math.max(0.262 - 0.09 * smooth(0.18, 0.34, Math.abs(th0) + run), y0 - rng.range(0.045, 0.07) - 0.05 * s);
       const path: THREE.Vector3[] = [];
       const nrm: THREE.Vector3[] = [];
-      for (let q = 0; q < 4; q++) {
-        const t = q / 3;
-        const th = th0 + side * spread * t * t * 0.85 + side * 0.02 * t;
-        const yf = lerp(yTop, yEnd, Math.pow(t, 0.8));
-        path.push(P(yf, th, 0.0028 * hs + 0.0045 * hs * Math.sin(t * Math.PI * 0.9)));
+      for (let q = 0; q < 3; q++) {
+        const t = q / 2;
+        const th = th0 + side * run * t;
+        const yf = lerp(y0, y1, t * (0.7 + 0.3 * t));
+        path.push(P(yf, th, (0.6 + (full ? 3.2 : 2) * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.6)) * mm));
         nrm.push(H.normalAt(yf, th));
       }
-      b.ribbon(path, (t) => w * (1 - 0.3 * t), (_t, q) => nrm[q], jitter(0.12), { lift: 0.25 });
+      b.card(path, (t) => (full ? 11 : 9) * mm * Math.sqrt(wide) * (1 - 0.3 * t), nrm, jitter(0.14, 0.95), LOCKS[rng.int(0, 1)], { shade: (t) => 0.75 + 0.3 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
     }
-  }
 
   const geometry = b.build();
   geometry.name = `real:beard:${style}:${lod}`;

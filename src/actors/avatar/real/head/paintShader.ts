@@ -20,26 +20,26 @@ uniform vec4 uEar;      // x min, y bottom, y top, z max
 uniform vec3 uBrowC;
 uniform vec3 uLipC;
 uniform vec4 uStubC;    // rgb: beard colour; a: stubble amount 0..1
-uniform vec4 uHl;       // hairline height fractions: front, temple, side, nape
+uniform vec4 uHl;       // hairline height fractions: front, temple, over the ear, nape (scalp.ts)
 uniform vec3 uHlC;      // colour of the hair roots
-uniform vec4 uMisc;     // beard (0 none, 1 stubble, 2 short, 3 full), blush, age 0..1, scalp on (0/1)
+uniform vec4 uMisc;     // beard (0 none, 1 stubble, 2 short, 3 full), blush, age 0..1, sideburn's end (0: no hair; + 1: bald crown)
 uniform vec2 uLook;     // sex (0 male, 1 female), brow thickness
 float skThin = 0.0;
 float skPaintH = 0.0;
 float skCavity = 0.0;
 float pt_noise(vec2 p) { return sk_noise(vec3(p, 0.37)); }
 float pt_line(float d, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
-float pt_hairline(float a) {
-  float d = a * 57.2958;
-  if (d < 38.0) return mix(uHl.x, uHl.y, smoothstep(0.0, 38.0, d));
-  if (d < 85.0) return mix(uHl.y, uHl.z, smoothstep(38.0, 85.0, d));
-  if (d < 112.0) return uHl.z;
-  return mix(uHl.z, uHl.w, smoothstep(112.0, 150.0, d));
+// The hairline at d degrees from the front: the knots of hairlineAt (scalp.ts).
+float pt_hairline(float d) {
+  float burn = fract(uMisc.w);
+  if (d < 30.0) return mix(uHl.x, uHl.y, smoothstep(8.0, 30.0, d));
+  if (d < 72.0) return mix(uHl.y, burn, smoothstep(48.0, 72.0, d));
+  if (d < 88.0) return mix(burn, uHl.z, smoothstep(80.0, 88.0, d));
+  return mix(uHl.z, uHl.w, smoothstep(112.0, 136.0, d));
 }
 float pt_beardTop(float a) {
-  if (a < 0.3) return 0.178;
-  if (a < 0.62) return mix(0.178, 0.4, smoothstep(0.3, 0.62, a));
-  return mix(0.4, 0.62, smoothstep(0.62, 1.45, a));
+  if (a < 0.62) return mix(0.185, 0.335, smoothstep(0.28, 0.62, a));
+  return mix(0.335, 0.56, smoothstep(0.62, 1.4, a));
 }
 `;
 
@@ -173,30 +173,31 @@ export const PAINT_COLOR = /* glsl */ `
 
   // ---- stubble and the skin under a beard
   {
-    float inZone = smoothstep(pt_beardTop(az) + 0.015, pt_beardTop(az) - 0.015, yf) * smoothstep(1.6, 1.4, az) * smoothstep(-0.02, 0.05, yf) * step(0.5, uMisc.x);
-    float lipsOut = smoothstep(0.95, 1.2, length(vec2(q.x / (uFace.w + 0.002), (q.y - uFace.x) / 0.0125)));
+    float inZone = smoothstep(pt_beardTop(az) + 0.02, pt_beardTop(az) - 0.05, yf + 0.03 * (sk_noise(q * 170.0) - 0.5)) * smoothstep(1.55, 1.3, az) * smoothstep(-0.02, 0.05, yf) * step(0.5, uMisc.x);
+    float lipsOut = smoothstep(0.95, 1.25, length(vec2(q.x / (uFace.w + 0.002), (q.y - uFace.x) / 0.0125)));
     // Upper lip zone (the moustache grows there; the lips themselves do not).
-    float lipZone = smoothstep(0.034, 0.028, ax) * smoothstep(uFace.x + 0.008, uFace.x + 0.014, q.y) * smoothstep(uFace.y - 0.003, uFace.y - 0.012, q.y) * step(0.5, uMisc.x);
+    float lipZone = smoothstep(0.036, 0.024, ax) * smoothstep(uFace.x + 0.008, uFace.x + 0.014, q.y) * smoothstep(uFace.y - 0.003, uFace.y - 0.013, q.y) * step(0.5, uMisc.x);
     float zone = max(inZone, lipZone) * lipsOut * fr * inHead;
-    float n = sk_noise(vec3(q.x * 900.0, q.y * 900.0, q.z * 900.0));
-    float n2 = sk_noise(vec3(q.x * 2400.0 + 7.0, q.y * 2400.0, q.z * 2400.0));
-    float dots = smoothstep(0.38, 0.7, n * 0.6 + n2 * 0.5);
-    float amount = uStubC.a * (uMisc.x < 1.5 ? 1.0 : 0.0) + (uMisc.x > 1.5 ? 0.85 : 0.0);
-    // Beards: the skin under them is the hair's own tone; stubble: dots and a bluish shadow.
-    vec3 sh = mix(col, uStubC.rgb, 0.5);
-    col = mix(col, sh, zone * (0.28 * uStubC.a + 0.55 * step(1.5, uMisc.x)));
-    col = mix(col, uStubC.rgb * 0.8, zone * dots * amount * 0.65);
+    // Shaven and stubbled skin: the shadow of the hair under it, and fine points that fade to their mean once
+    // they are finer than a pixel.
+    float n = sk_noise(q * 2100.0) * 0.6 + sk_noise(q * 1100.0 + 7.0) * 0.4;
+    float dots = mix(0.4, smoothstep(0.42, 0.72, n), smoothstep(0.0012, 0.0005, aa));
+    float bearded = step(1.5, uMisc.x);
+    col = mix(col, uStubC.rgb * 0.7 + col * 0.12, zone * mix(uStubC.a * (0.2 + 0.36 * dots), 0.62 + 0.28 * zone, bearded));
   }
 
-  // ---- hair roots above the hairline darken the scalp (the hair cap thins out over it): fine root stipple
-  // over a few millimetres, densest under the hair, never blotches on the forehead.
-  if (uMisc.w > 0.5) {
-    float h = pt_hairline(az) + 0.012 * (sk_noise(vec3(az * 14.0, 3.7, 0.0)) - 0.5);
-    float s = smoothstep(h - 0.006, h + 0.035, yf);
-    float fine = sk_noise(q * 1500.0) * 0.6 + sk_noise(q * 650.0 + 3.1) * 0.4;
-    // Sub-pixel stipple fades to its mean (no shimmer at a distance).
-    float roots = mix(0.5, smoothstep(0.4, 0.72, fine), smoothstep(0.0012, 0.0005, aa));
-    col = mix(col, uHlC, s * (0.25 + 0.5 * roots) * smoothstep(0.0, 0.25, s + roots * 0.2));
+  // ---- the scalp under the hair: dark with roots, thinning out over a centimetre at the hairline (the hair's own
+  // first layer thins out over the same line, hairTexture.ts), so no bare skin shows between the locks.
+  if (uMisc.w > 0.01 && yf > 0.15) {
+    float hd = az * 57.2958;
+    float hs = (pt_hairline(hd + 2.0) - pt_hairline(max(hd - 2.0, 0.0))) * 39.1;
+    float dist = (yf - pt_hairline(hd)) * uHead.y / sqrt(1.0 + hs * hs);
+    dist += 0.005 * (sk_noise(q * 160.0) - 0.5);
+    float s = smoothstep(-0.005, 0.011, dist);
+    if (uMisc.w > 1.0) s *= 1.0 - 0.94 * smoothstep(0.79, 0.92, yf);
+    // Single roots at the edge; finer than a pixel they fade to their mean (no shimmer at a distance).
+    float roots = mix(0.55, smoothstep(0.35, 0.7, sk_noise(q * 1700.0)), smoothstep(0.0012, 0.0005, aa));
+    col = mix(col, uHlC, s * mix(0.35 + 0.65 * roots, 1.0, s) * 0.88);
   }
 
   // ---- thin skin: the ears and the nose let the light through
