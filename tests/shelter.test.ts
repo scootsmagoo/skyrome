@@ -3,7 +3,8 @@
  * the length of its normal, and every step between the builder and the shader that has to leave it alone.
  */
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { packNormals } from '../src/gfx/release';
 import { simplifyByGrid } from '../src/gfx/simplify';
@@ -11,7 +12,7 @@ import { applyShaderPatch } from '../src/gfx/textures/shaderPatch';
 import { SHELTER_MIN } from '../src/gfx/textures/shelterPatch';
 import { LandmarkBatcher } from '../src/world/landmarks/landmarkBatch';
 import { shipRam } from '../src/world/landmarks/builders/forum-kit';
-import { bakeShelter, shelterOf } from '../src/world/landmarks/shelter';
+import { ShelterBaker, bakeShelter, shelterOf, type ShelterAnswer } from '../src/world/landmarks/shelter';
 
 const mat = new THREE.MeshStandardMaterial({ name: 'marble' });
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, seg = 1) => {
@@ -193,5 +194,116 @@ describe('shelter survives to the shader', () => {
     expect(f.indexOf('irradiance *= skSh')).toBeGreaterThan(f.indexOf('#include <lights_fragment_maps>'));
     expect(f.indexOf('irradiance *= skSh')).toBeLessThan(f.indexOf('#include <lights_fragment_end>'));
     expect(f).not.toContain('directLight.color *= skSh');
+  });
+});
+
+/** The real worker's code behind a stand-in for `Worker`; answers wait in `out` until `deliver`. */
+async function standIn() {
+  const out: ShelterAnswer[] = [];
+  const scope = { postMessage: (m: ShelterAnswer) => void out.push(m), onmessage: null as ((e: unknown) => void) | null };
+  vi.stubGlobal('self', scope);
+  vi.resetModules();
+  await import('../src/world/landmarks/shelter.worker');
+  const w = {
+    onmessage: null as ((e: unknown) => void) | null,
+    onerror: null as (() => void) | null,
+    dead: false,
+    // As a real worker does: the numbers are copied and the sender's arrays are emptied.
+    postMessage: (m: unknown, transfer: ArrayBuffer[]) => scope.onmessage!({ data: structuredClone(m, { transfer }) }),
+    terminate: () => void (w.dead = true),
+  };
+  return { out, w, baker: (most?: number) => new ShelterBaker(most, w as unknown as Worker), deliver: (m: ShelterAnswer) => w.onmessage!({ data: m }) };
+}
+
+describe('the shelter baked in a worker while Rome is built', () => {
+  afterEach(() => void (vi.unstubAllGlobals(), vi.useRealTimers()));
+  const portico = (depth: number) => {
+    const wall = box(14, 6, 1, 0, 3, 0, 8);
+    const twin = new THREE.Mesh(wall.geometry, mat); // the same geometry twice in one landmark
+    twin.position.set(0, 3, 20);
+    const shaft = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.4, 6), mat, 3);
+    for (let i = 0; i < 3; i++) shaft.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 2 - 2, 3, 3));
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, depth), mat); // indexed
+    roof.position.set(0, 6.25, depth / 2);
+    const g = group(wall, twin, shaft, roof);
+    g.position.set(40, 5, -9);
+    g.rotation.y = 0.6;
+    return g;
+  };
+  const normals = (g: THREE.Object3D) => g.children.map((c) => [...((c as THREE.Mesh).geometry.getAttribute('normal').array as Float32Array)]);
+  const whole = portico(6);
+  const before = normals(whole);
+  bakeShelter(whole);
+  const baked = normals(whole);
+
+  it('gives the very numbers of the bake on the spot', async () => {
+    expect(baked).not.toEqual(before);
+    const { baker, out, deliver, w } = await standIn();
+    const g = portico(6);
+    let seen: number[][] | null = null;
+    const b = baker();
+    b.add(g, undefined, () => (seen = normals(g)));
+    expect(seen).toBeNull(); // not finished before its normals are in: the batches copy them
+    expect(normals(g)).toEqual(before);
+    deliver(out[0]);
+    expect(seen).toEqual(baked);
+    await b.settle(true);
+    expect(w.dead).toBe(true);
+  });
+
+  it('finishes the landmarks in order whatever order the answers come in, and all of them before the build goes on', async () => {
+    const { baker, out, deliver } = await standIn();
+    const b = baker();
+    const finished: string[] = [];
+    b.add(portico(6), undefined, () => finished.push('a'));
+    b.add(portico(4), undefined, () => finished.push('b'));
+    b.add(new THREE.Group(), undefined, () => finished.push('nothing to shade'));
+    let settled = false;
+    const all = b.settle(true).then(() => (settled = true));
+    deliver(out[1]);
+    await Promise.resolve();
+    expect(finished).toEqual([]);
+    expect(settled).toBe(false);
+    deliver(out[0]);
+    await all;
+    expect(finished).toEqual(['a', 'b', 'nothing to shade']);
+  });
+
+  it('holds the build back when too much is waiting', async () => {
+    const { baker, out, deliver } = await standIn();
+    const b = baker(100);
+    b.add(portico(6), undefined, () => {});
+    let free = false;
+    const room = b.settle().then(() => (free = true));
+    await Promise.resolve();
+    expect(free).toBe(false);
+    deliver(out[0]);
+    await room;
+  });
+
+  it('bakes on the spot when there is no worker, or when it answers with an error, breaks or goes silent', async () => {
+    const run = async (how: (s: Awaited<ReturnType<typeof standIn>>) => void, given = true) => {
+      const s = await standIn();
+      const b = given ? s.baker() : new ShelterBaker(undefined, null);
+      const g = portico(6);
+      let n = 0;
+      b.add(g, undefined, () => n++);
+      const all = b.settle(true);
+      how(s);
+      await all;
+      expect(n).toBe(1);
+      expect(normals(g)).toEqual(baked);
+    };
+    await run(() => {}, false);
+    await run((s) => s.deliver({ id: 0, normals: null, error: 'out of memory' }));
+    await run((s) => s.w.onerror!());
+    vi.useFakeTimers();
+    await run(() => vi.advanceTimersByTime(20_000));
+  });
+
+  it('the worker carries no three.js (its download stays a few kilobytes)', () => {
+    for (const f of ['world/landmarks/shelterGrid.ts', 'world/landmarks/shelter.worker.ts', 'gfx/textures/shelterPatch.ts'])
+      for (const line of readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').split('\n').filter((l) => /^import (?!type)/.test(l)))
+        expect(line).toMatch(/shelterGrid|shelterPatch/);
   });
 });
