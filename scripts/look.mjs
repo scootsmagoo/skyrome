@@ -23,14 +23,14 @@ const VIEWS = [
   { name: 'subura-street', group: 'ground', at: [271, -165], cam: [0, 1.7, 0], look: [-9, 0, 5], hour: 10 },
   { name: 'subura-edges', group: 'ground', at: [271, -165], cam: [0, 1.7, 0], look: [3, 0, 7], hour: 10 },
   { name: 'subura-cobbles-low', group: 'ground', at: [271, -165], cam: [0, 0.6, 0], look: [-5, 0, -2], hour: 17 },
-  { name: 'velabrum-lane', group: 'ground', at: [-66, 378], cam: [0, 1.7, 0], look: [-8, 0.2, -2], hour: 10 },
+  { name: 'velabrum-lane', group: 'ground', at: [-47, 200], cam: [0, 1.7, 0], look: [8, 0.2, 3], hour: 10 },
   { name: 'capena-road', group: 'ground', at: [318, 588], cam: [0, 1.7, 0], look: [7, 0, 8], hour: 9 },
   { name: 'colosseum-valley', group: 'ground', at: [330, 154], cam: [0, 1.9, 0], look: [10, 0, 4], hour: 10 },
   // ---- houses: brick, plaster, timber, shutters, doors, roofs
   { name: 'subura-houses', group: 'houses', at: [271, -165], cam: [0, 1.8, 0], look: [6, 3, 12], hour: 10 },
   { name: 'subura-wall-near', group: 'houses', at: [271, -165], cam: [0, 1.8, 0], look: [3, 2.6, -12], hour: 10 },
   { name: 'subura-roofs', group: 'houses', at: [271, -165], cam: [0, 17, 0], look: [14, 8, 24], hour: 15 },
-  { name: 'velabrum-houses', group: 'houses', at: [-66, 378], cam: [0, 1.8, 0], look: [-6, 3.5, -8], hour: 10 },
+  { name: 'velabrum-houses', group: 'houses', at: [-38.26, 375.76], cam: [0, 14, 0], look: [-28.71, 3, 1.54], hour: 10 },
   { name: 'velabrum-houses-2', group: 'houses', at: [-47, 200], cam: [0, 1.8, 0], look: [8, 3, 3], hour: 15 },
   { name: 'capena-houses', group: 'houses', at: [316, 588], cam: [0, 1.8, 0], look: [-3, 3, 9], hour: 10 },
   // ---- monuments: marble, travertine, tufa, columns, bronze
