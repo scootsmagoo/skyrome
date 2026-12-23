@@ -40,6 +40,20 @@ describe('shader patch', () => {
     expect(s.fragmentShader).not.toContain('#include <normal_fragment_maps>');
   });
 
+  it('defines every shader function it calls', () => {
+    const m = new THREE.MeshStandardMaterial();
+    applyShaderPatch(m, {
+      macro: 0.1, detile: true, contrast: 0.8, mean: [0.5, 0.5, 0.5], weather: 1, detail: 0.9, mottle: 0.1, wear: 1, grain: 1, facade: true, puddle: 1, edge: 1,
+      ashlar: { block: [1.2, 0.6], joint: 0.006, tone: 0.1 }, tile: [2.4, 1.2], vein: { color: new THREE.Color(0.4, 0.3, 0.4), amount: 0.5 }, metal: true,
+    });
+    const s = compile(m);
+    for (const src of [s.vertexShader, s.fragmentShader]) {
+      const called = new Set([...src.matchAll(/\b(sk[A-Z]\w*)\s*\(/g)].map((x) => x[1]));
+      for (const f of called) expect(src, f).toMatch(new RegExp(`\\b(?:float|vec[234]|void)\\s+${f}\\s*\\(`));
+    }
+    expect(s.fragmentShader).toMatch(/\bskHash2\(/);
+  });
+
   it('shares one noise texture between materials', () => {
     const a = new THREE.MeshStandardMaterial(), b = new THREE.MeshStandardMaterial();
     applyShaderPatch(a, { macro: 0.1 });

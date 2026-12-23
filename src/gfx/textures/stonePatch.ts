@@ -33,6 +33,9 @@ uniform vec2 skTile;      // metres per map repeat
 uniform vec4 skAsh;       // block length, course height, joint half-width, tone
 uniform float skAshDark;
 vec2 skAshBump = vec2( 0.0 );
+float skHash2( vec2 p ) {
+  return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
 #endif
 #ifdef SK_VEIN
 uniform vec4 skVein;      // colour (linear), strength

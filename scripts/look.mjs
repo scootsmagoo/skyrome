@@ -143,6 +143,11 @@ for (const v of views) {
 await Promise.all(
   [...pages].map(async ([q, list]) => {
     const page = await browser.newPage({ viewport: { width: vw, height: vh } });
+    page.on('console', (m) => {
+      if (m.type() !== 'error' || !m.text().includes('Shader Error')) return;
+      failed = true;
+      console.log(`SHADER BROKEN: ${/Material Name: (.*)/.exec(m.text())?.[1] ?? '?'}: ${/^ERROR.*$/m.exec(m.text())?.[0] ?? ''}`);
+    });
     page.on('pageerror', (e) => {
       failed = true;
       console.log(`page error: ${e.message}`);
