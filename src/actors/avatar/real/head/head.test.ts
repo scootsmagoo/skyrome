@@ -249,7 +249,7 @@ describe('the hairline and the scalp', () => {
     expect(far / n).toBeLessThan(0.05);
   });
 
-  it("a court lady's diadem of curls is a crescent: high over the brow, nothing at the ears", () => {
+  it("a court lady's diadem is a crescent: high over the brow, nothing at the ears", () => {
     const fb = loadBody('female');
     const F = headSurface(fb, computeRig(appFor('female')), 'female');
     for (const lod of [0, 1] as const) {

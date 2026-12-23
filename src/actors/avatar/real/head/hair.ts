@@ -7,7 +7,7 @@
  *     and combed away from the crown;
  *   - long hair (the women's styles, the barbarians' tail): a sheet of combed hair from the parting or the
  *     hairline to the tie, with the waves in its shape, loose locks along it and fine hair at the brow; then
- *     plaits, knots and the court ladies' diadem of curls.
+ *     plaits, knots and the court ladies' diadem of plaits.
  *
  * Detail by LOD: 0 = full, 1 = the layer or sheet and a third of the cards, wider, 2 = a tenth of them.
  */
@@ -215,7 +215,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       nrm.push(S.normal(e).addScaledVector(g, 0.05 + 0.15 * t).normalize());
     }
     // Near a thinning edge single hairs, no tufts.
-    const pick = o.rect || from < thinEdge(d) ? { rect: o.rect ?? LOCKS[2], k: 1 } : cut();
+    const pick = o.rect || from < 1.8 * thinEdge(d) ? { rect: o.rect ?? LOCKS[2], k: 1 } : cut();
     const w = o.width * wide * pick.k * rng.range(0.75, 1.3);
     b.card(path, (t) => w * (1 - 0.2 * t), nrm, jitter(0.13, o.shade), pick.rect, { shade: (t) => 0.8 + 0.22 * t, w: S.weights(d), flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
   };
@@ -335,7 +335,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
         const env = smooth(0, 0.22, t) * (1 - 0.7 * smooth(0.72, 1, t)) * smooth(-0.02, 0.4, f);
         return 0.7 * mm + env * (vol + wave * Math.sin((t * 5.2 + f * 0.8) * Math.PI * 2) * (1 - 0.6 * f));
       },
-      fade: (f, t) => Math.max(0.97 * (1 - smooth(-0.01, 0.12, f)), 0.5 * (1 - smooth(0, 0.05, t)), thin * 0.6 * smooth(0.5, 0, t)),
+      fade: (f, t) => Math.max(0.95 * (1 - smooth(-0.01, 0.095, f)), 0.5 * (1 - smooth(0, 0.05, t)), thin * 0.6 * smooth(0.5, 0, t)),
       shade: (f, t) => (0.62 + 0.38 * smooth(0, 0.16, t)) * (0.9 + 0.1 * smooth(0, 0.2, f)) * (wave ? 1 + 0.16 * Math.sin((t * 5.2 + f * 0.8) * Math.PI * 2) : 1),
     };
   };
@@ -449,7 +449,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       curls(inp.hat ? 110 : 175, inp.hat ? 25 * mm : 29 * mm, 8.5 * mm * (inp.hat ? 0.6 : 1), 0.95, ok(4 * mm));
       if (!inp.hat && lod < 2) {
         // Loose ones on top and hanging over the line.
-        spread(count(46), ok(5 * mm), (d) => curl(d, 25 * mm, 10.5 * mm * smooth(0, 16 * mm, S.inside(d)) * rng.range(0.85, 1.1) + 1 * mm, rng.range(1, 1.18), CURLS[2], 0.24));
+        spread(count(46), ok(5 * mm), (d, i) => curl(d, (i % 3 ? 25 : 15) * mm, 10.5 * mm * smooth(0, 16 * mm, S.inside(d)) * rng.range(0.85, 1.1) + 1 * mm, rng.range(1, 1.18), CURLS[i % 3 ? 2 : 3], 0.24));
         spread(count(34), (d) => (Math.abs(S.inside(d) - 2 * mm) < 5 * mm ? 1 : 0), (d) => curl(d, 20 * mm, 3.2 * mm, 0.85, CURLS[2], 0));
       }
       break;
@@ -508,15 +508,16 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       break;
     }
     case 'trajanic-tower': {
-      // Ladies of the court (Plotina, Marciana, Matidia): a diadem of curls built up over the brow from ear to
-      // ear, the length behind it combed back, plaited and coiled into a nest on the back of the head.
-      const tieY = 0.66;
-      const o = swept(tieY, 5 * mm);
-      long(o);
-      nape(tieY, 5 * mm, 84);
-      overlay(o, 34, 11 * mm, [0.25, 0.5], 2.2 * mm);
-      const d = mirrorless(tieY, 180);
-      knot(b, S.at(d, 2 * mm), S.normal(d).add(new THREE.Vector3(0, 0.15, 0)).normalize(), new THREE.Vector3(0, 1, 0), 48 * mm, 18 * mm, base.clone().multiplyScalar(0.97), lod, rng, 3);
+      // Ladies of the court (Marciana, Matidia): the hair waved back from a parting over the ears, a crescent of
+      // plaits standing on it over the brow, the length plaited and coiled into a nest on the back of the head.
+      const tieY = 0.56;
+      const o = parted(tieY, 8 * mm, 2.4 * mm);
+      long(o, true);
+      nape(tieY, 5 * mm);
+      overlay(o, 22, 9 * mm, [0.2, 0.42], 2.2 * mm, undefined, lod === 0 ? 7 : M);
+      browWisps(o, 18, alongEdge, -0.026);
+      const d = mirrorless(tieY + 0.06, 180);
+      knot(b, S.at(d, 4 * mm), S.normal(d).add(new THREE.Vector3(0, 0.15, 0)).normalize(), new THREE.Vector3(0, 1, 0), 44 * mm, 17 * mm, base.clone().multiplyScalar(0.97), lod, rng, 3);
       diadem();
       earlocks();
       break;
@@ -568,80 +569,49 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
   }
 
   /**
-   * The curls built up over the brow: a crescent, highest over the middle of the forehead and run out to nothing over the
-   * ears, standing on a plaited band along the hairline; its face a mass of drilled curls of all sizes, in no rows.
+   * The diadem of a court lady's own hair: plaits laid in tiers over the brow, a crescent that is highest over the
+   * middle of the forehead and runs out into the waves over the ears. (Of drilled ringlets, as on the Fonseca bust, it
+   * looked like a man's curly crop with a headband at five metres.)
    */
   function diadem() {
-    const A = 86;
-    const height = (deg: number) => 66 * mm * Math.pow(Math.max(0, Math.cos((deg / A) * Math.PI * 0.5)), 1.9) + 3 * mm;
-    const foot = (deg: number, back = 0) => {
-      const a = Math.abs(deg);
-      const yf = a < 48 ? lerp(S.line.front, S.line.temple - 0.02, smooth(0, 48, a)) + 0.012 : lerp(S.line.temple - 0.008, S.line.side + 0.015, smooth(44, A, a));
-      const d = S.dirOf(yf, deg * DEG);
-      // The back of the ridge comes down on the hair behind it.
-      return back ? slerp(d, new THREE.Vector3(0, 0.8, -0.6), back) : d;
+    const A = 88;
+    const tiers = lod === 0 ? 4 : lod === 1 ? 3 : 2;
+    const width = (68 / (tiers + 0.6)) * mm;
+    const at = (deg: number, k: number) => {
+      const c = Math.max(0, Math.cos((deg / A) * Math.PI * 0.5));
+      const d = S.dirOf(lerp(0.73, S.line.front + 0.035, Math.pow(c, 0.8)), deg * DEG);
+      const n = S.normal(d);
+      const up = new THREE.Vector3(n.x * 0.3, 1, -0.45).normalize();
+      const h = 55 * mm * Math.pow(c, 1.3);
+      return { p: S.at(d, 7 * mm + clear).addScaledVector(up, h * k).addScaledVector(n, 5 * mm * Math.sin(k * Math.PI) * c), n: n.clone().addScaledVector(up, 0.15 + 0.7 * k * k).normalize(), up, c };
     };
-    /** A point on the ridge: s 0 the brow, 0.6 the crest, 1 the foot behind; its outward normal. */
-    const ridge = (deg: number, s: number) => {
-      const d0 = foot(deg);
-      const n = S.normal(d0);
-      const up = new THREE.Vector3(n.x * 0.3, 1, -0.34).normalize();
-      const front = S.at(d0, 1.5 * mm);
-      const h = height(deg);
-      const crest = front.clone().addScaledVector(up, h);
-      if (s <= 0.6) {
-        const k = s / 0.6;
-        return { p: front.lerp(crest, k).addScaledVector(n, Math.min(9 * mm, h * 0.3) * Math.sin(k * Math.PI * 0.85)), n: n.clone().setY(n.y * 0.4).addScaledVector(up, k * k * 0.5).normalize(), up };
+    // Dark behind the plaits (they have gaps), and from the crest combed down to the crown.
+    const nu = lod === 0 ? 15 : lod === 1 ? 11 : 5;
+    b.sheet(nu, 4, (i, row) => {
+      const deg = lerp(-A, A, i / (nu - 1));
+      const j = row - 1;
+      if (row === 0) {
+        const q = at(deg, 0);
+        return { p: q.p, n: q.n, u: sheetU(i), v: 0.45, c: base.clone().multiplyScalar(0.4), t: q.up, f: 0 };
       }
-      const k = (s - 0.6) / 0.4;
-      const back = S.at(foot(deg, 0.36), 4 * mm);
-      return { p: crest.lerp(back, k).addScaledVector(up, 4 * mm * Math.sin(k * Math.PI)), n: up.clone().addScaledVector(n, -1.2 * k).normalize(), up };
-    };
-    const nu = lod === 0 ? 19 : lod === 1 ? 13 : 9;
-    const rows = lod === 2 ? [0, 0.6, 1] : [0, 0.22, 0.45, 0.6, 0.78, 1];
-    // Behind the curls the ridge is only depth: hair on end, which catches no light.
-    b.sheet(nu, rows.length, (i, j) => {
-      const r = ridge(lerp(-A, A, i / (nu - 1)), rows[j]);
-      return { p: r.p, n: r.n, u: sheetU(i), v: rows[j] * 0.9, c: base.clone().multiplyScalar(lod === 2 ? 0.8 : j < 4 ? 0.34 : 0.8), t: j < 4 && lod < 2 ? r.n : r.up, f: 0 };
+      const q = at(deg, 1);
+      const back = S.at(slerp(S.dirOf(0.86, deg * DEG), new THREE.Vector3(0, 0.8, -0.6), 0.42), 7 * mm + clear);
+      const p = q.p.clone().lerp(back, j / 2).addScaledVector(q.up, j === 1 ? 4 * mm * q.c : 0);
+      return { p, n: q.up.clone().addScaledVector(q.n, -0.4 * j).normalize(), u: sheetU(i), v: j * 0.45, c: base.clone().multiplyScalar(j ? 0.8 : 0.6), t: back.sub(q.p).normalize(), f: j === 2 ? 0.5 : 0 };
     });
-    // The band.
-    const np = lod === 0 ? 26 : lod === 1 ? 14 : 8;
-    const band: THREE.Vector3[] = [];
-    const face: THREE.Vector3[] = [];
-    let L = 0;
-    for (let i = 0; i <= np; i++) {
-      const q = ridge(lerp(-A, A, i / np), 0);
-      band.push(q.p.clone().addScaledVector(q.n, 1 * mm + clear));
-      face.push(q.n);
-      if (i) L += band[i].distanceTo(band[i - 1]);
-    }
-    const bw = 10 * mm;
-    b.braid(band, face, (t) => bw * (0.55 + 0.45 * Math.sin(Math.PI * t)), 4.5 * mm, plaitRepeat(L, bw), jitter(0.03, 1.12), { across: 3 });
-    if (lod === 2) return;
-    // Clumps for the mass, ringlets on them.
-    const many = (n: number) => (lod === 0 ? n : Math.round(n * 0.23));
-    const put = (n: number, size: number, off: number, shade: number, rect: () => Rect, across: 2 | 3) => {
-      const p0 = rng.next();
-      const q0 = rng.next();
-      for (let i = 0; i < n; i++) {
-        // Evenly strewn, thinner toward the ears where there is less to cover.
-        const x = (((p0 + i * 0.7548777) % 1) * 2 - 1) * 0.97;
-        const deg = A * Math.sign(x) * Math.pow(Math.abs(x), 1.3);
-        const low = Math.min(1, height(deg) / (24 * mm));
-        const s = 0.1 + 0.53 * ((q0 + i * 0.5698403) % 1);
-        const q = ridge(deg, s);
-        const nn = q.n.clone().addScaledVector(q.up, s > 0.4 ? -0.35 : 0).addScaledVector(tangentAt(q.n, rng.range(0, 6.3)), 0.16).normalize();
-        const w = size * rng.range(0.7, 1.3) * (0.45 + 0.55 * low) * wide;
-        const a = tangentAt(nn, rng.range(0, 6.3));
-        const mid = q.p.clone().addScaledVector(q.n, off * rng.range(0.6, 1.3) * low);
-        const path = [-1, 0, 1].map((k) => mid.clone().addScaledVector(a, (k * w) / 2).addScaledVector(nn, -Math.abs(k) * 0.16 * w));
-        const nrm = [-1, 0, 1].map((k) => nn.clone().addScaledVector(a, 0.5 * k).normalize());
-        b.card(path, () => w * rng.range(0.85, 1), nrm, jitter(0.14, shade * (0.8 + 0.25 * (s / 0.6))), rect(), { across, lift: 0.3, round: 0.5, shade: () => 1, rnd: rng.next(), flip: rng.chance(0.5) });
+    const np = lod === 0 ? 18 : lod === 1 ? 14 : 6;
+    for (let k = 0; k < tiers; k++) {
+      const path: THREE.Vector3[] = [];
+      const nrm: THREE.Vector3[] = [];
+      let L = 0;
+      for (let i = 0; i <= np; i++) {
+        const q = at(lerp(-A, A, i / np), (k + 0.15) / (tiers - 0.7));
+        path.push(q.p);
+        nrm.push(q.n);
+        if (i) L += path[i].distanceTo(path[i - 1]);
       }
-    };
-    put(many(80), 27 * mm, 4 * mm, 0.85, () => CURLS[rng.int(0, 1)], 2);
-    put(many(24), 19 * mm, 6.5 * mm, 0.95, () => CURLS[2], 2);
-    put(many(46), 13.5 * mm, 7 * mm, 1.02, () => CURLS[3], lod === 0 ? 3 : 2);
+      b.braid(path, nrm, (t) => width * (0.55 + 0.72 * Math.sin(Math.PI * t)), width * 0.45, plaitRepeat(L, width * 1.1), jitter(0.04, k % 2 ? 0.98 : 1.06), { across: lod === 0 ? 4 : 3 });
+    }
   }
 
   const geometry = b.build();
