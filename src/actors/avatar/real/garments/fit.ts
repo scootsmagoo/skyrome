@@ -73,6 +73,8 @@ interface Spec {
   hide: BoneName[];
   hideMax: number;
   hideAboveHem?: (L: Levels, sex: Sex) => number;
+  /** The arm is hidden no further than this below the shoulder joint (m at s = 1). */
+  hideArmAbove?: number;
   /** Legs push the cloth (vertices below the crotch). */
   legs: boolean;
   /** Arms push the cloth beside them too (the left arm under a toga's mantle, both under a cloak or palla). */
@@ -200,7 +202,9 @@ const SPECS: Record<BakedId, Spec> = {
     bones: [...TORSO, 'neck', 'shoulderL', 'shoulderR', 'upperArmL', 'upperArmR', ...LEG_BONES],
     passes: 8,
     skirt: (L) => ({ top: L.belt, hem: L.hemKnee, legK: 0.6, shinK: 0, below: L.crotch, strength: 1 }),
-    hide: ['spine', 'chest'],
+    // The shoulders too: raised arms draw the painted tunic there through the cloak.
+    hide: ['spine', 'chest', 'shoulderL', 'shoulderR', 'upperArmL', 'upperArmR'],
+    hideArmAbove: 0.12,
     hideMax: 0.12,
     legs: true,
     arms: 'both',
@@ -319,12 +323,14 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
       // The arm inside a wide sleeve is seen from below: it stays for a hand's breadth above the sleeve's hem.
       let sleeve = Infinity;
       if (spec.hangsOn) for (let v = 0; v < mesh.part.length; v++) if (spec.hangsOn(mesh.part[v]) === 'arm') sleeve = Math.min(sleeve, mesh.position[v * 3 + 1]);
+      const armLow = spec.hideArmAbove === undefined ? -Infinity : jy(B.upperArmL) - spec.hideArmAbove * L.s;
       const low = spec.hideAboveHem ? (spec.skirt?.(L, sex).hem ?? 0) + spec.hideAboveHem(L, sex) : -Infinity;
       return {
         maxDist: spec.hideMax,
         eligible: (v: number) => {
           if (!hideBones.length) return false;
           if (body.position[v * 3 + 1] < low) return false;
+          if (body.position[v * 3 + 1] < armLow) for (let q = 0; q < 4; q++) if (body.skinWeight[v * 4 + q] > 0 && ARMS.includes(body.skinIndex[v * 4 + q])) return false;
           let t = 0;
           for (let q = 0; q < 4; q++) if (hideBones.includes(body.skinIndex[v * 4 + q])) t += body.skinWeight[v * 4 + q];
           if (sleeve < Infinity && body.position[v * 3 + 1] < sleeve + 0.09 * L.s) for (let q = 0; q < 4; q++) if (body.skinWeight[v * 4 + q] > 0.3 && ARMS.includes(body.skinIndex[v * 4 + q])) return false;

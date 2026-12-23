@@ -36,6 +36,8 @@ export function pushLimb(p: THREE.Vector3, rest: THREE.Vector3, legs: ArrayLike<
     const s1 = arm ? (k === 0 ? 0.285 * joint : 0) : 0.16;
     a.set(ex, ey + s0, az).applyMatrix4(bones[bone]);
     ab.set(ex, ey + s1, az).applyMatrix4(bones[bone]).sub(a);
+    // A forearm held out level goes out through the cloth: driven to its far end, the cloth stood out in shards.
+    const hang = arm && k === 1 ? Math.min(1, Math.max(0, (ab.y / ab.length() - 0.35) / 0.3)) : 1;
     q.copy(p).sub(a);
     q.addScaledVector(ab, -Math.min(1, Math.max(0, q.dot(ab) / ab.dot(ab))));
     const t = q.dot(dir);
@@ -47,7 +49,7 @@ export function pushLimb(p: THREE.Vector3, rest: THREE.Vector3, legs: ArrayLike<
     }
     const w = q.addScaledVector(dir, -t).length() / (r + (0.9 + 3 * (code % 1)) * h);
     if (w >= 1) continue;
-    l.copy(dir).multiplyScalar(Math.min(h, 0.4) * (1 - w * w * (3 - 2 * w)));
+    l.copy(dir).multiplyScalar(Math.min(h, 0.4) * hang * (1 - w * w * (3 - 2 * w)));
     if (l.lengthSq() > lift.lengthSq()) lift.copy(l);
   }
   return p.add(lift);

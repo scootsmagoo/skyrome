@@ -258,6 +258,43 @@ describe('fitting baked garments to people', () => {
     expect(lifted).toBeGreaterThan(3);
   });
 
+  it('a forearm held out level goes through the cloth, it does not carry it to its far end', () => {
+    // A paenula's side, close in front of the left forearm's axis; the forearm bone turned forward about the elbow.
+    const J = dressed({}).rig.joints;
+    const elbow = new THREE.Vector3().fromArray(J, B.forearmL * 3);
+    const move = (turn: number) => {
+      const bones = Array.from({ length: 25 }, () => new THREE.Matrix4());
+      bones[B.forearmL].makeTranslation(elbow.x, elbow.y, elbow.z).multiply(new THREE.Matrix4().makeRotationX(turn)).multiply(new THREE.Matrix4().makeTranslation(-elbow.x, -elbow.y, -elbow.z));
+      const r = new THREE.Vector3(elbow.x, elbow.y - 0.06, elbow.z + 0.05);
+      return pushLimb(r.clone(), r, [elbow.x, elbow.z, 0.049, 3.25], elbow.y, bones, bones[0]).distanceTo(r);
+    };
+    expect(move(-0.6)).toBeGreaterThan(0.03);
+    expect(move(-Math.PI / 2)).toBe(0);
+  });
+
+  it('a paenula hides the painted tunic on the shoulders under it, not the arm below them', () => {
+    const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee' }, { kind: 'paenula', color: '#543' }] });
+    const { hide } = buildShells(rc)!;
+    const p = rc.body.position;
+    const y = rc.rig.joints[B.upperArmL * 3 + 1];
+    let [front, bare, arm, gone] = [0, 0, 0, 0];
+    for (let v = 0; v < hide.length; v++) {
+      const [vx, vy, vz] = [Math.abs(p[v * 3]), p[v * 3 + 1], p[v * 3 + 2]];
+      if (vx > 0.1 && vx < 0.17 && vy > y - 0.09 && vy < y - 0.02 && vz > 0.03) {
+        front++;
+        if (!hide[v]) bare++;
+      }
+      if (vx > 0.15 && vy < y - 0.16) {
+        arm++;
+        if (hide[v]) gone++;
+      }
+    }
+    expect(front).toBeGreaterThan(20);
+    expect(bare).toBe(0);
+    expect(arm).toBeGreaterThan(100);
+    expect(gone).toBeLessThan(arm * 0.1);
+  });
+
   it('the clavi run one each side of the middle, front and back', () => {
     const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee', clavi: 'wide' }] });
     for (const g of fitBaked(rc, bakedPlan(rc)).garments) {

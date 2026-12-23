@@ -134,6 +134,8 @@ if (legs.z > 0.0) {
     // A leg only presses cloth outward: tilted down with a striding thigh it drove the hem into the ground.
     if (!arm) dir.y = max(dir.y, 0.0);
     dir = normalize(dir);
+    // A forearm held out level goes out through the cloth: driven to its far end, the cloth stood out in shards.
+    float hang = arm && k == 1 ? clamp((ab.y / length(ab) - 0.35) / 0.3, 0.0, 1.0) : 1.0;
     vec3 q = transformed - a;
     q -= ab * clamp(dot(q, ab) / dot(ab, ab), 0.0, 1.0);
     float t = dot(q, dir);
@@ -143,7 +145,7 @@ if (legs.z > 0.0) {
     if (h > 0.0) {
       float w = length(q - dir * t) / (r + (0.9 + 3.0 * fract(legs.w)) * h);
       if (w < 1.0) {
-        vec3 l = dir * min(h, 0.4) * (1.0 - w * w * (3.0 - 2.0 * w));
+        vec3 l = dir * min(h, 0.4) * hang * (1.0 - w * w * (3.0 - 2.0 * w));
         if (dot(l, l) > dot(lift, lift)) lift = l;
       }
     }
