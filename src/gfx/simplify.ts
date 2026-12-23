@@ -42,6 +42,8 @@ export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number
   const remap = new Uint32Array(pos.count);
   // Per-cluster sums: x y z, nx ny nz, u v, count.
   let sums = new Float64Array(1024 * 9);
+  // The normals' lengths (a landmark's shelter, world/landmarks/shelter.ts), averaged apart from their directions.
+  let lens = new Float64Array(1024);
   let n = 0;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -56,6 +58,9 @@ export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number
         const bigger = new Float64Array(sums.length * 2);
         bigger.set(sums);
         sums = bigger;
+        const longer = new Float64Array(lens.length * 2);
+        longer.set(lens);
+        lens = longer;
       }
     }
     remap[i] = k;
@@ -67,6 +72,7 @@ export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number
       sums[o + 3] += nor!.getX(i);
       sums[o + 4] += nor!.getY(i);
       sums[o + 5] += nor!.getZ(i);
+      lens[k] += Math.sqrt(nor!.getX(i) ** 2 + nor!.getY(i) ** 2 + nor!.getZ(i) ** 2);
     }
     if (hasUV) {
       sums[o + 6] += uv!.getX(i);
@@ -118,7 +124,7 @@ export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number
     }
     if (N) {
       const sx = sums[o + 3], sy = sums[o + 4], sz = sums[o + 5];
-      const l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1; // not Math.hypot: it allocates
+      const l = (Math.sqrt(sx * sx + sy * sy + sz * sz) || 1) / Math.min(1, lens[k] * w || 1); // not Math.hypot: it allocates
       N[j * 3] = sums[o + 3] / l;
       N[j * 3 + 1] = sums[o + 4] / l;
       N[j * 3 + 2] = sums[o + 5] / l;

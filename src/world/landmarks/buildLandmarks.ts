@@ -10,6 +10,7 @@ import { MeshBuilder, registerColliders, weldLater } from '../../gfx/MeshBuilder
 import { WORLD_SCALE, toGame } from '../coords';
 import type { Heightmap } from '../terrain/heightmap';
 import { LANDMARK_DETAIL_DISTANCE, bakeLandmarkFar } from './farBake';
+import { COARSE_CELL, bakeShelter, shelterStats } from './shelter';
 import { fillsAtRuntime, landmarkBatcherFor } from './landmarkBatch';
 import { landmarkLodStats } from './landmarkLod';
 import { builderFor } from './registry';
@@ -134,6 +135,8 @@ export async function buildLandmarks(
       });
       // Far from the camera the baked stand-in casts the shadow in place of the detailed meshes.
       if (bake && perf) trackLandmarkShadow(obj, far!, entry.sphere);
+      // How sheltered each wall is, for the fill light (before the batches copy the normals; after the far bake, which needs none).
+      if (!OFF.includes('shelter')) bakeShelter(obj, detail === 'low' ? COARSE_CELL : undefined);
       // A static landmark's meshes join the shared batches (landmarkBatch.ts): a few draw calls for
       // all of them, culled per piece, with coarser twins by distance. Ones whose instanced meshes
       // fill in at runtime (the Colosseum, the Circus) manage their own meshes.
@@ -168,6 +171,7 @@ export async function buildLandmarks(
       await b.finishAndUpload(game);
     }
     else b.finish();
+    console.info('[landmarks] shelter', JSON.stringify(shelterStats));
     console.info('[landmarks] batched', JSON.stringify(b.stats), 'lods', JSON.stringify(landmarkLodStats()));
   }
   return placed;
