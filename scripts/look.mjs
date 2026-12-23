@@ -101,7 +101,8 @@ function setup() {
     let y = p.y + midH;
     let head = null;
     if (span < 1) a.root.traverse((o) => (head ??= o.isBone && o.name === 'head' ? o : null));
-    if (head) y = head.getWorldPosition(p.clone()).y + 0.05;
+    const hy = head ? head.getWorldPosition(p.clone()).y + 0.05 : y;
+    if (Math.abs(hy - y) < 0.4) y = hy; // some gear carries a 'head' of its own at the feet
     cam([p.x + Math.sin(t) * dist, y, p.z + Math.cos(t) * dist], [p.x, y, p.z], 28);
   };
   const people = (on) => {

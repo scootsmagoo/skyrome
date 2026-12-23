@@ -11,6 +11,7 @@
 import { B } from '../../rig';
 import type { BodyArrays } from '../morph';
 import { MOUTH } from './beard';
+import type { FaceFit } from './faceFit';
 import type { HeadMeasure } from './frame';
 
 export interface JawRig {
@@ -60,11 +61,14 @@ export function beardJawAttributes(position: ArrayLike<number>, mouthY: number, 
   return any ? { a0, a1 } : null;
 }
 
-/** The lower jaw of a head (reference pose). `m`: the head's measurement on the same body. */
-export function measureJaw(body: BodyArrays, m: HeadMeasure): JawRig {
+/**
+ * The lower jaw of a head (reference pose). `m`: the head's measurement on the same body. `fit`: the face at
+ * rest (faceFit.ts), whose lips touch: it says where they meet and which vertices belong to the lower one.
+ */
+export function measureJaw(body: BodyArrays, m: HeadMeasure, fit?: Pick<FaceFit, 'mouth' | 'lowerLip'>): JawRig {
   const H = m.crown - m.chin;
-  const mouthY = m.chin + MOUTH.line * H;
-  const half = m.sex === 'female' ? 0.0238 : 0.0252;
+  const mouthY = fit ? fit.mouth.y : m.chin + MOUTH.line * H;
+  const half = fit ? fit.mouth.half : m.sex === 'female' ? 0.0238 : 0.0252;
   const hinge = jawHinge(m.earY, m.eyeY, m.cz);
   const lipZ = m.noseTip.z - 0.012;
   const weights = new Map<number, number>();
@@ -79,7 +83,10 @@ export function measureJaw(body: BodyArrays, m: HeadMeasure): JawRig {
     const ax = Math.abs(x);
     // Beside the mouth the line the jaw parts along drops toward the jaw line (the cheeks stay).
     const drop = 0.022 * smooth(half + 0.002, half + 0.03, ax);
-    const below = smooth(mouthY + 0.0012 - drop, mouthY - 0.006 - drop, y);
+    // Between the corners the lips part cleanly: all of the lower one, none of the upper.
+    const plain = smooth(mouthY + 0.0012 - drop, mouthY - 0.006 - drop, y);
+    // Between the corners the lips part cleanly: all of the lower one, none of the upper.
+    const below = !fit || ax >= half ? plain : fit.lowerLip.has(v) ? Math.max(plain, smooth(half + 0.003, half - 0.007, ax)) : y > mouthY - 0.003 ? 0 : plain;
     // Inside the mouth, the lower half moves too; behind the hinge (the ears, the nape) nothing does.
     const inside = z < lipZ - 0.006 && ax < half ? 1 : 0;
     const front = smooth(m.cz - 0.03, m.cz + 0.0, z);
@@ -117,6 +124,33 @@ function rayTri(o: number[], d: number[], a: number[], b: number[], c: number[])
   if (v < 0 || u + v > 1) return Infinity;
   const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) * inv;
   return t > 0 ? t : Infinity;
+}
+
+/**
+ * The body as seen from the front: returns `depth(x, y)`, the largest z of the surface there (-Infinity where
+ * there is none). Only triangles with a vertex that passes `near` are looked at.
+ */
+export function rayDepth(body: BodyArrays, index: ArrayLike<number>, near: (x: number, y: number, z: number) => boolean): (x: number, y: number) => number {
+  const pos = body.position;
+  const tris: number[] = [];
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    let hit = false;
+    for (let k = 0; k < 3 && !hit; k++) hit = near(pos[index[t + k] * 3], pos[index[t + k] * 3 + 1], pos[index[t + k] * 3 + 2]);
+    if (hit) for (let k = 0; k < 3; k++) tris.push(pos[index[t + k] * 3], pos[index[t + k] * 3 + 1], pos[index[t + k] * 3 + 2]);
+  }
+  return (x, y) => {
+    let best = -Infinity;
+    for (let i = 0; i < tris.length; i += 9) {
+      const x0 = tris[i], y0 = tris[i + 1], x1 = tris[i + 3], y1 = tris[i + 4], x2 = tris[i + 6], y2 = tris[i + 7];
+      const d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+      if (Math.abs(d) < 1e-14) continue;
+      const a = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / d;
+      const b = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / d;
+      if (a < 0 || b < 0 || a + b > 1) continue;
+      best = Math.max(best, a * tris[i + 2] + b * tris[i + 5] + (1 - a - b) * tris[i + 8]);
+    }
+    return best;
+  };
 }
 
 /**

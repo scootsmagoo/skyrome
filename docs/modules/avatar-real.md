@@ -497,3 +497,9 @@ same inputs), so look at the `--preview` renders after every change.
 Before/after: `.shots/before` and `.shots/after` of the char-fable worktree (toga, matron, priest from four sides at
 1.5 and 3 m, hem and arm close-ups).
 
+## Repairs on the templates (`bodyFit.ts`)
+
+At load, on every LOD, the male sculpt's groin is drawn in to a plain surface (`smoothGroin`: it showed under a short
+loincloth and pressed through a painted one). `skinMarks` is one number per LOD 0 vertex, carried in `aFace.w`: above 0,
+how much of the baked normal map to leave out (the bake leans by up to 50 degrees in a ring round each upper arm, a
+jagged light band; a new bake would mend it at the source); below 0, how much blood shows (elbows, knees, knuckles, soles).

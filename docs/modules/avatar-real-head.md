@@ -66,8 +66,7 @@ Hair triangles per head (LOD 0 / 1 / 2; before the art round in brackets; `head.
 ## Known limits
 
 - Hair is cards: no hair physics (a tail follows the head and neck bones only), no shadow casting from the cards.
-- Faces are the two sculpts, varied only by paint and the rig's head scale. (Blinks, the jaw and the eyes' gaze
-  came in wave 3, below.)
+- Faces are the two sculpts, shaped per person by thirty-odd axes ("Faces at rest and everyone's own", below).
 - Beards and hairlines: the cap fades through a density ramp (noise thresholded in hairMaterial.ts); card roots start inside the dense part of the cap so no flat card roots float over skin. A dark full beard still has a fairly hard outer silhouette along the jaw. Painted skin variants are trimmed FIFO beyond 96 (skin.ts); C2a's crowd cache should still key on look.
 - `hairConfig.ts` holds the alpha-to-coverage switch so main.ts does not import hair code at boot.
 - The helmets and veil are the wave-1 designs unchanged (a murmillo's visor is big on the real head).
@@ -98,8 +97,7 @@ are soft furrows; the nose is less red; the inside of the mouth is dark and matt
 - `beardJawAttributes`: the same jaw for beard cards (below the mouth line, in front of the ears; the moustache stays).
 
 **Eyes** (real/skin.ts `eyeMaterial(iris, skin, lids, key)`, a `MeshPhysicalMaterial`):
-- lids painted on the eyeball from the lid table: above the upper edge / below the lower one the ball is lid skin,
-  so a blink lowers the upper edge to meet the lower one (which rises a little); the upper lid follows the eyes down;
+- lids painted on the eyeball outside the opening (since "Faces at rest" only a backing: the lid mesh moves);
 - the shadow of the upper lid and lashes on the top of the ball, darker corners, a lash fringe along the upper edge
   (denser outward) and a faint lower one;
 - the iris and pupil turn with the gaze (the lids stay with the head);
@@ -114,8 +112,7 @@ deformation).
 **Hair**: the stipple at the cap's edge no longer leaves lone square specks on the forehead (the sparse end of the
 fade is cut, the painted roots carry the edge). Curly-short curls lie closer to the scalp, smaller and denser.
 
-Known limits: the lids are painted on the ball (the lid mesh itself does not move; at 0.5 m the closed lid is a smooth
-skin-coloured bulge with the lashes where the lids meet, which reads right); the gaze is the same for both eyes (no
+Known limits: the gaze is the same for both eyes (no
 convergence); the Trajanic tower's curls (orbis comarum) are tighter snails now but still flat coils; a full beard's lower edge is still hard.
 
 ## Character polish (curls, hairlines, crowns)
@@ -159,3 +156,32 @@ flat spiral disc), hairlines a stipple of square dots, and buns and tails showed
 
 Known limits: hair does not move; a tight curl's outline still shows single clumps at 1 m; the four locks repeat if you
 look for them; the hair casts no shadow on the face.
+
+## Faces at rest and everyone's own
+
+**At rest** (`faceFit.ts`, on the templates at load, 15 to 25 ms a sex). The sculpts were modelled with the eyes wide, the
+lips parted and an eyeball bigger than its opening: everyone stared, with white all round, and showed a black slit for a
+mouth. `fitFace` scales the ball by `EYE_FIT`, turns the lids of every LOD about the eye's centre onto one analytic
+opening (`EyeOpening`; `lidEdge` in TS and `lid_edge` in the shaders are the same curve) and closes the lips on a line
+between them (the lower lip's vertices are remembered, so the jaw still parts them). The lids are geometry in a blink:
+channels 8 and 9 of real/deform.ts turn them about the eye, they meet at `LID_MEET`. `FaceDriver.restLids` keeps some
+people's eyes a little heavier than others'.
+
+**Whose face** (`identity.ts`). `faceOf(app)` draws 34 axes (jaw, chin, nose, brow, lips, cheeks, skull, ears, flesh, and
+three that make the halves differ) from a hash of what one is born with (`faceKey`: sex, skin, hair colour, height, build;
+not clothes, haircut or beard), shifted by sex, age, build and the skin's origin. `faceShapes` evaluates the axes on a
+template LOD as sparse shapes with first-order normals; `applyFace` lays them on before the rig's morph (LOD 0 to 2). The
+eye region only moves as a whole, with the ball. A new axis goes at the END of `FACE_AXES`: the draw is in order, so one
+put in the middle gives everybody after it a new face.
+
+**Paint on the features.** The paint reads each vertex's place on the TEMPLATE's head (`aFace`, RealBody `facePositions`),
+so brows, lips and lids follow the shape; hairline and beard still use the head in the rig. A geometry without the
+attribute (a severed head) reads w = 1 and falls back to the pose. Lip colour comes from the person's skin.
+
+**Skin light** (`real/skin.ts`). `SELF_SHADOW`: skin looks for its sun shadow 5 cm toward the sun, because a texel of the
+map is centimetres and a nose or brow in it fell on the cheek as a hard patch. `skinAo`: multi-bounce occlusion with a
+floor (the linear term went below zero at our intensity: black ear holes), and deep creases take less sun. Skin and eyes
+write the post chain's character mark (`AO_MARK`), so screen-space AO does not darken them a second time. Pores, mottle
+and moles are the `SK_FINE` define, left out on the Low tier.
+
+**LOD 1** (`farFace.ts`): the head takes avatarMaterial's `face` pattern, and two small eyes (36 triangles) in the same draw.

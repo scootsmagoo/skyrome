@@ -2,6 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { B } from '../../rig';
 import type { BodyArrays } from '../morph';
+import { MOUTH } from './beard';
+import { fitFace, type FaceFit } from './faceFit';
+import { measureHead } from './frame';
 
 type TypedCtor = (new (b: ArrayBuffer) => ArrayLike<number>) & { BYTES_PER_ELEMENT: number };
 const cache = new Map<string, { body: BodyArrays; index: ArrayLike<number> }>();
@@ -50,4 +53,26 @@ export function loadIndex(sex: 'male' | 'female', lod = 0): ArrayLike<number> {
 /** The eye mesh (both eyes) and its indices. */
 export function loadEyes(sex: 'male' | 'female'): { body: BodyArrays; index: ArrayLike<number> } {
   return read(sex, 'eyes');
+}
+
+/** Copies of the three LODs and the eyes with the face at rest fitted, as RealBody does at load. */
+export function loadFitted(sex: 'male' | 'female'): { lods: BodyArrays[]; eyes: BodyArrays; centers: number[][]; eyeR: number; fit: FaceFit } {
+  const copy = (b: BodyArrays): BodyArrays => ({ ...b, position: b.position.slice(), normal: b.normal.slice() });
+  const lods = [0, 1, 2].map((l) => copy(loadBody(sex, l)));
+  const eyes = copy(loadEyes(sex).body);
+  const p = eyes.position;
+  const centers = [1, -1].map((s) => {
+    const c = [0, 0, 0];
+    let n = 0;
+    for (let i = 0; i < p.length; i += 3) if (p[i] * s > 0) {
+      for (let k = 0; k < 3; k++) c[k] += p[i + k];
+      n++;
+    }
+    return c.map((v) => v / n);
+  });
+  let eyeR = 0;
+  for (let i = 0; i < p.length; i += 3) if (p[i] > 0) eyeR = Math.max(eyeR, Math.hypot(p[i] - centers[0][0], p[i + 1] - centers[0][1], p[i + 2] - centers[0][2]));
+  const m = measureHead(lods[0], sex);
+  const fit = fitFace(sex, lods, loadIndex(sex), eyes, centers, eyeR, m.chin + MOUTH.line * (m.crown - m.chin), m.noseTip.z - 0.012);
+  return { lods, eyes, centers, eyeR, fit };
 }

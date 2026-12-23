@@ -25,6 +25,7 @@ import { buildHair } from './hair';
 import { hairMaterial } from './hairMaterial';
 import { headSurface, type HeadSurface } from './frame';
 import { makeSkinPaint } from './paint';
+import { faceKey } from './identity';
 import type { RealContext, RealHeadFrame } from '../types';
 import type { BodyArrays } from '../morph';
 import { packSkinned } from '../pack';
@@ -133,8 +134,10 @@ export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLa
   const male = sex === 'male';
   const beardStyle = male && app.age !== 'child' && !enclosed ? app.beard ?? 'none' : 'none';
   const color = srgb(app.hair.color);
-  const hairKey = (lod: number) => [sex, app.hair.style, app.hair.color, beardStyle, app.age, lerpOf(rig.headH), open || enclosed ? 'h' : helmet ? 'p' : '', lerpOf(rig.height), lod].join('|');
-  const gearKey = [sex, helmet ? `${helmet.kind}:${helmet.crest ?? ''}:${helmet.metal ?? ''}` : '', veiled ? app.hair.style + ':' + (app.garments.find((g) => g.kind === 'palla' || g.kind === 'toga')?.color ?? '') : '', lerpOf(rig.headH), lerpOf(rig.height), startLod > 1 ? 'low' : 'high'].join('|');
+  // Hair and headgear lie on this person's own skull (head/identity.ts).
+  const who = faceKey(app);
+  const hairKey = (lod: number) => [who, sex, app.hair.style, app.hair.color, beardStyle, app.age, lerpOf(rig.headH), open || enclosed ? 'h' : helmet ? 'p' : '', lerpOf(rig.height), lod].join('|');
+  const gearKey = [who, app.age, sex, helmet ? `${helmet.kind}:${helmet.crest ?? ''}:${helmet.metal ?? ''}` : '', veiled ? app.hair.style + ':' + (app.garments.find((g) => g.kind === 'palla' || g.kind === 'toga')?.color ?? '') : '', lerpOf(rig.headH), lerpOf(rig.height), startLod > 1 ? 'low' : 'high'].join('|');
 
   const makeHair = (lod: 0 | 1 | 2): Geo => {
     if (enclosed) return null;

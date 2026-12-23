@@ -14,7 +14,10 @@
 import * as THREE from 'three';
 import { srgb } from '../build/common';
 import { PAINT_BUMP, PAINT_COLOR, PAINT_PARS, PAINT_SPEC, PAINT_THIN } from './head/paintShader';
-import { LID_AZ } from './head/faceRig';
+import { faceRest, LID_GLSL, LID_MEET, type EyeOpening } from './head/faceFit';
+import { AO_MARK } from '../../../gfx/post/ao';
+import { MARK_MAX } from './bodyFit';
+import { hairAlphaToCoverage, onHairAlphaToCoverage } from './head/hairConfig';
 import { PARAM_SLOT, patchDeform } from './deform';
 
 const SKIN_PARS = /* glsl */ `
@@ -58,8 +61,85 @@ export interface SkinPaint {
   hairRoots: THREE.Color;
   /** beard (0 none, 1 stubble, 2 short, 3 full), blush, age, scalp on */
   misc: THREE.Vector4;
-  /** sex (0 male, 1 female), brow thickness */
-  look: THREE.Vector2;
+  /** sex (0 male, 1 female), brow thickness, seed, how dark the skin is (0..1) */
+  look: THREE.Vector4;
+  /** The eye's opening at rest (head/faceFit.ts): corners' azimuth and elevation, and the edges' heights. */
+  lids: THREE.Vector4;
+  lidH: THREE.Vector2;
+}
+
+/** The vertex's place on the template's own head (RealBody `facePositions`); without the attribute, from the pose. */
+const FACE_VERT_PARS = /* glsl */ `
+attribute vec4 aFace;
+uniform vec3 uHeadJ;
+uniform float uHeadK;
+varying vec3 vFaceQ;
+varying float vMark;
+`;
+const FACE_VERT = /* glsl */ `
+vFaceQ = aFace.w > 0.5 ? ( position - uHeadJ ) / uHeadK : aFace.xyz;
+vMark = aFace.w > 0.5 ? 0.0 : aFace.w / ${MARK_MAX};
+`;
+
+/**
+ * The sun's shadow map has texels of centimetres: a nose or a brow in it falls on the cheek as a hard-edged
+ * patch. Skin looks for its shadow this far (m) toward the sun, so features shade by their normals and
+ * only what stands farther off (a hood, an arm, a wall) casts on it. A step along the map's depth.
+ */
+const SELF_SHADOW_M = 0.05;
+const SELF_SHADOW = /* glsl */ `
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  #pragma unroll_loop_start
+  for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ ) {
+    {
+      mat4 sm = directionalShadowMatrix[ i ];
+      vec3 along = vec3( sm[0].z, sm[1].z, sm[2].z );
+      #ifdef USE_REVERSED_DEPTH_BUFFER
+        vDirectionalShadowCoord[ i ].z += ${SELF_SHADOW_M} * length( along );
+      #else
+        vDirectionalShadowCoord[ i ].z -= ${SELF_SHADOW_M} * length( along );
+      #endif
+    }
+  }
+  #pragma unroll_loop_end
+#endif
+`;
+
+/**
+ * Ambient occlusion on skin: light that enters a crease bounces about in it and comes out redder, so an ear or
+ * an armpit is a warm shade, never a black hole (three's linear term went below zero at our intensity).
+ * The multi-bounce fit of Jimenez et al. 2016, per colour.
+ */
+const skinAo = (paint: boolean) => /* glsl */ `
+#ifdef USE_AOMAP
+	float ambientOcclusion = saturate( ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0 );
+	${paint ? 'ambientOcclusion = mix( ambientOcclusion, max( ambientOcclusion, 0.8 ), skLid );' : ''}
+	{
+		vec3 rho = min( material.diffuseColor * 1.6, vec3( 0.95 ) );
+		vec3 ka = 2.0404 * rho - 0.3324;
+		vec3 kb = - 4.7951 * rho + 0.6417;
+		vec3 kc = 2.7552 * rho + 0.6903;
+		float x = mix( 0.16, 1.0, ambientOcclusion );
+		reflectedLight.indirectDiffuse *= max( vec3( x ), ( ( x * ka + kb ) * x + kc ) * x );
+		// What the shadow map is too coarse for (under the brow, the nose, the jaw): deep creases get less sun too.
+		reflectedLight.directDiffuse *= mix( vec3( 0.55, 0.42, 0.38 ), vec3( 1.0 ), smoothstep( 0.05, 0.8, ambientOcclusion ) );
+	}
+	#if defined( USE_ENVMAP ) && defined( STANDARD )
+		reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), ambientOcclusion, material.roughness );
+	#endif
+#endif
+`;
+
+/**
+ * Skin and eyes carry their own occlusion (the baked map, the lids' shadow): like avatarMaterial they write
+ * alpha 0 while the post chain renders the scene, so the screen-space AO leaves them alone (gfx/post/ao.ts).
+ * It blackened the ears and the eyes a second time.
+ */
+function markForAo(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.uniforms.avMark = AO_MARK;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float avMark;')
+    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - avMark;');
 }
 
 function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: SkinPaint) {
@@ -78,11 +158,14 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
     u.uHlC = { value: paint.hairRoots };
     u.uMisc = { value: paint.misc };
     u.uLook = { value: paint.look };
+    u.uLids = { value: paint.lids };
+    u.uLidH = { value: paint.lidH };
   }
   // The jaw and the fingers bend in the vertex shader (real/deform.ts); the paint keeps to the rest pose.
   shader.vertexShader = patchDeform(shader.vertexShader)
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying vec3 vRestN;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;\nvRestN = normal;');
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying vec3 vRestN;' + (paint ? FACE_VERT_PARS : ''))
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;\nvRestN = normal;' + (paint ? FACE_VERT : ''))
+    .replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>' + SELF_SHADOW);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + SKIN_PARS + (paint ? PAINT_PARS : ''))
     // Wrap lighting in the direct term (a copy of three's RE_Direct_Physical with a scatter term).
@@ -108,15 +191,19 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
         diffuseColor.rgb *= 0.93 + 0.14 * bl;
         #ifdef USE_AOMAP
           float skAo = texture2D( aoMap, vAoMapUv ).r;
-          diffuseColor.rgb *= mix(vec3(0.78, 0.52, 0.46), vec3(1.0), smoothstep(0.35, 0.95, skAo));
+          diffuseColor.rgb *= mix(vec3(0.84, 0.64, 0.58), vec3(1.0), smoothstep(0.2, 0.9, skAo));
         #endif
+        ${paint ? `// Elbows, knees, knuckles, soles: more blood, less of the skin's own yellow (bodyFit.ts).
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.82, 0.77), max(-vMark, 0.0) * (0.75 + 0.5 * bl));` : ''}
       }
       ${paint ? PAINT_COLOR : ''}`,
     )
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + (paint ? PAINT_SPEC : ''))
+    .replace('#include <aomap_fragment>', skinAo(!!paint))
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
+      ${paint ? '// Where the baked relief is wrong, the mesh alone (bodyFit.ts).\n      normal = normalize( mix( normal, nonPerturbedNormal, clamp( vMark * 1.1, 0.0, 1.0 ) ) );' : ''}
       {
         // Detail normal: pores and micro-bumps, triplanar-free (the rest-pose position is smooth).
         vec3 q = vRest;
@@ -131,7 +218,7 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
         float det = dot( dpdx, r1 );
         vec3 grad = sign( det ) * ( dHx * r1 + dHy * r2 );
         normal = normalize( abs( det ) * normal - 0.0018 * fade * grad );
-        roughnessFactor = clamp( roughnessFactor + (h - 0.5) * 0.12 * fade, 0.3, 1.0 );
+        roughnessFactor = clamp( roughnessFactor + (h - 0.5) * 0.12 * fade${paint ? ' + skRough' : ''}, 0.3, 1.0 );
       }
       ${paint ? PAINT_BUMP : ''}`,
     );
@@ -139,6 +226,15 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
 
 const skinCache = new Map<string, THREE.MeshStandardMaterial>();
 const painted: string[] = [];
+/** Pores, mottle and moles (`SK_FINE`, paintShader.ts) are left out where the hair does without MSAA: the Low tier. */
+const setFine = (m: THREE.MeshStandardMaterial) => {
+  const { SK_FINE: _, ...rest } = m.defines ?? {};
+  m.defines = hairAlphaToCoverage() ? { ...rest, SK_FINE: '' } : rest;
+  m.needsUpdate = true;
+};
+onHairAlphaToCoverage(() => {
+  for (const [k, m] of skinCache) if (painted.includes(k)) setFine(m);
+});
 const PAINTED_MAX = 96;
 
 export interface SkinMaps {
@@ -162,13 +258,17 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
       normalMap: maps.normal,
       normalScale: new THREE.Vector2(1, 1),
       aoMap: maps.ao,
-      aoMapIntensity: 1.6,
+      aoMapIntensity: 1.35,
     });
     m.name = `skin:${k}`;
-    m.onBeforeCompile = (s) => patchSkin(s, paint);
-    m.customProgramCacheKey = () => (paint ? 'real-skin-v3-paint' : 'real-skin-v3');
+    m.onBeforeCompile = (s) => {
+      patchSkin(s, paint);
+      markForAo(s);
+    };
+    m.customProgramCacheKey = () => (paint ? 'real-skin-v6-paint' : 'real-skin-v6');
     skinCache.set(k, m);
     if (paint) {
+      setFine(m);
       // Painted variants are per appearance: keep the newest PAINTED_MAX (a disposed one that is still on screen just re-uploads).
       painted.push(k);
       while (painted.length > PAINTED_MAX) {
@@ -196,12 +296,6 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
 //   - wet: a clear coat (the tear film) over a rougher sclera, a catchlight from the sky, a wet line on
 //     the lower lid's edge. The lid skin is matte.
 
-/** Lid tables: elevation (rad) of the upper and lower lid edges at LID_AZ (head/faceRig.ts). */
-export interface EyeLids {
-  upper: number[];
-  lower: number[];
-}
-
 const EYE_VERT_PARS = /* glsl */ `
 attribute vec3 eyeLocal;
 varying vec3 vEyeLocal;
@@ -223,8 +317,8 @@ vEyeSide = position.x > 0.0 ? 1.0 : -1.0;
 const EYE_FRAG_PARS = /* glsl */ `
 uniform vec3 uIris;
 uniform vec3 uLidSkin;
-uniform float uLidU[${LID_AZ.length}];
-uniform float uLidL[${LID_AZ.length}];
+uniform vec4 uLids;
+uniform vec2 uLidH;
 varying vec3 vEyeLocal;
 varying vec3 vEyePrm;
 varying float vEyeSide;
@@ -232,21 +326,7 @@ float eyLid = 0.0;
 float ey_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ey_noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(ey_hash(i), ey_hash(i + vec2(1,0)), f.x), mix(ey_hash(i + vec2(0,1)), ey_hash(i + vec2(1,1)), f.x), f.y); }
-// Lid edge elevation at azimuth a (rad, + outward) from a table over ${LID_AZ[0]}..${LID_AZ[LID_AZ.length - 1]} degrees.
-float ey_table(float a, bool upper) {
-  float x = clamp((a * 57.2958 - (${LID_AZ[0].toFixed(1)})) / ${(LID_AZ[1] - LID_AZ[0]).toFixed(1)}, 0.0, ${(LID_AZ.length - 1).toFixed(1)});
-  int i = int(floor(x));
-  int j = min(i + 1, ${LID_AZ.length - 1});
-  float f = x - float(i);
-  float v0 = 0.0;
-  float v1 = 0.0;
-  for (int k = 0; k < ${LID_AZ.length}; k++) {
-    float v = upper ? uLidU[k] : uLidL[k];
-    if (k == i) v0 = v;
-    if (k == j) v1 = v;
-  }
-  return mix(v0, v1, f);
-}
+${LID_GLSL}
 `;
 
 const EYE_COLOR = /* glsl */ `
@@ -256,10 +336,10 @@ const EYE_COLOR = /* glsl */ `
   // Lids, in the head's frame.
   float az = atan(e.x * vEyeSide, e.z);
   float el = asin(clamp(e.y, -1.0, 1.0));
-  // A touch inside the measured opening: the ball also pokes through gaps in the coarse lid mesh there.
-  float up = ey_table(az, true) + min(vEyePrm.z, 0.0) * 0.45 - 0.03;
-  float lo = ey_table(az, false) + 0.01;
-  float meet = mix(lo, up, 0.32);
+  // The lids proper are the face's own (real/deform.ts turns them): this backs up their coarse edge.
+  float up = lid_edge(uLids, uLidH, az, true) + min(vEyePrm.z, 0.0) * 0.45 + 0.02;
+  float lo = lid_edge(uLids, uLidH, az, false) - 0.03;
+  float meet = mix(lo, up, ${LID_MEET});
   float upB = mix(up, meet, blink);
   float loB = mix(lo, meet, blink);
   float aa = max(fwidth(el), 0.004) * 1.2;
@@ -275,7 +355,7 @@ const EYE_COLOR = /* glsl */ `
   float front = step(0.0, g.z);
   float ang = atan(g.y, g.x);
   float streak = ey_noise(vec2(ang * 7.0, d * 9.0)) * 0.6 + ey_noise(vec2(ang * 19.0, d * 3.0)) * 0.4;
-  vec3 sclera = vec3(0.74, 0.69, 0.64) * (0.9 + 0.1 * ey_noise(e.xy * 14.0));
+  vec3 sclera = vec3(0.67, 0.62, 0.565) * (0.9 + 0.1 * ey_noise(e.xy * 14.0));
   sclera = mix(sclera, vec3(0.78, 0.45, 0.4), 0.2 * smoothstep(0.55, 1.0, d) * ey_noise(e.xy * 30.0));
   vec3 iris = uIris * (0.55 + 0.9 * streak);
   iris = mix(iris, uIris * 1.5 + vec3(0.12, 0.08, 0.0), smoothstep(0.34, 0.2, d) * 0.6);
@@ -290,6 +370,7 @@ const EYE_COLOR = /* glsl */ `
   c *= 1.0 - 0.62 * under * under - 0.2 * smoothstep(0.12, 0.0, el - loB);
   float corner = smoothstep(0.55, 1.05, abs(az));
   c = mix(c, c * vec3(0.85, 0.55, 0.52), corner * 0.7);
+
   // Lid skin, with the lashes along its edge (denser at the outer end) and a faint lower fringe.
   vec3 skin = uLidSkin;
   skin *= 0.82 + 0.18 * smoothstep(upB + 0.02, upB + 0.25, el);
@@ -300,17 +381,20 @@ const EYE_COLOR = /* glsl */ `
   float lashL = smoothstep(loB - 0.04, loB, el) * lidL * (0.6 + 0.4 * ey_noise(vec2(az * 120.0, 3.0)));
   skin = mix(skin, skin * 0.45, lashL);
   c = mix(c, skin, eyLid);
+  // The flesh in the corners, past where the lids meet: pink and wet inside, a warm shade outside.
+  float past = max(smoothstep(uLids.x + 0.26, uLids.x + 0.1, az), smoothstep(uLids.y - 0.12, uLids.y, az));
+  c = mix(c, uLidSkin * vec3(1.0, 0.52, 0.46) * mix(1.0, 0.7, step(0.0, az)), past);
   // The lashes' own shadow just under the upper edge (on the ball).
   c *= 1.0 - 0.5 * smoothstep(upB - 0.06, upB, el) * (1.0 - eyLid);
   diffuseColor.rgb = c;
 }
 `;
 
-function patchEye(shader: THREE.WebGLProgramParametersWithUniforms, look: { iris: THREE.Color; skin: THREE.Color; lids: EyeLids }) {
+function patchEye(shader: THREE.WebGLProgramParametersWithUniforms, look: { iris: THREE.Color; skin: THREE.Color; lids: EyeOpening }) {
   shader.uniforms.uIris = { value: look.iris };
   shader.uniforms.uLidSkin = { value: look.skin };
-  shader.uniforms.uLidU = { value: look.lids.upper };
-  shader.uniforms.uLidL = { value: look.lids.lower };
+  shader.uniforms.uLids = { value: new THREE.Vector4(look.lids.azIn, look.lids.azOut, look.lids.elIn, look.lids.elOut) };
+  shader.uniforms.uLidH = { value: new THREE.Vector2(look.lids.up, look.lids.lo) };
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\n' + EYE_VERT_PARS)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + EYE_VERT);
@@ -336,35 +420,26 @@ function patchEye(shader: THREE.WebGLProgramParametersWithUniforms, look: { iris
 const eyeCache = new Map<string, THREE.MeshPhysicalMaterial>();
 
 /**
- * Eye material for an iris colour (sRGB hex), the skin of the lids (sRGB hex) and the face's lid tables
+ * Eye material for an iris colour (sRGB hex), the skin of the lids (sRGB hex) and the face's opening
  * (one per body template). One instance per (iris, skin, template); all share one program.
  */
-export function eyeMaterial(iris: string, skin = '#c89a78', lids: EyeLids = DEFAULT_LIDS, key = 'default'): THREE.MeshPhysicalMaterial {
+export function eyeMaterial(iris: string, skin = '#c89a78', lids: EyeOpening = faceRest('male').eye, key = 'default'): THREE.MeshPhysicalMaterial {
   const k = `${iris}|${skin}|${key}`;
   let m = eyeCache.get(k);
   if (!m) {
     // The lids in the socket are in the face's shade (the skin material darkens them with its AO map).
     const look = { iris: srgb(iris).clone(), skin: srgb(skin).clone().multiplyScalar(0.62), lids };
     m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 });
-    m.onBeforeCompile = (s) => patchEye(s, look);
-    m.customProgramCacheKey = () => 'real-eye-v2';
+    m.onBeforeCompile = (s) => {
+      patchEye(s, look);
+      markForAo(s);
+    };
+    m.customProgramCacheKey = () => 'real-eye-v4';
     m.name = `eye:${k}`;
     eyeCache.set(k, m);
   }
   return m;
 }
-
-/** An almond opening for eyes with no measured face (about the baked heads' average). */
-const DEFAULT_LIDS: EyeLids = (() => {
-  const upper: number[] = [];
-  const lower: number[] = [];
-  for (const a of LID_AZ) {
-    const k = Math.max(0, 1 - Math.pow(Math.abs(a - 8) / 58, 2));
-    upper.push(((-8 + 30 * Math.sqrt(k)) * Math.PI) / 180);
-    lower.push(((-8 - 26 * Math.sqrt(k)) * Math.PI) / 180);
-  }
-  return { upper, lower };
-})();
 
 /** Iris colours seen in AD 113 Rome, most common first. */
 export const IRIS_COLORS = ['#3b2412', '#4a2f17', '#5a3a1c', '#6b5a2c', '#3f5a3a', '#5d7080'] as const;
