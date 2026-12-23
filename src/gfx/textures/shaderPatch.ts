@@ -368,7 +368,8 @@ export function applyShaderPatch(
     ...(macro > 0 ? { SK_MACRO: '' } : {}),
     ...(weather > 0 ? { SK_WEATHER: '' } : {}),
     ...(detile ? { SK_DETILE: '' } : {}),
-    ...(contrast < 1 ? { SK_CONTRAST: '' } : {}),
+    // (cut stone always has it, at 1 when it is not wanted, so that all of it shares its programs)
+    ...(contrast < 1 || (nearDetail && opts.ashlar && opts.tile) ? { SK_CONTRAST: '' } : {}),
     ...(detailV > 0 ? { SK_DETAIL: '' } : {}),
     ...(mottle > 0 ? { SK_MOTTLE: '' } : {}),
     ...(wear > 0 ? { SK_WEAR: '' } : {}),

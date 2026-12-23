@@ -111,7 +111,7 @@ function createMaterial(id: MaterialId): THREE.Material {
     puddle: recipe.puddle,
     ashlar: recipe.ashlar,
     tile: typeof recipe.tile === 'number' ? [recipe.tile, recipe.tile] : recipe.tile,
-    metal: base.metalness === 1,
+    metal,
     vein: recipe.vein && { color: new THREE.Color(recipe.vein.color), amount: recipe.vein.amount },
   });
   return m;
