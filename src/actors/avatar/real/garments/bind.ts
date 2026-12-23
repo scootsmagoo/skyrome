@@ -1,7 +1,7 @@
 /**
  * Binding baked garments to a body surface, and fitting them to another body (pure maths, no three.js).
  *
- * A baked garment (tools/characters/garments.py) was simulated on the reference body of its sex. Every garment
+ * A baked garment (tools/characters/drape/) was simulated on the reference body of its sex. Every garment
  * vertex is bound once to that body's surface: the nearest point on it (a triangle and barycentric coordinates),
  * the distance out along the body's smooth normal there, and the small tangential rest. Fitting re-evaluates
  * the binding on a morphed body with the same triangles (any person's proportions): the anchor moves with the

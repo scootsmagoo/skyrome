@@ -371,45 +371,29 @@ skin notches at the armpits; the shoulder of a short sleeve
 still shows a slightly jagged contour where the sculpt's armpit web is a very large triangle; walking in a toga at
 speed leaves the sinus swinging as one piece.
 
-## Wave 3: baked cloth (C3a-2, `real/garments/{baked,bind,fit}.ts`, `tools/characters/garments.py`)
+## Baked cloth (`real/garments/{baked,bind,fit}.ts`, `tools/characters/drape/`)
 
-Two rounds of procedural fold maths topped out (the toga read as a smooth sheet, a plaster bib), so the draped
-garments are now made the way games make cloth folds: **simulated offline, baked, fitted at runtime**.
+Draped garments are made the way games make cloth folds: **settled offline, baked, fitted at runtime**. Since December
+2026 the solver is our own, in Node (no Blender, no graphics card): Blender's left ripples at the size of its grid, and
+the tunic above the belt was only paint on the skin.
 
-**Offline** (`node tools/characters/garments.mjs [male|female] [--only=toga,stola] [--preview]`, Blender 5.1, about 10
-minutes; one garment: `Blender -b --python tools/characters/garments.py -- male --only=toga --preview`):
-- The collider is the game's own reference body (`public/models/people/<sex>.glb`, LOD 0, already in the bind pose). An
-  arm the cloth passes under is swung out of the way first (the bind pose has the arms against the torso): both for
-  skirts, the right one for the toga.
-- Each garment is a flat **pattern** in metres (a grid, u across, v down from its top edge) whose flat shape is the
-  cloth's rest shape (`rest_shape_key`), laid loosely round the body in folds (`Pleats`: folds of uneven width so they
-  look gathered by hand) and **pinned** where it is fixed: a skirt's belt line, the toga's line over the left
-  shoulder, a cloak's neckline and the sagum's fibula. Skirts are cut as cones (lightly gathered at the belt, about 1.7
-  times the belt at the hem), the toga's mantle as a fan (the toga is a segment of a circle: 1.35 times wider at the
-  hem than along its top line).
-- Blender's cloth solver settles it under gravity with body and self collision; wool (`wool`, toga/palla/cloaks: heavy,
-  bending 15, broad folds), light wool (`wool_light`, lacerna, paenula), tunic wool and linen (stola: finer folds). A
-  few volume-keeping Laplacian passes take out the solver's grid-scale crinkles (the big folds stay).
-- **Layers**: a garment worn over another is simulated over that one's settled cloth (`UNDER`: cloaks and the male
-  palla over the knee tunic, the female palla over the stola), so they never cross; fitted to any body both keep their
-  offsets from the skin, so they stay apart.
-- Then: per-vertex ambient occlusion ray-traced against body and cloth (48 rays, both faces), collapse-decimation to
-  three LODs, a turned rim along every hem (LOD 0 and 1), and one GLB per sex (`public/models/garments/<sex>.glb`, meshes
-  `<id>_lod<k>`, TEXCOORD_0 = pattern metres, TEXCOORD_1 = (distance to the bordered edge, AO), TEXCOORD_2 = (part id,
-  rim)). `--preview` writes workbench renders to `.cache/garments/` (look at them: a sim can swing or fold differently
-  after a small change).
+**Offline**: `node tools/characters/drape/bake.mjs [male|female] [--only=top,paenula] [--relod]` (everything: under three
+minutes; `--relod` redoes only the levels of detail). `node tools/characters/drape/preview.mjs male:top,tunic_knee out.png`
+draws settled garments in a second. The settled cloth is kept in `.cache/garments/`.
+- `body.mjs`: the collider is the game's reference body (`public/models/people/<sex>.glb`) as distance fields, the arms
+  apart from the trunk, so they can stand out while the cloth settles and be lowered with it.
+- `solver.mjs`: position-based cloth (stretch, shear, bending at two distances, self collision, friction).
+- `patterns.mjs`: each garment's cut in metres and how it is laid on: skirts start already pleated all round, the toga is
+  wrapped, the paenula is a bell sewn down the front with its hood on the back.
+- `wardrobe.mjs`: what is made for each sex and what it is settled over (cloaks over the tunic, the toga over its wrap).
+- `finish.mjs`: smoothing, cloth pushed back out of the ribs, ray-traced occlusion, three levels of detail (a wave up the
+  hanging cloth keeps a vertex every hand's breadth, or a stride lifts triangles as tall as the skirt), a turned hem, and
+  the packed GLB (int16 positions, unorm16 pattern: 1.3 MB for both, 2.0 before). A run is repeatable, but a small change
+  to a cut or to a garment underneath can change a drape: look at the preview.
 
-The garments (male / female):
-
-| id | what | pinned | parts |
-|---|---|---|---|
-| `toga` | Imperial toga: the lower wrap to the instep; the mantle hung from the toga line (over the left shoulder, down across the back to under the right arm, back up across the chest), its front free between the right hip and the left shoulder so it sags into the **sinus**; over the left arm; to the calves behind (a lacinia hanging down the front from the left shoulder is in the script, off: `--set=lacinia=1`) | the toga line (not its front), the wrap's waist | 0 wrap, 1 mantle |
-| `toga_velata` | the same toga **capite velato** (priests, sacrificants): the line runs from the left shoulder up beside the cheek, over the brow, down the right side of the head to the right shoulder, then across the chest; the hood falls over the head and down the back, the right shoulder is covered | the line round the face and across the chest | 0 wrap, 1 mantle |
-| `tunic_short/knee/long` | the tunic below the belt (cone cut) and the kolpos falling over the belt | belt line, the kolpos's top | 0 skirt, 1 kolpos |
-| `stola` (f) | high-belted under the bust to the instep (linen, fine folds), a short bodice and two straps | belt, bodice top, straps | 0 skirt, 1 bodice, 2 straps |
-| `palla` (m, f) | a wool mantle round both shoulders and the back, over the upper arms, with its end down over the left arm | the line round the shoulders | 1 mantle, 2 end |
-| `paenula` | the bell cloak (a circle and a half of wool, flare 2.6) to the knees, its hood lying on the back | neckline | 1 bell, 2 hood |
-| `sagum`, `lacerna` | a rectangle round the shoulders pinned at the right shoulder, open down the right side (lacerna longer and lighter) | the line from the fibula round the neck back to it | 1 |
+The garments: `top` (the tunic from the shoulders to the belt, with sleeves and a slit for the head, blousing over the
+belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from the belt down), `stola`, `palla`, `toga`,
+`toga_velata`, `paenula`, `sagum`, `lacerna`.
 
 **Runtime** (`baked.ts`: library and cache; `bind.ts`: pure maths, tested in `bind.test.ts`; `fit.ts`: rules and fit):
 - `loadRealBodies` also loads the two GLBs and hands `baked.ts` the body templates (one hook in RealBody).
@@ -427,11 +411,16 @@ The garments (male / female):
   near the hem of long skirts; `skirtRule`): skirt parts from their belt down, drapery over the legs from the crotch down
   with the rule of the skirt it hangs over (a cloak or a man's palla the knee tunic's, a woman's palla the stola's, the
   toga's mantle its wrap's), so the two layers move alike and the inner one never strides through the outer.
-- **Legs inside long cloth** (`legs` attribute + the shell material's vertex shader): each skirt vertex below the crotch
-  knows the leg axis and radius at its height (measured on the person's body); after skinning it is pushed out of the
-  posed thigh or shin capsule of both legs (bone matrices from the skeleton), so a stride presses the cloth forward
-  instead of poking through it. Outer layers keep more clearance (a toga's mantle 3.2 cm, cloaks 3.5 cm, skirts 1.2 cm)
-  so a leg pushing both never presses them into one surface.
+- **Limbs under the cloth** (`legs` attribute, `LEG_PUSH` in the shell material; `limbs.ts` is the same in script, keep the
+  two in step). Cloth hangs from the trunk, only the cloth on top of the shoulder goes with the arm. A thigh, calf, upper arm or
+  forearm that comes nearer than the cloth hangs at rest lifts it to its own side, as a tent falls away from its
+  pole; an outer layer is lifted over a wider stretch than the one under it. Never more than the cloth's own distance at
+  rest: the old push was larger than that and stood cloaks out in wings.
+- **Layers**: what lies wholly under another garment is dropped (`coveredVertices`), the rest is kept 16 mm behind it
+  (`tuckUnder`). **Hems** keep their level on short and tall people (`levelHang`).
+- **Belt, apron, shoes** (`shells.ts`, `fit.ts`, `shoes.ts`): the belt is measured on the fitted cloth; an apron is the
+  front of the fitted skirt over again, cut straight; calcei, caligae and soleae are built on the person's own foot at LOD
+  0 and 1 (paint from LOD 2). Under a paenula the tunic's upper part stays paint.
 - **Hide** (per reference body vertex, cached): a vertex whose bones the garment follows closely is hidden when a ray
   out along its normal and four tilted ones all hit the cloth within 9 to 12 cm (hems and necklines fail a tilted
   probe and stay visible); long skirts also hide the thighs down to 16 cm above the hem (the leg push keeps them under
@@ -455,45 +444,12 @@ The garments (male / female):
   the ribs (upper-arm vertices inward of the arm's axis, from 11 cm below the armpit up) take the torso's rules, so
   the tunic runs on under the arm instead of stopping at the sleeve's hem.
 
-**Budget** (triangles per garment at LOD 0 / 1 / 2, including the hem rims on LOD 0 and 1; `baked.test.ts` holds them
-under 4500 / 2400 / 520): toga 3920 / 1905 / 420, toga velata 4336 / 2055 / 460, knee tunic 2928 / 1417 / 299, short 2626 /
-1299 / 260, long 3344 / 1581 / 339 (woman's 3284 / 1600 / 339), stola 3860 / 1840 / 380, palla 3344-3392 / 1753-1773 / 359,
-paenula 3168 / 1612 / 359, sagum 2756 / 1520 / 320, lacerna 3020 / 1580 / 340 (C3a's procedural shells: about 1440 for a
-toga, 1650 for a matron, 1850 with a cloak, at LOD 0 and 1). LOD 0 keeps its hems at nearly full resolution (they
-decimate last); `--relod` rebuilds the LODs from the kept simulation without simulating again. Triangles of an inner layer lying
-under an outer one are dropped (about 100 of the toga's wrap). LOD 0 is drawn within 9 m only, so the Forum's totals
-did not move (`perf.mjs --views forum`, procedural against baked: 899/2.58M 711/2.13M 725/2.12M 805/2.25M draws/triangles
-against 897/2.58M 713/2.12M 719/2.09M 796/2.22M; geometry +6 MB; the GLBs are 1.5 MB + 0.5 MB). Binding all garments at
-load costs about 0.4 s (spread between frames); a person's LOD 0 fit about 1.7 ms (LOD 1 0.8, LOD 2 0.15).
+**Budget** (triangles per garment at LOD 0 / 1 / 2 with the hem rims; `baked.test.ts` holds them under 4500 / 2400 / 520): top
+2450 / 1160 / 300, knee tunic 2140 / 1040 / 260, long 2510 / 1180 / 300, toga 3810 / 1900 / 440, stola 3430 / 1680 / 380, palla
+2830 / 1360 / 340, paenula 3070 / 1490 / 360, sagum 2510 / 1220 / 300, lacerna 2720 / 1330 / 320. Shoes: at most 2300 / 900 a pair
+(calcei drop as many from the foot they hide). LOD 0 is drawn within 9 m only.
 
-**Known limits** (C3a-2): a sprint still lifts the back calf out below a long hem (it shows in the under-tunic's painted
-colour) and a knee at full stride can dent a stola's front; the cloth is skinned drape, with no secondary motion (the
-sinus swings with the hips); the toga has no separate umbo pouch and no lacinia (simulated, it crumpled into a ragged band and was left out); the
-palla's end hangs as a crumpled band; the sagum bulges forward over the belly; the stola reads as straight organ-pipe folds; tunic skirts flare a little at the sides where the simulation had
-the arms swung out; beyond 55 m (LOD 3) the painted body garments return (a toga becomes white legs), as before; women's
-togas and cloaks and men's stolas stay procedural (no role wears them); the shadow pass does not push the cloth out of the
-legs. A simulation is chaotic: a small change to garments.py can change a drape completely (it is deterministic for the
-same inputs), so look at the `--preview` renders after every change.
-
-## Cloth polish (hems, the palla, arms)
-
-- **Ragged toga hems.** Not decimation: the hem is kept at the simulation's own 12 mm grid at LOD 0 (hems decimate
-  last), and the sawtooth was in the simulated cloth itself (`toga_hi`: 38 of 460 hem vertices turned by more than 60
-  degrees; LOD 0 45), because the solver leaves every free edge crinkled at grid scale and `relax()` keeps boundaries
-  fixed. `smooth_hems()` (garments.py) now runs a 1D Laplacian along each boundary loop before `relax()` (12 passes,
-  top edges of the pattern left alone, the first interior ring following half-way), on a fresh simulation and once on
-  a kept one under `--relod` (`hi['hems']`). The turned rim is a little thicker than the cloth (`MATERIALS[kind]['rim']`:
-  wool 9 mm, light wool 7, tunic 6, linen 5) so a hem reads as a rolled edge.
-- **The palla's ropey end.** The separate hanging "end" piece (a narrow strip simulated beside the arm, part 2) crumpled
-  into a band against the mantle; the palla is one piece now, cut long on the left (0.92 of the body scale at the figure's
-  left, 0.42 in front) so the mantle itself hangs from the shoulder over the left arm to mid-thigh. 2908 / 1493 / 359
-  triangles (man), 2876 / 1485 / 359 (woman).
-- **Arms through the cloth.** The cloth beside an arm carries weights blended between chest and arm, so the idle's bent
-  elbow pushed the under-tunic's sleeve through a palla (and could through a toga's mantle). `fit.ts` gives those
-  vertices (from the wrist up to the shoulder, outboard of the shoulder joint) an arm capsule in the `legs` attribute
-  (codes 3/4 left upper arm/forearm, 5/6 right; `Spec.arms`: 'left' for the togas, 'both' for the palla and the cloaks),
-  measured on the person's body like the legs, and the shell shader's push handles it after skinning.
-
-Before/after: `.shots/before` and `.shots/after` of the char-fable worktree (toga, matron, priest from four sides at
-1.5 and 3 m, hem and arm close-ups).
-
+**Known limits**: no secondary motion (the cloth swings with the body, it does not lag); the togate man's left hand comes
+out through the front of the toga, and hands held up before a paenula come through it; beyond 55 m (LOD 3) the painted
+garments return; women's togas and cloaks and men's stolas stay procedural (no role wears them); a tunic worn under armour
+is still procedural; the shadow pass does not lift the cloth off the limbs.
