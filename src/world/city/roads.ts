@@ -1406,7 +1406,7 @@ export function streetMouths(plan: CityPlan): Map<number, { s: number; side: -1 
 }
 
 /** One piece of an atlas road (≤ 80 m) in its context (urban, open ground, rural, stairs). */
-/** Does a road piece run across a square's paving (most points just beyond its edges on PLAZA ground of the plan)? */
+/** Does a road piece run across paving (most points just beyond its edges on a square, a monument or its margin)? */
 function besideSquare(plan: CityPlan, pts: readonly Vec2[], off: number): boolean {
   let on = 0, n = 0;
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -1418,7 +1418,9 @@ function besideSquare(plan: CityPlan, pts: readonly Vec2[], off: number): boolea
       const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L;
       for (const sgn of [-1, 1]) {
         n++;
-        if (plan.grid.at(x + nx * off * sgn, z + nz * off * sgn) === K.PLAZA) on++;
+        // One raster cell further out: right at the edge the cell is still the road's own corridor.
+        const o = (off + plan.grid.cell) * sgn, k = plan.grid.at(x + nx * o, z + nz * o);
+        if (k === K.PLAZA || k === K.MARGIN || k === K.LANDMARK) on++;
       }
     }
   }

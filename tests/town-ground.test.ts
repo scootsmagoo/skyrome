@@ -52,11 +52,10 @@ describe('town ground', () => {
     expect(b[0]).toBe(40);
   });
 
-  it('lays no sheet of dirt in the Subura', () => {
-    const area = { minX: 180, maxX: 400, minZ: -300, maxZ: -100 };
-    const work = streetWork(plan, (x, z) => hm.heightAt(x, z), area, 128);
+  /** Vertices per material of the streets built inside an area. */
+  const streetMats = (area: { minX: number; maxX: number; minZ: number; maxZ: number }) => {
     const mats = new Map<string, number>();
-    for (const c of work.cells.values()) {
+    for (const c of streetWork(plan, (x, z) => hm.heightAt(x, z), area, 128).cells.values()) {
       const b = new MeshBuilder();
       for (const item of c.items) item(b);
       b.build('t').traverse((o) => {
@@ -66,7 +65,18 @@ describe('town ground', () => {
         mats.set(name, (mats.get(name) ?? 0) + m.geometry.getAttribute('position').count);
       });
     }
+    return mats;
+  };
+
+  it('lays no sheet of dirt in the Subura', () => {
+    const mats = streetMats({ minX: 180, maxX: 400, minZ: -300, maxZ: -100 });
     expect(mats.get('cobbles') ?? 0).toBeGreaterThan(100);
+    expect(mats.get('dirt') ?? 0).toBe(0);
+  });
+
+  it('edges the basalt across the Forum with stone, not with a dirt shoulder', () => {
+    const mats = streetMats({ minX: -10, maxX: 110, minZ: -45, maxZ: 45 });
+    expect(mats.get('paving_basalt') ?? 0).toBeGreaterThan(100);
     expect(mats.get('dirt') ?? 0).toBe(0);
   });
 
