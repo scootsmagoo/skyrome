@@ -199,9 +199,9 @@ ones. A builder can add its own (`MeshBuilder.add(..., { shelter })`: the hollow
 
 ## Known limits / next steps
 
-- Shelter is baked per vertex on 0.6 m cells: it shades porticoes, arches and cornices, not joints or
+- Shelter is baked per vertex on 0.7 m cells: it shades porticoes, arches and cornices, not joints or
   mouldings (the screen AO does those, near the camera), and a big plain triangle carries only its corners' values.
-  Runtime-filled landmarks' instances, columns and statues have none.
+  Runtime-filled landmarks' instances, columns, statues and the rounded faces of metals have none.
 - Statues use the 'low' geometry at 'far'. Trajan's Column and the statues would suit impostor
   billboards at skyline distance (research LOD3).
 - Corinthian leaves are scalloped bands, not individually sculpted acanthus.

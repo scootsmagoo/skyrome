@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { SHELTER_MIN } from '../../gfx/textures/shelterPatch';
 
 /** Cell size (m; coarser for the minor buildings), and the most cells one landmark may take (the cells grow to fit). */
-const CELL = 0.6;
+const CELL = 0.7;
 export const COARSE_CELL = 0.9;
 const MAX_CELLS = 2_500_000;
 const MAX_CELL = 1.3;
@@ -326,18 +326,35 @@ function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Mat
   const sum = new Float32Array(verts);
   const cnt = new Uint16Array(verts);
   const o = [0, 0, 0];
+  const metal = ((mesh.material as THREE.MeshStandardMaterial).metalness ?? 0) > 0.5;
+  // Per way a small triangle can face: where one was asked last, and the answer.
+  const last = new Float64Array(24).fill(NaN);
+  const near = (grid.cell * 0.3) ** 2;
   // The two halves of a long wall lean on their own means: what they give a corner they share is averaged, or the diagonal shows.
   const shared = new Map<number, { f: number; n: number; at: number[] }>();
   for (let i = 0; i < n; i += 3) {
     const a = (ix ? ix[i] : i) * 3, b = (ix ? ix[i + 1] : i + 1) * 3, c = (ix ? ix[i + 2] : i + 2) * 3;
     const cx = (p[a] + p[b] + p[c]) / 3, cy = (p[a + 1] + p[b + 1] + p[c + 1]) / 3, cz = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
     const size = Math.sqrt(Math.max(dist2(p, a, b), dist2(p, b, c), dist2(p, c, a)));
+    // Not a metal's rounded faces (a gilded horse, a ram): on their polish every step between cells shows as a patch.
+    if (metal && dist2(N, a, b) + dist2(N, a, c) > 1e-4) {
+      sum[a / 3]++, cnt[a / 3]++;
+      sum[b / 3]++, cnt[b / 3]++;
+      sum[c / 3]++, cnt[c / 3]++;
+      continue;
+    }
     // A piece of ornament smaller than half a cell is asked once.
     if (size < grid.cell * 0.5) {
       const x = N[a], y = N[a + 1], z = N[a + 2], ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
-      // (facing the nearest of six ways: a carved leaf's many facets share their answers)
-      const w = ay >= ax && ay >= az ? grid.openOf(cx, cy, cz, 0, Math.sign(y), 0) : ax >= az ? grid.openOf(cx, cy, cz, Math.sign(x), 0, 0) : grid.openOf(cx, cy, cz, 0, 0, Math.sign(z));
-      const f = shelterOf(w >= 0 ? w : BURIED);
+      // (facing the nearest of six ways, and the last answer again a hand's breadth on: a capital is thousands of these)
+      const way = ay >= ax && ay >= az ? (y > 0 ? 2 : 3) : ax >= az ? (x > 0 ? 0 : 1) : z > 0 ? 4 : 5;
+      const e = way * 4;
+      const dx = cx - last[e], dy = cy - last[e + 1], dz = cz - last[e + 2];
+      if (!(dx * dx + dy * dy + dz * dz < near)) {
+        const w = grid.openOf(cx, cy, cz, way < 2 ? 1 - way * 2 : 0, way === 2 ? 1 : way === 3 ? -1 : 0, way > 3 ? 9 - way * 2 : 0);
+        (last[e] = cx), (last[e + 1] = cy), (last[e + 2] = cz), (last[e + 3] = shelterOf(w >= 0 ? w : BURIED));
+      }
+      const f = last[e + 3];
       (sum[a / 3] += f), cnt[a / 3]++;
       (sum[b / 3] += f), cnt[b / 3]++;
       (sum[c / 3] += f), cnt[c / 3]++;

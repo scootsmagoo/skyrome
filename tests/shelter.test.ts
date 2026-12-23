@@ -112,6 +112,18 @@ describe('shelter bake', () => {
     expect(run(true)).toBeLessThan(run(false) - 0.05);
   });
 
+  it('a bronze door under a portico is shaded, a bronze figure there is left whole', () => {
+    const bronze = new THREE.MeshStandardMaterial({ name: 'bronze', metalness: 1 });
+    const door = box(4, 6, 0.3, 0, 3, 0.7);
+    const figure = new THREE.Mesh(new THREE.SphereGeometry(0.8, 24, 16).toNonIndexed(), bronze);
+    figure.position.set(4, 2, 2);
+    door.material = bronze;
+    bakeShelter(group(box(20, 8, 1, 0, 4, 0, 4), box(20, 1, 9, 0, 8.5, 4, 4), door, figure));
+    expect(light(door, [0, 0, 1])).toBeLessThan(0.9);
+    const n = figure.geometry.getAttribute('normal');
+    for (let i = 0; i < n.count; i++) expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeCloseTo(1, 4);
+  });
+
   it('never goes under the least the shader can read, and bakes a shared geometry once', () => {
     expect(shelterOf(0)).toBeCloseTo(SHELTER_MIN);
     expect(shelterOf(1)).toBe(1);
