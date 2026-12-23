@@ -218,11 +218,58 @@ export const finish = {
     for (let k = 0; k < 3; k++) {
       const [ix, err] = MeshoptSimplifier.simplifyWithAttributes(m.index, m.position, 3, attr, 6, [0.012, 0.012, 0.012, 0.006, 0.02, 0.02].map((v) => v * (k === 2 ? 0.5 : 1)), null, g.tris[k] * 3, 1, ['ErrorAbsolute']);
       out.push({ name: `${id}_lod${k}`, ...compact(m, ao, ix, k < 2 ? (g.rim ?? 0.005) : 0) });
+      if (k === 2 && !g.over) clearSkin(out[k], body.coarse(k), TriGrid, body.L.belt + 0.12);
       console.log(`  ${id} lod${k}: ${out[k].index.length / 3} triangles, ${out[k].position.length / 3} vertices, error ${(err * 1000).toFixed(1)} mm`);
     }
     return out;
   },
 };
+
+/**
+ * Far cloth and far skin are both a few big triangles, and a flat back cut through a round one in patches: wherever the
+ * middle of a skin triangle or edge stands in front of the cloth, the cloth's triangle there moves out over it (from the
+ * ribs up: the belt and the skirt stand off as they are).
+ */
+function clearSkin(o, skin, TriGrid, above, gap = 0.004) {
+  const same = new Map();
+  const at = [];
+  for (let v = 0; v < o.position.length / 3; v++) {
+    const k = [0, 1, 2].map((c) => Math.round(o.position[v * 3 + c] * 1e4)).join();
+    if (!same.has(k)) same.set(k, []);
+    same.get(k).push(v);
+    at.push(same.get(k));
+  }
+  const S = [];
+  for (let t = 0; t < skin.index.length; t += 3) {
+    const P = [0, 1, 2].map((k) => skin.pos.subarray(skin.index[t + k] * 3, skin.index[t + k] * 3 + 3));
+    for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [1 / 3, 1 / 3, 1 / 3]]) S.push([0, 1, 2].map((c) => w[0] * P[0][c] + w[1] * P[1][c] + w[2] * P[2][c]));
+  }
+  const hit = { tri: -1, u: 0, v: 0, d2: 0 };
+  for (let pass = 0; pass < 6; pass++) {
+    const pos = Float32Array.from(o.position);
+    const grid = new TriGrid(pos, Uint32Array.from(o.index), 0.04);
+    const move = new Map();
+    for (const p of S) {
+      if (p[1] < above || !grid.nearest(...p, 0.03, hit)) continue;
+      const q = [0, 1, 2].map((k) => o.index[hit.tri * 3 + k]);
+      const w = [1 - hit.u - hit.v, hit.u, hit.v];
+      const N = [0, 1, 2].map((c) => w[0] * o.normal[q[0] * 3 + c] + w[1] * o.normal[q[1] * 3 + c] + w[2] * o.normal[q[2] * 3 + c]);
+      const l = Math.hypot(...N) || 1;
+      const d = [0, 1, 2].map((c) => p[c] - (w[0] * pos[q[0] * 3 + c] + w[1] * pos[q[1] * 3 + c] + w[2] * pos[q[2] * 3 + c]));
+      const out = (d[0] * N[0] + d[1] * N[1] + d[2] * N[2]) / l;
+      // Beside the cloth's edge the skin is bare, not in front of it.
+      if (out + gap <= 0 || (out > 0 && out < 0.7 * Math.hypot(...d))) continue;
+      const ww = w[0] ** 2 + w[1] ** 2 + w[2] ** 2;
+      for (let k = 0; k < 3; k++) {
+        const m = ((out + gap) * w[k]) / ww;
+        const id = at[q[k]];
+        if (m > (move.get(id)?.m ?? 0)) move.set(id, { m, N: N.map((x) => x / l) });
+      }
+    }
+    if (!move.size) break;
+    for (const [vs, { m, N }] of move) for (const v of vs) for (let c = 0; c < 3; c++) o.position[v * 3 + c] += Math.min(m, 0.02) * N[c];
+  }
+}
 
 /** The vertices in use, and along every free edge a narrow strip turned back under the cloth (the hem). */
 function compact(m, ao, ix, rim) {

@@ -180,6 +180,20 @@ export class Body {
     for (let t = 0; t < this.index.length; t += 3) if (keep(this.index[t]) && keep(this.index[t + 1]) && keep(this.index[t + 2])) out.push(this.index[t], this.index[t + 1], this.index[t + 2]);
     return Uint32Array.from(out);
   }
+  /** The trunk of a far body (lod 1 to 3), as the game draws it. */
+  coarse(lod) {
+    const { json, accessor } = readGlb(join(ROOT, 'public', 'models', 'people', `${this.sex}.glb`));
+    const node = json.nodes.find((n) => n.name === `${this.sex}_lod${lod}`);
+    const pr = json.meshes[node.mesh].primitives[0];
+    const arm = json.skins[node.skin].joints.map((j) => /^(upperArm|forearm|hand|fingers|index)/.test(json.nodes[j].name));
+    const J = accessor(pr.attributes.JOINTS_0);
+    const W = accessor(pr.attributes.WEIGHTS_0);
+    const trunk = (v) => [0, 1, 2, 3].reduce((w, k) => w + (arm[J[v * 4 + k]] ? W[v * 4 + k] : 0), 0) < 0.5;
+    const ix = accessor(pr.indices);
+    const index = [];
+    for (let t = 0; t < ix.length; t += 3) if (trunk(ix[t]) && trunk(ix[t + 1]) && trunk(ix[t + 2])) index.push(ix[t], ix[t + 1], ix[t + 2]);
+    return { pos: accessor(pr.attributes.POSITION), index };
+  }
   field(index, h = 0.008, band = 0.045) {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (const v of index) for (let k = 0; k < 3; k++) {
