@@ -255,7 +255,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
   const b = new Builder();
   const hide = new Uint8Array(body.position.length / 3);
   const leather = srgb(kind === 'calcei' ? (fine ? '#6b3022' : '#5f4029') : kind === 'caligae' ? '#5f412a' : '#6e4c31');
-  const soleC = srgb(kind === 'caligae' ? '#38291d' : '#43301f');
+  const soleC = srgb(kind === 'caligae' ? '#38291d' : kind === 'calcei' ? '#21160f' : '#43301f');
   const lace = srgb('#33221a');
   const own: { foot: Foot; from: number; to: number }[] = [];
   for (const side of [1, -1] as const) {
@@ -264,7 +264,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
     const from = b.position.length / 3;
     const T = 0.0028 * s;
     b.paint(soleC);
-    sole(b, f, lod === 0 ? 20 : 12, (kind === 'caligae' ? 0.014 : 0.01) * s, (kind === 'calcei' ? 0.006 : 0.004) * s);
+    sole(b, f, lod === 0 ? 20 : 12, (kind === 'caligae' ? 0.014 : 0.01) * s, (kind === 'calcei' ? 0.0095 : 0.004) * s);
     b.paint(leather);
     const pair = (at: (d: number, out: number) => Ring, w: number): [[Ring, Ring], [Ring, Ring] | null] => [
       // Without its thickness (farther off) the strap stands clear of the coarser foot instead.
@@ -297,7 +297,13 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
       const lip = turned(f, 90, collar - 0.002 * s, seg, 0);
       // Its underside lies flat on the sole.
       for (const r of [...toe, ...rows.map((q) => q.p)]) for (let i = 1; i < r.length; i += 3) if (r[i] < f.low + 0.026 * s) r[i] = f.low + 0.004 * s;
+      const upper = b.position.length / 3;
       b.loft([...toe, ...rows.map((r) => r.p), lip.p], true);
+      // Worn dark toward the welt: one even colour from sole to collar read as a sock.
+      for (let v = upper; v < b.position.length / 3; v++) {
+        const k = 0.5 + 0.5 * Math.min(1, Math.max(0, (b.position[v * 3 + 1] - f.low - 0.01 * s) / (0.035 * s)));
+        for (let q = 0; q < 3; q++) b.color[v * 3 + q] *= k;
+      }
       // The thongs: wound over the instep and round the ankle, knotted in front.
       b.paint(lace);
       for (const [d, w] of lod === 0 ? [[26, 0.009], [52, 0.009], [90, 0.012]] : [[90, 0.014]]) {
@@ -364,7 +370,8 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
   const surf = new Uint8Array(count * 4);
   const cloth = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
-    surf[i * 4] = Math.round(SURF.leather.rough * 255);
+    // A calceus is dressed leather: it takes a shine.
+    surf[i * 4] = Math.round((kind === 'calcei' ? 0.42 : SURF.leather.rough) * 255);
     surf[i * 4 + 2] = SURF.leather.pattern;
     cloth[i * 4] = 9;
   }

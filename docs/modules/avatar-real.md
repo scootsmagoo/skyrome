@@ -419,15 +419,22 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
   is let through instead. Outer cloth goes by every limb the cloth under it goes by: low behind the leg by the calves and
   the thighs, at the arms' height by the leg on its side too (by the calf alone, a running thigh drove the tunic out through the cloak).
 - **Arms under a mantle** (`mantledArms`, `anim/poses.ts`; the controller's `mantled`): with empty hands the covered arm hardly
-  swings and its palm turns to the thigh, or the hand walks through the cloth. A drawn weapon frees it.
+  swings and its palm turns to the thigh, or the hand walks through the cloth, at a run too. A drawn weapon frees it. Under a paenula both upper arms also
+  hang 5 degrees farther back (7 put the elbow through the cloak's side). The togate man's left arm hangs down under the drape (`ARM_L_TOGA`):
+  a forearm held forward came straight out through cloth that has no opening.
 - **Layers**: what lies wholly under another garment is dropped (`coveredVertices`), the rest is kept 16 mm behind it
   (`tuckUnder`). Outer layers are drawn 3 cm nearer in depth (more far off) where their outside faces the camera (`LAYER_DEPTH`; the
   quarter in `legs.w`). At LOD 0 the back of a covered skirt stays, for whoever sits down (0.03 in `legs.w`): 12 cm back in
-  depth until both thighs are up. **Hems** keep their level on short and tall people (`levelHang`).
+  depth until both thighs are up. Only the vertices of triangles that touch that kept part carry the mark: on every covered vertex it
+  laid the tunic's breast behind the skin inside a mantle's neckline, in shards. **Necklines**: cloth round the neck is
+  never dropped under a mantle (`coveredVertices`: from 11 cm under the neck joint up, within 16 cm of the middle), nor is skin within 4 cm of a neckline's rim
+  hidden (a hole seen from above). **Hems** keep their level on short and tall people (`levelHang`).
 - **Belt, apron, shoes** (`shells.ts`, `fit.ts`, `shoes.ts`): the belt is measured on the fitted cloth; an apron is the
   front of the fitted skirt over again, cut straight, and so is the skirt of a mail or scale shirt (only a leather cuirass
   still hangs a procedural skirt); a soldier's studded straps lie on the skirt's front; calcei, caligae and soleae are measured on the reference foot once
-  and follow the person's (`fitShoes`), at LOD 0 and 1 (paint from LOD 2). `dressSamples` fills these caches after loading. Under a paenula the tunic's upper part stays paint.
+  and follow the person's (`fitShoes`), at LOD 0 and 1 (paint from LOD 2). A gladiator's subligaculum
+  (`loincloth.ts`) is a wound hip cloth with a pleated flap at the front, over the painted one; his greaves and a soldier's
+  (`greaves.ts`) are fitted plates with straight rolled edges, rigid to the shin, with painted linen padding showing past them. `dressSamples` fills these caches after loading. Under a paenula the tunic's upper part stays paint.
 - **Hide** (per reference body vertex, cached): a vertex whose bones the garment follows closely is hidden when a ray
   out along its normal and four tilted ones all hit the cloth within 9 to 12 cm (hems and necklines fail a tilted
   probe and stay visible); long skirts also hide the thighs down to 16 cm above the hem (the leg push keeps them under
@@ -456,8 +463,8 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
 2830 / 1360 / 340, paenula 3070 / 1490 / 360, sagum 2510 / 1220 / 300, lacerna 2720 / 1330 / 320. Shoes: at most 2300 / 900 a pair
 (calcei drop as many from the foot they hide). LOD 0 is drawn within 9 m only.
 
-**Known limits**: no secondary motion (the cloth swings with the body, it does not lag); the togate man's left hand comes
-out through the front of the toga, and hands held up before a paenula come through it; beyond 55 m (LOD 3) the painted
+**Known limits**: no secondary motion (the cloth swings with the body, it does not lag); hands held up before a
+paenula come through it (no opening), and a jogging arm grazes it; beyond 55 m (LOD 3) the painted
 garments return; women's togas and cloaks and men's stolas stay procedural (no role wears them); a tunic worn under armour
 is still procedural; the shadow pass does not lift the cloth off the limbs.
 
