@@ -180,11 +180,18 @@ export const finish = {
     const { nb } = neighbours(W, tri);
     for (let p = 0; p < 2; p++) a = a.map((x, i) => (nb[i].size ? 0.5 * x + (0.5 * [...nb[i]].reduce((s, j) => s + a[j], 0)) / nb[i].size : x));
     for (let v = 0; v < count; v++) ao[v] = a[m.weld[v]];
-    const attr = new Float32Array(count * 4);
-    for (let v = 0; v < count; v++) attr.set([m.normal[v * 3], m.normal[v * 3 + 1], m.normal[v * 3 + 2], ao[v]], v * 4);
+    // Two waves up the hanging cloth keep a vertex every hand's breadth of a skirt: a knee has to lift the cloth where it
+    // is, and a triangle as tall as the skirt stood up through the mantle over it.
+    const attr = new Float32Array(count * 6);
+    for (let v = 0; v < count; v++) {
+      const y = m.position[v * 3 + 1];
+      const hang = Math.min(1, Math.max(0, (1 - y) / 0.15));
+      const w = (y * 2 * Math.PI) / 0.4;
+      attr.set([m.normal[v * 3], m.normal[v * 3 + 1], m.normal[v * 3 + 2], ao[v], hang * Math.sin(w), hang * Math.cos(w)], v * 6);
+    }
     const out = [];
     for (let k = 0; k < 3; k++) {
-      const [ix, err] = MeshoptSimplifier.simplifyWithAttributes(m.index, m.position, 3, attr, 4, [0.012, 0.012, 0.012, 0.006].map((v) => v * (k === 2 ? 0.5 : 1)), null, g.tris[k] * 3, 1, ['ErrorAbsolute']);
+      const [ix, err] = MeshoptSimplifier.simplifyWithAttributes(m.index, m.position, 3, attr, 6, [0.012, 0.012, 0.012, 0.006, 0.02, 0.02].map((v) => v * (k === 2 ? 0.5 : 1)), null, g.tris[k] * 3, 1, ['ErrorAbsolute']);
       out.push({ name: `${id}_lod${k}`, ...compact(m, ao, ix, k < 2 ? (g.rim ?? 0.005) : 0) });
       console.log(`  ${id} lod${k}: ${out[k].index.length / 3} triangles, ${out[k].position.length / 3} vertices, error ${(err * 1000).toFixed(1)} mm`);
     }

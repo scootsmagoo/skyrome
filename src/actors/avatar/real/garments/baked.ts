@@ -217,6 +217,95 @@ export function boundGarment(sex: Sex, id: BakedId, lod: number, rules: GarmentR
 // ------------------------------------------------------------------------------------------------ layers
 
 const covered = new Map<string, Uint8Array>();
+const outers = new Map<string, { grid: TriGrid; position: Float32Array; normal: Float32Array; index: number[] } | null>();
+
+/** The cloth worn over a garment (or its own outer parts) as one searchable surface. */
+function outerGrid(sex: Sex, id: BakedId, lod: number, outer: BakedId[], outerParts?: number) {
+  const k = `${outerParts === undefined ? '' : key(sex, id, lod)}|${sex}:${lod}|${outer.join(',')}|${outerParts ?? ''}`;
+  let g = outers.get(k);
+  if (g !== undefined) return g;
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  const add = (m: BakedMesh, keepTri: (t: number) => boolean) => {
+    const base = pos.length / 3;
+    for (let i = 0; i < m.position.length; i++) {
+      pos.push(m.position[i]);
+      nrm.push(m.normal[i]);
+    }
+    for (let t = 0; t < m.index.length / 3; t++) if (keepTri(t)) idx.push(base + m.index[t * 3], base + m.index[t * 3 + 1], base + m.index[t * 3 + 2]);
+  };
+  const own = meshes.get(key(sex, id, lod));
+  if (own && outerParts !== undefined) add(own, (t) => own.part[own.index[t * 3]] >= outerParts);
+  for (const o of outer) {
+    const m = meshes.get(key(sex, o, lod));
+    if (m) add(m, () => true);
+  }
+  const position = new Float32Array(pos);
+  g = idx.length ? { grid: new TriGrid(position, idx, 0.04), position, normal: new Float32Array(nrm), index: idx } : null;
+  outers.set(k, g);
+  return g;
+}
+
+/** How far (m, on the reference body) an inner layer is kept behind the cloth over it. */
+const TUCK = 0.016;
+const tucks = new Map<string, Float32Array>();
+
+/**
+ * Per vertex of an inner layer, the step (m, reference body) that brings it TUCK behind the cloth worn over it. The
+ * solver settles the layers a few millimetres apart; decimated, fitted to another body and walking, that is not enough,
+ * and slivers of a tunic came through the palla.
+ */
+export function tuckUnder(sex: Sex, id: BakedId, lod: number, outer: BakedId[], outerParts?: number): Float32Array | null {
+  const k = `${key(sex, id, lod)}|${outer.join(',')}|${outerParts ?? ''}`;
+  let out = tucks.get(k);
+  if (out) return out;
+  const inner = meshes.get(key(sex, id, lod));
+  const o = inner && outerGrid(sex, id, lod, outer, outerParts);
+  if (!inner || !o) return null;
+  const p = inner.position;
+  out = new Float32Array(p.length);
+  const h = { tri: 0, u: 0, v: 0, d2: 0 };
+  for (let v = 0; v < p.length / 3; v++) {
+    if (outerParts !== undefined && inner.part[v] >= outerParts) continue;
+    const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
+    let dx = 0, dy = 0, dz = 0;
+    // Twice: a step away from one fold can bring it near the next.
+    for (let pass = 0; pass < 2; pass++) {
+      if (!o.grid.nearest(x + dx, y + dy, z + dz, 0.04, h)) break;
+      const w = [1 - h.u - h.v, h.u, h.v];
+      let nx = 0, ny = 0, nz = 0, qx = 0, qy = 0, qz = 0;
+      for (let c = 0; c < 3; c++) {
+        const t = o.index[h.tri * 3 + c] * 3;
+        nx += o.normal[t] * w[c];
+        ny += o.normal[t + 1] * w[c];
+        nz += o.normal[t + 2] * w[c];
+        qx += o.position[t] * w[c];
+        qy += o.position[t + 1] * w[c];
+        qz += o.position[t + 2] * w[c];
+      }
+      // Outward from the body's middle (a folded-over sheet turns its back out).
+      const flip = nx * (x - Math.max(-0.1, Math.min(0.1, x))) + ny * 0.05 + nz * z < 0 ? -1 : 1;
+      const l = flip * (Math.hypot(nx, ny, nz) || 1);
+      nx /= l;
+      ny /= l;
+      nz /= l;
+      const ex = x + dx - qx, ey = y + dy - qy, ez = z + dz - qz;
+      const d = ex * nx + ey * ny + ez * nz;
+      // Beside the outer cloth's edge, not behind it.
+      if (Math.hypot(ex - nx * d, ey - ny * d, ez - nz * d) > 0.012) break;
+      if (d <= -TUCK) break;
+      dx -= nx * (d + TUCK);
+      dy -= ny * (d + TUCK);
+      dz -= nz * (d + TUCK);
+    }
+    out[v * 3] = dx;
+    out[v * 3 + 1] = dy;
+    out[v * 3 + 2] = dz;
+  }
+  tucks.set(k, out);
+  return out;
+}
 
 /**
  * Vertices of a garment (or of its inner parts) lying well under another layer: a ray out along the vertex normal
@@ -230,21 +319,8 @@ export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: Baked
   let c = covered.get(k);
   if (c) return c;
   const inner = meshes.get(key(sex, id, lod));
-  if (!inner) return null;
-  const pos: number[] = [];
-  const idx: number[] = [];
-  const add = (m: BakedMesh, keepTri: (t: number) => boolean) => {
-    const base = pos.length / 3;
-    for (let i = 0; i < m.position.length; i++) pos.push(m.position[i]);
-    for (let t = 0; t < m.index.length / 3; t++) if (keepTri(t)) idx.push(base + m.index[t * 3], base + m.index[t * 3 + 1], base + m.index[t * 3 + 2]);
-  };
-  if (outerParts !== undefined) add(inner, (t) => inner.part[inner.index[t * 3]] >= outerParts);
-  for (const o of outer) {
-    const m = meshes.get(key(sex, o, lod));
-    if (m) add(m, () => true);
-  }
-  if (!idx.length) return null;
-  const grid = new TriGrid(new Float32Array(pos), idx, 0.04);
+  const grid = inner && outerGrid(sex, id, lod, outer, outerParts)?.grid;
+  if (!inner || !grid) return null;
   c = coverMask({ position: inner.position, normal: inner.normal, index: inner.index }, grid, {
     maxDist: 0.06,
     tilt: 0.5,
@@ -260,7 +336,8 @@ export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: Baked
     let ok = true;
     for (let r = 0; ok && r < 9; r++) {
       const a = th + ((r % 3) - 1) * 0.6;
-      ok = grid.raycast(x, y + [0, 0.08, -0.12][(r / 3) | 0], z, Math.cos(a), 0, Math.sin(a), 0.4) >= 0;
+      // From a little inside: here and there the two layers cross by a millimetre.
+      ok = grid.raycast(x - 0.03 * Math.cos(a), y + [0, 0.08, -0.12][(r / 3) | 0], z - 0.03 * Math.sin(a), Math.cos(a), 0, Math.sin(a), 0.4) >= 0;
     }
     if (ok) c[v] = 1;
   }

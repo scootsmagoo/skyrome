@@ -7,10 +7,11 @@
  * procedural pieces that remain: belts, armour skirts, aprons):
  *   position, normal, color, surf (u8: roughness, occlusion, pattern 12 wool / 13 linen, rim flag),
  *   skinIndex (u8), skinWeight, index, and
- *   cloth  (vec4: distance to the bordered edge (m), the elbow's height where an arm pushes, pattern u, pattern v)
+ *   cloth  (vec4: distance to the bordered edge (m), the height of the elbow where an arm pushes, of the knee where a leg does, pattern u, pattern v)
  *   trim   (vec4: border colour (linear), band width (m); 0 = no band)
- *   clavus (vec4: distance to the nearest clavus centre along the cloth (m), 0, half width, 2 = draw)
- *   legs   (vec4: limb axis |x| and z, distance to keep, 1 thigh / 2 shin / 3 left arm / 5 right arm / 0 none)
+ *   clavus (vec4: signed distance along the cloth from the middle of front or back (m), the stripes' distance from it, half width, 2 = draw)
+ *   legs   (vec4: limb axis |x| and z, distance to keep, 1 thigh / 2 shin / 3 left arm / 5 right arm / 0 none; + 0.25 on an
+ *           outer layer, which a limb lifts over a wider stretch than the cloth under it)
  */
 import type { Sex } from '../../../appearance';
 import { B, PARENT_INDEX, type BoneName, type Rig } from '../../rig';
@@ -21,7 +22,7 @@ import { refRig } from '../refs';
 import type { BodyArrays } from '../morph';
 import type { RealContext } from '../types';
 import { fitGarment, type WeightPolicy } from './bind';
-import { boundGarment, coveredVertices, hasBaked, registerGarmentRules, type BakedId, type BakedMesh, type GarmentRules } from './baked';
+import { boundGarment, coveredVertices, tuckUnder, hasBaked, registerGarmentRules, type BakedId, type BakedMesh, type GarmentRules } from './baked';
 
 /** Pattern ids of the baked cloth in the avatar material's surf contract (see clothMaterial.ts). */
 export const PATTERN_BAKED_WOOL = 12;
@@ -497,13 +498,12 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
     let extra: Float32Array | undefined;
     if (outfit.armor.body && (id === 'sagum' || id === 'lacerna' || id === 'paenula' || id === 'palla')) {
       extra = new Float32Array(count);
-      const lo = L.hip - 0.06 * s;
-      for (let i = 0; i < count; i++) {
-        const y = m.position[i * 3 + 1] * (rc.rig.height / refRig(rc.sex).height);
-        extra[i] = 0.035 * s * Math.min(1, Math.max(0, (y - lo) / (0.12 * s)));
-      }
+      extra.fill(0.04 * s);
     }
     fitGarment(bg.binding, rc.body, bg.bodyIndex, { position, normal }, undefined, extra, s / refRig(rc.sex).s);
+    const over = layersOver(plan, id);
+    const tuck = over && tuckUnder(rc.sex, id, rc.lod, over.ids, over.parts);
+    if (tuck) for (let i = 0; i < tuck.length; i++) position[i] += (tuck[i] * s) / refRig(rc.sex).s;
     levelHang(bg.binding.rest, position, refRig(rc.sex), rc.rig);
     for (let v = 0; v < n; v++) if (bg.hide[v]) hide[v] = 1;
     // Colours.
@@ -555,7 +555,12 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         // and leaves the standing drape alone (it used to shove whole hems out into shelves).
         const rest = Math.hypot(Math.abs(position[i * 3]) - axisTmp[0], position[i * 3 + 2] - axisTmp[1]);
         legsA[i * 4 + 2] = Math.min(legs.r[k] * 1.08 + (spec.clear ? spec.clear(m.part[i]) : 0.016) * s, rest * 0.98);
-        legsA[i * 4 + 3] = y > L.knee + 0.04 * s ? 1 : 2;
+        // A calf swung back reaches the cloth behind the thigh: the outer layer, which ends there, goes by the shin from
+        // higher up, or the skirt under it (longer, and so lifted) came through.
+        const outer = !!spec.clear && spec.clear(m.part[i]) > 0.02;
+        const knee = L.knee + (outer && position[i * 3 + 2] < axisTmp[1] ? 0.25 : 0.04) * s;
+        legsA[i * 4 + 3] = (y > knee ? 1 : 2) + (outer ? 0.25 : 0);
+        clothA[i * 4 + 1] = L.knee;
       }
     }
     if (spec.arms) {
@@ -582,7 +587,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         legsA[i * 4 + 1] = axisTmp[1];
         // Over the shoulder the cloth lies on the arm and turns with it: nothing to push there.
         legsA[i * 4 + 2] = Math.min(thick, rest * 0.98) * (1 - smooth(shoulder - 0.08 * s, shoulder + 0.02 * s, y));
-        legsA[i * 4 + 3] = side > 0 ? 3 : 5;
+        legsA[i * 4 + 3] = side > 0 ? 3.25 : 5.25;
         clothA[i * 4 + 1] = elbow;
       }
     }
@@ -599,7 +604,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
       trim,
       clavus,
       legs: legsA,
-      index: visibleTriangles(m.index, layerMask(rc, plan, id)),
+      index: visibleTriangles(m.index, over && coveredVertices(rc.sex, id, rc.lod, over.ids, over.parts)),
     });
   }
   return { garments, hide };
@@ -626,10 +631,10 @@ export function levelHang(rest: ArrayLike<number>, position: Float32Array, ref: 
 }
 
 /** The layers worn over a garment of the plan (tools/characters/drape/wardrobe.mjs), or its own outer parts. */
-function layerMask(rc: RealContext, plan: BakedPlan, id: BakedId): Uint8Array | null {
-  if (id === 'toga' || id === 'toga_velata') return coveredVertices(rc.sex, id, rc.lod, [], 1);
-  const over = plan.ids.filter((o) => (id.startsWith('tunic') && o !== id && (o === 'paenula' || o === 'sagum' || o === 'lacerna' || o === 'palla')) || (id === 'stola' && o === 'palla') || ((id === 'top' || id === 'slip') && o !== id && !o.startsWith('tunic')));
-  return over.length ? coveredVertices(rc.sex, id, rc.lod, over) : null;
+function layersOver(plan: BakedPlan, id: BakedId): { ids: BakedId[]; parts?: number } | null {
+  if (id === 'toga' || id === 'toga_velata') return { ids: [], parts: 1 };
+  const ids = plan.ids.filter((o) => (id.startsWith('tunic') && o !== id && (o === 'paenula' || o === 'sagum' || o === 'lacerna' || o === 'palla')) || (id === 'stola' && o === 'palla') || ((id === 'top' || id === 'slip') && o !== id && !o.startsWith('tunic')));
+  return ids.length ? { ids } : null;
 }
 
 /** The triangles not wholly under another layer. */
@@ -644,39 +649,60 @@ function visibleTriangles(index: ArrayLike<number>, covered: Uint8Array | null):
   return Uint32Array.from(out);
 }
 
-/** Per vertex: distance along the cloth (pattern u) to the nearest of the four clavi. */
-function clavi(m: BakedMesh, position: Float32Array, count: number, s: number, kind: 'wide' | 'narrow', out: Float32Array) {
+/**
+ * The clavi: per vertex its signed distance along the cloth (pattern u) from the middle of the front or the back, whichever
+ * piece it is on, and how far to either side of that middle the stripes run; the material draws them. (The distance to
+ * the nearest stripe itself has a fold in the middle of the stripe, and a triangle across it lost the stripe.)
+ */
+export function clavi(m: BakedMesh, position: Float32Array, count: number, s: number, kind: 'wide' | 'narrow', out: Float32Array) {
   const cx = 0.07 * s;
   const half = ((kind === 'wide' ? 0.05 : 0.026) * s) / 2;
   let W = 0;
   for (let i = 0; i < count; i++) W = Math.max(W, m.pattern[i * 2]);
-  // The stripe centres: the pattern u of the top-row vertex closest to x = +-cx, front and back.
-  const centres: number[] = [];
-  for (const sx of [1, -1])
+  // The tunic's upper part is two sheets side by side on the pattern (0.1 m between them); a skirt is one tube.
+  const sheets = m.part.some((p) => p === 3);
+  const mids: { u: number; c: number }[] = [];
+  if (sheets) {
+    const w = (W - 0.1) / 2;
+    mids.push({ u: w / 2, c: cx }, { u: w * 1.5 + 0.1, c: cx });
+  } else {
+    // Where the stripes leave the belt: the pattern u of the top-row vertex closest to x = +-cx, front and back.
     for (const front of [true, false]) {
-      let best = Infinity;
-      let u = 0;
-      for (let i = 0; i < count; i++) {
-        if (m.pattern[i * 2 + 1] > 0.16) continue;
-        if (m.normal[i * 3 + 2] > 0 !== front) continue;
-        const d = Math.abs(position[i * 3] - sx * cx);
-        if (d < best) {
-          best = d;
-          u = m.pattern[i * 2];
+      const at = [1, -1].map((sx) => {
+        let best = Infinity;
+        let u = 0;
+        for (let i = 0; i < count; i++) {
+          if (m.pattern[i * 2 + 1] > 0.06) continue;
+          if (position[i * 3 + 2] > 0 !== front) continue;
+          const d = Math.abs(position[i * 3] - sx * cx);
+          if (d < best) {
+            best = d;
+            u = m.pattern[i * 2];
+          }
         }
-      }
-      centres.push(u);
+        return u;
+      });
+      let d = at[1] - at[0];
+      if (d > W / 2) d -= W;
+      if (d < -W / 2) d += W;
+      mids.push({ u: at[0] + d / 2, c: Math.abs(d) / 2 });
     }
+  }
   for (let i = 0; i < count; i++) {
-    const u = m.pattern[i * 2];
-    let d = Infinity;
-    for (const c of centres) {
-      let du = Math.abs(u - c);
-      if (W > 0) du = Math.min(du, W - du);
-      d = Math.min(d, du);
+    let v = Infinity;
+    let c = cx;
+    for (const mid of mids) {
+      let d = m.pattern[i * 2] - mid.u;
+      if (!sheets) d -= Math.round(d / W) * W;
+      if (Math.abs(d) < Math.abs(v)) {
+        v = d;
+        c = mid.c;
+      }
     }
-    out[i * 4] = d;
+    out[i * 4] = v;
+    out[i * 4 + 1] = c;
     out[i * 4 + 2] = half;
-    out[i * 4 + 3] = 2;
+    // None near the sides, where front turns into back.
+    out[i * 4 + 3] = Math.abs(v) < c + 0.12 * s ? 2 : 0;
   }
 }
