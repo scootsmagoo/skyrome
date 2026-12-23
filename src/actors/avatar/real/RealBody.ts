@@ -50,6 +50,7 @@ import { paintBodySteps, type TorsoMeasure } from './garments/paint';
 import { MeasuredProfile } from './garments/measured';
 import { assembleBody } from './garments/assemble';
 import { buildShells } from './garments/shells';
+import { headCloth } from './garments/headCloth';
 import { loadBakedGarments } from './garments/baked';
 import { buildHead, type RealHead } from './head/index';
 import { releaseCompressedAfterUpload } from '../../../gfx/release';
@@ -550,10 +551,11 @@ function farHead(geo: THREE.BufferGeometry, e: Entry) {
   const chin = r.height - r.headH;
   const jz = r.joints[B.head * 3 + 2];
   // A cap (helmet), or hair that comes down further at the back and sides than over the brow.
-  const low = app.armor?.helmet ? 0.62 : veil ? 0.45 : 0.36;
+  // A veil falls from the head over the nape and the sides of the neck.
+  const low = app.armor?.helmet ? 0.62 : veil ? -0.35 : 0.36;
   for (let v = 0; v < pos.count; v++) {
     let w = 0;
-    for (let k = 0; k < 4; k++) if (si.getComponent(v, k) === B.head) w += sw.getComponent(v, k);
+    for (let k = 0; k < 4; k++) if (si.getComponent(v, k) === B.head || (veil && si.getComponent(v, k) === B.neck)) w += sw.getComponent(v, k);
     if (w < 0.5) continue;
     const yf = (pos.getY(v) - chin) / r.headH;
     const front = Math.min(1, Math.max(0, (pos.getZ(v) - jz + 0.03 * r.s) / (0.11 * r.s)));
@@ -767,7 +769,7 @@ export class RealBody {
     // changed (phase 3 perf audit: 330 k of the Forum's 2.2 M triangles were such hair).
     // The head asks for the morphed body again only to build a later LOD's beard (morph cache).
     // Built from the avatar's own look (entries are shared by body key, which leaves hair, beard and eyes out).
-    const head = buildHead({ ...context(e, 0), app: this.look }, Math.min(this.lod, 2) as 0 | 1 | 2, () => morphedBody(e, 0));
+    const head = buildHead({ ...context(e, 0), app: this.look }, Math.min(this.lod, 2) as 0 | 1 | 2, () => morphedBody(e, 0), (lod) => headCloth(context(e, lod)));
     this.head = head;
     this.headObjects = head.objects;
     if (this.entry.headHelmets !== head.objects.length > 0) {

@@ -294,8 +294,8 @@ template. Blinks and gaze are drawn by the eye shader; the jaw bends the skin (a
 
 **LOD 3 heads**: `clusterDecimate` takes a per-bone cell scale; the head uses `REAL_HEAD_CELL` (0.45), so it keeps a
 skull, ears, a face and a chin (56 triangles instead of a 10-triangle wedge, at the same 300 for the body). The far mesh
-has no hair (head objects stop at LOD 2), so RealBody paints the crown in the hair's colour (a helmet's metal, a veil's
-cloth) on LOD 3 (`farHead`).
+has no hair (head objects stop at LOD 2), so RealBody paints the crown in the hair's colour (a helmet's metal; a veil's
+cloth, with the nape and the sides of the neck) on LOD 3 (`farHead`).
 
 **Cost** (Forum at 10:00, M4 Max, in-page timing of `updateCorrectives`): 0.6 microseconds per LOD 0 avatar per frame
 (was 0.07: correctives only), 0.025 per far avatar (unchanged; far avatars skip the face and hands). Draws and triangles
@@ -454,6 +454,13 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
   canvas Safari would composite alpha 0 as black), and the AO pass neither darkens alpha-0 pixels nor counts them as
   occluders (`gfx/post/ao.ts`, `shaders.ts`); their own occlusion is baked.
 - The head module's veil is left out when a baked toga velata exists (`head/gear.ts`, one line).
+- **Hair under cloth over the head** (`garments/headCloth.ts`, tested per LOD on whole bodies in `headCloth.test.ts`):
+  hair, scalp and cloth are decimated apart and crossed (270 cm2 of hair outside a priest's toga at LOD 2). `UnderCloth`
+  reads the cloth as a map of directions from the middle of the head; hair well inside the edge is dropped, hair near it
+  is laid flat below it (in the opening no lower than its roots, or the brow goes bald) and covered scalp is hidden.
+  `buildHead` does it for the hair of 'veiled' and 'vestal', `buildShells` for the scalp under a toga velata. The toga's
+  cloth from the chin up follows the head bone alone (`fit.ts`): smoothed weights let the head turn out of it. The
+  veil's top ring is closed (`buildVeil`, high detail).
 - Armpit notches on tunic-only bodies (`paint.ts`): the armpit's front and back folds and the inside of the arm beside
   the ribs (upper-arm vertices inward of the arm's axis, from 11 cm below the armpit up) take the torso's rules, so
   the tunic runs on under the arm instead of stopping at the sleeve's hem.

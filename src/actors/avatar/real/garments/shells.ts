@@ -27,6 +27,7 @@ import { buildTogaDrapery } from './drape';
 import { buildRealCloak, buildRealPalla } from './cloaks';
 import { apronOver, bakedPlan, fitBaked, type BakedPlan, type FittedGarment, type ShellPiece } from './fit';
 import { bodyIndex, bodyTemplate, hasBaked, registerWarmUp } from './baked';
+import { headMiddle, rememberHeadCloth, UnderCloth } from './headCloth';
 import { fitShoes, wearsShoes } from './shoes';
 import { buildGreaves } from './greaves';
 import { loincloth } from './loincloth';
@@ -203,6 +204,11 @@ export const buildShells: BuildShells = (rc) => {
   geometry.computeBoundingSphere();
   const hide = coverMask(rc, bp, covers, s);
   if (baked) for (let v = 0; v < hide.length; v++) hide[v] |= baked.hide[v];
+  const velata = baked?.garments.find((g) => g.id === 'toga_velata');
+  if (velata) {
+    rememberHeadCloth(rc, velata);
+    new UnderCloth(velata, headMiddle(rc.rig), s, rc.lod).scalp(rc.body, hide);
+  }
   if (shoes) for (let v = 0; v < hide.length; v++) hide[v] |= shoes.hide[v];
   return { geometry, hide };
 };
