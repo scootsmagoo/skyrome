@@ -114,7 +114,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
     return p;
   };
   /** How dense the beard is at (yf, a): thin over the last centimetre and a half to the cheek and the ear. */
-  const dense = (yf: number, a: number) => smooth(-2 * mm, (a < 0.4 ? 7 : 15) * mm, (beardTop(a) - yf) * H.H) * smooth(A, A - 0.22, a);
+  const dense = (yf: number, a: number) => smooth(-2 * mm, (a < 0.4 ? 7 : 15) * mm, (beardTop(a) - yf) * H.H) * smooth(A, A - 0.38, a + 0.09 * Math.sin(yf * 47) + 0.05 * Math.sin(yf * 113));
 
   // The layer on the skin: hair hanging from the cheek line, thinning out hair by hair at its edges.
   {
@@ -178,12 +178,12 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
   }
 
   // Moustache: short hairs from under the nose, combed out and down along the lip to the corner of the mouth.
-  const nM = count(full ? 17 : 13);
+  const nM = count(full ? 26 : 22);
   for (const side of [1, -1])
     for (let k = 0; k < nM; k++) {
       const s = (k + rng.next() * 0.7) / nM;
-      const th0 = side * (0.01 + 0.2 * s);
-      const y0 = lerp(0.335, 0.305, s) + rng.range(-0.012, 0.006);
+      const th0 = side * (0.21 * s - 0.004);
+      const y0 = lerp(0.362, 0.325, s) - 0.05 * rng.next();
       const run = (full ? 0.15 : 0.11) * rng.range(0.8, 1.15);
       const y1 = Math.max(0.262 - 0.09 * smooth(0.18, 0.34, Math.abs(th0) + run), y0 - rng.range(0.045, 0.07) - 0.05 * s);
       const path: THREE.Vector3[] = [];
@@ -192,10 +192,10 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
         const t = q / 2;
         const th = th0 + side * run * t;
         const yf = lerp(y0, y1, t * (0.7 + 0.3 * t));
-        path.push(P(yf, th, (0.6 + (full ? 3.2 : 2) * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.6)) * mm));
+        path.push(P(yf, th, (0.3 + (full ? 2.8 : 1.6) * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.6)) * mm));
         nrm.push(H.normalAt(yf, th));
       }
-      b.card(path, (t) => (full ? 11 : 9) * mm * Math.sqrt(wide) * (1 - 0.3 * t), nrm, jitter(0.14, 0.95), LOCKS[rng.int(0, 1)], { shade: (t) => 0.75 + 0.3 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
+      b.card(path, (t) => (full ? 8 : 7) * mm * wide * (1 - 0.3 * t), nrm, jitter(0.1, 0.92), LOCKS[rng.pick([0, 1, 2])], { shade: (t) => 0.75 + 0.3 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
     }
 
   const geometry = b.build();

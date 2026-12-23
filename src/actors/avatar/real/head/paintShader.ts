@@ -136,16 +136,16 @@ export const PAINT_COLOR = /* glsl */ `
     float t = clamp((ax - 0.011) / 0.052, 0.0, 1.0);
     float arch = sin(t * 2.5) * (0.0085 + 0.0035 * uLook.x) - 0.0035 * t * t;
     float yb = uHead.w + arch + 0.0015 * uLook.x;
-    float thick = mix(0.0052, 0.0014, pow(t, 1.1)) * uLook.y;
+    float thick = mix(0.0044, 0.0015, t) * uLook.y;
     // Single hairs: up and outward at the inner end, along the brow at its tail. Their ends make the edge ragged.
-    float bt = mix(0.35, 1.35, smoothstep(0.0, 0.75, t));
+    float bt = mix(0.55, 1.4, smoothstep(0.0, 0.6, t));
     float by = q.y - yb;
     vec2 bh = vec2(ax * cos(bt) - by * sin(bt), ax * sin(bt) + by * cos(bt));
     float hair = sk_noise(vec3(bh.x * 1900.0, bh.y * 170.0, 0.5));
     hair = mix(0.5, hair, smoothstep(0.0014, 0.0006, aa));
     float body = abs(by) / (thick + aa) + (0.5 - hair) * 1.1;
     float inBrow = smoothstep(1.25, 0.45, body) * smoothstep(0.004, 0.017, ax + 0.004 * hair) * smoothstep(0.07, 0.052, ax) * fr;
-    col = mix(col, uBrowC, inBrow * (0.45 + 0.5 * smoothstep(0.25, 0.7, hair)));
+    col = mix(col, uBrowC, inBrow * (0.4 + 0.45 * smoothstep(0.25, 0.75, hair)) * mix(0.75, 1.0, smoothstep(0.0, 0.25, t)));
   }
 
   // ---- nostrils and the creases of the nose wings
@@ -180,7 +180,7 @@ export const PAINT_COLOR = /* glsl */ `
     float inZone = smoothstep(pt_beardTop(az) + 0.02, pt_beardTop(az) - 0.05, yf + 0.03 * (sk_noise(q * 170.0) - 0.5)) * smoothstep(1.55, 1.3, az) * smoothstep(-0.02, 0.05, yf) * step(0.5, uMisc.x);
     float lipsOut = smoothstep(0.95, 1.25, length(vec2(q.x / (uFace.w + 0.002), (q.y - uFace.x) / 0.0125)));
     // Upper lip zone (the moustache grows there; the lips themselves do not).
-    float lipZone = smoothstep(0.036, 0.024, ax) * smoothstep(uFace.x + 0.008, uFace.x + 0.014, q.y) * smoothstep(uFace.y - 0.003, uFace.y - 0.013, q.y) * step(0.5, uMisc.x);
+    float lipZone = smoothstep(0.034, 0.018, ax + 0.7 * max(0.0, q.y - uFace.x - 0.012)) * smoothstep(uFace.x + 0.008, uFace.x + 0.014, q.y) * smoothstep(uFace.y - 0.007, uFace.y - 0.016, q.y) * step(0.5, uMisc.x);
     float zone = max(inZone, lipZone) * lipsOut * fr * inHead;
     // Shaven and stubbled skin: the shadow of the hair under it, and fine points that fade to their mean once
     // they are finer than a pixel.

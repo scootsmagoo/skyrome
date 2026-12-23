@@ -225,7 +225,7 @@ function drawCurls(p: Patch, rng: Rng, o: { locks: number; size: [number, number
         Math.ceil(R * turns * 1.1 * s.end),
         (t, out) => {
           const v = t * s.end;
-          const r = R * (1 - 0.7 * Math.pow(v, 0.9)) + s.off * wide * (0.55 + 0.45 * Math.sin(Math.min(1, v * 1.5) * Math.PI)) + 0.012 * w * Math.sin(v * 7 + s.ph) * (s.loose ? 1.6 : 0.5);
+          const r = R * (1 - (o.wide ? 0.93 : 0.7) * Math.pow(v, 0.9)) + s.off * wide * (0.55 + 0.45 * Math.sin(Math.min(1, v * 1.5) * Math.PI)) + 0.012 * w * Math.sin(v * 7 + s.ph) * (s.loose ? 1.6 : 0.5);
           const th = th0 + hand * turns * v;
           out[0] = cx + Math.cos(th) * r;
           out[1] = cy + Math.sin(th) * r;
