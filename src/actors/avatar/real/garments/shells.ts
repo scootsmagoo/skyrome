@@ -160,7 +160,7 @@ export const buildShells: BuildShells = (rc) => {
     pieces.push(apronOver(tunic, (_x, y, z) => Math.min(y - hem, z - bp.centre(L.hip) + 0.03 * s), 0.007 * s, o.apron.color));
   }
   const feet = wearsShoes(o.footwear, rc.lod) ? bodyIndex(rc.sex, rc.lod) : null;
-  const shoes = feet && buildShoes(o.footwear as 'calcei', rc.body, feet, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide');
+  const shoes = feet && buildShoes(o.footwear as 'calcei', rc.body, feet, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', o.braccae ? 0.012 * s : 0);
   if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
   if (baked && (plan.top || plan.stola)) {

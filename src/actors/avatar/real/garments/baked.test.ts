@@ -350,6 +350,26 @@ describe('fitting baked garments to people', () => {
       expect(leather(2)).toBeGreaterThan(5);
     });
 
+  it('a calceus closes round the leg at its collar, near and far, and stands off trousers by as much as asked', () => {
+    const tpl = bodies.get('male')!;
+    const rig = refRig('male');
+    for (const lod of [0, 1])
+      for (const tucked of [0, 0.012]) {
+        const { piece } = buildShoes('calcei', tpl.lods[lod], tpl.index[lod], rig, lod, false, tucked);
+        const shoe = new TriGrid(piece.position, piece.index, 0.02);
+        const leg = new TriGrid(tpl.lods[lod].position, tpl.index[lod], 0.02);
+        const y = 0.16 * rig.s;
+        for (let i = 0; i < 24; i++) {
+          const [c, d] = [Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)];
+          const from = [rig.joints[B.footL * 3] + c * 0.09, y, rig.joints[B.footL * 3 + 2] + d * 0.09] as const;
+          const a = shoe.raycast(...from, -c, 0, -d, 0.09);
+          const b = leg.raycast(...from, -c, 0, -d, 0.09);
+          expect(a).toBeGreaterThanOrEqual(0);
+          if (b >= 0) expect(b - a).toBeGreaterThan(tucked * 0.8);
+        }
+      }
+  });
+
   it('a binding fitted back onto its own reference body returns the baked cloth', () => {
     const tpl = bodies.get('male')!;
     const bg = boundGarment('male', 'toga', 1, rulesFor('toga', 'male'))!;

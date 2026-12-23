@@ -50,13 +50,15 @@ function footOf(body: BodyArrays, index: ArrayLike<number>, rig: Rig, side: 1 | 
   const s = rig.s;
   const j = (side > 0 ? B.footL : B.footR) * 3;
   const top = rig.joints[j + 1] + 0.16 * s;
-  const own = (v: number) => body.position[v * 3] * side > 0 && body.position[v * 3 + 1] < top && FOOT_BONES.has(body.skinIndex[v * 4]);
+  const own = (v: number) => body.position[v * 3] * side > 0 && FOOT_BONES.has(body.skinIndex[v * 4]);
   const tri: number[] = [];
   let tip = -Infinity;
   let heel = Infinity;
   let low = Infinity;
   for (let t = 0; t < index.length; t += 3) {
     if (!own(index[t]) || !own(index[t + 1]) || !own(index[t + 2])) continue;
+    // Any corner below the top: a far body's triangles reach over it, and the collar needs a leg all round.
+    if (Math.min(...[0, 1, 2].map((k) => body.position[index[t + k] * 3 + 1])) > top) continue;
     tri.push(index[t], index[t + 1], index[t + 2]);
     if (body.position[index[t] * 3 + 1] < 0.05 * s) {
       const a = body.position[index[t] * 3 + 2] - rig.joints[j + 2];
@@ -204,8 +206,11 @@ function sole(b: Builder, f: Foot, seg: number, thick: number, out: number) {
   for (let t = flip; t < b.index.length; t += 3) [b.index[t + 1], b.index[t + 2]] = [b.index[t + 2], b.index[t + 1]];
 }
 
-/** Both shoes of a person as one garment piece, and the skin of the feet they hide. */
-export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<number>, rig: Rig, lod: number, fine: boolean): { piece: ShellPiece; hide: Uint8Array } {
+/**
+ * Both shoes of a person as one garment piece, and the skin of the feet they hide. `tucked`: how far the trousers inside
+ * a boot stand off the leg.
+ */
+export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<number>, rig: Rig, lod: number, fine: boolean, tucked = 0): { piece: ShellPiece; hide: Uint8Array } {
   const s = rig.s;
   const seg = lod === 0 ? 18 : 14;
   const b = new Builder();
@@ -247,9 +252,9 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
       const toe = [cap(f.tip + 0.007 * s, 0.05, 0.35), cap(f.tip + 0.006 * s, 0.5, 0.55), cap(f.tip - 0.005 * s, 0.82, 0.8)];
       rows.push(root);
       for (const k of lod === 0 ? [0.6, 0.4, 0.2] : [0.4]) rows.push(across(f, fold + len * k, seg, t));
-      for (const d of lod === 0 ? [0, 22, 45, 68, 90] : [0, 45, 90]) rows.push(turned(f, d, 0, seg, t));
-      rows.push(turned(f, 90, collar * 0.5, seg, t));
-      rows.push(turned(f, 90, collar, seg, t * 1.3));
+      for (const d of lod === 0 ? [0, 22, 45, 68, 90] : [0, 45, 90]) rows.push(turned(f, d, 0, seg, t + tucked * Math.min(1, d / 60)));
+      rows.push(turned(f, 90, collar * 0.5, seg, t + tucked));
+      rows.push(turned(f, 90, collar, seg, t * 1.3 + tucked));
       const lip = turned(f, 90, collar - 0.002 * s, seg, 0);
       // Its underside lies flat on the sole.
       for (const r of [...toe, ...rows.map((q) => q.p)]) for (let i = 1; i < r.length; i += 3) if (r[i] < f.low + 0.026 * s) r[i] = f.low + 0.004 * s;
@@ -257,7 +262,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
       // The thongs: wound over the instep and round the ankle, knotted in front.
       b.paint(lace);
       for (const [d, w] of lod === 0 ? [[26, 0.009], [52, 0.009], [90, 0.012]] : [[90, 0.014]]) {
-        const at = (x: number, out: number) => turned(f, d, x + (d === 90 ? collar * 0.62 : 0), seg, t + out);
+        const at = (x: number, out: number) => turned(f, d, x + (d === 90 ? collar * 0.62 : 0), seg, t + out + tucked * Math.min(1, d / 60));
         const [e, m] = pair(at, w * s);
         strap(b, e, m, -0.02, 0.52, d === 90);
       }
