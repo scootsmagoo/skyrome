@@ -38,7 +38,7 @@ export type TextureSetId =
   | 'bark';
 
 /** Canvas generators in procedural.ts. */
-export type ProceduralId = 'fabric' | 'mosaic' | 'stucco' | 'gilded' | 'bronze' | 'metal' | 'porphyry' | 'reticulatum' | 'testaceum' | 'travertine' | 'foliage' | 'slabs';
+export type ProceduralId = 'fabric' | 'mosaic' | 'stucco' | 'gilded' | 'bronze' | 'metal' | 'porphyry' | 'reticulatum' | 'testaceum' | 'travertine' | 'foliage';
 
 export interface MaterialRecipe {
   set?: TextureSetId;

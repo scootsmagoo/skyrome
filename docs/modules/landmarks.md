@@ -68,14 +68,10 @@ builds every landmark these builders handle at both detail levels and checks bud
 
 ## Surfaces and UV audit (R4a, wave 3)
 
-- **Forum paving** (`paving_travertine`): a procedural slab texture (`slabs` in
-  `src/gfx/textures/procedural.ts`, 6 m repeat at 1024², about 6 mm per pixel): five courses of
-  1.5-2.6 m slabs in running bond, tight dark joints, a tone and warmth of its own per slab, a
-  polished walk-lane, chipped arrises, the odd hairline crack, one repair slab of greyer stone and
-  one slab with a carved band of lettering. The recipe keeps `set: 'paving_travertine'` only
-  because the terrain's ground layer reads it; `createMaterial` prefers `proc` when both are set.
-  The streaky shader `wear` is off for it (the polish is drawn per slab). Generation costs about
-  0.4 s on the main thread at boot (same class as `travertine`).
+- **Forum paving** (`paving_travertine`): one photo set for the meshes and the terrain layer, 7.5 m
+  repeat, made by `src/gfx/textures/tools/ground-textures.py`: six courses of slabs, each cut from
+  another place of a travertine scan, with its own tone and tilt, worn arrises, chipped corners, a few
+  cracks and grime beside the joints. The same script makes `paving_basalt`.
 - **`boxProjectUVs`** (`src/gfx/uv.ts`) now picks the projection plane from each triangle's own
   geometry, with the sign of the shading normal. Before, it used the summed vertex normals, so a
   fluted shaft or lathe moulding whose smooth normals disagreed with its facets was projected at a

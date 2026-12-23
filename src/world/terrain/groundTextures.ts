@@ -13,7 +13,6 @@
 import * as THREE from 'three';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
 import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, roughnessFactor, tintFor } from '../../gfx/textures/catalog';
-import { proceduralPixels, type ProcImage } from '../../gfx/textures/procedural';
 import { releaseTextureAfterUpload } from '../../gfx/release';
 import { lite } from '../../gfx/mobileLite';
 
@@ -126,27 +125,16 @@ function downscale(data: ArrayLike<number>, size: number, target: number): Uint8
 }
 
 /**
- * The layers the meshes draw from a procedural set (the paving slabs): the terrain packs the same pixels,
- * at the same repeat and tint, so a floor drawn by the ground and by a mesh side by side is one stone.
- */
-function procLayer(id: MaterialId): ProcImage | null {
-  const proc = MATERIAL_RECIPES[id]?.proc;
-  return proc === 'slabs' ? proceduralPixels(proc) : null;
-}
-
-/**
  * Load the photo sets for `layers` and pack them. Resolves to null without a DOM. A layer whose
  * set fails to load falls back to its flat colour (other layers stay textured).
  */
 export async function loadGroundTextures(layers: readonly MaterialId[], opts: { albedoSize?: number; surfaceSize?: number } = {}): Promise<GroundTextures | null> {
   if (!hasDom) return null;
   const n = layers.length;
-  const procs = layers.map((id) => procLayer(id));
-  // Phones: layers a quarter the size (gfx/mobileLite.ts); never larger than a procedural layer's own pixels.
-  const procSize = procs.find((p) => p)?.size ?? Infinity;
-  const A = Math.min(opts.albedoSize ?? (lite.ground ? 512 : 1024), procSize);
-  const Sz = Math.min(opts.surfaceSize ?? (lite.ground ? 256 : 512), procSize);
-  const sets = layers.map((id, i) => (procs[i] ? null : MATERIAL_RECIPES[id]?.set ?? null));
+  // Phones: layers a quarter the size (gfx/mobileLite.ts).
+  const A = opts.albedoSize ?? (lite.ground ? 512 : 1024);
+  const Sz = opts.surfaceSize ?? (lite.ground ? 256 : 512);
+  const sets = layers.map((id) => MATERIAL_RECIPES[id]?.set ?? null);
   const imgs = await Promise.all(
     sets.map((set) =>
       set
@@ -170,11 +158,9 @@ export async function loadGroundTextures(layers: readonly MaterialId[], opts: { 
     const [color, normal, arm] = imgs[i];
     const set = sets[i];
     const stats = set ? TEXTURE_STATS[set] : undefined;
-    const proc = procs[i];
-    // A procedural layer brings its own stats and pixels (colour 1024², normal and arm at the surface size).
-    const pa = proc && proc.color ? downscale(proc.color, proc.size, A) : pixels(color, A, ctxA);
+    const pa = pixels(color, A, ctxA);
     const oa = i * A * A * 4;
-    if (pa && (stats || proc)) {
+    if (pa && stats) {
       // Height proxy from the local luminance: stones, tufts and clods stand out; gaps are low.
       let sum = 0, sum2 = 0;
       const N = A * A;
@@ -194,17 +180,17 @@ export async function loadGroundTextures(layers: readonly MaterialId[], opts: { 
         albedo[o + 2] = pa[k * 4 + 2];
         albedo[o + 3] = Math.max(0, Math.min(255, Math.round(128 + ((lum[k] - mean) / (2.2 * std)) * 127)));
       }
-      const t = MATERIAL_RECIPES[id].normalize === false ? [1, 1, 1] : tintFor(proc ? proc.albedo : stats!.albedo, targetLinear(id));
+      const t = MATERIAL_RECIPES[id].normalize === false ? [1, 1, 1] : tintFor(stats.albedo, targetLinear(id));
       tints.push(new THREE.Vector3(t[0], t[1], t[2]));
-      rough.push(roughnessFactor(MATERIAL_RECIPES[id].roughness ?? MATERIAL_BASE[id].roughness, proc ? proc.roughness : stats!.roughness));
+      rough.push(roughnessFactor(MATERIAL_RECIPES[id].roughness ?? MATERIAL_BASE[id].roughness, stats.roughness));
     } else {
       flatColor.set(GROUND_PALETTE[id] ?? MATERIAL_BASE[id].color).convertLinearToSRGB();
       for (let k = 0; k < A * A; k++) albedo.set([flatColor.r * 255, flatColor.g * 255, flatColor.b * 255, 128], oa + k * 4);
       tints.push(new THREE.Vector3(1, 1, 1));
       rough.push(1);
     }
-    const pn = proc && proc.normal ? downscale(proc.normal, proc.size, Sz) : pixels(normal, Sz, ctxS);
-    const pr = proc && proc.arm ? downscale(proc.arm, proc.size, Sz) : pixels(arm, Sz, ctxS);
+    const pn = pixels(normal, Sz, ctxS);
+    const pr = pixels(arm, Sz, ctxS);
     const os = i * Sz * Sz * 4;
     const baseRough = Math.round(MATERIAL_BASE[id].roughness * 255);
     for (let k = 0; k < Sz * Sz; k++) {
