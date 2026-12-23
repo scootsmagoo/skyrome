@@ -44,6 +44,8 @@ const VIEWS = [
   { name: 'faces', group: 'bodies', page: 'scene=avatars&labels=0&clip=stand', heads: [0, 6, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
   { name: 'dressed', group: 'clothes', page: 'scene=avatars&labels=0&clip=stand', slots: [0, 3, 6, 10, 11, 12, 13, 14, 15, 16, 17, 19] },
   { name: 'street-people', group: 'clothes', at: [26, 0], people: 4, hour: 10 },
+  // The coarsest body (used from 55 m off), up close.
+  { name: 'far-people', group: 'bodies', at: [26, 0], people: 3, lod: 3, hour: 10 },
   { name: 'hero', group: 'clothes', at: [26, 0], hero: true, hour: 10 },
 ];
 
@@ -182,6 +184,13 @@ await Promise.all(
               const list = v.people ? others().sort((a, b) => a.position.distanceTo(p.position) - b.position.distanceTo(p.position)) : others();
               const a = list[i];
               if (!a) return;
+              if (v.lod !== undefined) {
+                solo(a);
+                const real = a.avatar?.real ?? a.real;
+                if (!real) throw new Error('no body to set the level of');
+                real.updateLod = () => false;
+                real.setLod(v.lod);
+              }
               if (!v.people) solo(a);
               if (v.heads) face(a, 0.45, 1.6);
               else face(a, 2.1, 0.92);
