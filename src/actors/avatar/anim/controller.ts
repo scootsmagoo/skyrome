@@ -640,15 +640,21 @@ export class AnimationController {
     // --- 3. stance arms while moving
     const am = stanceArmMask(this.stance, this.drawn, offPose, this.togate, this.armSides);
     this.mantleW = approach(this.mantleW, this.drawn ? 0 : 1, 8, dt);
-    // Under a mantle: nearly still at a walk, more at a run.
-    const still = this.mantleW * (0.85 - 0.25 * smooth(2.2, 4.5, this.speedSm));
+    // Under a mantle: nearly still, at a run too, or the fists swing out through its front.
+    const still = this.mantleW * 0.85;
     this.buildArmMask(Math.max(am.L, this.mantled.L ? still : 0), Math.max(am.R, this.mantled.R ? still : 0), am.chest);
     if (moveW > 0.01) blendMasked(base, base, this.stanceP, moveW, this.armMask);
 
     // Hands under a mantle turn thumb to thigh: held as usual, the thumb stands out through the cloth.
     const palm = 55 * this.mantleW;
     if (this.mantled.L && !offPose && !this.togate) this.add(base, B.forearmL, 1, -palm);
-    if (this.mantled.R) this.add(base, B.forearmR, 1, palm);
+    if (this.mantled.R) {
+      this.add(base, B.forearmR, 1, palm);
+      // Under a paenula the arms hang a little farther back, or the fingers stand out in front, below the cloth that goes by the arm.
+      const back = 5 * this.mantleW;
+      this.addParent(base, B.upperArmL, 0, back);
+      this.addParent(base, B.upperArmR, 0, back);
+    }
 
     // --- 4. air / landing
     if (this.airW > 0.01) {

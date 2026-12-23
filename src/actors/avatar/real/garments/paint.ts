@@ -20,7 +20,7 @@
 import { B, type BoneName, type Rig } from '../../rig';
 import { SURF, type Surf } from '../../SkinBuilder';
 import { levels, type Levels } from '../../build/body';
-import { makeCtx, type Ctx, type Paint } from '../../build/common';
+import { makeCtx, srgb, type Ctx, type Paint } from '../../build/common';
 import { paintArm, paintFoot, paintLeg, paintTorso } from '../../build/garments';
 import { resolveOutfit } from '../../build/outfit';
 import type { Appearance } from '../../../appearance';
@@ -29,6 +29,7 @@ import { armRelief, inToga, torsoRelief, type Relief } from './detail';
 import { bakedPlan } from './fit';
 import { bodyIndex } from './baked';
 import { wearsShoes } from './shoes';
+import { greaveSpan } from './greaves';
 
 export interface BodyPaint {
   /** Linear RGB per vertex. */
@@ -74,6 +75,7 @@ for (const [name, idx] of Object.entries(B) as [BoneName, number][]) {
 }
 
 const BIN = 0.01;
+const PADDING = srgb('#cdc2a8');
 
 /** Piecewise-linear axis through a chain of joints, evaluated at height y (the limbs hang vertically). */
 function axisAt(J: Float32Array, chain: number[], y: number, out: [number, number]) {
@@ -207,6 +209,8 @@ export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): G
     // The tunic's cloth covers the shoulders and upper arms; only long sleeves are still painted, below its own.
     if (plan.top) onSkin.tunic = null;
   }
+  // Greaves near by are plates of their own (greaves.ts), over linen padding.
+  const padded = lod !== undefined && lod <= 2 && !!outfit.armor.greaves;
   // Shoes near by are pieces of their own (shoes.ts), over a bare foot.
   if (lod !== undefined && wearsShoes(outfit.footwear, lod) && bodyIndex(app.sex, lod)) outfit = { ...outfit, footwear: 'barefoot' };
   // The clavi are not painted on the vertices (see BodyPaint.clavus): paintTorso sees a tunic without them.
@@ -297,6 +301,7 @@ export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): G
       const lat = (x - axis[0]) * sign;
       const fz = z - axis[1];
       const th = Math.atan2(fz, lat);
+      if (greave && (r === 'legL' || r === 'legR') && greave[side] && y > greave.bottom - 0.014 * rig.s && y < greave.top + 0.014 * rig.s) return { color: PADDING, surf: SURF.linen, t: 0.004 * rig.s };
       return r.startsWith('arm') ? paintArm(armCtx, L, side, y, th, Math.hypot(lat, fz), false) : paintLeg(ctx, L, side, y, th, false);
     }
     if (r === 'footL' || r === 'footR') {
@@ -306,6 +311,7 @@ export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): G
     }
     return null;
   };
+  const greave = padded ? greaveSpan(ctx, L) : null;
   const isCloth = (p: Paint | null) => !!p && p.surf !== SURF.skin && p.t >= 0;
 
   const seed = ctx.rng.next() * 10;

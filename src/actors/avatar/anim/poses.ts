@@ -291,14 +291,17 @@ export interface StancePose {
   feet: Feet;
 }
 
-/** Togate: the bent left forearm carries the sinus of the toga (the classic statue pose). */
+/**
+ * Togate: the left arm hangs under the drape that lies over it, palm to the thigh. (The bent forearm of the statues
+ * needs a drape cut for it: raised under this one, it stood out through the cloth.)
+ */
 export const ARM_L_TOGA: PoseSpec = {
-  shoulderL: [2, 2],
-  upperArmL: [10, 10, 4, 4],
-  forearmL: [82, 72],
-  handL: [12, 0, 0],
-  fingersL: 55,
-  indexL: 40,
+  shoulderL: [0, 0],
+  upperArmL: [0, 6, 0, 10],
+  forearmL: [8, -40],
+  handL: [4, 0, 0],
+  fingersL: 30,
+  indexL: 22,
 };
 
 /** Full-body standing pose for a stance (drawn or sheathed). */

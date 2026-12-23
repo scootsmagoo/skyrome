@@ -182,16 +182,14 @@ export function armorLegPaint(ctx: Ctx, L: Levels, side: 'L' | 'R', y: number, t
   const s = L.s;
   const g = a.greaves;
   const has = g === 'both' || (g === 'left' && side === 'L') || (g === 'right' && side === 'R');
-  // Thraex and hoplomachus wore tall greaves over quilted leg wraps (fasciae).
+  // Thraex and hoplomachus wore tall greaves, over the knee.
   const helm = a.helmet?.kind;
   const tall = helm === 'thraex' || helm === 'hoplomachus';
   const top = L.knee + (tall ? 0.09 : 0.035) * s;
   const bottom = L.ankle + 0.03 * s;
-  const wrapTop = L.hip - 0.07 * s;
   if (query) {
     const e: number[] = [];
     if (has) e.push(top, top + 0.006 * s, bottom, bottom + 0.005 * s);
-    if (has && tall) e.push(wrapTop, wrapTop + 0.005 * s);
     return { color: ctx.skin, surf: SURF.skin, t: -1, edges: e };
   }
   if (!has) return null;
@@ -203,10 +201,6 @@ export function armorLegPaint(ctx: Ctx, L: Levels, side: 'L' | 'R', y: number, t
     return { color: c, surf: isGladiator(ctx) ? SURF.bronze : SURF.iron, t: 0.008 * s + 0.006 * s * knee };
   }
   if (y > bottom && y < top) return { color: shade(LINEN, 0.85), surf: SURF.linen, t: 0.006 * s };
-  if (tall && y >= top && y < wrapTop) {
-    const quilt = Math.abs(Math.sin((y / s) * 160)) < 0.15;
-    return { color: shade(LINEN, quilt ? 0.8 : 0.98), surf: SURF.linen, t: 0.01 * s };
-  }
   return null;
 }
 

@@ -8,6 +8,7 @@
  * ambient occlusion), TEXCOORD_2 = (part id, 1 on the turned hem's rim). Packed (KHR_mesh_quantization): positions
  * are int16 in 1/16384 m (the node's scale), pattern coordinates and border distances unorm16 of 8 m.
  */
+import { refRig } from '../refs';
 import type * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Sex } from '../../../appearance';
@@ -367,6 +368,11 @@ export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: Baked
   }
   // The back of a skirt below the hip shows from within, between the knees, on whoever sits down: close by it stays whole.
   if (lod === 0 && outerParts === undefined) for (let v = 0; v < c.length; v++) if (c[v] && p[v * 3 + 1] < SEAT && p[v * 3 + 2] < 0) c[v] = 2;
+  // Nor what lies round the neck: a mantle's neckline stands open, and one looks down into it.
+  if (outerParts === undefined) {
+    const neck = refRig(sex).joints[B.neck * 3 + 1];
+    for (let v = 0; v < c.length; v++) if (p[v * 3 + 1] > neck - 0.11 && Math.abs(p[v * 3]) < 0.16) c[v] = 0;
+  }
   covered.set(k, c);
   return c;
 }

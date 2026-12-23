@@ -114,7 +114,7 @@ const skirtSpec = (hem: 'short' | 'knee' | 'long'): Spec => ({
   // Under a long skirt the knees and shins are hidden too (down to a hand above the hem): the leg push keeps
   // them under the cloth, and where it cannot (a knee driven through the cloth in a sprint) a dent shows, not skin.
   hide: hem === 'long' ? ['hips', 'spine', 'chest', 'thighL', 'thighR', 'shinL', 'shinR'] : ['hips', 'spine', 'thighL', 'thighR'],
-  hideMax: hem === 'long' ? 0.25 : 0.09,
+  hideMax: hem === 'long' ? 0.25 : 0.2,
   hideAboveHem: (L) => (hem === 'short' ? 0.1 : 0.16) * L.s,
   legs: true,
   band: 0.025,
@@ -326,10 +326,17 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
       if (spec.hangsOn) for (let v = 0; v < mesh.part.length; v++) if (spec.hangsOn(mesh.part[v]) === 'arm') sleeve = Math.min(sleeve, mesh.position[v * 3 + 1]);
       const armLow = spec.hideArmAbove === undefined ? -Infinity : jy(B.upperArmL) - spec.hideArmAbove * L.s;
       const low = spec.hideAboveHem ? (spec.skirt?.(L, sex).hem ?? 0) + spec.hideAboveHem(L, sex) : -Infinity;
+      // The skin just inside a neckline is seen from above, between neck and cloth: it stays.
+      const collar: number[] = [];
+      for (let v = 0; v < mesh.rim.length; v++) if (mesh.rim[v] && mesh.position[v * 3 + 1] > jy(B.neck) - 0.14 * L.s && Math.abs(mesh.position[v * 3]) < 0.17 * L.s) collar.push(v * 3);
+      const near = (v: number) => {
+        const [x, y, z] = [body.position[v * 3], body.position[v * 3 + 1], body.position[v * 3 + 2]];
+        return y > jy(B.neck) - 0.2 * L.s && collar.some((c) => (mesh.position[c] - x) ** 2 + (mesh.position[c + 1] - y) ** 2 + (mesh.position[c + 2] - z) ** 2 < (0.04 * L.s) ** 2);
+      };
       return {
         maxDist: spec.hideMax,
         eligible: (v: number) => {
-          if (!hideBones.length) return false;
+          if (!hideBones.length || near(v)) return false;
           if (body.position[v * 3 + 1] < low) return false;
           if (body.position[v * 3 + 1] < armLow) for (let q = 0; q < 4; q++) if (body.skinWeight[v * 4 + q] > 0 && ARMS.includes(body.skinIndex[v * 4 + q])) return false;
           let t = 0;
@@ -612,9 +619,15 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         clothA[i * 4 + 1] = elbow;
       }
     }
+    const seat = new Uint8Array(count);
     const covered = over && coveredVertices(rc.sex, id, rc.lod, over.ids, over.parts);
-    // Covered cloth that stays for whoever sits down lies behind the cloak until then (LAYER_DEPTH).
-    if (covered) for (let i = 0; i < count; i++) if (covered[i]) legsA[i * 4 + 3] += 0.03;
+    // Covered cloth that stays for whoever sits down lies behind the cloak until then (LAYER_DEPTH), with the row it
+    // hangs from. Nothing higher: the tunic's breast, seen in a mantle's neckline, would go behind the skin.
+    if (covered) for (let t = 0; t < m.index.length; t += 3) {
+      const tri = [m.index[t], m.index[t + 1], m.index[t + 2]];
+      if (tri.some((i) => covered[i] === 2)) for (const i of tri) if (covered[i]) seat[i] = 1;
+    }
+    for (let i = 0; i < count; i++) if (seat[i]) legsA[i * 4 + 3] += 0.03;
     garments.push({
       id,
       count,
