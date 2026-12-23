@@ -230,11 +230,16 @@ pad kind, urban wear (region density), garden lushness and a local water level (
 | Layer | Where |
 | --- | --- |
 | grass / dry_grass | everywhere open; a wide green-gold blend: drier on south-facing and steep slopes and high ground, greener near water and in gardens |
-| dirt | road verges, pad aprons, trodden ground in the dense regions, bare patches, eroded slopes, the river margin |
+| dirt | the town (below), road verges, pad aprons, trodden ground in the dense regions, bare patches, eroded slopes, the river margin |
 | rock (tufa) | slopes over ~31–41° (triplanar) |
 | sand, mud | river margins: patchy gravelly sand above the waterline, mud at it |
 | gravel / dirt / travertine | building pads by landmark category (`romeInputs.ts`): fora, markets, temples, baths, palaces → travertine; camps, circuses, warehouses → gravel; the rest beaten earth. Quay tops are travertine. |
 | paving_basalt | atlas roads with basalt or steps paving |
+
+**Town ground.** Once the city is planned, `terrain.markTown(townGround(plan))` raises the urban channel to
+1 on every built block, street and margin (`terrainData.markTownGrid` softens the edge of the mark). There the
+splat paints trodden earth, grit and damp patches with sparse weeds. The city lays no dirt meshes of its own:
+they were cut from the plan's 2 m raster, and the terrain's grass showed between them in hard-edged polygons.
 
 The fragment shader takes the three strongest layers, samples them from two `DataArrayTexture`s
 (albedo + height proxy; normal xy + roughness + AO), anti-tiles them (a rotated second sample

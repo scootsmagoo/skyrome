@@ -50,13 +50,13 @@
     "ktx2": true
   },
   "dirt": {
-    "source": "ph:dirt",
+    "source": "ph:dry_ground_rocks",
     "albedo": [
-      0.1268,
-      0.0852,
-      0.0496
+      0.3041,
+      0.1776,
+      0.0813
     ],
-    "roughness": 0.9441,
+    "roughness": 0.8119,
     "ktx2": true
   },
   "dry_grass": {
@@ -70,23 +70,23 @@
     "ktx2": true
   },
   "grass": {
-    "source": "ph:grass_ground",
+    "source": "ph:forrest_ground_01",
     "albedo": [
-      0.1577,
-      0.1188,
-      0.0495
+      0.2925,
+      0.2504,
+      0.1197
     ],
-    "roughness": 0.9367,
+    "roughness": 0.9358,
     "ktx2": true
   },
   "gravel": {
-    "source": "ph:gravel_floor",
+    "source": "ph:gravel_ground_01",
     "albedo": [
-      0.3821,
-      0.2561,
-      0.1471
+      0.2989,
+      0.2359,
+      0.1518
     ],
-    "roughness": 0.5065,
+    "roughness": 0.8689,
     "ktx2": true
   },
   "marble": {
@@ -120,23 +120,23 @@
     "ktx2": true
   },
   "paving_basalt": {
-    "source": "ph:grey_stone_path",
+    "source": "gen:basolato (acg:Rock050)",
     "albedo": [
-      0.1164,
-      0.0983,
-      0.077
+      0.1133,
+      0.1143,
+      0.1189
     ],
-    "roughness": 0.7546,
+    "roughness": 0.658,
     "ktx2": true
   },
   "paving_travertine": {
-    "source": "acg:PavingStones126A",
+    "source": "gen:slabs (acg:Travertine009, acg:Travertine001)",
     "albedo": [
-      0.3575,
-      0.3305,
-      0.2727
+      0.5424,
+      0.4848,
+      0.387
     ],
-    "roughness": 0.5877,
+    "roughness": 0.7556,
     "ktx2": true
   },
   "peperino": {

@@ -71,9 +71,10 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
   };
 
   // Yard surface under everything (buildings stand on top of it), leaving the avoid areas bare.
-  if (opts.yard !== null) {
+  // A yard of beaten earth is the ground itself (roads.ts townGround paints it).
+  if (opts.yard && opts.yard !== 'dirt') {
     const b = new MeshBuilder();
-    buildPlaza(b, poly, H, { material: opts.yard ?? 'dirt', lift: 0.03, cell: low ? 6 : 3, skirt: 0.2, collide: false, exclude: avoid });
+    buildPlaza(b, poly, H, { material: opts.yard, lift: 0.03, cell: low ? 6 : 3, skirt: 0.2, collide: false, exclude: avoid });
     yield unit(b);
   }
 

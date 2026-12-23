@@ -10,14 +10,24 @@ const tile = (id: keyof typeof MATERIAL_RECIPES) => {
 };
 
 describe('LOOK: one look per material (phase 4b)', () => {
-  it('lays basalt paving and cobbles at one scale (repeat ratio 1.3 or less; it was 2)', () => {
-    const a = tile('paving_basalt'), b = tile('cobbles');
-    expect(Math.max(a, b) / Math.min(a, b)).toBeLessThanOrEqual(1.3);
+  it('lays basalt in blocks of 45 to 90 cm and cobbles of 15 to 20 cm, whatever the repeat', () => {
+    // paving_basalt: 66 blocks on its repeat (tools/ground-textures.py); cobbles: about 13 across.
+    const block = tile('paving_basalt') / Math.sqrt(66), cobble = tile('cobbles') / 13;
+    expect(block).toBeGreaterThan(0.45);
+    expect(block).toBeLessThan(0.9);
+    expect(cobble).toBeGreaterThan(0.15);
+    expect(cobble).toBeLessThan(0.2);
   });
 
-  it('paves travertine from the slab set at 6 m (the terrain layer packs the same pixels at the same tile)', () => {
-    expect(MATERIAL_RECIPES.paving_travertine.proc).toBe('slabs');
-    expect(tile('paving_travertine')).toBe(6);
+  it('paves travertine from one set at 7.5 m, for the meshes and the terrain layer alike', () => {
+    expect(MATERIAL_RECIPES.paving_travertine.set).toBe('paving_travertine');
+    expect(MATERIAL_RECIPES.paving_travertine.proc).toBeUndefined();
+    expect(tile('paving_travertine')).toBe(7.5);
+  });
+
+  it('lets earth creep over the edges of the street pavings, and only theirs', () => {
+    const edged = Object.entries(MATERIAL_RECIPES).filter(([, r]) => r.edge).map(([id]) => id).sort();
+    expect(edged).toEqual(['cobbles', 'gravel', 'paving_basalt']);
   });
 
   it('tones the street stains down', () => {

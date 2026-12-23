@@ -31,7 +31,7 @@ import { buildMonuments } from './monuments';
 import { buildStreetGraph, type StreetGraph } from './network';
 import { inRects, planCity, rectsBounds, scaleBounds, type CityPlan } from './plan';
 import { K } from './raster';
-import { cellAdder, cellKey, streetWork } from './roads';
+import { cellAdder, cellKey, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
 import { lifeWork, torchFlames, torchLamp } from './life';
 import { CityStreamer, addColliders, type BlockRec, type CellRec } from './streamer';
@@ -103,6 +103,8 @@ export async function buildCity(
   // Where streets, ground cover and city grass exist: the detail area plus a 60 m fringe.
   const areaRects = plan.detailRects.map((b) => ({ minX: b.minX - 60, minZ: b.minZ - 60, maxX: b.maxX + 60, maxZ: b.maxZ + 60 }));
   const inDetail = (x: number, z: number) => inRects(areaRects, x, z);
+  // Trodden earth wherever the town stands: the terrain paints the ground between streets and houses.
+  game.terrain?.markTown(townGround(plan));
   stats.planMs = performance.now() - T;
   report(0.2, 'Laying out the vici');
   await tick();
@@ -110,7 +112,7 @@ export async function buildCity(
   // ---- 2. far massing for every block
   // Batches start small: half of the ~90 hold a few hundred to a few thousand vertices, and at the
   // old 8192 they were 8 MB of empty capacity on the CPU and the GPU (memory audit, phase 3).
-  const pool = new BatchPool(game.scene, { verts: 2048 });
+  const pool = new BatchPool(game.scene, { verts: 2048, streetEdge: true });
   const farMat = massingMaterial();
   const farBatch = pool.get(farMat, false, true);
   const blocks: BlockRec[] = [];
@@ -207,13 +209,15 @@ export async function buildCity(
   for (const tg of trees.trunkGroups(32)) treeColliders.add(tg.x, tg.z, tg.r, tg.specs, { city: 'trees' });
   stats.trees = trees.total;
   const g = plan.grid;
+  // A scrap beside a monument's margin or a square lies under their slabs.
+  const bySlabs = (x: number, z: number) => [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [3, -3], [-3, 3]].some(([a, b]) => ([K.MARGIN, K.PLAZA, K.PIAZZA] as number[]).includes(g.at(x + a, z + b)));
   const grass = new GrassField(rectsBounds(areaRects), {
     heightAt: H,
     mask: (x, z) => {
       if (!inDetail(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
-      return c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z)) || c === K.WALL || c === K.AQUEDUCT;
+      return c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
     },
     density: 1.0,
     flowers: 0.2,

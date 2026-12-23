@@ -26,7 +26,7 @@ import { PATCH_STRIDE, TerrainQuadtree, type QuadtreeOptions } from './quadtree'
 import { romeTerrainInputs } from './romeInputs';
 import { addWorldEdgeWalls, SafetyNet } from './safety';
 import { LAYER_COUNT, SPLAT_LAYERS, splatWeights, type SplatInput } from './splat';
-import { buildTerrainData, decodeSdf, sampleChannel, WATER_OFFSET_RANGE, type TerrainData, type TerrainDataInputs } from './terrainData';
+import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, WATER_OFFSET_RANGE, type TerrainData, type TerrainDataInputs } from './terrainData';
 import { createTerrainMaterial, defaultLayerUniforms, MAX_LOD_LEVELS, type TerrainUniforms } from './terrainMaterial';
 import { MATERIAL_RECIPES } from '../../gfx/textures/catalog';
 import { setWeatherGround } from '../../gfx/textures/shaderPatch';
@@ -63,7 +63,7 @@ export interface TerrainOptions {
  * more than the library's mesh tiling: seen from above over hundreds of metres, a 2 m grass photo
  * reads as a pattern even with the anti-tiling sample.
  */
-const TERRAIN_TILE: Partial<Record<(typeof SPLAT_LAYERS)[number], number>> = { grass: 3.0, dry_grass: 3.4, dirt: 3.0, sand: 2.4, mud: 2.2 };
+const TERRAIN_TILE: Partial<Record<(typeof SPLAT_LAYERS)[number], number>> = { grass: 3.0, dry_grass: 3.4, dirt: 2.8, sand: 2.4, mud: 2.2 };
 function layerTiles(): number[] {
   return SPLAT_LAYERS.map((id) => {
     const t = TERRAIN_TILE[id] ?? MATERIAL_RECIPES[id]?.tile ?? 2;
@@ -383,6 +383,16 @@ export class Terrain implements System {
   /** Re-upload heights after another module edited `hm.heights` (colliders are not rebuilt). */
   refreshHeights() {
     this.uniforms.tHeight.value.needsUpdate = true;
+  }
+
+  /**
+   * Where the town stands, from the city plan (0..1, null = leave as it is): there the splat draws
+   * trodden earth with weeds instead of grass (`splat.ts`). Call before the first frame is drawn.
+   */
+  markTown(at: (x: number, z: number) => number | null) {
+    const { nx, nz, minX, minZ, spacing } = this.hm;
+    markTownGrid(this.data.b, nx, nz, (i, j) => at(minX + i * spacing, minZ + j * spacing));
+    this.uniforms.tDataB.value.needsUpdate = true;
   }
 
   heightAt(x: number, z: number): number {

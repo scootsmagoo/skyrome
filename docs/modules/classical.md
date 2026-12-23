@@ -16,7 +16,7 @@ Add `&detail=low` to see the far-LOD versions.
   in one go. Await `whenTexturesLoaded()` in scene setup to avoid the pop.
 - **Real-world tiling.** MeshBuilder's box UVs are one unit per 2 m (`UV_METERS`). Each recipe in
   `textures/catalog.ts` gives the metres covered by one texture repeat, for example brick 1.1 m,
-  basalt paving 3.2 m and travertine 2.4 × 1.2 m (two 0.6 m ashlar courses). Travertine is
+  basalt paving 5 m and travertine 2.4 × 1.2 m (two 0.6 m ashlar courses). Travertine is
   procedural: cream laminae, voids along the bedding and hairline joints, smooth as it was in
   AD 113 (the Colosseum's pockmarks are medieval). Generators that write their own UVs
   (`uv: 'keep'`) must use the same convention: metres / `UV_METERS`.

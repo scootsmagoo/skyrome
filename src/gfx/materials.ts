@@ -23,10 +23,10 @@ import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { releaseCompressedAfterUpload, releaseTextureAfterUpload } from './release';
 import { MATERIAL_BASE, type MaterialId } from './materialIds';
-import { MATERIAL_RECIPES, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
+import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
 import { generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
 import { lite } from './mobileLite';
-import { applyShaderPatch } from './textures/shaderPatch';
+import { applyShaderPatch, setEdgeEarth } from './textures/shaderPatch';
 import { applyUvCheck, uvCheckEnabled } from './uvcheck';
 
 export { applyDefaultEnvironment } from './textures/environment';
@@ -109,7 +109,18 @@ function createMaterial(id: MaterialId): THREE.Material {
     grain: recipe.grain,
     flake: recipe.flake,
     puddle: recipe.puddle,
+    edge: recipe.edge,
   });
+  // The earth in the joints and over the edges of the street paving is the ground's own.
+  if (m.userData.skEdge) {
+    loadSet('dirt')
+      .then((t) => {
+        const map = cloneKeepSource(t.color);
+        releaseCompressedAfterUpload(map);
+        setEdgeEarth(map, tintFor(TEXTURE_STATS.dirt.albedo, streetEarth()), MATERIAL_RECIPES.dirt.tile as number);
+      })
+      .catch(() => {});
+  }
   return m;
 }
 
@@ -218,6 +229,12 @@ if ( uLamp > 0.0 ) totalEmissiveRadiance += vec3( 1.0, 0.42, 0.12 ) * 0.5 * room
   m.customProgramCacheKey = () => 'skyrome-interior-v2';
 }
 
+/** Linear colour of the town's trodden earth (the terrain's dirt layer, STREET_EARTH). */
+function streetEarth(): [number, number, number] {
+  const c = new THREE.Color(STREET_EARTH);
+  return [c.r, c.g, c.b];
+}
+
 /** Linear-space target colour for an id. */
 function targetLinear(id: MaterialId): [number, number, number] {
   const c = new THREE.Color(MATERIAL_BASE[id].color); // hex is sRGB → stored linear
@@ -262,7 +279,7 @@ let prefetched = false;
  * generates them in this order, so the early ones arrive before they are asked for).
  */
 function procIds(): ProceduralId[] {
-  const first: ProceduralId[] = ['travertine', 'slabs', 'stucco', 'reticulatum', 'testaceum', 'bronze', 'gilded', 'metal', 'porphyry'];
+  const first: ProceduralId[] = ['travertine', 'stucco', 'reticulatum', 'testaceum', 'bronze', 'gilded', 'metal', 'porphyry'];
   const all = new Set<ProceduralId>();
   for (const r of Object.values(MATERIAL_RECIPES) as MaterialRecipe[]) if (r.proc) all.add(r.proc);
   return [...first.filter((id) => all.has(id)), ...[...all].filter((id) => !first.includes(id))];
@@ -378,6 +395,7 @@ function applyPhotoSet(m: THREE.MeshStandardMaterial, id: MaterialId, recipe: Ma
       m.aoMapIntensity = recipe.ao ?? 1;
       if (stats) {
         if (recipe.normalize !== false) m.color.setRGB(...tintFor(stats.albedo, targetLinear(id)));
+        else m.color.setRGB(1, 1, 1);
         m.roughness = roughnessFactor(recipe.roughness ?? MATERIAL_BASE[id].roughness, stats.roughness);
       }
       m.needsUpdate = true;

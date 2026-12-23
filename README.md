@@ -591,10 +591,8 @@ Done since this list was written: phase 3 (the second performance pass), phase 4
   - stone_wall_03 (eye-candy.xyz)
   - weathered_brown_planks (Dimitrios Savva, Rico Cilliers)
   - old_wood_floor (Guillaume Monsergent)
-  - grey_stone_path (Amal Kumar)
-  - cobblestone_floor_04, sand_01 and brown_mud_02 (Rob Tuytel)
-  - gravel_floor (Jenelle van Heerden, Matterfield)
-  - dirt, grass_ground and withered_grass (Charlotte Baglioni)
+  - cobblestone_floor_04, sand_01, brown_mud_02, dry_ground_rocks, gravel_ground_01 and forrest_ground_01 (Rob Tuytel)
+  - withered_grass (Charlotte Baglioni)
   - pine_bark (Dimitrios Savva)
 - **[ambientCG](https://ambientcg.com)** by Lennart Demes:
   - Marble001 and Marble012
@@ -603,7 +601,7 @@ Done since this list was written: phase 3 (the second performance pass), phase 4
   - Bricks094
   - Plaster001
   - RoofingTiles006
-  - PavingStones126A
+  - Travertine001 and Travertine009
 
 **Sound effects** (CC0). These were cut, filtered and layered by `scripts/sfx/build.mjs`. Full list in [`public/audio/sfx/CREDITS.md`](public/audio/sfx/CREDITS.md).
 - **[Kenney](https://www.kenney.nl):** Impact Sounds, RPG Audio and Interface Sounds.

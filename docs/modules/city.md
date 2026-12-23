@@ -275,6 +275,11 @@ ground cover) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `e
   Stair parapets (`parapetCollider`, atlas stairways and `buildStairs`) are boxes pitched with the
   flight, their top 0.9 m over the treads like the drawn parapet (an upright box reached the high end's
   top at the low end: a 2.8 m invisible wall).
+- **Earth.** Yards, alleys and verges of trodden earth are the terrain itself (terrain.md, "Town ground").
+  Cobbles, basalt and gravel of the city's street batches run out into it stone by stone: `SK_EDGE` in
+  `shaderPatch.ts` reads how high the paving stands over the terrain and lays earth in the joints, then over
+  the stones, near the edge (`streetEdge` in `BatchPool`; not on Low, not on landmarks' own paving).
+- **Crossings** are the hull of their legs' cross-sections (`junctionPoly`), not a disc.
 - **Edges.** Out of town a basalt road meets the grass in a 0.6 m dirt shoulder; an open road across
   paving (the Via Sacra in the Forum) ends in a travertine edge course, across open ground in a dirt
   shoulder (`apronMaterial`, by the plan's PLAZA ground beside the piece). A city street's apron is its

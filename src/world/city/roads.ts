@@ -105,6 +105,36 @@ export function findJunctions(roads: PlanRoad[]): Junction[] {
   return out;
 }
 
+/**
+ * The paved ground of a crossing: the hull of the cross-sections where its legs begin (as wide as each
+ * leg is drawn there), so the paving runs on from leg to leg. (A disc of the crossing's radius stood
+ * out of the road on every side: a round basalt mat on the Forum's travertine.) A crossing with fewer
+ * than two legs keeps the disc.
+ */
+export function junctionPoly(plan: CityPlan, j: Junction): Polygon {
+  const pts: Vec2[] = [];
+  let legs = 0;
+  for (const ri of j.roads) {
+    const road = plan.roads[ri];
+    const len = lineLength(road.points);
+    const c = nearestOnPolyline(j.p, road.points);
+    if (c.d > j.r + 2) continue; // (not cut here either)
+    for (const side of [-1, 1]) {
+      const s = c.s + side * j.r;
+      if (s < 0 || s > len) continue;
+      const a = pointAt(road.points, Math.max(0, s - 0.5)), b = pointAt(road.points, Math.min(len, s + 0.5)), p = pointAt(road.points, s);
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const n: Vec2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+      const ctx = roadContext(plan, road, { p, s, n } as Sample);
+      const hw = road.style !== 'paved' || ctx === 'rural' ? road.carriage / 2 : ctx === 'open' ? (road.carriage + road.sidewalk) / 2 : road.half;
+      legs++;
+      for (const o of [p, j.p]) for (const e of [-1, 1]) pts.push([o[0] + n[0] * hw * e, o[1] + n[1] * hw * e]);
+    }
+  }
+  if (legs >= 2) return hull(pts);
+  return Array.from({ length: 16 }, (_, k): Vec2 => [j.p[0] + Math.cos((k / 16) * Math.PI * 2) * j.r, j.p[1] + Math.sin((k / 16) * Math.PI * 2) * j.r]);
+}
+
 function segIntersect(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Vec2 | null {
   const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]];
   const den = r[0] * s[1] - r[1] * s[0];
@@ -594,11 +624,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   // ---- junction squares
   const junctions = findJunctions(plan.roads);
   for (const j of junctions) {
-    const poly: Polygon = [];
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      poly.push([j.p[0] + Math.cos(a) * j.r, j.p[1] + Math.sin(a) * j.r]);
-    }
+    const poly = junctionPoly(plan, j);
     const allRural = j.roads.every((r) => plan.roads[r].style !== 'paved');
     const id = reg(j.p[0], j.p[1], RANK.junction, poly, 0);
     add(j.p[0], j.p[1], T(`junction:${j.id}`, (b) => buildConformPlaza(b, poly, H, { material: allRural ? 'gravel' : 'paving_basalt', lift: LIFT.junction, bevel: 0.45, ...conformOf(id), paved: (x, z) => pave.any(x, z, id) })));
@@ -744,6 +770,9 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           const mid = pts[Math.floor(pts.length / 2)];
           const capStart = k2 === 0 || !pieceBuilt(st.points, pieces[k2 - 1]), capEnd = k2 === pieces.length - 1 || !pieceBuilt(st.points, pieces[k2 + 1]);
           const spec = minorPieceSpec(st, pts, capStart, capEnd, {});
+          // An alley of trodden earth is the ground itself (townGround): a sheet of its own showed as a carpet
+          // with a hard edge. The streets it opens on run down to it as to any bare ground.
+          if (spec.roadMaterial === 'dirt') return;
           const id = inArea(mid[0], mid[1]) ? pave.addPieces(RANK[st.kind], streetFootprint(spec), streetFootprint(spec, true)) : -1;
           if (id >= 0) capped.push({ id, spec });
           add(mid[0], mid[1], T(`street:${st.id}:${st.kind}`, (bld) => buildStreet(bld, { ...spec, conform: conformOf(id) }, H)));
@@ -1141,8 +1170,33 @@ const PAVED = new Set<number>([K.MARGIN, K.ROAD]);
 export const COVER_MAX_GRADE = 0.4;
 
 /**
- * Ground cover over the covered raster classes of one cell: packed earth over the town's scraps
- * and under the streets, cobbles on the landmark margins and, along the golden path, on the scraps
+ * How built-up each spot is, for the terrain's splat (`Terrain.markTown`): 1 on the town's own ground
+ * (yards, scraps, the strips beside the streets), less in the thin quarters and round the monuments,
+ * null where the plan has nothing to say (gardens, the river, open country). The terrain
+ * paints trodden earth there. It used to be a mesh of earth laid over the grass on the plan's 2 m
+ * raster, and the grass showed round it in hard-edged polygons.
+ */
+export function townGround(plan: CityPlan): (x: number, z: number) => number | null {
+  const g = plan.grid;
+  const c2 = 2 * g.cell;
+  return (x, z) => {
+    const i = g.index(x, z);
+    if (i < 0) return null;
+    const cls = g.cls[i];
+    if (cls === K.MARGIN || cls === K.PLAZA) return 0.9;
+    if (!COVER.has(cls) && cls !== K.ROAD) return null;
+    const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
+    // (A bank too steep to walk keeps some scrub; bare of the mark it was a lawn with the raster's edge.)
+    const steep = gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE;
+    const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
+    if (block && block.kind !== 'built') return null;
+    return steep ? 0.9 : block && block.density < 0.5 ? 0.8 : 1;
+  };
+}
+
+/**
+ * Ground cover over the covered raster classes of one cell. The packed earth over the town's scraps
+ * is the terrain's own (townGround); laid here: cobbles on the landmark margins and, along the golden path, on the scraps
  * and squares too. Not inside a block's outline (the block lays its own yard), not on slopes
  * steeper than COVER_MAX_GRADE (no paving draped over a cliff) and not outside the detail area.
  * Marching squares on the lattice of cell centres: interior squares merge into runs of up to
@@ -1151,7 +1205,6 @@ export const COVER_MAX_GRADE = 0.4;
  */
 function groundCover(b: MeshBuilder, plan: CityPlan, H: HeightFn, x0: number, z0: number, size: number, inArea: (x: number, z: number) => boolean = () => true, pave: PavingIndex | null = null, ground: GroundGrid | null = null, drop: ((x: number, z: number) => number) | null = null) {
   const kinds = coverKinds(plan, x0, z0, size, inArea);
-  coverSet(b, plan, H, x0, z0, size, (i) => kinds.get(i) === 1, 'dirt', 0.04, pave, ground, drop);
   coverSet(b, plan, H, x0, z0, size, (i) => kinds.get(i) === 2, 'cobbles', 0.05, pave, ground, drop);
 }
 
@@ -1352,8 +1405,7 @@ export function streetMouths(plan: CityPlan): Map<number, { s: number; side: -1 
   return out;
 }
 
-/** One piece of an atlas road (≤ 80 m) in its context (urban, open ground, rural, stairs). */
-/** Does a road piece run across a square's paving (most points just beyond its edges on PLAZA ground of the plan)? */
+/** Does a road piece run across paving (most points just beyond its edges on a square, a monument or its margin)? */
 function besideSquare(plan: CityPlan, pts: readonly Vec2[], off: number): boolean {
   let on = 0, n = 0;
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -1365,7 +1417,9 @@ function besideSquare(plan: CityPlan, pts: readonly Vec2[], off: number): boolea
       const x = ax + ((bx - ax) * t) / L, z = az + ((bz - az) * t) / L;
       for (const sgn of [-1, 1]) {
         n++;
-        if (plan.grid.at(x + nx * off * sgn, z + nz * off * sgn) === K.PLAZA) on++;
+        // One raster cell further out: right at the edge the cell is still the road's own corridor.
+        const o = (off + plan.grid.cell) * sgn, k = plan.grid.at(x + nx * o, z + nz * o);
+        if (k === K.PLAZA || k === K.MARGIN || k === K.LANDMARK) on++;
       }
     }
   }

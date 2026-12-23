@@ -245,6 +245,8 @@ export interface PoolOptions {
   trim?: boolean;
   /** Starting capacity for a batch by its name, when known (else `verts`). */
   presize?: (name: string) => number | undefined;
+  /** Its ground batches are street paving: worn edges, earth in the joints (shaderPatch SK_EDGE). */
+  streetEdge?: boolean;
   /**
    * Generations: a batch with this many live vertices is retired (it stays in the scene, but gets no
    * more geometry) and the next `get` for its key starts a new one. The caller finishes and uploads the
@@ -345,7 +347,7 @@ export class BatchPool {
     const key = `${src.uuid}${offset ? ':off' : ''}`;
     let c = this.copies.get(key);
     if (!c) {
-      c = { src, copy: copyMaterial(src, offset), version: src.version, offset };
+      c = { src, copy: copyMaterial(src, offset, this.opts.streetEdge), version: src.version, offset };
       this.copies.set(key, c);
     }
     return c.copy;
@@ -359,7 +361,7 @@ export class BatchPool {
     for (const c of this.copies.values()) {
       if (c.src.version === c.version) continue;
       c.version = c.src.version;
-      refreshCopy(c.copy, c.src, c.offset);
+      refreshCopy(c.copy, c.src, c.offset, this.opts.streetEdge);
     }
     // Every second, batches holding mostly dead capacity, ≤ ~400k live vertices copied per round.
     if (this.opts.trim !== false && ++this.trimAt % 60 === 0) {
@@ -427,19 +429,21 @@ export class BatchPool {
 const IDENTITY = new THREE.Matrix4();
 
 /** A copy of a library material, shader patch included (three's copy() drops it). */
-function copyMaterial(src: THREE.Material, offset: boolean): THREE.Material {
+function copyMaterial(src: THREE.Material, offset: boolean, streetEdge = false): THREE.Material {
   const m = src.clone();
-  refreshCopy(m, src, offset);
+  refreshCopy(m, src, offset, streetEdge);
   return m;
 }
 
-function refreshCopy(m: THREE.Material, src: THREE.Material, offset: boolean) {
+function refreshCopy(m: THREE.Material, src: THREE.Material, offset: boolean, streetEdge = false) {
   m.copy(src);
   const s = src as THREE.Material & { defines?: Record<string, unknown> };
   (m as THREE.Material & { defines?: Record<string, unknown> }).defines = s.defines ? { ...s.defines } : undefined;
   m.onBeforeCompile = src.onBeforeCompile;
   m.customProgramCacheKey = src.customProgramCacheKey;
   m.userData = src.userData;
+  // Street paving runs out into the earth (shaderPatch SK_EDGE); a landmark's courts, a few centimetres up, stay clean.
+  if (streetEdge && offset && src.userData.skEdge) Object.assign((m as THREE.MeshStandardMaterial).defines ??= {}, { SK_EDGE: '' });
   // Ground-hugging batches draw a little toward the camera, so they never fight the terrain.
   m.polygonOffset = offset;
   m.polygonOffsetFactor = offset ? -1 : 0;
