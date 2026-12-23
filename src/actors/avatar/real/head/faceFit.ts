@@ -156,6 +156,12 @@ export function fitFace(sex: 'male' | 'female', lods: BodyArrays[], index0: Arra
   for (let i = 0; i < eyes.position.length; i += 3) {
     const c = centers[eyes.position[i] > 0 ? 0 : 1];
     for (let k = 0; k < 3; k++) eyes.position[i + k] = c[k] + (eyes.position[i + k] - c[k]) * EYE_FIT;
+    // Beside the iris the white spreads a little into the corners: the lids are a slit there, and a round
+    // ball falls away behind them.
+    const dx = eyes.position[i] - c[0];
+    const side = Math.atan2(Math.abs(dx), eyes.position[i + 2] - c[2]);
+    const inner = dx * c[0] < 0;
+    eyes.position[i] = c[0] + dx * (1 + (inner ? 0.14 : 0.06) * smooth(38 * D, 72 * D, side));
   }
 
   // ---- the opening as baked, and at rest

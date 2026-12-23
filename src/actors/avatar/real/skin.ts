@@ -105,9 +105,10 @@ const SELF_SHADOW = /* glsl */ `
  * an armpit is a warm shade, never a black hole (three's linear term went below zero at our intensity).
  * The multi-bounce fit of Jimenez et al. 2016, per colour.
  */
-const SKIN_AO = /* glsl */ `
+const skinAo = (paint: boolean) => /* glsl */ `
 #ifdef USE_AOMAP
 	float ambientOcclusion = saturate( ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0 );
+	${paint ? 'ambientOcclusion = mix( ambientOcclusion, max( ambientOcclusion, 0.8 ), skLid );' : ''}
 	{
 		vec3 rho = min( material.diffuseColor * 1.6, vec3( 0.95 ) );
 		vec3 ka = 2.0404 * rho - 0.3324;
@@ -177,7 +178,7 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
       ${paint ? PAINT_COLOR : ''}`,
     )
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + (paint ? PAINT_SPEC : ''))
-    .replace('#include <aomap_fragment>', SKIN_AO)
+    .replace('#include <aomap_fragment>', skinAo(!!paint))
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
@@ -319,7 +320,7 @@ const EYE_COLOR = /* glsl */ `
   float front = step(0.0, g.z);
   float ang = atan(g.y, g.x);
   float streak = ey_noise(vec2(ang * 7.0, d * 9.0)) * 0.6 + ey_noise(vec2(ang * 19.0, d * 3.0)) * 0.4;
-  vec3 sclera = vec3(0.74, 0.69, 0.64) * (0.9 + 0.1 * ey_noise(e.xy * 14.0));
+  vec3 sclera = vec3(0.67, 0.62, 0.565) * (0.9 + 0.1 * ey_noise(e.xy * 14.0));
   sclera = mix(sclera, vec3(0.78, 0.45, 0.4), 0.2 * smoothstep(0.55, 1.0, d) * ey_noise(e.xy * 30.0));
   vec3 iris = uIris * (0.55 + 0.9 * streak);
   iris = mix(iris, uIris * 1.5 + vec3(0.12, 0.08, 0.0), smoothstep(0.34, 0.2, d) * 0.6);
@@ -334,6 +335,7 @@ const EYE_COLOR = /* glsl */ `
   c *= 1.0 - 0.62 * under * under - 0.2 * smoothstep(0.12, 0.0, el - loB);
   float corner = smoothstep(0.55, 1.05, abs(az));
   c = mix(c, c * vec3(0.85, 0.55, 0.52), corner * 0.7);
+
   // Lid skin, with the lashes along its edge (denser at the outer end) and a faint lower fringe.
   vec3 skin = uLidSkin;
   skin *= 0.82 + 0.18 * smoothstep(upB + 0.02, upB + 0.25, el);
@@ -344,6 +346,9 @@ const EYE_COLOR = /* glsl */ `
   float lashL = smoothstep(loB - 0.04, loB, el) * lidL * (0.6 + 0.4 * ey_noise(vec2(az * 120.0, 3.0)));
   skin = mix(skin, skin * 0.45, lashL);
   c = mix(c, skin, eyLid);
+  // The flesh in the corners, past where the lids meet: pink and wet inside, a warm shade outside.
+  float past = max(smoothstep(uLids.x + 0.26, uLids.x + 0.1, az), smoothstep(uLids.y - 0.12, uLids.y, az));
+  c = mix(c, uLidSkin * vec3(1.0, 0.52, 0.46) * mix(1.0, 0.7, step(0.0, az)), past);
   // The lashes' own shadow just under the upper edge (on the ball).
   c *= 1.0 - 0.5 * smoothstep(upB - 0.06, upB, el) * (1.0 - eyLid);
   diffuseColor.rgb = c;

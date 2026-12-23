@@ -34,6 +34,7 @@ float skThin = 0.0;
 float skPaintH = 0.0;
 float skCavity = 0.0;
 float skRough = 0.0;
+float skLid = 0.0;
 float pt_noise(vec2 p) { return sk_noise(vec3(p, 0.37)); }
 float pt_line(float d, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
 float pt_hairline(float a) {
@@ -152,6 +153,9 @@ export const PAINT_COLOR = /* glsl */ `
       float hairs = 0.75 + 0.25 * sk_noise(vec3(ea * 90.0, 1.0, 0.0));
       // The roots of the lashes, thicker outward; the lid itself thin and warm up to its fold.
       float lash = smoothstep(0.0007 + 0.0006 * outer + 0.0003 * uLook.x + w, 0.0002, du) * step(-0.004, du) * inside * hairs;
+      // The lid was rolled up in its fold on the baked head: neither that crease's occlusion nor its relief fit it.
+      skLid = smoothstep(0.013, 0.007, du) * step(-0.005, du) * smoothstep(uLids.x - 0.2, uLids.x - 0.06, ea) * smoothstep(uLids.y + 0.24, uLids.y + 0.1, ea);
+      col = mix(col, diffuse, skLid);
       float fold = smoothstep(0.0105, 0.004, du) * step(0.0, du) * inside;
       col *= mix(vec3(1.0), vec3(0.9, 0.78, 0.76), fold * 0.6);
       col = mix(col, vec3(0.02, 0.013, 0.01), lash * 0.82);
@@ -253,6 +257,7 @@ reflectedLight.directDiffuse += directLight.color * material.diffuseColor * RECI
 
 /** Wrinkle bump: added to the pore height in the normal block (gradient of skPaintH). */
 export const PAINT_BUMP = /* glsl */ `
+normal = normalize( mix( normal, nonPerturbedNormal, skLid ) );
 {
   float pH = skPaintH;
   vec3 pdx = dFdx( - vViewPosition );
