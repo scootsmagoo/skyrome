@@ -63,6 +63,9 @@ export const MATERIAL_IDS = [
   'black', // dark openings (doorways, windows)
   'interior', // the dark rooms behind upper windows (some lamplit at night)
   'glow_fire', // emissive (braziers, lamps)
+  // decals on house walls (arch/fabric/stains.ts places them, textures/tools/wall-decals.py draws them)
+  'wall_damage', // plaster lost, with the brick or tufa behind it
+  'wall_stain', // runs of dirt under sills and cornices
 ] as const;
 
 export type MaterialId = (typeof MATERIAL_IDS)[number];
@@ -79,7 +82,7 @@ export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: numbe
   peperino: { color: 0x7c7a74, roughness: 0.95 },
   basalt: { color: 0x4d4c4a, roughness: 0.8 },
   rock: { color: 0x8f8572, roughness: 0.95 },
-  brick: { color: 0xa4775f, roughness: 0.9 }, // the testaceum texture's mean (brick and a third mortar)
+  brick: { color: 0xa47d64, roughness: 0.9 }, // the testaceum texture's mean (brick and a third mortar)
   reticulatum: { color: 0xa69479, roughness: 0.95 },
   concrete: { color: 0x9c9384, roughness: 0.95 },
   plaster_white: { color: 0xe9e2d3, roughness: 0.9 },
@@ -121,4 +124,6 @@ export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: numbe
   black: { color: 0x0b0a09, roughness: 1 },
   interior: { color: 0x0b0a09, roughness: 1 },
   glow_fire: { color: 0xffa040, roughness: 1, emissive: 0xff8a2a },
+  wall_damage: { color: 0xa47d64, roughness: 0.95 },
+  wall_stain: { color: 0x342d26, roughness: 1 },
 };

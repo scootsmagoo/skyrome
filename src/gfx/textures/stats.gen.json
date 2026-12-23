@@ -19,16 +19,6 @@
     "roughness": 0.5652,
     "ktx2": true
   },
-  "brick": {
-    "source": "acg:Bricks094",
-    "albedo": [
-      0.2555,
-      0.161,
-      0.0992
-    ],
-    "roughness": 0.5789,
-    "ktx2": true
-  },
   "cobbles": {
     "source": "ph:cobblestone_floor_04",
     "albedo": [
@@ -217,6 +207,16 @@
       0.0494
     ],
     "roughness": 0.8139,
+    "ktx2": true
+  },
+  "wall_decal": {
+    "source": "tools/wall-decals.py",
+    "albedo": [
+      0.3,
+      0.2,
+      0.13
+    ],
+    "roughness": 0.95,
     "ktx2": true
   }
 }

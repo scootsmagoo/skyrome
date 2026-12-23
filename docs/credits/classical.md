@@ -32,7 +32,6 @@ Textures were downloaded at 1K and re-encoded (resized ARM maps, JPEG quality 80
 | tufa | Rock049 | https://ambientcg.com/view?id=Rock049 |
 | peperino | Concrete025 | https://ambientcg.com/view?id=Concrete025 |
 | basalt | Rock050 | https://ambientcg.com/view?id=Rock050 |
-| brick | Bricks094 | https://ambientcg.com/view?id=Bricks094 |
 | plaster (all plaster_* ids, terracotta) | Plaster001 | https://ambientcg.com/view?id=Plaster001 |
 | roof_tile | RoofingTiles006 | https://ambientcg.com/view?id=RoofingTiles006 |
 | paving_travertine | PavingStones126A | https://ambientcg.com/view?id=PavingStones126A |

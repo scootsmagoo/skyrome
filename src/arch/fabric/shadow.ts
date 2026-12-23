@@ -6,7 +6,7 @@
 import type { MaterialId } from '../../gfx/materialIds';
 
 const NO_SHADOW = new Set<MaterialId>([
-  'black', 'glow_fire', 'water', 'mosaic', 'paving_basalt', 'paving_travertine', 'cobbles', 'gravel', 'dirt', 'grass', 'dry_grass', 'sand', 'mud',
+  'black', 'glow_fire', 'wall_damage', 'wall_stain', 'water', 'mosaic', 'paving_basalt', 'paving_travertine', 'cobbles', 'gravel', 'dirt', 'grass', 'dry_grass', 'sand', 'mud',
 ]);
 
 export function castsShadow(mat: MaterialId): boolean {

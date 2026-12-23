@@ -18,14 +18,14 @@ describe('shader patch', () => {
     const m = new THREE.MeshStandardMaterial();
     applyShaderPatch(m, {});
     expect(m.defines).toHaveProperty('SK_SPECAA');
-    for (const d of ['SK_MACRO', 'SK_WEATHER', 'SK_DETAIL', 'SK_MOTTLE', 'SK_WEAR', 'SK_GRAIN', 'SK_FLAKE']) expect(m.defines).not.toHaveProperty(d);
+    for (const d of ['SK_MACRO', 'SK_WEATHER', 'SK_DETAIL', 'SK_MOTTLE', 'SK_WEAR', 'SK_GRAIN', 'SK_FACADE']) expect(m.defines).not.toHaveProperty(d);
     const w = new THREE.MeshStandardMaterial();
-    applyShaderPatch(w, { macro: 0.1, weather: 1, detail: 0.9, mottle: 0.1, wear: 1, grain: 1, flake: 1 });
-    for (const d of ['SK_MACRO', 'SK_WEATHER', 'SK_DETAIL', 'SK_MOTTLE', 'SK_WEAR', 'SK_GRAIN', 'SK_FLAKE']) expect(w.defines, d).toHaveProperty(d);
-    // Flaking is a weathering effect: without weather it stays off.
+    applyShaderPatch(w, { macro: 0.1, weather: 1, detail: 0.9, mottle: 0.1, wear: 1, grain: 1, facade: true });
+    for (const d of ['SK_MACRO', 'SK_WEATHER', 'SK_DETAIL', 'SK_MOTTLE', 'SK_WEAR', 'SK_GRAIN', 'SK_FACADE']) expect(w.defines, d).toHaveProperty(d);
+    // Fading is a weathering effect: without weather it stays off.
     const f = new THREE.MeshStandardMaterial();
-    applyShaderPatch(f, { flake: 1 });
-    expect(f.defines).not.toHaveProperty('SK_FLAKE');
+    applyShaderPatch(f, { facade: true });
+    expect(f.defines).not.toHaveProperty('SK_FACADE');
   });
 
   it('injects the noise texture, the detail normal layer and the roughness widening', () => {

@@ -14,6 +14,7 @@ import { placeProp } from '../props';
 import { hedge as boxHedge } from '../vegetation/decor';
 import { Draw } from './draw';
 import { roof } from './roof';
+import { weatherWall } from './stains';
 import { bayFloor, foundationLevel, rectMax } from './foundation';
 import { pickShopKind, shopFrontage, shopInterior, type ShopKind } from './shops';
 import { flatGround, type BuildingOutput, type Detail, type DoorSlot, type LocalGround, type Spot, type SpotKind } from './types';
@@ -62,7 +63,13 @@ export function domus(spec: DomusSpec): BuildingOutput {
   const dadoMat: MaterialId = rng.chance(0.6) || wallMat === 'plaster_ochre' ? 'plaster_red' : 'plaster_ochre';
   const trim: MaterialId = rng.chance(0.5) ? 'travertine' : 'tufa';
   // Masonry podium where the terrain falls away below the floor, painted dado above it.
-  const socle = (f: Draw, x0: number, x1: number, skip?: Opening[]) => socleAndDado(f, x0, x1, yMin, terrain, { dado: dadoMat, socle: trim, skip });
+  let walls = 0;
+  const socle = (f: Draw, x0: number, x1: number, top: number, open: boolean) => {
+    socleAndDado(f, x0, x1, yMin, terrain, { dado: dadoMat, socle: trim });
+    walls++;
+    if (open && !low) weatherWall(f, { x0, x1, top, openings: [], sills: [], courses: [], ground: terrain, plaster: true, socle: true, seed: (spec.seed ?? 1) + walls * 37, wealth });
+  };
+  const sideOpen = (s: number) => (s < 0 ? spec.sides?.left : spec.sides?.right) ?? true;
 
   // Foundation: below the lowest ground along the whole outline (foundation.ts).
   const yMin = foundationLevel(terrain, W, D);
@@ -124,6 +131,10 @@ export function domus(spec: DomusSpec): BuildingOutput {
     const sh = rng.chance(0.5) ? 'closed' : 'open';
     if (cut.includes(o) && !low) windowDetails(F, o, { t: T, sill: 'travertine', shutters: sh, shutterMat: 'wood_painted', grille: !upper });
   }
+  if (!low) weatherWall(F, {
+    x0: -W / 2, x1: W / 2, top: hf, openings: cut, sills: upWins.filter((o) => cut.includes(o)), courses: upper ? [4.3, hf - 0.5] : [hf - 0.5],
+    ground: terrain, plaster: true, seed: spec.seed ?? 1, wealth,
+  });
 
   // Main door: travertine frame with cornice, studded leaves standing ajar, dark fauces.
   if (cut.includes(fauces)) {
@@ -183,7 +194,7 @@ export function domus(spec: DomusSpec): BuildingOutput {
     // From behind the front wall back to the atrium's side wall (wall-x runs −z on the left side).
     const a = s < 0 ? -ft / 2 : -(ft - 2 * T) / 2, c = s < 0 ? (ft - 2 * T) / 2 : ft / 2;
     wall(E, wallMat, a, c, yMin, hf, T);
-    socle(E, -ft / 2, ft / 2);
+    socle(E, -ft / 2, ft / 2, hf, sideOpen(s));
   }
   d.span('interior', -W / 2 + T, upper ? 4.2 : 3.2, z0 + T + 0.01, W / 2 - T, hf, z1 - 0.01, { shadow: false });
   roof(d.at(0, 0, (z0 + z1) / 2), { kind: 'gable', w: W, d: ft, y: hf, axis: 'x', overhang: 0.5, wallMat, wallT: T, pitch: 0.36, ridges: !low });
@@ -205,7 +216,7 @@ export function domus(spec: DomusSpec): BuildingOutput {
   for (const s of [-1, 1]) {
     const E = d.at(s * W / 2, 0, za, s < 0 ? Math.PI / 2 : -Math.PI / 2);
     wall(E, wallMat, -ad / 2, ad / 2, yMin, ha, T);
-    socle(E, -ad / 2, ad / 2);
+    socle(E, -ad / 2, ad / 2, ha, sideOpen(s));
   }
   wall(d.at(0, 0, z1), wallMat, -W / 2, W / 2, hf - 0.4, ha, T);
   const rr = roof(d.at(0, 0, za), { kind: 'ring', w: W, d: ad, y: ha, inner: { w: cw, d: cd, overhang: 0.15 }, ridgeAt: 0.22, overhang: 0.45, pitch: 0.33, ridges: !low });
@@ -230,7 +241,7 @@ export function domus(spec: DomusSpec): BuildingOutput {
     for (const s of [-1, 1]) {
       const E = d.at(s * W / 2, 0, zt, s < 0 ? Math.PI / 2 : -Math.PI / 2);
       wall(E, wallMat, -tbd / 2, tbd / 2, yMin, ha - 0.6, T);
-      socle(E, -tbd / 2, tbd / 2);
+      socle(E, -tbd / 2, tbd / 2, ha - 0.6, sideOpen(s));
     }
     d.span('black', -W / 2 + T, 0, z2, W / 2 - T, ha - 0.6, z3, { shadow: false });
     roof(d.at(0, 0, zt), { kind: 'gable', w: W, d: tbd, y: ha - 0.6, axis: 'x', overhang: 0.3, wallMat, wallT: T, pitch: 0.36, ridges: !low });
@@ -246,11 +257,11 @@ export function domus(spec: DomusSpec): BuildingOutput {
     for (const s of [-1, 1]) {
       const E = d.at(s * W / 2, 0, zp, s < 0 ? Math.PI / 2 : -Math.PI / 2);
       wall(E, wallMat, -pd / 2, pd / 2, yMin, hp, T);
-      socle(E, -pd / 2, pd / 2);
+      socle(E, -pd / 2, pd / 2, hp, sideOpen(s));
     }
     const Bk = d.at(0, 0, z4, Math.PI);
     wall(Bk, wallMat, -W / 2, W / 2, yMin, hp, T);
-    socle(Bk, -W / 2 - 0.03, W / 2 + 0.03);
+    socle(Bk, -W / 2 - 0.03, W / 2 + 0.03, hp, spec.sides?.back ?? true);
     // Rear face of the tablinum block, opening onto the garden.
     const tabOpen: Opening = { x0: -Math.min(2.2, W * 0.15), x1: Math.min(2.2, W * 0.15), y0: 0, y1: 3.3 };
     const Tb = d.at(0, 0, z3, Math.PI);

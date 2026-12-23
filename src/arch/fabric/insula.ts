@@ -19,6 +19,7 @@ import { wallNotice } from './notices';
 import { roof } from './roof';
 import { terraceTop, timberTop, type InsulaTop } from './tops';
 import { aedicula } from './shrines';
+import { weatherWall } from './stains';
 import { pickShopKind, shopFrontage, shopInterior, type ShopKind } from './shops';
 import { bayFloor, foundationLevel, MAX_THRESHOLD_STEP } from './foundation';
 import { flatGround, type BuildingOutput, type Detail, type DoorSlot, type LocalGround, type Spot, type SpotKind } from './types';
@@ -336,6 +337,17 @@ export function insula(spec: InsulaSpec): BuildingOutput {
   const timberPlaster: MaterialId = wallMat === 'plaster_cream' ? 'plaster_white' : 'plaster_cream';
   if (timber) timberTop(F, -W / 2, W / 2, floorY(n - 1), eave - 0.3, upperWins.filter((w) => w.k === n - 1 && isCut(w.o)).map((w) => w.o), timberPlaster);
 
+  // ---- weathering, wall by wall (stains.ts): corners are numbered round from the front left
+  const wseed = (spec.seed ?? 1) >>> 0;
+  const plaster = finish === 'plaster';
+  const bodyTop = timber ? floorY(n - 1) : eave;
+  const undersides = [...Array.from({ length: n - 1 }, (_, i) => floorY(i + 1) - 0.075), ...(timber ? [] : [eave - 0.58])];
+  const corner = (i: number, a: boolean, b: boolean) => (a && b ? wseed + i * 101 : null);
+  if (!low && !portico) weatherWall(F, {
+    x0: -W / 2, x1: W / 2, top: bodyTop, openings: cut, sills: upperWins.filter((w) => !w.door && w.o.y1 < bodyTop && isCut(w.o)).map((w) => w.o), courses: undersides,
+    ground: terrain, plaster, corners: [corner(0, true, sides.left), corner(1, true, sides.right)], seed: wseed + 11, wealth,
+  });
+
   // ---- balcony (maenianum)
   const balDepth = rng.range(0.95, 1.2);
   if (bal1 >= bal0) balconyAt(F, bays[bal0].x0 + 0.15, bays[bal1].x1 - 0.15, floorY(1), balDepth, drng, shutterMat, low);
@@ -394,6 +406,14 @@ export function insula(spec: InsulaSpec): BuildingOutput {
       for (let k = 1; k < n; k++) band(frame, courseMat, -len / 2 - (len === W ? 0.02 : T + 0.02), len / 2 + (len === W ? 0.02 : T + 0.02), floorY(k) - 0.07, 0.12, 0.07);
       cornice(frame, trim, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), eave);
       if (timber) timberTop(frame, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), floorY(n - 1), eave - 0.3, cutS, timberPlaster);
+    }
+    if (open && !low) {
+      const half = side === 0 ? W / 2 : Db / 2;
+      weatherWall(frame, {
+        x0: -half, x1: half, top: bodyTop, openings: cutS, sills: cutS.filter((o) => o.y1 < bodyTop && !shops.some((s) => s.o === o)), courses: undersides, ground: terrain, plaster, socle: !!socleMat,
+        corners: side < 0 ? [corner(3, sides.back, true), corner(0, !portico, true)] : side > 0 ? [corner(1, !portico, true), corner(2, sides.back, true)] : [corner(2, sides.right, true), corner(3, sides.left, true)],
+        seed: wseed + 23 + side, wealth,
+      });
     }
     // A blind party wall: what a neighbour that stood (or still stands, lower) left on it.
     if (!open && !low) partyWall(frame, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), yMin, eave, n, floorY, finish === 'brick', drng.fork(`party${side}`));
