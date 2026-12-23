@@ -57,7 +57,7 @@ import { packSkinned } from './pack';
 import { addCorrectives, updateCorrectives } from './corrective';
 import type { RealContext } from './types';
 
-/** Body LODs: 0 (11 k triangles), 1 (4 k), 2 (1.2 k), 3 (about 400). */
+/** Body LODs: 0 (11 k triangles), 1 (4 k), 2 (1.2 k), 3 (about 400, and 60 to 340 for the plain skirt, toga or cloak). */
 export const REAL_LODS = 4;
 /** LODs that have baked normal and AO maps. */
 const MAP_LODS = 3;
@@ -362,7 +362,6 @@ function context(e: Entry, lod: 0 | 1 | 2): RealContext {
  * that supplies helmets replaces the procedural ones.
  */
 function rigidPieces(e: Entry, lod: number, shells: boolean, torso: TorsoMeasure): THREE.BufferGeometry | null {
-  if (lod >= 3) return null;
   const outfit = resolveOutfit(e.app);
   const a = outfit.armor;
   const o = e.headHelmets && a.helmet ? { ...outfit, armor: { ...a, helmet: undefined } } : outfit;
@@ -374,7 +373,8 @@ function rigidPieces(e: Entry, lod: number, shells: boolean, torso: TorsoMeasure
     buildLowerGarments(ctx, L, prof);
     buildCloak(ctx, L, prof);
   }
-  buildArmorPieces(ctx, L, prof, headFrame(ctx, L));
+  // The coarsest body wears its skirts and cloak, or it would walk about in its painted skin; no belts or armour.
+  if (lod < 3) buildArmorPieces(ctx, L, prof, headFrame(ctx, L));
   if (lod === FACE_LOD) farEyes(ctx.b, e.app.sex, templates.get(e.app.sex)!.eyeCenters, e.face, refRig(e.app.sex), e.rig);
   if (ctx.b.triangleCount === 0) return null;
   return ctx.b.build();

@@ -158,7 +158,7 @@ owns a `RealBody` (real/RealBody.ts) and picks its LOD in `updateLod` (`lod: 'lo
   attributes, no index); its `morphAttributes` are then carried onto the assembled geometry (appended copies take their
   source vertex's offsets). `updateCorrectives(mesh, bones)` runs after each animation step at LOD <= 2.
 
-**LODs**: 0 (11 k triangles, < 9 m), 1 (4 k, < 22 m), 2 (1.2 k, < 55 m), 3 (about 400, beyond; vertex-cluster
+**LODs**: 0 (11 k triangles, < 9 m), 1 (4 k, < 22 m), 2 (1.2 k, < 55 m), 3 (about 400 and a plain procedural skirt, toga or cloak, beyond; vertex-cluster
 decimation of LOD 2 at load, `real/decimate.ts`, keeps the weights). The distances are the High tier's: the avatar's
 distance is divided by the tier's LOD scale (`gfx/lodScale.ts`; Medium 0.75: 7, 17, 41 m; Low 0.55: 5, 12, 30 m).
 The head is built on the LOD 0 body measure, but its hair starts at the body's own level (`buildHead(ctx, hairLod)`):
