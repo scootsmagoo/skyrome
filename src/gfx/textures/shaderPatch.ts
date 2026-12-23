@@ -179,18 +179,23 @@ ${STONE_COLOR}
   float skEu = smoothstep( 0.7, 0.9, skEn.y ) * skEdge * step( -0.3, skEh );
   float skN1 = skNoise2( vSkWorld.xz * 0.55 + 3.0 ), skN2 = skNoise2( vSkWorld.xz * 2.7 + 19.0 );
   float skNe = skN1 * 0.6 + skN2 * 0.4;
-  // Pale parts of the paving's own picture are the stones' tops, dark ones the joints.
+  // Joints are dark in the paving's own picture and hollow in its occlusion: together they tell a joint from a dark stone.
   float skTop = 0.5;
   #ifdef USE_MAP
     skTop = clamp( dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / max( dot( skMean, vec3( 0.3, 0.59, 0.11 ) ), 1e-3 ) * 0.5, 0.0, 1.0 );
   #endif
-  // 1 on the ground, 0 from about 5 cm up; and dust everywhere, in drifts.
-  float skLow = 1.0 - smoothstep( 0.018, 0.052, skEh + ( skNe - 0.5 ) * 0.034 );
+  #ifdef USE_AOMAP
+    skTop = mix( skTop, smoothstep( 0.35, 0.95, texture2D( aoMap, vAoMapUv ).r ), 0.6 );
+  #endif
+  // 1 on the ground, 0 below the 5 cm most street paving lies at (a whole street must not hang half buried);
+  // and dust everywhere, in drifts.
+  float skLow = 1.0 - smoothstep( 0.014, 0.043, skEh + ( skNe - 0.5 ) * 0.044 );
   float skDrift = smoothstep( 0.45, 0.8, skN1 * 0.7 + skN2 * 0.3 ) * 0.42;
   float skE = max( skLow * 1.35, skDrift );
-  skEdgeK = smoothstep( 0.0, 0.35, skE - skTop * 0.72 + 0.12 * ( skN2 - 0.5 ) ) * skEu;
+  // A hard line: a stone is under the earth or it is not.
+  skEdgeK = smoothstep( 0.08, 0.22, skE - skTop * 0.72 + 0.12 * ( skN2 - 0.5 ) ) * skEu;
   vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w ).rgb * skEarthK.rgb;
-  diffuseColor.rgb = mix( diffuseColor.rgb, skEc * ( 0.88 + 0.24 * skN1 ), skEdgeK * 0.94 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, skEc * ( 0.88 + 0.24 * skN1 ), skEdgeK ) * ( 1.0 - 0.9 * skEdgeK * ( 1.0 - skEdgeK ) );
 }
 #endif
 #ifdef SK_WEATHER
