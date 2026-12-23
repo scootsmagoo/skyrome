@@ -46,3 +46,5 @@ html, body {
   position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
   font: 15px/1.5 var(--font-body); background: #120c09; color: #f3d9c9; white-space: pre-wrap;
 }
+.boot-error { z-index: 100000; align-content: center; gap: 20px; }
+.boot-error button { font: inherit; padding: 10px 24px; border-radius: 8px; border: 1px solid #e8c25a; background: #7a1f1a; color: inherit; cursor: pointer; }

@@ -1,8 +1,10 @@
 /**
  * Modules built in parallel by other crews (combat, NPC life) are installed here when their entry
  * files exist at build time: `import.meta.glob` finds them (an empty glob is fine), and each
- * module's exported `install…(game)` functions run once, in a try/catch so a broken module can't
- * stop the game from booting. The integrator can replace this with direct calls once they land.
+ * module's exported `install…(game)` functions run once. A module that fails to *install* is logged
+ * and the game boots without it; one that fails to *download* (a dropped connection, a deploy that
+ * replaced the files while the page was loading) is asked for once more and then stops the boot with
+ * a message: Rome without fighters or people in it is not the game, and nothing said so.
  *
  *   src/combat/index.ts | install.ts            → installCombat(game)        (game.combat)
  *   src/npc/population/index.ts | src/npc/install.ts | src/npc/life/index.ts
@@ -21,18 +23,38 @@ const npcs = import.meta.glob<Mod>(['../npc/population/index.ts', '../npc/instal
 const content = import.meta.glob<Mod>(['../content/install.ts']);
 const life = import.meta.glob<Mod>(['../life/install.ts']);
 
+/** The files of the game could not be downloaded; a reload is the way out (main.ts shows a button). */
+export class DownloadError extends Error {
+  override name = 'DownloadError';
+}
+
+/** Load a module, trying once more after `waitMs`. */
+export async function fetchModule<T>(load: () => Promise<T>, label: string, waitMs = 1500): Promise<T> {
+  try {
+    return await load();
+  } catch (first) {
+    console.warn(`[flow] ${label} did not download, trying again`, first);
+    await new Promise((r) => setTimeout(r, waitMs));
+    try {
+      return await load();
+    } catch (err) {
+      throw new DownloadError(`Part of the game (${label}) could not be downloaded. Check your connection and reload the page.`, { cause: err });
+    }
+  }
+}
+
 async function run(game: Game, mods: Record<string, () => Promise<Mod>>, label: string): Promise<string[]> {
   const done: string[] = [];
   for (const [path, load] of Object.entries(mods)) {
+    const mod = await fetchModule(load, label);
     try {
-      const mod = await load();
       for (const [name, fn] of Object.entries(mod)) {
         if (!/^install[A-Z]/.test(name) || typeof fn !== 'function') continue;
         await (fn as (g: Game) => unknown)(game);
         done.push(`${label}:${name}`);
       }
     } catch (err) {
-      console.error(`[flow] optional ${label} module ${path} failed to install`, err);
+      console.error(`[flow] ${label} module ${path} failed to install`, err);
     }
     if (done.length) break; // index.ts and install.ts usually export the same function
   }

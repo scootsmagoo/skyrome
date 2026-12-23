@@ -83,7 +83,12 @@ boot().catch((err) => {
   console.error(err);
   const el = document.createElement('div');
   el.className = 'boot-error';
-  el.textContent = `Skyrome failed to start.\n\n${err?.stack ?? err}`;
+  // A failed download says what to do; anything else shows the stack, for the bug report.
+  el.textContent = `Skyrome failed to start.\n\n${err?.name === 'DownloadError' ? err.message : (err?.stack ?? err)}`;
+  const again = document.createElement('button');
+  again.textContent = 'Reload';
+  again.onclick = () => location.reload();
+  el.appendChild(again);
   document.body.appendChild(el);
   if (window.__skyrome) window.__skyrome.error = String(err);
   else (window as any).__skyrome = { ready: false, error: String(err) };

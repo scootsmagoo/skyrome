@@ -185,7 +185,7 @@ The plain link skips the opening scene but doesn't count it as played. Shops, di
 
 ### Playing the story (needs a human)
 
-A bot plays all four chapters end to end (`node scripts/golden-path.mjs`; its last run, on 10 October 2026, took about 13 minutes). But it can't tell whether something is confusing, ugly, too easy or no fun. Each link below starts one part as if you had played up to it. Follow the gold marker, and note anything that feels wrong.
+A bot plays Act I's five chapters end to end (`node scripts/golden-path.mjs`; its last run, on 10 October 2026, took about 13 minutes). But it can't tell whether something is confusing, ugly, too easy or no fun. Each link below starts one part as if you had played up to it. Follow the gold marker, and note anything that feels wrong.
 
 | Part | Link | What to look for |
 |---|---|---|
@@ -317,6 +317,7 @@ The checks the agents run before merging (they need a real browser and a GPU, so
 
 ```bash
 npm test                              # Vitest, about 2,800 tests
+node scripts/boot-check.mjs           # after npm run build: does the built game start, with its fighters and people?
 npm run typecheck
 npm run check:controls                # real key presses in Chromium and WebKit, all three presets
 node scripts/golden-path.mjs          # a bot plays Act I from the cart to the Column
@@ -495,7 +496,7 @@ scripts/       screenshot driver, story bot, performance budget, leak and soak h
 
 ## Where things stand
 
-Updated 14 October 2026. Act I's five chapters play from start to finish, ending with the conspiracy board, and the first group of Act II, *The Purse*, follows. The city around them is lived in, and its doors open.
+Updated 14 October 2026. Act I's five chapters play from start to finish, ending with the conspiracy board, and the first two groups of Act II, *The Purse* and *The Eastern Gold*, follow (the story stops there for now). The city around them is lived in, and its doors open.
 
 | Area | Status |
 |---|---|
