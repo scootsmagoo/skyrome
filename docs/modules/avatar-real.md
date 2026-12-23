@@ -421,8 +421,8 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
 - **Layers**: what lies wholly under another garment is dropped (`coveredVertices`), the rest is kept 16 mm behind it
   (`tuckUnder`). **Hems** keep their level on short and tall people (`levelHang`).
 - **Belt, apron, shoes** (`shells.ts`, `fit.ts`, `shoes.ts`): the belt is measured on the fitted cloth; an apron is the
-  front of the fitted skirt over again, cut straight; calcei, caligae and soleae are built on the person's own foot at LOD
-  0 and 1 (paint from LOD 2). Under a paenula the tunic's upper part stays paint.
+  front of the fitted skirt over again, cut straight; calcei, caligae and soleae are measured on the reference foot once
+  and follow the person's (`fitShoes`), at LOD 0 and 1 (paint from LOD 2). `dressSamples` fills these caches after loading. Under a paenula the tunic's upper part stays paint.
 - **Hide** (per reference body vertex, cached): a vertex whose bones the garment follows closely is hidden when a ray
   out along its normal and four tilted ones all hit the cloth within 9 to 12 cm (hems and necklines fail a tilted
   probe and stay visible); long skirts also hide the thighs down to 16 cm above the hem (the leg push keeps them under

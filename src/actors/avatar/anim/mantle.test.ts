@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Rng } from '../../../core/Rng';
-import type { GarmentSpec } from '../../appearance';
+import type { GarmentKind } from '../../appearance';
 import { HumanoidAvatar } from '../HumanoidAvatar';
 import { B } from '../rig';
 import { randomAppearance } from '../variants';
@@ -14,7 +14,7 @@ beforeAll(() => {
 });
 
 /** How far each hand comes forward of its shoulder over two strides (m). */
-function reach(kind: GarmentSpec['kind'] | null, speed: number, drawn = false) {
+function reach(kind: GarmentKind | null, speed: number, drawn = false) {
   const app = randomAppearance(new Rng(3), 'plebeian-man');
   app.garments = [{ kind: 'tunica', color: '#998877' }, ...(kind ? [{ kind, color: '#665544' }] : [])];
   const av = new HumanoidAvatar(app, { body: 'classic', lod: 'low' });

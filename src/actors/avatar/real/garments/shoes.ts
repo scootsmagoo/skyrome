@@ -1,18 +1,22 @@
 /**
- * Shoes measured on the person's own feet: calcei (a closed upper that hides the toes, up over the ankle), caligae
+ * Shoes measured on the feet of the body: calcei (a closed upper that hides the toes, up over the ankle), caligae
  * (a nailed sole, a closed heel, straps over the instep laced down the middle and tied round the ankle) and soleae (a
  * sole, a strap across the foot and one round the ankle). They used to be colours painted on the foot's vertices,
  * which showed the toes through the leather and saw-toothed every strap.
  *
  * Everything is built from rings: the outline of the foot in a plane, found by rays from outside it, drawn taut so
  * leather bridges the gaps between toes. The planes stand upright along the foot, turn about a line in front of the
- * ankle, and lie level round the leg. A shoe vertex takes the skin weights of the point of the foot under it.
+ * ankle, and lie level round the leg. A shoe vertex takes the skin weights of the point of the foot under it. That is a
+ * dozen milliseconds, so each kind is made once on the reference body; a person's pair follows their feet (`fitShoes`).
  */
 import type * as THREE from 'three';
 import { B, type Rig } from '../../rig';
 import { SURF } from '../../SkinBuilder';
 import { srgb } from '../../build/common';
+import type { Sex } from '../../../appearance';
 import type { BodyArrays } from '../morph';
+import { refRig } from '../refs';
+import { bodyTemplate } from './baked';
 import { TriGrid, topFour, type NearestHit } from './bind';
 import type { ShellPiece } from './fit';
 
@@ -29,6 +33,8 @@ interface Foot {
   z: number;
   s: number;
   grid: TriGrid;
+  /** The body triangle behind each of the grid's. */
+  ids: number[];
   /** Tip of the toes and back of the heel (a), in metres before the ankle joint. */
   tip: number;
   heel: number;
@@ -52,6 +58,7 @@ function footOf(body: BodyArrays, index: ArrayLike<number>, rig: Rig, side: 1 | 
   const top = rig.joints[j + 1] + 0.16 * s;
   const own = (v: number) => body.position[v * 3] * side > 0 && FOOT_BONES.has(body.skinIndex[v * 4]);
   const tri: number[] = [];
+  const ids: number[] = [];
   let tip = -Infinity;
   let heel = Infinity;
   let low = Infinity;
@@ -60,6 +67,7 @@ function footOf(body: BodyArrays, index: ArrayLike<number>, rig: Rig, side: 1 | 
     // Any corner below the top: a far body's triangles reach over it, and the collar needs a leg all round.
     if (Math.min(...[0, 1, 2].map((k) => body.position[index[t + k] * 3 + 1])) > top) continue;
     tri.push(index[t], index[t + 1], index[t + 2]);
+    ids.push(t / 3);
     if (body.position[index[t] * 3 + 1] < 0.05 * s) {
       const a = body.position[index[t] * 3 + 2] - rig.joints[j + 2];
       tip = Math.max(tip, a);
@@ -67,7 +75,7 @@ function footOf(body: BodyArrays, index: ArrayLike<number>, rig: Rig, side: 1 | 
       low = Math.min(low, body.position[index[t] * 3 + 1]);
     }
   }
-  return { x: rig.joints[j], z: rig.joints[j + 2], s, grid: new TriGrid(body.position, tri, 0.02), tip, heel, low };
+  return { x: rig.joints[j], z: rig.joints[j + 2], s, grid: new TriGrid(body.position, tri, 0.02), ids, tip, heel, low };
 }
 
 /** The outline of the foot in the plane through `c` spanned by the across axis and `v`, `out` metres off the skin. */
@@ -173,10 +181,10 @@ function sole(b: Builder, f: Foot, seg: number, thick: number, out: number) {
   // The hull of the foot near the ground: how far it reaches each way, and the outline those reaches leave.
   const reach = new Float32Array(72).fill(-Infinity);
   const { pos, index } = f.grid;
-  for (let i = 0; i < index.length; i++) {
-    const v = index[i] * 3;
-    if (pos[v + 1] > f.low + 0.04 * f.s) continue;
-    for (let j = 0; j < 72; j++) reach[j] = Math.max(reach[j], (pos[v] - f.x) * Math.cos((j / 36) * Math.PI) + (pos[v + 2] - f.z - mid) * Math.sin((j / 36) * Math.PI));
+  const near = [...new Set(Array.from(index))].filter((v) => pos[v * 3 + 1] <= f.low + 0.04 * f.s);
+  for (let j = 0; j < 72; j++) {
+    const [c, d] = [Math.cos((j / 36) * Math.PI), Math.sin((j / 36) * Math.PI)];
+    for (const v of near) reach[j] = Math.max(reach[j], (pos[v * 3] - f.x) * c + (pos[v * 3 + 2] - f.z - mid) * d);
   }
   for (let i = 0; i < seg; i++) {
     const th = (i / seg) * Math.PI * 2;
@@ -206,11 +214,42 @@ function sole(b: Builder, f: Foot, seg: number, thick: number, out: number) {
   for (let t = flip; t < b.index.length; t += 3) [b.index[t + 1], b.index[t + 2]] = [b.index[t + 2], b.index[t + 1]];
 }
 
+interface Shoes {
+  piece: ShellPiece;
+  /** The skin of the feet they hide. */
+  hide: Uint8Array;
+  /** The body triangle under each vertex, and the weights of its 2nd and 3rd corner. */
+  on: { tri: Uint32Array; uv: Float32Array };
+}
+
+const made = new Map<string, Shoes>();
+
+/** A person's shoes: the reference pair moved with the skin under it (feet differ by size, and by girth up the ankle). */
+export function fitShoes(kind: Footwear, sex: Sex, body: BodyArrays, rig: Rig, lod: number, fine: boolean, trousers: boolean): Omit<Shoes, 'on'> | null {
+  const tpl = bodyTemplate(sex, lod);
+  if (!tpl) return null;
+  const ref = refRig(sex);
+  const key = `${kind}:${sex}:${lod}:${fine}:${trousers}`;
+  let shoes = made.get(key);
+  if (!shoes) made.set(key, (shoes = buildShoes(kind, tpl.body, tpl.index, ref, lod, fine, trousers ? 0.012 * ref.s : 0)));
+  const { piece, hide, on } = shoes;
+  const k = rig.s / ref.s;
+  const [from, to] = [tpl.body.position, body.position];
+  const position = new Float32Array(piece.count * 3);
+  for (let i = 0; i < piece.count; i++) {
+    const t = on.tri[i] * 3;
+    const [u, v] = [on.uv[i * 2], on.uv[i * 2 + 1]];
+    const [a, b, c] = [tpl.index[t] * 3, tpl.index[t + 1] * 3, tpl.index[t + 2] * 3];
+    for (let q = 0; q < 3; q++) position[i * 3 + q] = to[a + q] * (1 - u - v) + to[b + q] * u + to[c + q] * v + k * (piece.position[i * 3 + q] - from[a + q] * (1 - u - v) - from[b + q] * u - from[c + q] * v);
+  }
+  return { piece: { ...piece, position }, hide };
+}
+
 /**
- * Both shoes of a person as one garment piece, and the skin of the feet they hide. `tucked`: how far the trousers inside
+ * Both shoes on a body as one garment piece. `tucked`: how far the trousers inside
  * a boot stand off the leg.
  */
-export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<number>, rig: Rig, lod: number, fine: boolean, tucked = 0): { piece: ShellPiece; hide: Uint8Array } {
+export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<number>, rig: Rig, lod: number, fine: boolean, tucked = 0): Shoes {
   const s = rig.s;
   const seg = lod === 0 ? 18 : 14;
   const b = new Builder();
@@ -309,9 +348,12 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
   const skinWeight = new Float32Array(count * 4);
   const row = new Float32Array(25);
   const hit: NearestHit = { tri: 0, u: 0, v: 0, d2: 0 };
+  const on = { tri: new Uint32Array(count), uv: new Float32Array(count * 2) };
   for (const { foot, from, to } of own)
     for (let i = from; i < to; i++) {
       foot.grid.nearest(b.position[i * 3], b.position[i * 3 + 1], b.position[i * 3 + 2], 0.3 * s, hit);
+      on.tri[i] = foot.ids[hit.tri];
+      on.uv.set([hit.u, hit.v], i * 2);
       row.fill(0);
       [1 - hit.u - hit.v, hit.u, hit.v].forEach((w, c) => {
         const t = foot.grid.index[hit.tri * 3 + c];
@@ -331,6 +373,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
   return {
     piece: { count, position, normal: smoothNormals(position, index2), color: Float32Array.from(b.color), surf, skinIndex, skinWeight, cloth, trim: new Float32Array(count * 4), clavus: new Float32Array(count * 4), legs: new Float32Array(count * 4), index: index2 },
     hide,
+    on,
   };
 }
 

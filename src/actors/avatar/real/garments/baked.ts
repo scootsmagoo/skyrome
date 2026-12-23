@@ -38,6 +38,13 @@ const meshes = new Map<string, BakedMesh>();
 let templateOf: TemplateSource | null = null;
 let loaded = false;
 /** The rules of each garment (fit.ts registers them when it loads), so the bindings can be made at load time. */
+let warmUp: (() => Iterable<unknown>) | null = null;
+
+/** Work that fills the caches of the common outfits a step at a time (shells.ts). */
+export function registerWarmUp(fn: () => Iterable<unknown>) {
+  warmUp = fn;
+}
+
 let rulesOf: ((sex: Sex, id: BakedId) => GarmentRules) | null = null;
 
 export function registerGarmentRules(fn: (sex: Sex, id: BakedId) => GarmentRules) {
@@ -87,6 +94,10 @@ export async function loadBakedGarments(loader: GLTFLoader, baseUrl: string, tem
       boundGarment(sex as Sex, id as BakedId, Number(lod), rulesOf(sex as Sex, id as BakedId));
       await new Promise((r) => setTimeout(r, 0));
     }
+  // The rest (which layer hides which, the shoes) is not waited for.
+  void (async () => {
+    for (const _ of warmUp?.() ?? []) await new Promise((r) => setTimeout(r, 4));
+  })();
 }
 
 /** Metres of the packed pattern coordinates' and border distances' full range (tools/characters/drape/finish.mjs). */
@@ -135,6 +146,11 @@ export function hasBaked(sex: Sex, id: BakedId, lod: number): boolean {
 /** The triangles of a reference body (every morphed body of that sex and LOD shares them). */
 export function bodyIndex(sex: Sex, lod: number): ArrayLike<number> | null {
   return templateOf?.(sex, lod)?.index ?? null;
+}
+
+/** The reference body itself. */
+export function bodyTemplate(sex: Sex, lod: number) {
+  return templateOf?.(sex, lod) ?? null;
 }
 
 /** For tests and tools: register a garment mesh and the template source directly. */

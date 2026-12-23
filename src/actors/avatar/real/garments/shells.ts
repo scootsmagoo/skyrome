@@ -26,8 +26,10 @@ import { buildRealSkirt, type SkirtCover } from './skirt';
 import { buildTogaDrapery } from './drape';
 import { buildRealCloak, buildRealPalla } from './cloaks';
 import { apronOver, bakedPlan, fitBaked, type FittedGarment, type ShellPiece } from './fit';
-import { bodyIndex } from './baked';
-import { buildShoes, wearsShoes } from './shoes';
+import { bodyTemplate, registerWarmUp } from './baked';
+import { fitShoes, wearsShoes } from './shoes';
+import { refRig } from '../refs';
+import type { Appearance, GarmentKind, Sex } from '../../../appearance';
 import type { BuildShells, RealContext } from '../types';
 
 /** The torso profile of the procedural builders, answering from the real body's silhouette. */
@@ -159,8 +161,7 @@ export const buildShells: BuildShells = (rc) => {
     // Round to a little behind the hips, straight at the hem.
     pieces.push(apronOver(tunic, (_x, y, z) => Math.min(y - hem, z - bp.centre(L.hip) + 0.03 * s), 0.007 * s, o.apron.color));
   }
-  const feet = wearsShoes(o.footwear, rc.lod) ? bodyIndex(rc.sex, rc.lod) : null;
-  const shoes = feet && buildShoes(o.footwear as 'calcei', rc.body, feet, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', o.braccae ? 0.012 * s : 0);
+  const shoes = wearsShoes(o.footwear, rc.lod) ? fitShoes(o.footwear, rc.sex, rc.body, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', !!o.braccae) : null;
   if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
   if (baked && (plan.top || plan.stola)) {
@@ -361,3 +362,30 @@ function keepOutside(geometry: THREE.BufferGeometry, bp: BodyProfile, from: numb
     if (r < need) pos.setXYZ(v, (x / r) * need, y, zc + (dz / r) * need);
   }
 }
+
+/** What the street wears: dressing the reference bodies in it once finds which layer hides which and makes the shoes. */
+const SAMPLES: [Sex, GarmentKind[], Appearance['footwear']][] = [
+  ['male', ['tunica'], 'soleae'],
+  ['male', ['tunica', 'paenula'], 'calcei'],
+  ['male', ['tunica', 'lacerna'], 'calcei'],
+  ['male', ['tunica', 'toga'], 'calcei'],
+  ['male', ['tunica', 'toga', 'palla'], 'calcei'],
+  ['male', ['tunica-long', 'palla'], 'soleae'],
+  ['male', ['tunica', 'sagum'], 'caligae'],
+  ['female', ['tunica-long'], 'calcei'],
+  ['female', ['tunica-long', 'palla'], 'soleae'],
+  ['female', ['tunica-long', 'stola', 'palla'], 'calcei'],
+];
+
+function* dressSamples() {
+  for (const lod of [1, 0, 2] as const)
+    for (const [sex, kinds, footwear] of SAMPLES) {
+      const body = bodyTemplate(sex, lod)?.body;
+      if (!body) continue;
+      const garments = kinds.map((kind) => ({ kind, color: '#888888' }));
+      const app: Appearance = { sex, age: 'adult', build: 'average', height: 1.7, skin: '#b08060', hair: { style: kinds.length > 2 && sex === 'male' ? 'veiled' : 'bald', color: '#222222' }, garments, footwear };
+      buildShells({ app, rig: refRig(sex), sex, lod, body })?.geometry.dispose();
+      yield;
+    }
+}
+registerWarmUp(dressSamples);

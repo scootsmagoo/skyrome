@@ -19,7 +19,7 @@ import { apronOver, bakedPlan, fitBaked, rulesFor } from './fit';
 import { pushLimb } from './limbs';
 import { paintBody } from './paint';
 import { buildShells } from './shells';
-import { buildShoes } from './shoes';
+import { buildShoes, fitShoes } from './shoes';
 
 const root = new URL('../../../../../', import.meta.url).pathname;
 
@@ -368,6 +368,28 @@ describe('fitting baked garments to people', () => {
           if (b >= 0) expect(b - a).toBeGreaterThan(tucked * 0.8);
         }
       }
+  });
+
+  it("a person's shoes are the ones measured on their own feet, to a few millimetres, on a flat sole", () => {
+    const tpl = bodies.get('male')!;
+    for (const [height, build] of [[1.6, 'slight'], [1.85, 'heavy']] as const) {
+      const rc = dressed({ height, build });
+      for (const kind of ['calcei', 'caligae', 'soleae'] as const) {
+        const own = buildShoes(kind, rc.body, tpl.index[0], rc.rig, 0, false).piece;
+        const fit = fitShoes(kind, 'male', rc.body, rc.rig, 0, false, false)!.piece;
+        const g = new TriGrid(own.position, own.index, 0.02);
+        const low = Math.min(...own.position.filter((_, i) => i % 3 === 1));
+        const hit = { tri: 0, u: 0, v: 0, d2: 0 };
+        let flat = 0;
+        for (let i = 0; i < fit.count; i++) {
+          g.nearest(fit.position[i * 3], fit.position[i * 3 + 1], fit.position[i * 3 + 2], 0.1, hit);
+          expect(Math.sqrt(hit.d2)).toBeLessThan(0.008);
+          expect(fit.position[i * 3 + 1]).toBeGreaterThan(low - 0.001);
+          if (fit.position[i * 3 + 1] < low + 0.001) flat++;
+        }
+        expect(flat).toBeGreaterThan(60);
+      }
+    }
   });
 
   it('a binding fitted back onto its own reference body returns the baked cloth', () => {
