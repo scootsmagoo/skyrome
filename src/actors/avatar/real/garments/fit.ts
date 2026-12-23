@@ -557,6 +557,9 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
     // Clavi down the tunic skirt: the stripes at |x| = 0.07 s where the cloth leaves the belt, followed down the
     // cloth by its pattern u (a stripe woven into the cloth runs into the folds).
     if (isTunic && outfit.tunic?.clavi && !outfit.armor.body) clavi(m, position, count, s, outfit.tunic.clavi, clavus);
+    // An outer layer is marked all over, but not at the neck, where chin and hair lie on it (LAYER_DEPTH in clothMaterial.ts).
+    const outerFlag = (i: number) => (spec.clear && spec.clear(m.part[i]) > 0.02 ? (position[i * 3 + 1] < rc.rig.joints[B.upperArmL * 3 + 1] - 0.06 * s ? 0.25 : 0.125) : 0);
+    for (let i = 0; i < count; i++) legsA[i * 4 + 3] = outerFlag(i);
     if (spec.legs) {
       legs ??= legRadii(rc.body, rc.rig);
       for (let i = 0; i < count; i++) {
@@ -593,6 +596,8 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         const x = position[i * 3];
         const y = position[i * 3 + 1];
         if (y > shoulder + 0.05 * s) continue;
+        // The arm hangs outside the toga's inner wrap: pushed by it, the wrap came out through the mantle.
+        if (spec.clear && spec.clear(m.part[i]) < 0.02) continue;
         // Below the crotch the cloth out at the sides hangs by the hands, the rest by the legs.
         if (y <= L.crotch && (y < wrist - 0.45 * s || Math.abs(x) < 0.19 * s)) continue;
         const side = x >= 0 ? 1 : -1;
@@ -603,7 +608,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         legsA[i * 4 + 1] = axisTmp[1];
         // Over the shoulder the cloth lies on the arm and turns with it: nothing to push there.
         legsA[i * 4 + 2] = Math.min(thick, rest * 0.98) * (1 - smooth(shoulder - 0.08 * s, shoulder + 0.02 * s, y));
-        legsA[i * 4 + 3] = side > 0 ? 3.25 : 5.25;
+        legsA[i * 4 + 3] = (side > 0 ? 3 : 5) + outerFlag(i);
         clothA[i * 4 + 1] = elbow;
       }
     }

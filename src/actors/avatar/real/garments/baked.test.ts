@@ -11,6 +11,7 @@ import type { Appearance, Sex } from '../../../appearance';
 import { B, computeRig } from '../../rig';
 import { SURF } from '../../SkinBuilder';
 import { levels } from '../../build/body';
+import { HumanoidAvatar } from '../../HumanoidAvatar';
 import { morphBody, type BodyArrays } from '../morph';
 import { refRig } from '../refs';
 import { TriGrid, fitGarment } from './bind';
@@ -217,6 +218,77 @@ describe('fitting baked garments to people', () => {
     morphBody(src, refRig(sex), rig, out);
     return { app, rig, sex, lod: 0 as const, body: { ...src, position: out.position, normal: out.normal } as BodyArrays, index: tpl.index[0] };
   };
+
+  it('through a stride no cloth comes out through the layer over it', () => {
+    // Person drawn flat from behind, 1 cm pixels: how much of the inner cloth lies in front of the outer cloth's outside,
+    // by up to 15 cm (cm2, the mean over the cycle).
+    const PX = 0.01;
+    const N = 200;
+    const flat = (p: Float32Array, index: ArrayLike<number>) => {
+      const depth = new Float32Array(N * N).fill(-Infinity);
+      const out = new Uint8Array(N * N);
+      const X = (i: number) => N / 2 - p[i * 3] / PX, Y = (i: number) => N - p[i * 3 + 1] / PX;
+      for (let t = 0; t < index.length; t += 3) {
+        const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+        const [ax, ay, bx, by, cx, cy] = [X(a), Y(a), X(b), Y(b), X(c), Y(c)];
+        const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+        if (Math.abs(area) < 1e-6) continue;
+        for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy))); y <= Math.min(N - 1, Math.max(ay, by, cy)); y++)
+          for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= Math.min(N - 1, Math.max(ax, bx, cx)); x++) {
+            const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
+            if (u < 0 || v < 0 || u + v > 1) continue;
+            const z = -(p[a * 3 + 2] * (1 - u - v) + p[b * 3 + 2] * u + p[c * 3 + 2] * v);
+            if (z <= depth[y * N + x]) continue;
+            depth[y * N + x] = z;
+            out[y * N + x] = area < 0 ? 1 : 0;
+          }
+      }
+      return { depth, out };
+    };
+    const through = (over: Partial<Appearance>, outerId: string, speed: number) => {
+      const rc = dressed(over);
+      const all = fitBaked(rc, bakedPlan(rc)).garments;
+      const av = new HumanoidAvatar(rc.app, { body: 'classic', lod: 'low' });
+      const state = { speed, forwardSpeed: speed, strafeSpeed: 0, verticalSpeed: 0, grounded: true, sprinting: speed > 5.5, sneaking: false, turnRate: 0 };
+      for (let k = 0; k < 90; k++) av.update(1 / 60, state);
+      const [m, p, r] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3()];
+      let sum = 0;
+      for (let f = 0; f < 10; f++) {
+        for (let k = 0; k < 5; k++) av.update(1 / 60, state);
+        av.root.updateMatrixWorld(true);
+        av.skeleton.update();
+        const bones = Array.from({ length: 25 }, (_, b) => new THREE.Matrix4().fromArray(av.skeleton.boneMatrices!, b * 16));
+        const drawn = all.map((g) => {
+          const pos = new Float32Array(g.count * 3);
+          for (let i = 0; i < g.count; i++) {
+            m.elements.fill(0);
+            for (let q = 0; q < 4; q++) for (let e = 0; e < 16; e++) m.elements[e] += bones[g.skinIndex[i * 4 + q]].elements[e] * g.skinWeight[i * 4 + q];
+            r.fromArray(g.position, i * 3);
+            pushLimb(p.copy(r).applyMatrix4(m), r, g.legs.subarray(i * 4, i * 4 + 4), g.cloth[i * 4 + 1], bones, m).toArray(pos, i * 3);
+          }
+          return { id: g.id as string, ...flat(pos, g.index) };
+        });
+        const o = drawn.find((d) => d.id === outerId)!;
+        for (const d of drawn) if (d !== o) for (let i = 0; i < N * N; i++) if (o.out[i] && d.depth[i] > o.depth[i] && d.depth[i] < o.depth[i] + 0.15) sum++;
+      }
+      return (sum * PX * PX * 1e4) / 10;
+    };
+    const over = (kind: 'paenula' | 'sagum' | 'palla') => ({ garments: [{ kind: 'tunica', color: '#eee' }, { kind, color: '#543' }] }) as Partial<Appearance>;
+    const matron = { sex: 'female', height: 1.62, garments: [{ kind: 'tunica-long', color: '#eee' }, { kind: 'stola', color: '#c33' }, { kind: 'palla', color: '#336' }] } as Partial<Appearance>;
+    for (const speed of [1.4, 4.5, 6.8]) {
+      expect(through(over('paenula'), 'paenula', speed), `paenula ${speed}`).toBeLessThan(3);
+      expect(through(over('sagum'), 'sagum', speed), `sagum ${speed}`).toBeLessThan(5);
+      expect(through(over('palla'), 'palla', speed), `pallium ${speed}`).toBeLessThan(5);
+      expect(through(matron, 'palla', speed), `palla ${speed}`).toBeLessThan(3);
+    }
+  });
+
+  it('an outer layer is marked to be drawn a little nearer, but for the neck; what lies under it is not', () => {
+    const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee' }, { kind: 'paenula', color: '#543' }] });
+    const shoulder = rc.rig.joints[B.upperArmL * 3 + 1];
+    for (const g of fitBaked(rc, bakedPlan(rc)).garments)
+      for (let i = 0; i < g.count; i++) expect(g.legs[i * 4 + 3] % 1 > 0.2).toBe(g.id === 'paenula' && g.position[i * 3 + 1] < shoulder - 0.06 * rc.rig.s);
+  });
 
   it('hems keep their level: a child in a long tunic does not drag it along the ground', () => {
     const rc = dressed({ age: 'child', build: 'slight', height: 1.3, garments: [{ kind: 'tunica-long', color: '#eee' }] });

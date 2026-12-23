@@ -111,23 +111,28 @@ const LEG_PUSH = /* glsl */ `
 if (legs.z > 0.0) {
   bool armed = legs.w > 2.5;
   vec3 lift = vec3(0.0);
-  for (int k = 0; k < 2; k++) {
-    // Beside the hands the thigh pushes too: a cloak's side hangs between the forearm and the striding leg.
-    bool arm = armed && (k == 1 || position.y > 0.78 * cloth.y);
-    float side = armed ? (legs.w < 4.0 ? 1.0 : -1.0) : (k == 0 ? 1.0 : -1.0);
-    // (Low behind it, the calf: the same as for the cloth next to it that hangs by the legs.)
-    bool calf = armed && !arm && position.z < legs.y && position.y < 0.67 * cloth.y;
-    float bi = calf ? (side > 0.0 ? ${B.shinL}.0 : ${B.shinR}.0) : armed && !arm ? (side > 0.0 ? ${B.thighL}.0 : ${B.thighR}.0) : arm ? (k == 0 ? (side > 0.0 ? ${B.upperArmL}.0 : ${B.upperArmR}.0) : (side > 0.0 ? ${B.forearmL}.0 : ${B.forearmR}.0))
-                   : legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0);
-    vec3 e = vec3(side * legs.x * (armed && !arm ? 0.42 : 1.0), arm ? cloth.y : calf ? min(position.y, 0.445 * cloth.y) : legs.w >= 2.0 && !armed ? min(position.y, cloth.y) : position.y, legs.y);
+  // Two limbs for most cloth: both thighs or both calves. Low behind the leg an outer layer (a quarter more) goes by the
+  // calves and the thighs, since the skirt under it goes by the thighs; cloth at the arms' height goes by the upper arm,
+  // the forearm, and below the hip by the leg on its side too.
+  float u = position.y / cloth.y;
+  for (int n = 0; n < (armed || legs.w > 2.2 ? 4 : 2); n++) {
+    bool arm = armed && n < 2;
+    if (armed && (n == 0 ? u < 0.78 : n == 2 ? u > 0.91 : n == 3 && u > (position.z > legs.y ? 0.48 : 0.67))) continue;
+    float side = armed ? (legs.w < 4.0 ? 1.0 : -1.0) : (n == 0 || n == 2 ? 1.0 : -1.0);
+    bool calf = armed ? n == 3 : legs.w > 1.5 && n < 2;
+    float bi = calf ? (side > 0.0 ? ${B.shinL}.0 : ${B.shinR}.0) : !arm ? (side > 0.0 ? ${B.thighL}.0 : ${B.thighR}.0)
+      : n == 0 ? (side > 0.0 ? ${B.upperArmL}.0 : ${B.upperArmR}.0) : (side > 0.0 ? ${B.forearmL}.0 : ${B.forearmR}.0);
+    vec3 e = vec3(side * legs.x * (armed && !arm ? 0.42 : 1.0), arm ? cloth.y : calf ? min(position.y, armed ? 0.445 * cloth.y : cloth.y) : position.y, legs.y);
     vec3 out0 = vec3(position.x - e.x, 0.0, position.z - e.z);
     // Never in toward the body's middle: cloth between an arm and the ribs goes forward or back.
     out0.x = side * max(0.0, side * out0.x);
     float o0 = length(out0);
     if (o0 < 1e-4) continue;
-    float r = min(armed && !arm ? 0.115 * cloth.y : legs.z, o0 * 0.98);
+    // A thigh's thickness and a cloak's clearance: no less than the skirt under it keeps (fit.ts).
+    float r = min(armed && !arm ? 0.146 * cloth.y * min(1.0, (0.91 - u) / 0.06) : legs.z, o0 * 0.98);
+    if (r <= 0.0) continue;
     mat4 bm = bindMatrixInverse * getBoneMatrix(bi) * bindMatrix;
-    vec2 seg = arm ? (k == 0 ? vec2(0.0, 0.285) : vec2(-0.43, 0.0)) * cloth.y : vec2(-0.16, 0.16);
+    vec2 seg = arm ? (n == 0 ? vec2(0.0, 0.285) : vec2(-0.43, 0.0)) * cloth.y : vec2(-0.16, 0.16);
     vec3 a = (bm * vec4(e + vec3(0.0, seg.x, 0.0), 1.0)).xyz;
     vec3 ab = (bm * vec4(e + vec3(0.0, seg.y, 0.0), 1.0)).xyz - a;
     vec3 dir = mat3(skinMatrix) * (out0 / o0);
@@ -135,7 +140,7 @@ if (legs.z > 0.0) {
     if (!arm) dir.y = max(dir.y, 0.0);
     dir = normalize(dir);
     // A forearm held out level goes out through the cloth: driven to its far end, the cloth stood out in shards.
-    float hang = arm && k == 1 ? clamp((ab.y / length(ab) - 0.35) / 0.3, 0.0, 1.0) : 1.0;
+    float hang = arm && n == 1 ? clamp((ab.y / length(ab) - 0.35) / 0.3, 0.0, 1.0) : 1.0;
     vec3 q = transformed - a;
     q -= ab * clamp(dot(q, ab) / dot(ab, ab), 0.0, 1.0);
     float t = dot(q, dir);
@@ -151,6 +156,22 @@ if (legs.z > 0.0) {
     }
   }
   transformed += lift;
+}
+#endif
+`;
+
+/**
+ * An outer layer (the quarter in `legs.w`) is drawn a little nearer than it is, in depth only and only where its outside
+ * faces the camera: two layers that slide over each other by a centimetre or two in a stride never change places. More
+ * with distance, where both are coarser and the whole person is a few dozen pixels high.
+ */
+const LAYER_DEPTH = /* glsl */ `
+#ifdef USE_SKINNING
+if (fract(legs.w) > 0.2) {
+  float layerDist = length(mvPosition.xyz);
+  float nearer = (0.03 + 0.0027 * layerDist) * clamp(-3.0 * dot(normalize(transformedNormal), mvPosition.xyz) / layerDist, 0.0, 1.0);
+  vec4 moved = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + min(nearer, 0.2 * layerDist), 1.0);
+  gl_Position.z = moved.z / moved.w * gl_Position.w;
 }
 #endif
 `;
@@ -191,7 +212,8 @@ function patch(shader: { vertexShader: string; fragmentShader: string }, withCov
         '#include <common>\nattribute vec4 cloth;\nattribute vec4 trim;\nattribute vec4 clavus;\nattribute vec4 legs;\nvarying vec4 vCloth;\nvarying vec4 vTrim;\nvarying vec4 vClavus;',
       )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = cloth;\nvTrim = trim;\nvClavus = clavus;')
-      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${LEG_PUSH}`);
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${LEG_PUSH}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${LAYER_DEPTH}`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCloth;\nvarying vec4 vTrim;\nvarying vec4 vClavus;');
     return;
   }
