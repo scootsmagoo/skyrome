@@ -20,9 +20,11 @@ export interface Thing {
   text: string;
   /** Source and confidence. */
   source: string;
+  /** Where it stands from the landmark's centre, game m out along the façade normal and sideways along the façade (default: before the façade, thingPoint). */
+  place?: { forward: number; side: number };
 }
 
-const t = (at: string, kind: ThingKind, title: string, text: string, source: string, latin?: string): Thing => ({ at, kind, title, text, source, latin });
+const t = (at: string, kind: ThingKind, title: string, text: string, source: string, latin?: string, place?: Thing['place']): Thing => ({ at, kind, title, text, source, latin, place });
 
 export const THINGS: Thing[] = [
   // ---- dist-forum-romanum
@@ -76,7 +78,9 @@ export const THINGS: Thing[] = [
 
   // ---- dist-circus-maximus
   t('circus-maximus', 'vista', 'Two hundred and fifty thousand seats', 'Pliny says the Circus holds two hundred and fifty thousand; Trajan has just rebuilt it and added a new tier of seats. Twelve chariots can start in a line. The Greens, the Blues, the Reds and the Whites have their stables near the Campus: the arguments begin the night before the games.', 'Pliny NH 36.102; Pliny Panegyricus 51 [A]; Dio 68.7 [A]'),
-  t('porta-capena', 'note', 'The dripping gate', 'The aqueducts of the Marcia, the Tepula and the Julia cross the old Servian gate on their arches, and the water seeps through to fall on whoever walks under. The poets call it the dripping Capena. The beggars say it is the cheapest bath in Rome, and the Appian Way, the queen of roads, starts at its foot.', 'Juvenal 3.11 (madidam Capenam); Frontinus Aq. 19 [A]'),
+  t('porta-capena', 'note', 'The dripping gate', 'The aqueducts of the Marcia, the Tepula and the Julia cross the old Servian gate on their arches, and the water seeps through to fall on whoever walks under. The poets call it the dripping Capena. The beggars say it is the cheapest bath in Rome, and the Appian Way, the queen of roads, starts at its foot.', 'Juvenal 3.11 (madidam Capenam); Frontinus Aq. 19 [A]',
+    // Beside the Appian Way outside the gate: before the arch it stood in the middle of the opening's ambush.
+    undefined, { forward: 19, side: 6 }),
   t('obelisk-circus-maximus', 'inscription', 'The obelisk from the Sun’s city', 'Augustus brought this obelisk from Heliopolis in Egypt and set it on the spine of the Circus. On the sides, the old Egyptian signs tell of a king who ruled before Rome was a village. Carters point at it when they give directions to the Circus’s far end.', 'Pliny NH 36.71; the dedication to the Sun [A]', 'IMP · CAESAR · DIVI · F · AVGVSTVS · … · SOLI · DONVM · DEDIT'),
   t('pulvinar', 'note', 'The emperor’s box', 'On the Palatine side of the Circus, the pulvinar, the shrine-box where the gods’ images are set to watch the games and where the emperor sits with his family. When Trajan comes, he comes like any citizen, and people shout their petitions up to him.', 'Suetonius Aug. 45; Pliny Panegyricus 51 [A]'),
   t('arch-titus-circus', 'inscription', 'The Senate’s arch to Titus', 'An arch at the end of the Circus, set up by the Senate and People to Titus for having subdued the Jewish nation and destroyed the city of Jerusalem, which no commander before him had succeeded in taking. The statues on top are of the emperor in a four-horse chariot.', 'CIL VI 944, paraphrased [A]', 'SENATVS · POPVLVSQVE · ROMANVS · IMP · TITO · CAESARI · DIVI · VESPASIANI · F · … · GENTEM · IVDAEORVM · DOMVIT'),

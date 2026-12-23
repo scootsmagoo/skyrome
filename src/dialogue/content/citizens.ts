@@ -10,7 +10,7 @@
 import { todaysFestivals } from '../../content/director';
 import { askText, groupOf, pronouns, topicsFor, TOPICS, type Group, type TopicContext } from '../../content/folk/topics';
 import { makePersona, vary, type Persona } from '../../content/folk/persona';
-import { completed, hourNow, rotate, rumors } from '../../content/talk';
+import { columnEve, completed, hourNow, rotate, rumors } from '../../content/talk';
 import { defineDialogue, type DialogueContext } from '../types';
 
 const night = (c: DialogueContext) => {
@@ -36,7 +36,7 @@ const vigiles = defineDialogue({
     pass: { text: 'Then go home, and keep water in your room. Prefect’s order.', end: true },
     trouble: {
       text: (c) => rotate(c, 'trouble', [
-        'A chimney fire on the Vicus Iugarius, two muggings in the Velabrum, and a man who tried to fight the Meta Sudans. A quiet night.',
+        'A kitchen fire on the Vicus Iugarius, two muggings in the Velabrum, and a man who tried to fight the Meta Sudans. A quiet night.',
         'Somebody left a brazier on the stairs of an insula by the Circus. Somebody will be beaten with rods in the morning.',
         'It’s the Lemuria. Half the city is banging pans at midnight and the other half is swearing at them. We just walk.',
       ]),
@@ -108,7 +108,7 @@ function personaOf(c: DialogueContext): Persona {
   return p;
 }
 
-const tctx = (c: DialogueContext): TopicContext => ({ hour: hourNow(c), lemuria: todaysFestivals(c.game).includes('fest-lemuria') });
+const tctx = (c: DialogueContext): TopicContext => ({ hour: hourNow(c), lemuria: todaysFestivals(c.game).includes('fest-lemuria'), columnEve: columnEve(c) });
 const offered = (c: DialogueContext, id: string) => topicsFor(personaOf(c), tctx(c)).some((t) => t.id === id);
 const group = (c: DialogueContext) => groupOf(personaOf(c));
 

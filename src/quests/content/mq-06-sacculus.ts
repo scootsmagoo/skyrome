@@ -289,13 +289,14 @@ const report: QuestStageDef = {
 
 const done: QuestStageDef = {
   journal:
-    'The Purse is broken: the grain, the arms and the bank. Pudens leaves Euhodus and Hermogenes in their shops, watched. One group of four, and he wants three before October.',
+    'The Purse is broken: the grain, the arms and the bank. Pudens leaves Euhodus and Hermogenes in their shops, watched. He wants three groups of the four broken before October.',
   onEnter: (q) => {
     const g = q.game;
     unmark(g);
     unstage(g, AVITUS);
     stopPoll(g);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Purse is broken', subtitle: 'One of four. Pudens wants three.', duration: 7 });
+    const gold = ['mercator-piperis', 'asclepiodotus', 'mardonius'].every((id) => q.flag(`board:${id}`) === true);
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Purse is broken', subtitle: gold ? 'Two of four. Pudens wants three.' : 'One of four. Pudens wants three.', duration: 7 });
   },
   end: 'complete',
 };

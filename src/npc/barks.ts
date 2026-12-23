@@ -292,9 +292,9 @@ const THUNDER: readonly string[] = [
 ];
 
 const WEAPON: readonly string[] = [
-  'Put that away! This is the Forum, not the arena!',
+  'Put that away! This is a street, not the arena!',
   "Watch! Watch! Somebody's drawn steel!",
-  'Sheathe that blade! This is the Forum!',
+  'Sheathe that blade! Do you want to be arrested?',
   'Put that away before the cohort sees it.',
   'Di immortales — he\'s armed!',
   'Easy, friend. Easy.',

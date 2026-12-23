@@ -52,6 +52,8 @@ export function groupOf(p: Persona): Group {
 export interface TopicContext {
   hour: number;
   lemuria: boolean;
+  /** The day before the Column's dedication. */
+  columnEve: boolean;
 }
 
 export interface Topic {
@@ -589,9 +591,9 @@ const CITY: Topic[] = [
     id: 'column',
     kind: 'city',
     ask: 'What do you think of the Column?',
-    answer: (p) =>
+    answer: (p, t) =>
       by(p, 'column', {
-        plebs: ['A hundred feet of the Dacian war wound round and round, and nobody can see past the fourth turn. But it’s ours. Tomorrow the emperor dedicates it.', 'They say his ashes will go in the base when he dies. A soldier’s tomb, in the middle of the Forum. That’s a man who knows how to be remembered.'],
+        plebs: [`A hundred feet of the Dacian war wound round and round, and nobody can see past the fourth turn. But it’s ours.${t.columnEve ? ' Tomorrow the emperor dedicates it.' : ''}`, 'They say his ashes will go in the base when he dies. A soldier’s tomb, in the middle of the Forum. That’s a man who knows how to be remembered.'],
         slave: ['I carried stone for it, the year before last. My shoulder remembers the Column very well.'],
         poor: ['Very tall. You can’t eat a column.'],
         elite: ['Apollodorus is a genius and knows it, which is tiresome. But it is a remarkable thing. The libraries on either side are the real treasure.'],

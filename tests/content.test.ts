@@ -11,7 +11,7 @@ import { AVATAR_ROLES } from '../src/actors/avatar/variants';
 import { ARCHETYPE_BARKS, DISTRICT_BARKS, DISTRICTS, FESTIVAL_BARKS, barkFits, districtAt, festivalsOn, pickBark, REACTION_BARKS } from '../src/content/barks';
 import { CONTAINERS, STREET_CONTAINERS, UNOWNED_CONTAINERS, routePoint } from '../src/content/containers';
 import { lampSpecs } from '../src/content/lamps';
-import { CAPENA_FALLBACK_SPAWN, CONTENT_LOCATIONS, CONTENT_SPOTS, CONTRACT_SPOT_IDS, FRONT_SPOTS, LANDMARK_LOCATIONS, OPENING_SPOTS, STREET_SPOTS, isKnownPlace } from '../src/content/places';
+import { CAPENA_FALLBACK_SPAWN, CONTENT_LOCATIONS, CONTENT_SPOTS, CONTRACT_SPOT_IDS, FRONT_SPOTS, LANDMARK_LOCATIONS, OPENING_SPOTS, STREET_SPOTS, isKnownPlace, atLandmark } from '../src/content/places';
 import { isSolidLandmark, solidLandmarkAt } from '../src/content/ground';
 import { SPAWN_INSIDE } from '../src/game/GameFlow';
 import { GOLDEN_PATH_LENGTH, onPath, projectOnPath } from '../src/content/route';
@@ -562,6 +562,13 @@ describe('AC-23: a "thing" at every tier-1 landmark of the v0.1 districts', () =
       expect(solidLandmarkAt(p.x, p.z, 0)?.id ?? null, `${t.at} thing is outside every building`).toBeNull();
     }
     expect(new Set(THINGS.map((t) => t.at)).size).toBe(THINGS.length);
+    // The Capena gate's board is out of the opening's way: the builder's spots run from the spawn,
+    // 15 m out on the road, to the knife-men under the arch (palcirc-capena.ts).
+    const gate = thingPoint(THINGS.find((t) => t.at === 'porta-capena')!)!;
+    for (const f of [15, 11, 5.5, 0]) {
+      const p = atLandmark('porta-capena', f, 0);
+      expect(Math.hypot(gate.x - p.x, gate.z - p.z), `the board, from the road ${f} m out`).toBeGreaterThan(5);
+    }
     // Nothing from after AD 113 is promised.
     for (const t of THINGS) expect(t.text, t.at).not.toMatch(/Hadrian|Severus|Constantine|Caracalla|Diocletian|Aurelian|Venus and Roma/);
     expect(THINGS.filter((t) => t.kind === 'vista').length).toBeGreaterThanOrEqual(8);

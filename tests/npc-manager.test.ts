@@ -310,6 +310,34 @@ describe('the Lemuria (GDD §14.10)', () => {
   });
 });
 
+describe('people on another level (a cell under the street)', () => {
+  /** A citizen 2 m in front of the player, who stands `up` metres above him for 40 s. */
+  async function heard(up: number, hostile = false) {
+    const h = await npcHarness({ hour: 10, opts: { crowd: false } });
+    const engage = vi.fn();
+    (h.game as unknown as { combat: unknown }).combat = { engage, isInCombat: () => false };
+    h.face(0);
+    h.run(0.5);
+    const n = h.pop.spawnAmbient('citizen', 0, 2, Math.PI, { escorts: false })!;
+    n.hostile = hostile;
+    h.player.position.y = up;
+    h.player.combatStance = true;
+    const bark = vi.spyOn(h.pop, 'bark');
+    h.run(40);
+    return { barks: bark.mock.calls.length, engaged: engage.mock.calls.length };
+  }
+
+  it('neither greet nor warn the player overhead; on the same street they do', async () => {
+    expect((await heard(0)).barks).toBeGreaterThan(0);
+    expect((await heard(12)).barks).toBe(0);
+  }, 30000);
+
+  it('a hostile one does not pick a fight through the floor', async () => {
+    expect((await heard(0, true)).engaged).toBeGreaterThan(0);
+    expect((await heard(12, true)).engaged).toBe(0);
+  }, 30000);
+});
+
 describe('guards and scripted fights', () => {
   async function fight() {
     const h = await npcHarness({ hour: 10, opts: { crowd: false } });

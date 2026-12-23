@@ -98,10 +98,8 @@ export const DISTRICT_BARKS: Record<DistrictId, BarkLine[]> = {
     night('Move along, citizen. Now.'),
   ],
   'dist-fora-imperialia': [
-    day('Tomorrow they dedicate the Column! Every Dacian in Rome is either hiding or carving.'),
     day('The roof of the Basilica Ulpia is gilded bronze. Gilded!'),
     day('Apollodorus built it. Apollodorus builds everything. Apollodorus will build my tomb at this rate.'),
-    day('Scaffolds coming down tonight. Stand clear unless you want a beam on your head.'),
     night('All that marble, white as bone in the dark.'),
   ],
   'dist-velia': [
@@ -187,6 +185,8 @@ export const FESTIVAL_BARKS: Record<string, BarkLine[]> = {
     night('Who’s there? … Nobody. Nobody’s there.'),
   ],
   'fest-columna-eve': [
+    day('Tomorrow they dedicate the Column! Every Dacian in Rome is either hiding or carving.'),
+    day('Scaffolds coming down tonight. Stand clear unless you want a beam on your head.'),
     day('Tomorrow the Column! They say the emperor himself will be there at dawn.'),
     day('Garlands for Venus Genetrix! Her temple is rededicated tomorrow too.'),
     day('A hundred Roman feet, and a stair inside, a hundred and eighty-five steps!'),
@@ -199,7 +199,7 @@ export const REACTION_BARKS: Record<string, BarkLine[]> = {
   sordidus: [any('Gods, you stink. Go to the baths, or at least a fountain.'), any('Is that blood? Keep walking.'), any('Did you swim in the Cloaca?')],
   'toga-woman': [day('A woman in a toga? Shameless!'), day('In a toga? Has her husband divorced her, or is she working?')],
   'formal-dress': [day('Ave, domine.'), day('A fine toga. Someone has a patron.')],
-  armed: [any('Put that away! This is the Forum, not the arena!'), any('Vigiles! No, wait, it’s day. Soldiers!')],
+  armed: [any('Put that away! This is a street, not the arena!'), day('Vigiles! No, wait, it’s day. Soldiers!')],
   bounty: [any('That’s the one the cohorts are after.'), any('Don’t look at them. Just don’t.')],
   'courier-news': [day('Did you hear? A courier knifed at the Capena gate this morning, right in the road!'), day('Knife-men at the Porta Capena, at dawn! What is the city coming to?')],
   'ludus-guest': [day('Aren’t you the new one from the Ludus?'), day('Fighting for pay? There are easier ways to die.')],

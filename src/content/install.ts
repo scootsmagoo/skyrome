@@ -41,7 +41,7 @@ import type { BookView, ContainerView } from '../ui/types';
 import { CONTAINERS, CONTAINER_STYLES, STREET_CONTAINERS, routePoint, type ContainerKind, type ContainerSpec } from './containers';
 import { frontOf, Placer, pushOutOfFootprints, refreshQueries, solidLandmarkAt, type Spot, type WallHit } from './ground';
 import { lampSpecs, type LampSpec } from './lamps';
-import { GEMELLUS_HIDEOUT, MUS_HIDEOUT, mirrorLandmarkSpots, syncAliases } from './places';
+import { GEMELLUS_HIDEOUT, MUS_HIDEOUT, atLandmark, mirrorLandmarkSpots, syncAliases } from './places';
 import { projectOnPath, onPath } from './route';
 import { installServices } from './services';
 import { SHRINES, type ShrineSpec } from './shrines';
@@ -736,6 +736,10 @@ function bindContainer(game: Game, spec: ContainerSpec, pos: THREE.Vector3, ctx?
 export function thingPoint(thing: Thing): { x: number; y: number; z: number } | null {
   const lm = LANDMARK_BY_ID[thing.at];
   if (!lm) return null;
+  if (thing.place) {
+    const p = atLandmark(thing.at, thing.place.forward, thing.place.side);
+    return { x: p.x, y: 0, z: p.z };
+  }
   const side = ((hash(thing.at) % 9) - 4) * 1.1;
   const f = frontOf(lm, 2.5, side);
   const p = pushOutOfFootprints(f.x, f.z);

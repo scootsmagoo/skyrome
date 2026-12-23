@@ -26,6 +26,7 @@ export const MQ7 = 'mq-07-aurum';
 const MQ5 = 'mq-05-tabula';
 const DRACHM = 'quest-drachma-parthica';
 const TABLE = 'quest-tabula-siderum';
+const LEDGER = 'quest-rationes-malchi';
 const NATIVITY = 'quest-genitura-caesaris';
 
 const running = (c: DialogueContext) => c.quest(MQ7)?.running === true;
@@ -47,7 +48,9 @@ export function pudensAurumStart(c: DialogueContext): string | null {
 /** The Eastern Gold's choices on Pudens's hub (sacculus.ts groups()). */
 export const AURUM_CHOICES: DialogueChoice[] = [
   { text: 'The Eastern Gold: the silver and the pepper.', if: (c) => completed(c, MQ5) && notStarted(c, MQ7), goto: 'gLead' },
-  { text: 'Malchus’s ledger pays “the Lion”. Who would that be?', if: (c) => running(c) && !c.flag('mq07-cave-known') && !unmasked(c, 'mardonius'), goto: 'gLion' },
+  // Known from Malchus's talk (the stage), or in black and white from his ledger.
+  { text: 'Malchus pays somebody called “the Lion”. Who would that be?', if: (c) => stage(c, MQ7) === 'names' && !c.hasItem(LEDGER) && !c.flag('mq07-cave-known') && !unmasked(c, 'mardonius'), goto: 'gLion' },
+  { text: 'Malchus’s ledger pays “the Lion”. Who would that be?', if: (c) => running(c) && c.hasItem(LEDGER) && !c.flag('mq07-cave-known') && !unmasked(c, 'mardonius'), goto: 'gLion' },
 ];
 
 export const PUDENS_AURUM: Record<string, DialogueNode> = {
@@ -61,7 +64,7 @@ export const PUDENS_AURUM: Record<string, DialogueNode> = {
     end: true,
   },
   gLion: {
-    text: '(He frowns.) “Lion”? That’s a grade in the Mithras caves: Raven, Bride, Soldier, Lion… Half my couriers go down to one under the Subura, off the Vicus Patricius. Soldiers’ god. The Father of that cave is an old centurion, Cassius Ursus. Straight as a spear. Ask him who his Lions are.',
+    text: '(He frowns.) “Lion”? That’s a grade in the Mithras caves. Half my couriers go down to one under the Subura, off the Vicus Patricius. Soldiers’ god. The Father of that cave is an old centurion, Cassius Ursus. Straight as a spear. Ask him who his Lions are.',
     effects: (c) => c.setFlag('mq07-cave-known', true),
     end: true,
   },
@@ -92,7 +95,10 @@ export const PUDENS_AURUM: Record<string, DialogueNode> = {
     next: 'gDone',
   },
   gDone: {
-    text: (c) => `Two groups broken, ${term(c)}. Here’s your pay. One more, and we stop October.`,
+    text: (c) =>
+      ['pinarius-avitus', 'euhodus', 'hermogenes'].every((id) => unmasked(c, id))
+        ? `Two groups broken, ${term(c)}. Here’s your pay. One more, and we stop October.`
+        : `One group broken, ${term(c)}. Here’s your pay. Two more, and we stop October.`,
     end: true,
   },
 };

@@ -665,7 +665,8 @@
       }
       // A place: walk in; an objective that doesn't complete 8 s after arriving is a snag. The Column's
       // door is 3 m across: the bot stops at 2 m so the ceremony and the entry (radius 3) take.
-      const arriveR = cell ? 2 : goal.target.id === 'column-door' ? 2 : 4;
+      // Pudens's board is 0.8 m behind its marker, and used within 3 m.
+      const arriveR = cell ? 2 : goal.target.id === 'column-door' || (goal.quest === MQ05 && goal.obj === 'board') ? 2 : 4;
       if (d < arriveR) {
         hold('KeyW', false);
         hold('ShiftLeft', false);

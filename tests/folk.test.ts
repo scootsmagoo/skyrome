@@ -6,8 +6,8 @@ import { MemoryStorage } from '../src/save/storage';
 import { fakeGame } from './rpg-fakes';
 
 const ROLES = ['citizen', 'citizen-woman', 'senator', 'matron', 'client', 'porter', 'attendant', 'merchant', 'artisan', 'soldier', 'vigil', 'priest', 'vestal', 'idler', 'beggar', 'child', 'elder', 'foreigner', 'reveler', 'carter', 'farmer', 'traveller', 'gladiator', 'torchbearer'];
-const day = { hour: 10, lemuria: false };
-const lemuriaNight = { hour: 22, lemuria: true };
+const day = { hour: 10, lemuria: false, columnEve: true };
+const lemuriaNight = { hour: 22, lemuria: true, columnEve: true };
 
 function people(n = 40): ReturnType<typeof makePersona>[] {
   const out = [];
@@ -52,6 +52,13 @@ describe('folk personas', () => {
 });
 
 describe('folk topics', () => {
+  it('nobody says the Column is dedicated tomorrow once it has been', () => {
+    const column = TOPICS.find((t) => t.id === 'column')!;
+    const said = (eve: boolean) => people(40).map((p) => column.answer(p, { ...day, columnEve: eve })).join(' ');
+    expect(said(true)).toContain('Tomorrow the emperor dedicates it');
+    expect(said(false)).not.toContain('Tomorrow');
+  });
+
   it('every question and answer renders for every kind of person, day and Lemuria night', () => {
     for (const p of people(12)) {
       for (const t of [day, lemuriaNight]) {

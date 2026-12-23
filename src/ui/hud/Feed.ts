@@ -5,6 +5,7 @@
 import { h } from '../dom';
 import { toCapitals, toInscription } from '../format';
 import { laurelRule } from '../motifs';
+import { PlaceNews } from './placeNews';
 
 export type NotifyKind = 'info' | 'item' | 'quest' | 'skill' | 'warning' | 'money';
 
@@ -86,6 +87,8 @@ const QUEST_KINDS: readonly (BannerKind | undefined)[] = ['quest-start', 'quest-
 
 export class Banners {
   readonly el = h('div', { class: 'hud-banner' });
+  /** Which discovered places get a banner. */
+  readonly places = new PlaceNews();
   private queue: BannerOptions[] = [];
   private current: { opts: BannerOptions; t: number; el: HTMLElement } | null = null;
 
@@ -107,6 +110,7 @@ export class Banners {
   }
 
   update(dt: number) {
+    this.places.tick(dt);
     while (!this.current && this.queue.length && this.queue[0].stale?.()) this.queue.shift();
     if (!this.current && this.queue.length) {
       const opts = this.queue.shift()!;
@@ -130,6 +134,8 @@ export class Banners {
     if (this.current) {
       const c = this.current;
       c.t += dt;
+      // A next step done while its banner is up (walked through the gate): it makes way for the one after.
+      if (c.opts.kind === 'objective' && c.opts.stale?.()) c.t = Math.max(c.t, bannerDuration(c.opts) + 0.001);
       const dur = bannerDuration(c.opts);
       if (c.t > dur && !c.el.classList.contains('is-leaving')) c.el.classList.add('is-leaving');
       if (c.t > dur + 0.7) {

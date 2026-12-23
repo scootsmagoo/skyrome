@@ -58,8 +58,8 @@ const chreste = defineDialogue({
     hub: {
       text: (c) =>
         !c.memory.met
-          ? '(A stocky woman in a faded saffron tunic wields a ladle like a sceptre.) Sit or move, the step isn’t free! Vibia Chreste, keeper of the Silver Pig: an as for the house wine, two for the better, four if you want to remember Campania. Hot chickpeas! Lupins!'
-          : rotate(c, '_hub', ['An as for the house wine, two for the better, four if you want to remember Campania.', 'Hot chickpeas! Lupins! Sit or move, the step isn’t free!', 'Dice in my popina and the aedile’s men will drink for free. On you.', 'Drink, eat, or make room. I run a house, not a temple.']),
+          ? '(A stocky woman in a faded saffron tunic wields a ladle like a sceptre.) Sit or move, the step isn’t free! Vibia Chreste, keeper of the Silver Pig: house wine, better wine, and Falernian if you want to remember Campania. Hot chickpeas! Lupins!'
+          : rotate(c, '_hub', ['House wine, better wine, and Falernian if you want to remember Campania.', 'Hot chickpeas! Lupins! Sit or move, the step isn’t free!', 'Dice in my popina and the aedile’s men will drink for free. On you.', 'Drink, eat, or make room. I run a house, not a temple.']),
       effects: (c) => {
         c.memory.met = true;
       },

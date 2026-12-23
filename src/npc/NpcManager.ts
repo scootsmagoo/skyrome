@@ -114,6 +114,8 @@ const DESPAWN_UNSEEN = 82;
 const DESPAWN_ALWAYS = 115;
 const NAMED_SPAWN = 100;
 const NAMED_DESPAWN = 140;
+/** People this far above or below the player (m) are on another level (a cell under the street, a roof): they neither greet, look, warn nor attack. */
+const LEVEL_GAP = 4;
 /** A named NPC never appears more than this far above or below the terrain (m): no roofs. */
 const NAMED_MAX_LIFT = 2.5;
 const SPAWN_MIN = 20;
@@ -403,6 +405,12 @@ export class NpcManager implements System {
     return this.list
       .filter((n) => !n.dead && Math.hypot(n.position.x - p.x, n.position.z - p.z) <= r && (!filter || filter(n)))
       .sort((a, b) => Math.hypot(a.position.x - p.x, a.position.z - p.z) - Math.hypot(b.position.x - p.x, b.position.z - p.z));
+  }
+
+  /** Not in a cell under the player's feet, nor on a roof above. */
+  private onPlayersLevel(n: Npc): boolean {
+    const p = this.game.player?.position;
+    return !p || Math.abs(n.position.y - p.y) < LEVEL_GAP;
   }
 
   /** Ids of NPCs who can see a point (crime witnesses): within `r`, facing it (±100°), clear line of sight. */
@@ -1679,7 +1687,7 @@ export class NpcManager implements System {
           const dpx = pp.x - n.position.x;
           const dpz = pp.z - n.position.z;
           const dp = Math.sqrt(dpx * dpx + dpz * dpz);
-          if (dp < 4) {
+          if (dp < 4 && Math.abs(pp.y - n.position.y) < LEVEL_GAP) {
             ns.push(this.neighbor(ns.length, pp.x, pp.z, pv.x, pv.z, 0.35, armed ? 4 : 2.2));
             // Shoulder-through: the player walking into someone shoves them aside (GDD §14.7b).
             if (dp < 0.85 && pSpeed > 1) {
@@ -2474,7 +2482,7 @@ export class NpcManager implements System {
     // Hostile named NPCs pick a fight when the player comes near (if combat exists).
     if (combat?.engage) {
       for (const n of this.list) {
-        if (!n.hostile || n.dead || n.isFighting() || n.distToPlayer > 12) continue;
+        if (!n.hostile || n.dead || n.isFighting() || n.distToPlayer > 12 || !this.onPlayersLevel(n)) continue;
         n.setSolid(true);
         try {
           combat.engage(n, player);
@@ -2485,7 +2493,7 @@ export class NpcManager implements System {
     }
     // A drawn weapon makes people nervous.
     if (player.combatStance) {
-      for (const n of this.near(player.position, 5)) {
+      for (const n of this.near(player.position, 5, (o) => this.onPlayersLevel(o))) {
         const last = this.weaponWarned.get(n.id) ?? -1e9;
         if (this.clock - last < 60 || n.scripted) continue;
         this.weaponWarned.set(n.id, this.clock);
@@ -2507,7 +2515,8 @@ export class NpcManager implements System {
     let greeted = false;
     for (const n of this.list) {
       if (n.dead || n.talking) continue;
-      const d = n.distToPlayer;
+      // Someone in a room under the street hears nobody walk over it.
+      const d = this.onPlayersLevel(n) ? n.distToPlayer : Infinity;
       if (doLook) {
         const facing = Math.abs(((n.headingTo(pp.x, pp.z) - n.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 1.9;
         n.lookAtPoint(d < 4.5 && facing && (!n.scripted || (n.resident && !n.resident.asleep)) ? head : null);
@@ -2522,7 +2531,7 @@ export class NpcManager implements System {
     this.chatterT -= dt;
     if (this.chatterT <= 0) {
       this.chatterT = (this.budget.night ? 14 : 7) + this.rng.next() * 9;
-      const cands = this.near(pp, 11, (n) => !n.scripted && !n.talking && n.brain?.task?.kind !== 'flee');
+      const cands = this.near(pp, 11, (n) => !n.scripted && !n.talking && n.brain?.task?.kind !== 'flee' && this.onPlayersLevel(n));
       if (cands.length) {
         const n = this.rng.pick(cands);
         const kind: BarkKind = n.role?.id === 'merchant' && this.rng.chance(0.4) ? 'vendor' : 'ambient';

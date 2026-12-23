@@ -31,6 +31,8 @@ const ARROW = 'quest-sagitta-dacica';
 const running = (c: DialogueContext) => c.quest(MQ6)?.running === true;
 const unmasked = (c: DialogueContext, id: string) => c.flag(`board:${id}`) === true;
 const fate = (c: DialogueContext) => c.flag('mq06-avitus-fate');
+/** The Eastern Gold's three men are all proven (Chapter 7). */
+const goldBroken = (c: DialogueContext) => ['mercator-piperis', 'asclepiodotus', 'mardonius'].every((id) => unmasked(c, id));
 /** Pudens's word for the player, as in Chapter 5. */
 const term = (c: DialogueContext) => (!c.game.standing?.sex ? 'my friend' : female(c) ? 'my girl' : 'my boy');
 const sirOrMadam = (c: DialogueContext) => (female(c) ? 'madam' : 'sir');
@@ -67,7 +69,7 @@ const groups = (): DialogueChoice[] => [
 
 export const PUDENS_SACCULUS: Record<string, DialogueNode> = {
   sHub: {
-    text: (c) => `Back already, ${term(c)}. The board’s on the table. Where do you want to start?`,
+    text: (c) => (goldBroken(c) ? `The Eastern Gold is broken, ${term(c)}. The board’s on the table. Who’s next?` : `Back already, ${term(c)}. The board’s on the table. Where do you want to start?`),
     choices: groups(),
   },
   sLead: {
@@ -97,7 +99,8 @@ export const PUDENS_SACCULUS: Record<string, DialogueNode> = {
     end: true,
   },
   sFalx: {
-    text: 'Mucapor and his Dacians. The Dacian school keeps its gate shut to strangers this month. Start with the money; the knives will keep.',
+    text: (c) =>
+      `Mucapor and his Dacians. The Dacian school keeps its gate shut to strangers this month. ${notStarted(c, MQ6) ? 'Start with the money; the knives will keep.' : 'Leave them for now; the knives will keep.'}`,
     next: 'sHub',
   },
   sToga: {
@@ -137,11 +140,14 @@ export const PUDENS_SACCULUS: Record<string, DialogueNode> = {
     next: 'sDone',
   },
   sDone: {
-    text: 'One group broken. Here, your pay. Two more, and we stop October.',
+    text: (c) => (goldBroken(c) ? 'Two groups broken. Here, your pay. One more, and we stop October.' : 'One group broken. Here, your pay. Two more, and we stop October.'),
     end: true,
   },
   sAfter: {
-    text: (c) => `The Purse is broken, ${term(c)}. The others will take longer.`,
+    text: (c) =>
+      goldBroken(c)
+        ? `Two groups broken, ${term(c)}. The Dacians have shut their gate, and the Toga hasn’t shown his face. Rest while you can.`
+        : `The Purse is broken, ${term(c)}. The others will take longer.`,
     choices: groups(),
   },
 };

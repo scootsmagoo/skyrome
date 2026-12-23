@@ -5,6 +5,7 @@
 import type { ItemDef } from '../../rpg/types';
 import type { UIManager } from '../UIManager';
 import { h, keycap, setChildren } from '../dom';
+import { describeEffect } from '../effectText';
 import { formatMoney, formatWeight } from '../format';
 import { UI_ICONS, iconSvg, itemIconSvg } from '../icons';
 import {
@@ -252,18 +253,4 @@ function kindLine(d: ItemDef): string {
 
 function slotName(s: string) {
   return { mainHand: 'Main hand', offHand: 'Off hand', head: 'Head', body: 'Body', hands: 'Hands', legs: 'Legs', feet: 'Feet', cloak: 'Cloak', neck: 'Neck', finger: 'Finger', ammo: 'Ammunition' }[s] ?? s;
-}
-
-function describeEffect(ef: NonNullable<ItemDef['effects']>[number]): string {
-  const target = { health: 'Health', stamina: 'Stamina', pietas: 'Pietas' }[ef.target] ?? ef.target;
-  const dur = ef.duration ? ` for ${ef.duration} s` : '';
-  switch (ef.kind) {
-    case 'restore': return `Restores ${ef.amount} ${target}`;
-    case 'regen': return `+${ef.amount} ${target} per second${dur}`;
-    case 'fortify': return `Fortifies ${target} by ${ef.amount}${dur}`;
-    case 'damage': return `Harms ${target} by ${ef.amount}${dur}`;
-    case 'cure': return `Cures ${ef.target}`;
-    case 'modifier': return `${ef.target} ${ef.amount > 0 ? '+' : ''}${Math.round(ef.amount * 100)}%${dur}`;
-    default: return `${ef.kind} ${target} ${ef.amount}${dur}`;
-  }
 }

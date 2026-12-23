@@ -273,6 +273,7 @@ describe('mq-06-sacculus: The Purse', () => {
       let v = talk(w, 'npc-pudens')!;
       v = w.rpg.dialogue.choose(v.choices.findIndex((c) => c.text.includes('Dacian Blades')))!;
       expect(v.text).toContain('Mucapor');
+      expect(v.text).toContain('Start with the money');
       v = w.rpg.dialogue.advance()!;
       expect(v.nodeId).toBe('sHub');
       v = w.rpg.dialogue.choose(v.choices.findIndex((c) => c.text.includes('The Toga')))!;
@@ -612,6 +613,22 @@ describe('mq-06-sacculus: The Purse', () => {
       expect(stageOf(w)).toBe('report');
       return w;
     }
+
+    it('with the Eastern Gold broken first, the hub, the report and the banner count two groups', () => {
+      const w = reportWorld();
+      for (const id of ['mercator-piperis', 'asclepiodotus', 'mardonius']) w.rpg.quests.flags.set(`board:${id}`, true);
+      const banners: { subtitle?: string }[] = [];
+      w.events.on('ui:banner', (e) => banners.push(e));
+      expect(report(w).at(-1)).toContain('Two groups broken');
+      expect(banners.map((b) => b.subtitle)).toEqual(['Two of four. Pudens wants three.']);
+      let v = w.rpg.dialogue.start('npc-pudens')!;
+      expect(v.text).toContain('Two groups broken');
+      // The money is dealt with: he no longer says to start there.
+      v = w.rpg.dialogue.choose(v.choices.findIndex((c) => c.text.includes('Dacian Blades')))!;
+      expect(v.text).toContain('the knives will keep');
+      expect(v.text).not.toContain('Start with the money');
+      close(w);
+    });
 
     it('the chest gives his papers once, ticks the optional objective, and the Toga clue appears', () => {
       const w = reportWorld();

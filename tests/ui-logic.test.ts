@@ -29,6 +29,9 @@ import {
   stepIndex,
   summarizeDeal,
 } from '../src/ui/models';
+import { describeEffect } from '../src/ui/effectText';
+import { PLACE_BANNER_GAP_S, PLACE_BANNER_WAIT_S, PlaceNews } from '../src/ui/hud/placeNews';
+import { ITEMS } from '../src/rpg/data/items';
 import type { ItemDef } from '../src/rpg/types';
 import type { InventoryEntry, TradeItem } from '../src/ui/types';
 
@@ -194,5 +197,44 @@ describe('barter model', () => {
     const bad = adjustDeal(emptyDeal(), 'sell', 'hot', 1, 1);
     expect(summarizeDeal(bad, player, merchant, 10, 100).ok).toBe(false);
     expect(summarizeDeal(emptyDeal(), player, merchant, 10, 100).ok).toBe(false);
+  });
+});
+
+describe('place banners (PlaceNews)', () => {
+  const calm = () => false;
+  it('one banner every PLACE_BANNER_GAP_S; the places between are plain lines', () => {
+    const n = new PlaceNews();
+    expect(n.announce(calm)).toBeTypeOf('function');
+    n.tick(5);
+    expect(n.announce(calm)).toBeNull();
+    n.tick(PLACE_BANNER_GAP_S);
+    expect(n.announce(calm)).toBeTypeOf('function');
+  });
+  it('none in a fight, and one that waited too long behind quest news is dropped', () => {
+    const n = new PlaceNews();
+    let fighting = true;
+    expect(n.announce(() => fighting)).toBeNull();
+    fighting = false;
+    const stale = n.announce(() => fighting)!;
+    expect(stale()).toBe(false);
+    fighting = true;
+    expect(stale()).toBe(true);
+    fighting = false;
+    n.tick(PLACE_BANNER_WAIT_S + 1);
+    expect(stale()).toBe(true);
+  });
+});
+
+describe('item effects in words (describeEffect)', () => {
+  it('names the ailment, not its id', () => {
+    const text = (id: string) => ITEMS.find((i) => i.id === id)!.effects!.map(describeEffect);
+    expect(text('fascia')).toContain('Cures bleeding');
+    expect(text('collyrium')).toEqual(['Cures blindness']);
+    expect(text('febrifugum')).toEqual(['Cures Tertian Fever']);
+    expect(text('theriaca')).toEqual(['Cures poison', 'Halves poison for 180 s']);
+    expect(text('cena')).toContain('Leaves you Well Fed');
+  });
+  it('no item shows an id ("injury:cruentus", "stamina.regen")', () => {
+    for (const i of ITEMS) for (const e of i.effects ?? []) expect(describeEffect(e), i.id).not.toMatch(/[a-z][.:_][a-z]|undefined/);
   });
 });

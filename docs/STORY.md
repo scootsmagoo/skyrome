@@ -189,13 +189,13 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
    - **Rewards:** 100 denarii (Pudens's advance) and skill XP in rhetoric.
    - The board stays in the journal (J, then the Board page). Opening it shows what the player knows, any time.
    - A spared Bitus stays in the cell.
-   - Banner: "End of Act I" / **The Board**: "Act II comes in a future update."
+   - Banner: "Act II" / **The Board**: "Start wherever you like: ask Pudens about a group."
    - The calendar runs on freely from here. Nothing waits for a date until Act II.
 
 ## Chapter 6: The Purse (`mq-06-sacculus`)
 *The Caelian, the Sacred Way, the Basilica Aemilia and the Vicus Tuscus. From 13 May AD 113, at the player's own pace.*
 
-*Status: written for review, not built.*
+*Status: built (`?part=purse` starts it at Pudens's office).*
 
 **What this chapter does.** It is the first group on Pudens's board: the money behind the plot.
 - The scraped tablet's three half-names are three real men.
@@ -327,7 +327,7 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 - Avitus's sealed bays and his counting-room: doors on the court of the Horrea Agrippiana, so no new interior cell is needed.
 - **Euhodus's and Hermogenes' greetings change** once they're unmasked: Euhodus is curt, and Hermogenes' table is "closed for accounts" for a day.
 
-## Chapter 7: The Eastern Gold (`mq-07-aurum-parthicum`)
+## Chapter 7: The Eastern Gold (`mq-07-aurum`)
 *The Sacred Way, the Circus Maximus, the Subura and the Caelian. From 13 May AD 113, at the player's own pace.*
 
 *Status: built (`?part=gold` starts it at Pudens's office). Decided with the owner: no initiation into the cult in this version; Gemellus reads the cipher; Mardonius's three fates stay.*

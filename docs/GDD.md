@@ -1117,7 +1117,7 @@ Act II is a board of **4 cells × 3 masked members** (the AC Odyssey lesson). Me
 | Cell (quest) | Members (all fictional) | Routes to unmask |
 |---|---|---|
 | **The Purse** (`mq-06-sacculus`) | Sex. Pinarius Avitus, army-grain contractor · Ti. Claudius Euhodus, freedman arms dealer · Hermogenes, banker at the Basilica Aemilia | Mercatura audit of the Horrea ledgers · a Lavernae burglary · Vigiles evidence of arson for profit |
-| **The Eastern Gold** (`mq-07-aurum-parthicum`) | A silk and pepper merchant at the Horrea Piperataria · Asclepiodotus the Chaldaean (astrologer) · Mardonius, a courier | The Mithraic cell (the cabal smears Mithras as "Persian") · the Syrian origin thread · Locks & Seals (reading their letters) |
+| **The Eastern Gold** (`mq-07-aurum`) | A silk and pepper merchant at the Horrea Piperataria · Asclepiodotus the Chaldaean (astrologer) · Mardonius, a courier | The Mithraic cell (the cabal smears Mithras as "Persian") · the Syrian origin thread · Locks & Seals (reading their letters) |
 | **The Dacian Blades** (`mq-08-falx`) | Mucapor, falx champion · Daizus, an informally freed builder on the Baths of Trajan · Tarbus, a trainer at the Ludus Dacicus | The Ludus line · the Vigiles · the Dacian origin · mercy shown to the Column shooter |
 | **The Toga** (`mq-09-toga`) | Q. Valerius Asper, disgraced senator · Sex. Naevius Vitulus "Vitis", praetorian centurion gone rogue · M. Ulpius Chrysogonus, a freedman scribe of the imperial chancery (the forger) | The Clientela line · the Urban Cohorts (`urb-08`) · forging and planting letters (Locks & Seals + Pickpocket) |
 

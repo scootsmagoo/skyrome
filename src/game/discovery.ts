@@ -1,9 +1,9 @@
 /**
  * Discovery on sight (GDD §15.1, AC-12): a landmark is "discovered" when you come within seeing
  * distance of it, not only when you step inside its footprint, so a walk up the Circus valley
- * reads as a tour (a banner every 20–30 s) instead of a minute and a half of silence. Hills are
- * discovered from their foot. One discovery at most every `gapS` seconds, nearest first, so the
- * banners don't pile up into a queue when you walk into the Forum.
+ * reads as a tour instead of a minute and a half of silence. Hills are discovered from their foot.
+ * One discovery at most every `gapS` seconds, nearest first. Which of them get a banner and which
+ * only a line is the HUD's business (ui/hud/placeNews.ts).
  *
  *   tier 1   footprint radius + 30 m      tier 2  + 15 m      tier 3  + 6 m
  *   big      palaces, temples, circuses, arenas, gates, fora, baths, theatres, arches: + 20 m more
@@ -94,7 +94,7 @@ export function nextSighting(x: number, z: number, list: readonly Sighting[], is
 export class DiscoverySpotter implements System {
   readonly name = 'discoverySpotter';
   readonly priority = 121;
-  /** Seconds between two discoveries (a location banner shows for ~4.9 s). */
+  /** Seconds between two discoveries. */
   gapS = 5;
   private acc = 0;
   private cooldown = 0;

@@ -54,6 +54,12 @@ export function lemuriaWindow(c: DialogueContext): boolean {
   return d.month === 4 && d.day >= 8 && d.day <= 13;
 }
 
+/** The eve of the Column's dedication (11 May; the calendar holds it until mq-04). Without a calendar: true. */
+export function columnEve(c: DialogueContext): boolean {
+  const d = c.game.time?.date?.();
+  return !d || (d.month === 4 && d.day <= 11);
+}
+
 /** A physician's treatment: health back to full and the arena injury healed. */
 export function treatWounds(game: DialogueContext['game']) {
   const sheet = game.player?.sheet;
@@ -102,7 +108,9 @@ export function rumors(c: DialogueContext): string[] {
   const pooled = life?.rumours({ district: life.districtHere() ?? undefined, kind: 'talk' }, 1)[0];
   if (pooled) out.push(pooled.text);
   out.push(
-    'Tomorrow the emperor dedicates his Column. A hundred feet, with the whole Dacian war carved round it like a ribbon. They say the Forum will be shut to carts from the fourth hour.',
+    columnEve(c)
+      ? 'Tomorrow the emperor dedicates his Column. A hundred feet, with the whole Dacian war carved round it like a ribbon. They say the Forum will be shut to carts from the fourth hour.'
+      : 'Have you seen the Column? A hundred feet, with the whole Dacian war carved round it like a ribbon. You need a strong neck and a clear morning.',
     'The doors of Janus are open. Parthia. The recruiters are in the Forum and mule prices have doubled.',
     'They say Hadrian is still in Athens, playing the Greek.',
     'They say Tacitus is coming back from Asia to write us all into his book.',

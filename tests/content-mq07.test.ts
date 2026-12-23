@@ -456,7 +456,9 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       const w = namesWorld();
       expect(objective(w, 'cave')).toBeUndefined();
       const v = w.rpg.dialogue.start('npc-pudens')!;
-      expect(v.choices.map((c) => c.text)).toContain('Malchus’s ledger pays “the Lion”. Who would that be?');
+      // The ledger is not spoken of by a player who has not seen it.
+      expect(v.choices.map((c) => c.text)).toContain('Malchus pays somebody called “the Lion”. Who would that be?');
+      expect(v.choices.map((c) => c.text).join()).not.toContain('ledger');
       close(w);
       talk(w, 'npc-pudens', 'Who would that be');
       expect(w.rpg.dialogue.view!.nodeId).toBe('gLion');
@@ -465,7 +467,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(objective(w, 'lion')!.done).toBe(true);
       expect(objective(w, 'cave')).toMatchObject({ done: false, target: { kind: 'location', id: 'mithraeum-door' } });
       // Not asked again, and the man is not yet proven.
-      expect(w.rpg.dialogue.start('npc-pudens')!.choices.map((c) => c.text)).not.toContain('Malchus’s ledger pays “the Lion”. Who would that be?');
+      expect(w.rpg.dialogue.start('npc-pudens')!.choices.map((c) => c.text).join()).not.toContain('Who would that be?');
       close(w);
       expect(flag(w, 'board:mardonius')).toBeFalsy();
     });
@@ -530,6 +532,8 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(objective(w, 'malchus')!.done).toBe(true);
       expect(clueIds(w)).toContain('rationes-malchi');
       expect(w.notices.filter((n) => n.includes('Malchus son of Iarhai'))).toHaveLength(1);
+      expect(w.rpg.dialogue.start('npc-pudens')!.choices.map((c) => c.text)).toContain('Malchus’s ledger pays “the Lion”. Who would that be?');
+      close(w);
     });
 
     it('both ways together unmask him once, and the first “how” stays', () => {
@@ -958,6 +962,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(l.find((x) => x.startsWith('gR2'))).toContain('Capena gate');
       expect(l.find((x) => x.startsWith('gR3'))).toContain('in my cells');
       expect(l.find((x) => x.startsWith('gR4'))).toContain('October');
+      expect(l.at(-1)).toContain('One group broken');
       expect(status(w)).toMatchObject({ running: false, completed: true, stage: 'done' });
       expect(objective(w, 'report')?.done ?? true).toBe(true);
     });
@@ -984,7 +989,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
     it('with the Purse broken first, the banner says “Two of four”', () => {
       const w = reportWorld('spare');
       for (const id of ['pinarius-avitus', 'euhodus', 'hermogenes']) setFlag(w, `board:${id}`);
-      lines(w, 'npc-pudens');
+      expect(lines(w, 'npc-pudens').at(-1)).toContain('Two groups broken');
       expect(w.banners.filter((b) => b.title === 'The Eastern Gold is broken')).toEqual([expect.objectContaining({ title: 'The Eastern Gold is broken', subtitle: 'Two of four. Pudens wants three.' })]);
       expect(board(w).broken).toBe(2);
     });
