@@ -26,6 +26,7 @@ import { builders as capitol } from '../src/world/landmarks/builders/capfora-cap
 import { builders as arx } from '../src/world/landmarks/builders/capfora-arx';
 import { builders as caesar } from '../src/world/landmarks/builders/capfora-caesar';
 import { builders as nerva } from '../src/world/landmarks/builders/capfora-nerva';
+import { NAV_MAX_STEP } from '../src/core/traversal';
 import { builders as pacis } from '../src/world/landmarks/builders/capfora-pacis';
 import { builders as boarium } from '../src/world/landmarks/builders/capfora-boarium';
 import { peopleAt } from '../src/world/landmarks/builders/capfora/people';
@@ -187,6 +188,17 @@ describe('capfora walkability', () => {
     expect(r.ends[1].distanceTo(portico)).toBeLessThan(1.2);
     expect(new THREE.Vector2(r.ends[2].x - hall.x, r.ends[2].z - hall.z).length()).toBeLessThan(0.9);
     expect(Math.abs(r.ends[2].y - hall.y)).toBeLessThan(0.15);
+  });
+
+  it('the rose beds of the Temple of Peace are solid: a step too high for the planner, not a thin kerb round open floor', () => {
+    const P = place(['templum-pacis']);
+    P.world.physics.step(1 / 60);
+    const rise = (x: number) => {
+      const p = P.local('templum-pacis', x * WORLD_SCALE, 0);
+      return P.world.physics.groundHeight(p.x, p.z, p.y + 3, 6)!;
+    };
+    // Beds are centred 7.5, 22.5 and 37.5 real metres off the axis, with walks between them.
+    for (const x of [-37.5, -22.5, -7.5, 7.5, 22.5, 37.5]) expect(rise(x) - rise(30), `the bed at ${x}`).toBeGreaterThan(NAV_MAX_STEP);
   });
 
   it('every spawn spot is clear of colliders and you can walk away from it', () => {

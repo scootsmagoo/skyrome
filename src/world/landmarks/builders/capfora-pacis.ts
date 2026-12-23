@@ -276,7 +276,8 @@ function buildPacis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       span(b, 'marble', x - bw / 2, Y0, zg1 - k, x + bw / 2, Y0 + 0.45, zg1, I, true);
       span(b, 'marble', x - bw / 2, Y0, zg0, x - bw / 2 + k, Y0 + 0.45, zg1, I, true);
       span(b, 'marble', x + bw / 2 - k, Y0, zg0, x + bw / 2, Y0 + 0.45, zg1, I, true);
-      span(b, 'grass', x - bw / 2 + k, Y0, zg0 + k, x + bw / 2 - k, Y0 + 0.38, zg1 - k, I);
+      // Solid: as a mere picture of grass, people stood in it to the shin and the planner led them (and the soak bot) into the kerbs.
+      span(b, 'grass', x - bw / 2 + k, Y0, zg0 + k, x + bw / 2 - k, Y0 + 0.38, zg1 - k, I, true);
     }
     // Euripi beside the central walk.
     for (const sx of [-1, 1]) {
