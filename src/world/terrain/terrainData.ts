@@ -305,3 +305,30 @@ export function sampleChannel(hm: Heightmap, data: Uint8Array, channel: number, 
 export function gardenPolygon(center: P2, rotation: number, footprint: Parameters<typeof footprintPolygon>[2]): P2[] {
   return footprintPolygon(center, rotation, footprint);
 }
+
+/**
+ * Raise the town channel (G) of the RGBA map `b` to `at` (0..1, null = leave), then soften it once
+ * (1-2-1 both ways) where marked ground meets unmarked, so the edge does not show the plan's 2 m steps.
+ */
+export function markTownGrid(b: Uint8Array | Uint8ClampedArray, nx: number, nz: number, at: (i: number, j: number) => number | null) {
+  const v = new Uint8Array(nx * nz), marked = new Uint8Array(nx * nz);
+  for (let j = 0, k = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++, k++) {
+      const t = at(i, j);
+      marked[k] = t === null ? 0 : 1;
+      v[k] = Math.max(b[k * 4 + 1], t === null ? 0 : Math.round(t * 255));
+    }
+  }
+  for (let j = 0, k = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++, k++) {
+      let out = v[k];
+      if (i > 0 && j > 0 && i < nx - 1 && j < nz - 1) {
+        const m = marked[k];
+        if (marked[k - 1] !== m || marked[k + 1] !== m || marked[k - nx] !== m || marked[k + nx] !== m || marked[k - nx - 1] !== m || marked[k - nx + 1] !== m || marked[k + nx - 1] !== m || marked[k + nx + 1] !== m) {
+          out = Math.round((4 * v[k] + 2 * (v[k - 1] + v[k + 1] + v[k - nx] + v[k + nx]) + v[k - nx - 1] + v[k - nx + 1] + v[k + nx - 1] + v[k + nx + 1]) / 16);
+        }
+      }
+      b[k * 4 + 1] = out;
+    }
+  }
+}

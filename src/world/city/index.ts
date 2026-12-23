@@ -209,13 +209,15 @@ export async function buildCity(
   for (const tg of trees.trunkGroups(32)) treeColliders.add(tg.x, tg.z, tg.r, tg.specs, { city: 'trees' });
   stats.trees = trees.total;
   const g = plan.grid;
+  // A scrap beside a monument's margin or a square lies under their slabs.
+  const bySlabs = (x: number, z: number) => [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [3, -3], [-3, 3]].some(([a, b]) => ([K.MARGIN, K.PLAZA, K.PIAZZA] as number[]).includes(g.at(x + a, z + b)));
   const grass = new GrassField(rectsBounds(areaRects), {
     heightAt: H,
     mask: (x, z) => {
       if (!inDetail(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
-      return c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z)) || c === K.WALL || c === K.AQUEDUCT;
+      return c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
     },
     density: 1.0,
     flowers: 0.2,

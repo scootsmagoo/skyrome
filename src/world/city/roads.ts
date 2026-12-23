@@ -118,6 +118,7 @@ export function junctionPoly(plan: CityPlan, j: Junction): Polygon {
     const road = plan.roads[ri];
     const len = lineLength(road.points);
     const c = nearestOnPolyline(j.p, road.points);
+    if (c.d > j.r + 2) continue; // (not cut here either)
     for (const side of [-1, 1]) {
       const s = c.s + side * j.r;
       if (s < 0 || s > len) continue;
@@ -1194,10 +1195,11 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
     if (cls === K.MARGIN || cls === K.PLAZA) return 0.9;
     if (!COVER.has(cls) && cls !== K.ROAD) return null;
     const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
-    if (gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE) return null;
+    // (A bank too steep to walk keeps some scrub; bare of the mark it was a lawn with the raster's edge.)
+    const steep = gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE;
     const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
     if (block && block.kind !== 'built') return null;
-    return block && block.density < 0.5 ? 0.8 : 1;
+    return steep ? 0.9 : block && block.density < 0.5 ? 0.8 : 1;
   };
 }
 

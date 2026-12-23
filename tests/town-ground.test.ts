@@ -1,0 +1,105 @@
+/** The town stands on trodden earth painted by the terrain, not on grass or on hard-edged sheets of dirt. */
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { MeshBuilder } from '../src/gfx/MeshBuilder';
+import { L, splatWeights, type SplatInput } from '../src/world/terrain/splat';
+import { markTownGrid } from '../src/world/terrain/terrainData';
+import { K } from '../src/world/city/raster';
+import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, townGround } from '../src/world/city/roads';
+import { BatchPool } from '../src/world/city/batches';
+import { getMaterial } from '../src/gfx/materials';
+import { cityFixture } from './city.fixture';
+
+const at = (x: number, z: number, urban: number): SplatInput => ({ x, z, ny: 1, nz: 0, hw: 12, roadSd: 50, padSd: 50, padKind: 0, urban, lush: 0 });
+const mean = (urban: number, f: (w: Float32Array) => number) => {
+  let s = 0, n = 0;
+  for (let z = 0; z < 200; z += 3.7) for (let x = 0; x < 200; x += 3.7) { s += f(splatWeights(at(x, z, urban))); n++; }
+  return s / n;
+};
+
+describe('town ground', () => {
+  const { plan, hm } = cityFixture();
+
+  it('is earth where the town is, with a few weeds, and grass where it is not', () => {
+    const green = (w: Float32Array) => w[L.grass] + w[L.dry];
+    expect(mean(1, green)).toBeLessThan(0.15);
+    expect(mean(1, green)).toBeGreaterThan(0.005);
+    expect(mean(0.3, green)).toBeGreaterThan(0.6);
+  });
+
+  it('marks built blocks, streets and margins, and leaves gardens and the river alone', () => {
+    const t = townGround(plan), g = plan.grid;
+    const seen = new Map<number, { on: number; n: number }>();
+    for (let i = 0; i < g.cls.length; i += 7) {
+      const x = g.cx(i % g.nx), z = g.cz(Math.floor(i / g.nx));
+      const v = t(x, z), c = seen.get(g.cls[i]) ?? { on: 0, n: 0 };
+      c.n++;
+      if (v !== null) c.on++;
+      seen.set(g.cls[i], c);
+    }
+    for (const k of [K.STREET, K.ROAD, K.MARGIN]) expect(seen.get(k)!.on / seen.get(k)!.n, `class ${k}`).toBeGreaterThan(0.95);
+    for (const k of [K.GARDEN, K.WATER]) expect(seen.get(k)?.on ?? 0, `class ${k}`).toBe(0);
+  });
+
+  it('softens the edge of the mark and never lowers what was there', () => {
+    const nx = 12, nz = 8, b = new Uint8Array(nx * nz * 4).fill(40);
+    markTownGrid(b, nx, nz, (i) => (i < 6 ? 1 : null));
+    const row = Array.from({ length: nx }, (_, i) => b[(4 * nx + i) * 4 + 1]);
+    expect(row.slice(1, 5)).toEqual([255, 255, 255, 255]);
+    expect(row[5]).toBeLessThan(255);
+    expect(row[6]).toBeGreaterThan(40);
+    expect(row.slice(7)).toEqual([40, 40, 40, 40, 40]);
+    expect(b[0]).toBe(40);
+  });
+
+  it('lays no sheet of dirt in the Subura', () => {
+    const area = { minX: 180, maxX: 400, minZ: -300, maxZ: -100 };
+    const work = streetWork(plan, (x, z) => hm.heightAt(x, z), area, 128);
+    const mats = new Map<string, number>();
+    for (const c of work.cells.values()) {
+      const b = new MeshBuilder();
+      for (const item of c.items) item(b);
+      b.build('t').traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const name = (m.material as THREE.Material).name;
+        mats.set(name, (mats.get(name) ?? 0) + m.geometry.getAttribute('position').count);
+      });
+    }
+    expect(mats.get('cobbles') ?? 0).toBeGreaterThan(100);
+    expect(mats.get('dirt') ?? 0).toBe(0);
+  });
+
+  it('paves a crossing from leg to leg, not as a disc', () => {
+    const J = findJunctions(plan.roads);
+    expect(J.length).toBeGreaterThan(30);
+    const inside = (poly: readonly (readonly number[])[], x: number, z: number) => {
+      let sign = 0;
+      for (let k = 0; k < poly.length; k++) {
+        const a = poly[k], b = poly[(k + 1) % poly.length];
+        const c = (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+        if (Math.abs(c) < 1e-6) continue;
+        if (sign && Math.sign(c) !== sign) return false;
+        sign = Math.sign(c);
+      }
+      return true;
+    };
+    for (const j of J) {
+      const poly = junctionPoly(plan, j);
+      expect(poly.length, j.id).toBeLessThan(14);
+      // The roads stop at r − 0.15 m from the crossing: their middles are paved up to there.
+      for (const ri of j.roads) {
+        const n = nearestOnPolyline(j.p, plan.roads[ri].points);
+        if (n.d < 0.5) expect(inside(poly, n.p[0], n.p[1]), `${j.id} road ${ri}`).toBe(true);
+      }
+    }
+  });
+
+  it('wears the edges of the streets only in the city pool', () => {
+    const m = getMaterial('cobbles');
+    m.userData.skEdge = true;
+    const pool = (streetEdge?: boolean) => (new BatchPool(new THREE.Group(), { verts: 64, streetEdge }).get(m, false, true).mesh.material as THREE.MeshStandardMaterial).defines ?? {};
+    expect(pool(true)).toHaveProperty('SK_EDGE');
+    expect(pool()).not.toHaveProperty('SK_EDGE');
+  });
+});

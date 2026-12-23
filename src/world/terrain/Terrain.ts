@@ -26,7 +26,7 @@ import { PATCH_STRIDE, TerrainQuadtree, type QuadtreeOptions } from './quadtree'
 import { romeTerrainInputs } from './romeInputs';
 import { addWorldEdgeWalls, SafetyNet } from './safety';
 import { LAYER_COUNT, SPLAT_LAYERS, splatWeights, type SplatInput } from './splat';
-import { buildTerrainData, decodeSdf, sampleChannel, WATER_OFFSET_RANGE, type TerrainData, type TerrainDataInputs } from './terrainData';
+import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, WATER_OFFSET_RANGE, type TerrainData, type TerrainDataInputs } from './terrainData';
 import { createTerrainMaterial, defaultLayerUniforms, MAX_LOD_LEVELS, type TerrainUniforms } from './terrainMaterial';
 import { MATERIAL_RECIPES } from '../../gfx/textures/catalog';
 import { setWeatherGround } from '../../gfx/textures/shaderPatch';
@@ -391,15 +391,7 @@ export class Terrain implements System {
    */
   markTown(at: (x: number, z: number) => number | null) {
     const { nx, nz, minX, minZ, spacing } = this.hm;
-    const b = this.data.b;
-    for (let j = 0; j < nz; j++) {
-      for (let i = 0; i < nx; i++) {
-        const v = at(minX + i * spacing, minZ + j * spacing);
-        if (v === null) continue;
-        const k = (j * nx + i) * 4 + 1;
-        b[k] = Math.max(b[k], Math.round(v * 255));
-      }
-    }
+    markTownGrid(this.data.b, nx, nz, (i, j) => at(minX + i * spacing, minZ + j * spacing));
     this.uniforms.tDataB.value.needsUpdate = true;
   }
 
