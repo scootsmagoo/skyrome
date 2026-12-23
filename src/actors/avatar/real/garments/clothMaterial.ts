@@ -164,13 +164,21 @@ if (legs.z > 0.0) {
  * An outer layer (the quarter in `legs.w`) is drawn a little nearer than it is, in depth only and only where its outside
  * faces the camera: two layers that slide over each other by a centimetre or two in a stride never change places. More
  * with distance, where both are coarser and the whole person is a few dozen pixels high.
+ * Covered cloth kept for whoever sits down (0.03 in `legs.w`: the back of a skirt, seen between the knees) lies 12 cm
+ * back in depth, behind the cloak, until both thighs are up, which no stride does.
  */
 const LAYER_DEPTH = /* glsl */ `
 #ifdef USE_SKINNING
-if (fract(legs.w) > 0.2) {
+float layerMark = fract(legs.w);
+if (layerMark > 0.2 || (layerMark > 0.02 && layerMark < 0.05)) {
   float layerDist = length(mvPosition.xyz);
-  float nearer = (0.03 + 0.0027 * layerDist) * clamp(-3.0 * dot(normalize(transformedNormal), mvPosition.xyz) / layerDist, 0.0, 1.0);
-  vec4 moved = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + min(nearer, 0.2 * layerDist), 1.0);
+  float nearer;
+  if (layerMark > 0.2) nearer = min((0.03 + 0.0027 * layerDist) * clamp(-3.0 * dot(normalize(transformedNormal), mvPosition.xyz) / layerDist, 0.0, 1.0), 0.2 * layerDist);
+  else {
+    float upL = (bindMatrixInverse * getBoneMatrix(${B.thighL}.0) * bindMatrix)[1].y, upR = (bindMatrixInverse * getBoneMatrix(${B.thighR}.0) * bindMatrix)[1].y;
+    nearer = -0.12 * smoothstep(0.35, 0.6, max(upL, upR));
+  }
+  vec4 moved = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + nearer, 1.0);
   gl_Position.z = moved.z / moved.w * gl_Position.w;
 }
 #endif

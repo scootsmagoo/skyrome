@@ -113,8 +113,8 @@ const skirtSpec = (hem: 'short' | 'knee' | 'long'): Spec => ({
   }),
   // Under a long skirt the knees and shins are hidden too (down to a hand above the hem): the leg push keeps
   // them under the cloth, and where it cannot (a knee driven through the cloth in a sprint) a dent shows, not skin.
-  hide: hem === 'long' ? ['hips', 'spine', 'thighL', 'thighR', 'shinL', 'shinR'] : ['hips', 'spine', 'thighL', 'thighR'],
-  hideMax: hem === 'long' ? 0.12 : 0.09,
+  hide: hem === 'long' ? ['hips', 'spine', 'chest', 'thighL', 'thighR', 'shinL', 'shinR'] : ['hips', 'spine', 'thighL', 'thighR'],
+  hideMax: hem === 'long' ? 0.25 : 0.09,
   hideAboveHem: (L) => (hem === 'short' ? 0.1 : 0.16) * L.s,
   legs: true,
   band: 0.025,
@@ -147,7 +147,7 @@ const SPECS: Record<BakedId, Spec> = {
     passes: 4,
     skirt: (L) => ({ top: L.chest - 0.045 * L.s, hem: L.hemLong, legK: 0.62, shinK: 0.4, strength: 1 }),
     hide: ['hips', 'spine', 'chest', 'thighL', 'thighR', 'shinL', 'shinR'],
-    hideMax: 0.12,
+    hideMax: 0.25,
     hideAboveHem: (L) => 0.16 * L.s,
     legs: true,
     band: 0.03,
@@ -612,6 +612,9 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         clothA[i * 4 + 1] = elbow;
       }
     }
+    const covered = over && coveredVertices(rc.sex, id, rc.lod, over.ids, over.parts);
+    // Covered cloth that stays for whoever sits down lies behind the cloak until then (LAYER_DEPTH).
+    if (covered) for (let i = 0; i < count; i++) if (covered[i]) legsA[i * 4 + 3] += 0.03;
     garments.push({
       id,
       count,
@@ -625,7 +628,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
       trim,
       clavus,
       legs: legsA,
-      index: visibleTriangles(m.index, over && coveredVertices(rc.sex, id, rc.lod, over.ids, over.parts)),
+      index: visibleTriangles(m.index, covered),
     });
   }
   return { garments, hide };
@@ -741,7 +744,7 @@ function visibleTriangles(index: ArrayLike<number>, covered: Uint8Array | null):
   const out: number[] = [];
   for (let t = 0; t < index.length; t += 3) {
     const a = index[t], b = index[t + 1], c = index[t + 2];
-    if (covered[a] && covered[b] && covered[c]) continue;
+    if (covered[a] === 1 && covered[b] === 1 && covered[c] === 1) continue;
     out.push(a, b, c);
   }
   return Uint32Array.from(out);

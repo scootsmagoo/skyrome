@@ -172,7 +172,7 @@ describe('fitting baked garments to people', () => {
       ['female', 'stola', ['palla'], undefined],
     ] as const) {
       const c = coveredVertices(sex, id, 0, [...outer], parts)!;
-      const n = c.reduce((a, x) => a + x, 0);
+      const n = c.reduce((a, x) => a + (x ? 1 : 0), 0);
       expect(n, `${sex} ${id}`).toBeGreaterThan(0);
       // Never the outer parts themselves nor most of the garment (a cloak as long as the tunic does cover most of it),
       // and never the tunic's hem, which shows when the cloth over it swings.
@@ -181,6 +181,45 @@ describe('fitting baked garments to people', () => {
       let hem = Infinity;
       for (let v = 0; v < c.length; v++) hem = Math.min(hem, m.position[v * 3 + 1]);
       for (let v = 0; v < c.length; v++) if (m.position[v * 3 + 1] < hem + 0.02) expect(c[v], `${sex} ${id} hem`).toBe(0);
+    }
+  });
+
+  it('the back of a skirt under a cloak stays whole for whoever sits down, marked to lie behind the cloak until then', () => {
+    const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee' }, { kind: 'paenula', color: '#543' }] });
+    const g = fitBaked(rc, bakedPlan(rc)).garments.find((x) => x.id === 'tunic_knee')!;
+    const m = boundGarment('male', 'tunic_knee', 0, rulesFor('tunic_knee', 'male'))!.mesh;
+    const seat = (i: number) => m.position[i * 3 + 1] < 0.8 && m.position[i * 3 + 2] < 0;
+    const count = (index: ArrayLike<number>) => {
+      let n = 0;
+      for (let t = 0; t < index.length; t += 3) if (seat(index[t]) && seat(index[t + 1]) && seat(index[t + 2])) n++;
+      return n;
+    };
+    expect(count(g.index)).toBe(count(m.index));
+    const covered = coveredVertices('male', 'tunic_knee', 0, ['paenula'])!;
+    let marked = 0;
+    for (let i = 0; i < g.count; i++) {
+      const mark = g.legs[i * 4 + 3] % 1;
+      expect(mark > 0.02 && mark < 0.05).toBe(covered[i] > 0);
+      if (mark > 0) marked++;
+    }
+    expect(marked).toBeGreaterThan(50);
+  });
+
+  it('under a long skirt the belly, thighs and knees are hidden: seated, they come out through it', () => {
+    for (const garments of [[{ kind: 'tunica-long', color: '#eee' }], [{ kind: 'tunica-long', color: '#eee' }, { kind: 'stola', color: '#c33' }]] as Appearance['garments'][]) {
+      const rc = dressed({ sex: 'female', height: 1.62, garments });
+      const { hide } = fitBaked(rc, bakedPlan(rc));
+      const [knee, spine] = [rc.rig.joints[B.shinL * 3 + 1], rc.rig.joints[B.chest * 3 + 1]];
+      let [shown, all] = [0, 0];
+      for (let v = 0; v < hide.length; v++) {
+        const [x, y, z] = [rc.body.position[v * 3], rc.body.position[v * 3 + 1], rc.body.position[v * 3 + 2]];
+        if (y < knee || y > spine || z < 0.03 || Math.abs(x) > 0.16) continue;
+        if ([0, 1, 2, 3].some((q) => rc.body.skinWeight[v * 4 + q] > 0 && [B.upperArmL, B.forearmL, B.handL, B.upperArmR, B.forearmR, B.handR].includes(rc.body.skinIndex[v * 4 + q]))) continue;
+        all++;
+        if (!hide[v]) shown++;
+      }
+      expect(all).toBeGreaterThan(200);
+      expect(shown / all, garments[garments.length - 1].kind).toBeLessThan(0.1);
     }
   });
 
@@ -258,6 +297,8 @@ describe('fitting baked garments to people', () => {
         av.root.updateMatrixWorld(true);
         av.skeleton.update();
         const bones = Array.from({ length: 25 }, (_, b) => new THREE.Matrix4().fromArray(av.skeleton.boneMatrices!, b * 16));
+        // Covered cloth kept for the seat lies 12 cm back in depth unless both thighs are up (LAYER_DEPTH).
+        const back = 0.12 * THREE.MathUtils.smoothstep(Math.max(bones[B.thighL].elements[5], bones[B.thighR].elements[5]), 0.35, 0.6);
         const drawn = all.map((g) => {
           const pos = new Float32Array(g.count * 3);
           for (let i = 0; i < g.count; i++) {
@@ -265,6 +306,8 @@ describe('fitting baked garments to people', () => {
             for (let q = 0; q < 4; q++) for (let e = 0; e < 16; e++) m.elements[e] += bones[g.skinIndex[i * 4 + q]].elements[e] * g.skinWeight[i * 4 + q];
             r.fromArray(g.position, i * 3);
             pushLimb(p.copy(r).applyMatrix4(m), r, g.legs.subarray(i * 4, i * 4 + 4), g.cloth[i * 4 + 1], bones, m).toArray(pos, i * 3);
+            const mark = g.legs[i * 4 + 3] % 1;
+            if (mark > 0.02 && mark < 0.05) pos[i * 3 + 2] += back;
           }
           return { id: g.id as string, ...flat(pos, g.index) };
         });
