@@ -170,8 +170,8 @@ export const buildShells: BuildShells = (rc) => {
   const shoes = wearsShoes(o.footwear, rc.lod) ? fitShoes(o.footwear, rc.sex, rc.body, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', !!o.braccae) : null;
   if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
-  if (baked && (plan.top || plan.stola || plan.tunic)) {
-    if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments, o.apron || mail ? 0.009 * s : 0, o.armor.body ? 0.024 * s : 0.006 * s);
+  if ((baked && (plan.top || plan.stola || plan.tunic)) || (o.subligaculum && !o.tunic && !o.armor.body)) {
+    if (!plan.toga) beltOnCloth(ctx, L, bp, baked?.garments ?? [], o.apron || mail ? 0.009 * s : 0, o.armor.body ? 0.024 * s : (o.subligaculum ? 0.013 : 0.006) * s);
   } else buildBelt(ctx, L, prof);
   let cloakFrom = 0;
   let cloakTo = 0;
@@ -209,8 +209,10 @@ export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: Fitt
   const belt = ctx.outfit.belt;
   if (!belt) return;
   const s = L.s;
-  const y0 = belt.high ? L.chest - 0.045 * s : L.belt;
-  const h = (belt.military ? 0.05 : belt.high ? 0.013 : 0.024) * s;
+  // A gladiator's broad belt sits over the edge of the loincloth.
+  const broad = !!ctx.outfit.subligaculum && !ctx.outfit.tunic;
+  const y0 = broad ? L.iliac + 0.01 * s : belt.high ? L.chest - 0.045 * s : L.belt;
+  const h = (broad ? 0.07 : belt.military ? 0.05 : belt.high ? 0.013 : 0.024) * s;
   const seg = ctx.hi ? 28 : 14;
   const zc = bp.centre(y0);
   const N = 72;

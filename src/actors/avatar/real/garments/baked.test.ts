@@ -381,6 +381,21 @@ describe('fitting baked garments to people', () => {
     expect(studs).toBe(20);
   });
 
+  it("a gladiator's broad belt covers the painted edge of the loincloth, clear of the body", () => {
+    const rc = dressed({ footwear: 'barefoot', garments: [{ kind: 'subligaculum', color: '#eee' }, { kind: 'balteus', color: '#432' }] });
+    const L = levels(rc.rig);
+    const g = buildShells(rc)!.geometry;
+    const p = g.getAttribute('position');
+    let [low, high] = [Infinity, -Infinity];
+    for (let i = 0; i < p.count; i++) {
+      low = Math.min(low, p.getY(i));
+      high = Math.max(high, p.getY(i));
+    }
+    const edge = L.iliac + 0.015 * L.s;
+    expect(low).toBeLessThan(edge - 0.03);
+    expect(high).toBeGreaterThan(edge + 0.02);
+  });
+
   it('an apron is cut straight from the skirt and stands off it', () => {
     const rc = dressed({});
     const skirt = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
