@@ -150,7 +150,7 @@ to the same rooms.
 - **Budget.** At most four generic cells stay built. The oldest one the player is not in is dropped, with its geometry, colliders, lamps and doors, and is rebuilt the same from its seed later.
 - **Saved.** The registrations are saved (`interiors-generic`), so a game saved inside a cell loads inside it.
 - **View.** Generic cells are seen in first person, as the Column's stair is. The player's own view comes back outside.
-- **Weathering.** The street weathering in the material shader (grime, moss, ivy, flaking) is off for walls more than 6 m below the ground, so cells look clean.
+- **Weathering.** The street weathering in the material shader (street dirt, damp, clouding) is off for walls more than 6 m below the ground, so cells look clean.
 
 A kit (`InteriorKit`) has a pure, cheap `plan(seed, wealth)`, which gives the bounds, the entry, the
 exit prompt and a route, and a `build(ctx)` that returns the object, colliders, spots, `lamps` (local

@@ -98,11 +98,11 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.08, normal: 0.65, weather: 0.8, detail: 0, grain: 0.4, facade: true },
   reticulatum: { proc: 'reticulatum', tile: 0.85, macro: 0.08, weather: 0.6 },
   concrete: { set: 'concrete', tile: 2.2, macro: 0.1, weather: 0.8, grain: 1 },
-  plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.25, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
-  plaster_cream: { set: 'plaster', tile: 2.5, macro: 0.07, normal: 0.25, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
-  plaster_ochre: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.25, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
-  plaster_red: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.25, detail: 0, mottle: 0.03, weather: 0.9, grain: 0.3, facade: true },
-  plaster_dark: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.25, detail: 0, mottle: 0.03, weather: 0.6, grain: 0.3, facade: true },
+  plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
+  plaster_cream: { set: 'plaster', tile: 2.5, macro: 0.07, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
+  plaster_ochre: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.3, facade: true },
+  plaster_red: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 0.9, grain: 0.3, facade: true },
+  plaster_dark: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 0.6, grain: 0.3, facade: true },
   stucco_painted: { proc: 'stucco', tile: [3.2, 3.2], macro: 0.04, normalize: false, weather: 0.8 },
   // roofs & metal
   // Drawn by tools/roof-tiles.py in step with the ribs and courses of arch/fabric/roof.ts.
