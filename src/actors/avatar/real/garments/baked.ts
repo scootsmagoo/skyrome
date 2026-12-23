@@ -328,11 +328,14 @@ export function tuckUnder(sex: Sex, id: BakedId, lod: number, outer: BakedId[], 
   return out;
 }
 
+/** The height of the seat on the reference bodies (m). */
+const SEAT = 0.86;
+
 /**
  * Vertices of a garment (or of its inner parts) lying well under another layer: a ray out along the vertex normal
  * and four tilted ones all meet the outer cloth within 6 cm. Their triangles are dropped from the inner layer: they
  * cannot be seen, and decimating the two layers apart lets a chord of the outer cloth dip under a fold of the inner
- * one (a patch of the toga's wrap showed through its mantle). `outer` lists other garments worn over this one;
+ * one (a patch of the toga's wrap showed through its mantle). A 2 marks covered cloth that stays. `outer` lists other garments worn over this one;
  * `outerParts` instead takes this garment's own parts at or above that id (the toga's mantle over its wrap).
  */
 export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: BakedId[], outerParts?: number): Uint8Array | null {
@@ -362,6 +365,8 @@ export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: Baked
     }
     if (ok) c[v] = 1;
   }
+  // The back of a skirt below the hip shows from within, between the knees, on whoever sits down: close by it stays whole.
+  if (lod === 0 && outerParts === undefined) for (let v = 0; v < c.length; v++) if (c[v] && p[v * 3 + 1] < SEAT && p[v * 3 + 2] < 0) c[v] = 2;
   covered.set(k, c);
   return c;
 }

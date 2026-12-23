@@ -416,11 +416,14 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
   forearm that comes nearer than the cloth hangs at rest lifts it to its own side, as a tent falls away from its
   pole; an outer layer is lifted over a wider stretch than the one under it. Never more than the cloth's own distance at
   rest: the old push was larger than that and stood cloaks out in wings. A forearm held out level (seated, a weapon drawn)
-  is let through instead.
+  is let through instead. Outer cloth goes by every limb the cloth under it goes by: low behind the leg by the calves and
+  the thighs, at the arms' height by the leg on its side too (by the calf alone, a running thigh drove the tunic out through the cloak).
 - **Arms under a mantle** (`mantledArms`, `anim/poses.ts`; the controller's `mantled`): with empty hands the covered arm hardly
   swings and its palm turns to the thigh, or the hand walks through the cloth. A drawn weapon frees it.
 - **Layers**: what lies wholly under another garment is dropped (`coveredVertices`), the rest is kept 16 mm behind it
-  (`tuckUnder`). **Hems** keep their level on short and tall people (`levelHang`).
+  (`tuckUnder`). Outer layers are drawn 3 cm nearer in depth (more far off) where their outside faces the camera (`LAYER_DEPTH`; the
+  quarter in `legs.w`). At LOD 0 the back of a covered skirt stays, for whoever sits down (0.03 in `legs.w`): 12 cm back in
+  depth until both thighs are up. **Hems** keep their level on short and tall people (`levelHang`).
 - **Belt, apron, shoes** (`shells.ts`, `fit.ts`, `shoes.ts`): the belt is measured on the fitted cloth; an apron is the
   front of the fitted skirt over again, cut straight, and so is the skirt of a mail or scale shirt (only a leather cuirass
   still hangs a procedural skirt); a soldier's studded straps lie on the skirt's front; calcei, caligae and soleae are measured on the reference foot once
