@@ -105,8 +105,15 @@ export function splatWeights(p: SplatInput, out = new Float32Array(LAYER_COUNT))
   const town = p.urban * smoothstep(0.35, 0.75, n2 * 0.55 + n3 * 0.45 + p.urban * 0.2) * 0.6;
   const bare = smoothstep(0.7, 0.86, n2 * 0.55 + n3 * 0.45) * 0.35 * (1 - p.lush);
   const eroded = smoothstep(0.16, 0.3, steep) * 0.35;
-  const dirt = smoothstep(0.22, 0.78, clamp01(verge + apron + town + bare + eroded) + (n4 - 0.5) * 0.3 * fine);
+  let dirt = smoothstep(0.22, 0.78, clamp01(verge + apron + town + bare + eroded) + (n4 - 0.5) * 0.3 * fine);
+  // The town's own ground (Terrain.markTown): feet and carts keep it bare. Weeds hold on in small
+  // ragged stands, trodden grit and rubbish-dark damp lie in patches.
+  const trod = smoothstep(0.84, 0.97, p.urban) * (1 - p.lush);
+  const weeds = smoothstep(0.6, 0.74, n2 * 0.4 + n3 * 0.35 + (0.5 + (n4 - 0.5) * fine) * 0.25) * 0.55;
+  dirt = Math.max(dirt, trod * (1 - weeds));
   overlay(out, dirt, L.dirt);
+  overlay(out, trod * (1 - weeds) * smoothstep(0.48, 0.8, n3 * 0.5 + n1 * 0.3 + n4 * 0.2) * 0.45, L.gravel);
+  overlay(out, trod * (1 - weeds) * smoothstep(0.56, 0.82, (1 - n3) * 0.55 + (1 - n2) * 0.45) * 0.4, L.mud);
   // River margins: gravelly sand above the waterline, mud at it and below.
   overlay(out, (1 - smoothstep(0.5, 1.4, p.hw + (n3 - 0.5) * 1.1)) * smoothstep(0.42, 0.62, n2), L.sand);
   overlay(out, (1 - smoothstep(0.2, 0.9, p.hw + (n3 - 0.5) * 0.6)) * 0.85, L.dirt);
@@ -164,7 +171,12 @@ void splatWeights( vec2 p, float ny, float nz, float hw, float roadSd, float pad
   float bare = smoothstep( 0.7, 0.86, n.y * 0.55 + n.z * 0.45 ) * 0.35 * ( 1.0 - lush );
   float eroded = smoothstep( 0.16, 0.3, steep ) * 0.35;
   float dirt = smoothstep( 0.22, 0.78, clamp( verge + apron + town + bare + eroded, 0.0, 1.0 ) + ( n.w - 0.5 ) * 0.3 * fine );
+  float trod = smoothstep( 0.84, 0.97, urban ) * ( 1.0 - lush );
+  float weeds = smoothstep( 0.6, 0.74, n.y * 0.4 + n.z * 0.35 + ( 0.5 + ( n.w - 0.5 ) * fine ) * 0.25 ) * 0.55;
+  dirt = max( dirt, trod * ( 1.0 - weeds ) );
   tOverlay( w, dirt, 2 );
+  tOverlay( w, trod * ( 1.0 - weeds ) * smoothstep( 0.48, 0.8, n.z * 0.5 + n.x * 0.3 + n.w * 0.2 ) * 0.45, 6 );
+  tOverlay( w, trod * ( 1.0 - weeds ) * smoothstep( 0.56, 0.82, ( 1.0 - n.z ) * 0.55 + ( 1.0 - n.y ) * 0.45 ) * 0.4, 5 );
   tOverlay( w, ( 1.0 - smoothstep( 0.5, 1.4, hw + ( n.z - 0.5 ) * 1.1 ) ) * smoothstep( 0.42, 0.62, n.y ), 4 );
   tOverlay( w, ( 1.0 - smoothstep( 0.2, 0.9, hw + ( n.z - 0.5 ) * 0.6 ) ) * 0.85, 2 );
   tOverlay( w, 1.0 - smoothstep( -0.05, 0.22, hw + ( n.z - 0.5 ) * 0.25 ), 5 );

@@ -23,10 +23,10 @@ import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { releaseCompressedAfterUpload, releaseTextureAfterUpload } from './release';
 import { MATERIAL_BASE, type MaterialId } from './materialIds';
-import { MATERIAL_RECIPES, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
+import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
 import { generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
 import { lite } from './mobileLite';
-import { applyShaderPatch } from './textures/shaderPatch';
+import { applyShaderPatch, setEdgeEarth } from './textures/shaderPatch';
 import { applyUvCheck, uvCheckEnabled } from './uvcheck';
 
 export { applyDefaultEnvironment } from './textures/environment';
@@ -95,6 +95,16 @@ function createMaterial(id: MaterialId): THREE.Material {
   }
   if (recipe.proc) applyProcedural(m, id, recipe);
   else if (recipe.set) applyPhotoSet(m, id, recipe, recipe.set);
+  // The earth in the joints and over the edges of the street paving is the ground's own.
+  if (recipe.edge) {
+    loadSet('dirt')
+      .then((t) => {
+        const map = cloneKeepSource(t.color);
+        releaseCompressedAfterUpload(map);
+        setEdgeEarth(map, tintFor(TEXTURE_STATS.dirt.albedo, streetEarth()), MATERIAL_RECIPES.dirt.tile as number);
+      })
+      .catch(() => {});
+  }
   const hasNormal = !!recipe.set || !!m.normalMap;
   const metal = (base.metalness ?? 0) > 0.3;
   applyShaderPatch(m, {
@@ -109,6 +119,7 @@ function createMaterial(id: MaterialId): THREE.Material {
     grain: recipe.grain,
     flake: recipe.flake,
     puddle: recipe.puddle,
+    edge: recipe.edge,
   });
   return m;
 }
@@ -216,6 +227,12 @@ float roomLampK = 0.0;
 if ( uLamp > 0.0 ) totalEmissiveRadiance += vec3( 1.0, 0.42, 0.12 ) * 0.5 * roomLampK * roomLit * uLamp;`);
   };
   m.customProgramCacheKey = () => 'skyrome-interior-v2';
+}
+
+/** Linear colour of the town's trodden earth (the terrain's dirt layer, STREET_EARTH). */
+function streetEarth(): [number, number, number] {
+  const c = new THREE.Color(STREET_EARTH);
+  return [c.r, c.g, c.b];
 }
 
 /** Linear-space target colour for an id. */
@@ -378,6 +395,7 @@ function applyPhotoSet(m: THREE.MeshStandardMaterial, id: MaterialId, recipe: Ma
       m.aoMapIntensity = recipe.ao ?? 1;
       if (stats) {
         if (recipe.normalize !== false) m.color.setRGB(...tintFor(stats.albedo, targetLinear(id)));
+        else m.color.setRGB(1, 1, 1);
         m.roughness = roughnessFactor(recipe.roughness ?? MATERIAL_BASE[id].roughness, stats.roughness);
       }
       m.needsUpdate = true;

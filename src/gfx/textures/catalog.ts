@@ -71,9 +71,14 @@ export interface MaterialRecipe {
   grain?: number;
   /** Plaster lost in patches, showing the brick or tufa below (0 = off; needs `weather`). */
   flake?: number;
+  /** Street paving: earth fills the joints and creeps over the edges where the paving comes down to the ground (0 = off). */
+  edge?: number;
   /** Damp patches, clear puddles and smudges on flat ground (0 = off; ~1 for streets). */
   puddle?: number;
 }
+
+/** sRGB of the trodden earth of the town: the terrain's dirt layer and the earth between the street stones. */
+export const STREET_EARTH = 0x877760;
 
 export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // stone
@@ -119,19 +124,18 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   fabric_ochre: { proc: 'fabric', tile: 0.6 },
   fabric_blue: { proc: 'fabric', tile: 0.6 },
   // ground
-  // One basalt scale for roads, junctions, gates and lanes: paving_basalt and cobbles repeat 3.0 / 2.4 m
-  // (ratio 1.25; it was 3.2 / 1.6 = 2), and their wear and puddle stains are about half what they were.
-  paving_basalt: { set: 'paving_basalt', tile: 3.0, macro: 0.08, wear: 0.6, grain: 0.7, puddle: 0.55 },
-  // `set` stays for the terrain's ground layer; the material itself is the procedural slab paving
-  // (6 m repeat) whose polish and wear are drawn per slab, so no streaky shader wear.
-  paving_travertine: { set: 'paving_travertine', proc: 'slabs', tile: 6, normal: 0.7, macro: 0.05, mottle: 0.05, grain: 0.5, puddle: 0.25 },
-  cobbles: { set: 'cobbles', tile: 2.4, macro: 0.08, wear: 0.6, grain: 0.7, puddle: 0.55 },
-  gravel: { set: 'gravel', tile: 2.2, macro: 0.08, detile: true, puddle: 0.5 },
-  dirt: { set: 'dirt', tile: 2.5, macro: 0.12, detile: true, puddle: 0.8 },
-  grass: { set: 'grass', tile: 2.6, macro: 0.14, detile: true },
+  // paving_basalt (blocks of 45-90 cm, 5 m repeat) and paving_travertine (slabs of 1.2-2.7 m, 6 m repeat) are made by
+  // tools/ground-textures.py; not normalised: their colours are as meant. Cobbles are fist-and-a-half stones (2.4 m repeat).
+  paving_basalt: { set: 'paving_basalt', tile: 5, normalize: false, roughness: 0.62, macro: 0.1, mottle: 0.05, wear: 0.4, grain: 0.35, detail: 0.35, puddle: 0.5, edge: 1 },
+  // The slabs' polish and wear are drawn per slab, so no streaky shader wear.
+  paving_travertine: { set: 'paving_travertine', tile: 6, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.25 },
+  cobbles: { set: 'cobbles', tile: 2.4, macro: 0.1, wear: 0.5, grain: 0.7, puddle: 0.5, edge: 1 },
+  gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 0.8 },
+  dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3 },
+  grass: { set: 'grass', tile: 2.4, macro: 0.14, detile: true },
   dry_grass: { set: 'dry_grass', tile: 2.2, macro: 0.12, detile: true },
   sand: { set: 'sand', tile: 1.8, macro: 0.08, detile: true },
-  mud: { set: 'mud', tile: 1.5, macro: 0.1, detile: true, puddle: 1 },
+  mud: { set: 'mud', tile: 1.5, macro: 0.1, detile: true, puddle: 0.6 },
   // nature
   bark: { set: 'bark', tile: 1.4, macro: 0.06 },
   foliage_pine: { proc: 'foliage', tile: 1.2, macro: 0.12 },

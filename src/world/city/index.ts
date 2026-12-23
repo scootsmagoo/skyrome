@@ -31,7 +31,7 @@ import { buildMonuments } from './monuments';
 import { buildStreetGraph, type StreetGraph } from './network';
 import { inRects, planCity, rectsBounds, scaleBounds, type CityPlan } from './plan';
 import { K } from './raster';
-import { cellAdder, cellKey, streetWork } from './roads';
+import { cellAdder, cellKey, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
 import { lifeWork, torchFlames, torchLamp } from './life';
 import { CityStreamer, addColliders, type BlockRec, type CellRec } from './streamer';
@@ -103,6 +103,8 @@ export async function buildCity(
   // Where streets, ground cover and city grass exist: the detail area plus a 60 m fringe.
   const areaRects = plan.detailRects.map((b) => ({ minX: b.minX - 60, minZ: b.minZ - 60, maxX: b.maxX + 60, maxZ: b.maxZ + 60 }));
   const inDetail = (x: number, z: number) => inRects(areaRects, x, z);
+  // Trodden earth wherever the town stands: the terrain paints the ground between streets and houses.
+  game.terrain?.markTown(townGround(plan));
   stats.planMs = performance.now() - T;
   report(0.2, 'Laying out the vici');
   await tick();

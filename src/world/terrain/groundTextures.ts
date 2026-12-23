@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
-import { MATERIAL_RECIPES, TEXTURE_STATS, roughnessFactor, tintFor } from '../../gfx/textures/catalog';
+import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, roughnessFactor, tintFor } from '../../gfx/textures/catalog';
 import { proceduralPixels, type ProcImage } from '../../gfx/textures/procedural';
 import { releaseTextureAfterUpload } from '../../gfx/release';
 import { lite } from '../../gfx/mobileLite';
@@ -34,7 +34,7 @@ const hasDom = typeof document !== 'undefined' && typeof Image !== 'undefined';
 export const GROUND_PALETTE: Partial<Record<MaterialId, number>> = {
   grass: 0x75804a,
   dry_grass: 0xa49a5f,
-  dirt: 0x8b7a60,
+  dirt: STREET_EARTH,
   rock: 0x9d8b6c, // cappellaccio / tufa cliffs: warm grey-brown
   sand: 0xa89877,
   mud: 0x6a5c49,
@@ -194,7 +194,7 @@ export async function loadGroundTextures(layers: readonly MaterialId[], opts: { 
         albedo[o + 2] = pa[k * 4 + 2];
         albedo[o + 3] = Math.max(0, Math.min(255, Math.round(128 + ((lum[k] - mean) / (2.2 * std)) * 127)));
       }
-      const t = tintFor(proc ? proc.albedo : stats!.albedo, targetLinear(id));
+      const t = MATERIAL_RECIPES[id].normalize === false ? [1, 1, 1] : tintFor(proc ? proc.albedo : stats!.albedo, targetLinear(id));
       tints.push(new THREE.Vector3(t[0], t[1], t[2]));
       rough.push(roughnessFactor(MATERIAL_RECIPES[id].roughness ?? MATERIAL_BASE[id].roughness, proc ? proc.roughness : stats!.roughness));
     } else {

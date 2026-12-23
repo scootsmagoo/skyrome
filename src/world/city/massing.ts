@@ -519,9 +519,10 @@ function clipToCell(subject: readonly Pt[], x0: number, z0: number, x1: number, 
 export function blockFarGeometry(blk: PlanBlock, layout: BlockLayout | null, H: HeightFn): THREE.BufferGeometry {
   const s = new FlatSoup();
   const rng = new Rng(blk.seed ^ 0xfa12);
-  // Gardens are the terrain's own grass; built blocks get their yard surface.
-  if (blk.kind === 'built') {
-    s.color(blk.yard === 'cobbles' ? 'dirt' : blk.yard, 0.95);
+  // Gardens are the terrain's own grass, and earth and cobbled yards the trodden earth it paints under
+  // the town (roads.ts townGround); a gravel yard is paler.
+  if (blk.kind === 'built' && blk.yard === 'gravel') {
+    s.color(blk.yard, 0.95);
     drapePolygon(s, blk.outline, H, 0.25, 12);
   }
   if (layout) for (const m of layout.masses) massLot(s, m, rng);

@@ -744,6 +744,9 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           const mid = pts[Math.floor(pts.length / 2)];
           const capStart = k2 === 0 || !pieceBuilt(st.points, pieces[k2 - 1]), capEnd = k2 === pieces.length - 1 || !pieceBuilt(st.points, pieces[k2 + 1]);
           const spec = minorPieceSpec(st, pts, capStart, capEnd, {});
+          // An alley of trodden earth is the ground itself (townGround): a sheet of its own showed as a carpet
+          // with a hard edge. The streets it opens on run down to it as to any bare ground.
+          if (spec.roadMaterial === 'dirt') return;
           const id = inArea(mid[0], mid[1]) ? pave.addPieces(RANK[st.kind], streetFootprint(spec), streetFootprint(spec, true)) : -1;
           if (id >= 0) capped.push({ id, spec });
           add(mid[0], mid[1], T(`street:${st.id}:${st.kind}`, (bld) => buildStreet(bld, { ...spec, conform: conformOf(id) }, H)));
@@ -1141,17 +1144,40 @@ const PAVED = new Set<number>([K.MARGIN, K.ROAD]);
 export const COVER_MAX_GRADE = 0.4;
 
 /**
- * Ground cover over the covered raster classes of one cell: packed earth over the town's scraps
- * and under the streets, cobbles on the landmark margins and, along the golden path, on the scraps
+ * Ground cover over the covered raster classes of one cell. The packed earth over the town's scraps
+ * is the terrain's own (townGround); laid here: cobbles on the landmark margins and, along the golden path, on the scraps
  * and squares too. Not inside a block's outline (the block lays its own yard), not on slopes
  * steeper than COVER_MAX_GRADE (no paving draped over a cliff) and not outside the detail area.
  * Marching squares on the lattice of cell centres: interior squares merge into runs of up to
  * ~6 m, the boundary squares get the smooth (45°) edge pieces, so the cover never shows the
  * raster's staircase against the grass.
  */
+/**
+ * How built-up each spot is, for the terrain's splat (`Terrain.markTown`): 1 on the town's own ground
+ * (yards, scraps, the strips beside the streets), less in the thin quarters and round the monuments,
+ * null where the plan has nothing to say (gardens, slopes, the river, open country). The terrain
+ * paints trodden earth there. It used to be a mesh of earth laid over the grass on the plan's 2 m
+ * raster, and the grass showed round it in hard-edged polygons.
+ */
+export function townGround(plan: CityPlan): (x: number, z: number) => number | null {
+  const g = plan.grid;
+  const c2 = 2 * g.cell;
+  return (x, z) => {
+    const i = g.index(x, z);
+    if (i < 0) return null;
+    const cls = g.cls[i];
+    if (cls === K.MARGIN || cls === K.PLAZA) return 0.9;
+    if (!COVER.has(cls) && cls !== K.ROAD) return null;
+    const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
+    if (gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE) return null;
+    const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
+    if (block && block.kind !== 'built') return null;
+    return block && block.density < 0.5 ? 0.8 : 1;
+  };
+}
+
 function groundCover(b: MeshBuilder, plan: CityPlan, H: HeightFn, x0: number, z0: number, size: number, inArea: (x: number, z: number) => boolean = () => true, pave: PavingIndex | null = null, ground: GroundGrid | null = null, drop: ((x: number, z: number) => number) | null = null) {
   const kinds = coverKinds(plan, x0, z0, size, inArea);
-  coverSet(b, plan, H, x0, z0, size, (i) => kinds.get(i) === 1, 'dirt', 0.04, pave, ground, drop);
   coverSet(b, plan, H, x0, z0, size, (i) => kinds.get(i) === 2, 'cobbles', 0.05, pave, ground, drop);
 }
 
