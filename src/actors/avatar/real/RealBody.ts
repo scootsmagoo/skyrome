@@ -103,10 +103,10 @@ interface Template {
   deform: Map<number, DeformVertex>;
   /** The face at rest: the eyes' opening, lids and lips (head/faceFit.ts). */
   face: FaceFit;
-  /** The axes faces differ along, per LOD, made on first use (head/identity.ts). */
-  shapes: (FaceShapes | undefined)[];
-  /** What the skin shader does with each vertex of LOD 0 (bodyFit.ts), made on first use. */
-  marks?: Float32Array;
+  /** The axes faces differ along, per LOD that has a face of its own (head/identity.ts). */
+  shapes: FaceShapes[];
+  /** What the skin shader does with each vertex of LOD 0 (bodyFit.ts). */
+  marks: Float32Array;
 }
 
 const templates = new Map<Sex, Template>();
@@ -251,7 +251,7 @@ function extract(scene: THREE.Object3D, normalMaps: THREE.Texture[], aoMaps: THR
   index.push(d.index);
   const jaw = measureJaw(lods[0], headMeasureOf(lods[0], sex), face);
   const deform = deformTable(hands, partsByLod[0], jaw, face, centers);
-  return { lods, uv, index, eyes, eyeIndex: (em.geometry.index!.array as Uint16Array).slice(), eyeCenters: c, normalMaps, aoMaps, hands, handParts: partsByLod, deform, face, shapes: [] };
+  return { lods, uv, index, eyes, eyeIndex: (em.geometry.index!.array as Uint16Array).slice(), eyeCenters: c, normalMaps, aoMaps, hands, handParts: partsByLod, deform, face, shapes: lods.slice(0, MAP_LODS).map((l) => faceShapes(l, sex, refRig(sex))), marks: skinMarks(sex, lods[0], refRig(sex)) };
 }
 
 // ---------------------------------------------------------------- per-appearance geometry
@@ -306,10 +306,9 @@ const MAX_MORPHED = 12;
 /** A template LOD with this person's own face (reference pose; the far LOD keeps the sculpt's). */
 function withFace(tpl: Template, lod: number, e: Entry): BodyArrays {
   const src = tpl.lods[lod];
-  const shapes = (tpl.shapes[lod] ??= faceShapes(src, e.app.sex, refRig(e.app.sex)));
   const position = src.position.slice();
   const normal = src.normal.slice();
-  applyFace(shapes, e.face, position, normal);
+  applyFace(tpl.shapes[lod], e.face, position, normal);
   return { ...src, position, normal };
 }
 
@@ -321,7 +320,6 @@ function withFace(tpl: Template, lod: number, e: Entry): BodyArrays {
 function facePositions(tpl: Template, sex: Sex, count: number): Float32Array {
   const p = tpl.lods[0].position;
   const J = refRig(sex).joints;
-  tpl.marks ??= skinMarks(sex, tpl.lods[0], refRig(sex));
   const out = new Float32Array(count * 4);
   for (let v = 0; v < p.length / 3; v++) {
     out[v * 4] = Math.max(-1, Math.min(1, p[v * 3] - J[B.head * 3]));
