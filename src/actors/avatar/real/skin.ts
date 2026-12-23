@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { srgb } from '../build/common';
 import { PAINT_BUMP, PAINT_COLOR, PAINT_PARS, PAINT_SPEC, PAINT_THIN } from './head/paintShader';
 import { faceRest, LID_GLSL, LID_MEET, type EyeOpening } from './head/faceFit';
+import { AO_MARK } from '../../../gfx/post/ao';
 import { MARK_MAX } from './bodyFit';
 import { hairAlphaToCoverage, onHairAlphaToCoverage } from './head/hairConfig';
 import { PARAM_SLOT, patchDeform } from './deform';
@@ -128,6 +129,18 @@ const skinAo = (paint: boolean) => /* glsl */ `
 	#endif
 #endif
 `;
+
+/**
+ * Skin and eyes carry their own occlusion (the baked map, the lids' shadow): like avatarMaterial they write
+ * alpha 0 while the post chain renders the scene, so the screen-space AO leaves them alone (gfx/post/ao.ts).
+ * It blackened the ears and the eyes a second time.
+ */
+function markForAo(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.uniforms.avMark = AO_MARK;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float avMark;')
+    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - avMark;');
+}
 
 function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: SkinPaint) {
   if (paint) {
@@ -248,8 +261,11 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
       aoMapIntensity: 1.35,
     });
     m.name = `skin:${k}`;
-    m.onBeforeCompile = (s) => patchSkin(s, paint);
-    m.customProgramCacheKey = () => (paint ? 'real-skin-v5-paint' : 'real-skin-v5');
+    m.onBeforeCompile = (s) => {
+      patchSkin(s, paint);
+      markForAo(s);
+    };
+    m.customProgramCacheKey = () => (paint ? 'real-skin-v6-paint' : 'real-skin-v6');
     skinCache.set(k, m);
     if (paint) {
       setFine(m);
@@ -414,8 +430,11 @@ export function eyeMaterial(iris: string, skin = '#c89a78', lids: EyeOpening = f
     // The lids in the socket are in the face's shade (the skin material darkens them with its AO map).
     const look = { iris: srgb(iris).clone(), skin: srgb(skin).clone().multiplyScalar(0.62), lids };
     m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 });
-    m.onBeforeCompile = (s) => patchEye(s, look);
-    m.customProgramCacheKey = () => 'real-eye-v3';
+    m.onBeforeCompile = (s) => {
+      patchEye(s, look);
+      markForAo(s);
+    };
+    m.customProgramCacheKey = () => 'real-eye-v4';
     m.name = `eye:${k}`;
     eyeCache.set(k, m);
   }

@@ -257,7 +257,7 @@ export const PAINT_COLOR = /* glsl */ `
     float ear = smoothstep(uEar.x - 0.003, uEar.x + 0.004, ax) * smoothstep(uEar.y - 0.005, uEar.y + 0.005, q.y) * smoothstep(uEar.z + 0.006, uEar.z - 0.006, q.y) * smoothstep(uEar.w + 0.004, uEar.w - 0.006, q.z);
     float nose = exp(-pow(length(vec3(q.x / 1.2, q.y - uFace.y - 0.002, (q.z - uFace.z + 0.004) / 1.5)) / 0.0105, 2.0));
     float wings = exp(-pow((ax - 0.014) / 0.006, 2.0) - pow((q.y - uFace.y) / 0.008, 2.0)) * smoothstep(uFace.z - 0.03, uFace.z - 0.01, q.z) * 0.8;
-    skThin = clamp(ear + 0.6 * max(nose, wings), 0.0, 1.0) * inHead;
+    skThin = clamp(ear + 0.16 * max(nose, wings), 0.0, 1.0) * inHead;
     // A little warmer where the skin is thin (a strong shift makes a painted, sunburnt nose).
     col = mix(col, col * vec3(1.08, 0.9, 0.86), clamp(ear + 0.4 * max(nose, wings), 0.0, 1.0) * inHead * 0.35);
   }
@@ -268,7 +268,7 @@ export const PAINT_COLOR = /* glsl */ `
 
 /** Thin-skin transmission in the direct-light hook (after the wrap-lighting term). */
 export const PAINT_THIN = /* glsl */ `
-reflectedLight.directDiffuse += directLight.color * material.diffuseColor * RECIPROCAL_PI * skThin * 1.1 * vec3( 1.0, 0.36, 0.2 ) * saturate( dot( - geometryNormal, directLight.direction ) * 0.9 + 0.2 );
+reflectedLight.directDiffuse += directLight.color * material.diffuseColor * RECIPROCAL_PI * skThin * 0.8 * vec3( 1.0, 0.36, 0.2 ) * saturate( dot( - geometryNormal, directLight.direction ) * 0.9 + 0.2 );
 `;
 
 /** Wrinkle bump: added to the pore height in the normal block (gradient of skPaintH). */

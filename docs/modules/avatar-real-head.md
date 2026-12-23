@@ -159,6 +159,8 @@ attribute (a severed head) reads w = 1 and falls back to the pose. Lip colour co
 
 **Skin light** (`real/skin.ts`). `SELF_SHADOW`: skin looks for its sun shadow 5 cm toward the sun, because a texel of the
 map is centimetres and a nose or brow in it fell on the cheek as a hard patch. `skinAo`: multi-bounce occlusion with a
-floor (the linear term went below zero at our intensity: black ear holes).
+floor (the linear term went below zero at our intensity: black ear holes), and deep creases take less sun. Skin and eyes
+write the post chain's character mark (`AO_MARK`), so screen-space AO does not darken them a second time. Pores, mottle
+and moles are the `SK_FINE` define, left out on the Low tier.
 
 **LOD 1** (`farFace.ts`): the head takes avatarMaterial's `face` pattern, and two small eyes (36 triangles) in the same draw.
