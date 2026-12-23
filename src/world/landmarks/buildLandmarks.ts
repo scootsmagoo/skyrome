@@ -68,8 +68,8 @@ export async function buildLandmarks(
     return true;
   });
   let i = 0;
-  // (phones: few arrays may wait for the worker at once)
-  const shelter = new ShelterBaker(lite.flush ? 300_000 : undefined);
+  // (phones: at most a million vertices, 24 MB of copies, wait for the worker at once; 300 k held the build up 1.2 s)
+  const shelter = new ShelterBaker(lite.flush ? 1_000_000 : undefined);
   for (const lm of list) {
     i++;
     const builder = builderFor(lm);
