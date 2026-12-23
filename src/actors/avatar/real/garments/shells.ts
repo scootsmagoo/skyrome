@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { B } from '../../rig';
-import { SURF } from '../../SkinBuilder';
+import { SURF, type Weights } from '../../SkinBuilder';
 import { TorsoProfile, levels, type Levels } from '../../build/body';
 import { makeCtx, srgb, type Ctx } from '../../build/common';
 import { resolveOutfit } from '../../build/outfit';
@@ -239,15 +239,57 @@ export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: Fitt
       v.x = Math.cos(th) * R;
       v.y = y0 + (j < 2 ? -1 : 1) * (mid ? h / 2 - 0.002 * s : h / 2);
       v.z = zc + Math.sin(th) * R;
-      v.r = belt.color.r;
-      v.g = belt.color.g;
-      v.b = belt.color.b;
-      v.s = SURF.leather;
+      // A soldier's belt carries brass plates side by side.
+      const plate = belt.military && mid && i % 2 === 0;
+      const c = plate ? BRASS : belt.color;
+      v.r = c.r;
+      v.g = c.g;
+      v.b = c.b;
+      v.s = plate ? SURF.bronze : SURF.leather;
       v.w = [B.hips, 0.5, B.spine, 0.5];
     },
     'auto',
     () => [0, y0, zc],
   );
+  if (belt.military) strapsOnCloth(ctx, L, garments, y0 - h / 2, (th) => [Math.cos(th) * (at(th) + 0.004 * s), zc + Math.sin(th) * (at(th) + 0.004 * s)]);
+}
+
+const BRASS = srgb('#b08d4a');
+const STRAP = srgb('#3a281a');
+
+/** The studded straps that hang from a soldier's belt, lying on the skirt's own front and moving with it. */
+function strapsOnCloth(ctx: Ctx, L: Levels, garments: FittedGarment[], yTop: number, start: (th: number) => [number, number]) {
+  const s = L.s;
+  const skirt = garments.find((g) => g.id.startsWith('tunic'));
+  const rows = 6;
+  const hw = 0.009 * s;
+  for (let k = 0; k < 5; k++) {
+    const [x, z0] = start(Math.PI / 2 + (k - 2) * 0.17);
+    const ids: number[] = [];
+    let z = z0;
+    for (let j = 0; j < rows; j++) {
+      const y = yTop + 0.004 * s - (j / (rows - 1)) * 0.2 * s;
+      let w: number[] = [B.hips, 1];
+      if (skirt && j > 0) {
+        let near = Infinity;
+        let front = -Infinity;
+        for (let i = 0; i < skirt.count; i++) {
+          const dx = Math.abs(skirt.position[i * 3] - x), dy = Math.abs(skirt.position[i * 3 + 1] - y), pz = skirt.position[i * 3 + 2];
+          if (pz < 0 || dx > 0.035 * s || dy > 0.035 * s) continue;
+          front = Math.max(front, pz);
+          if (dx + dy >= near) continue;
+          near = dx + dy;
+          w = [];
+          for (let q = 0; q < 4; q++) if (skirt.skinWeight[i * 4 + q] > 0) w.push(skirt.skinIndex[i * 4 + q], skirt.skinWeight[i * 4 + q]);
+        }
+        if (front > -Infinity) z = front + 0.006 * s;
+      }
+      const stud = j === 2 || j === 4;
+      const c = stud ? BRASS : STRAP;
+      for (const side of [-1, 1]) ids.push(ctx.b.vertex({ x: x + side * hw, y, z, r: c.r, g: c.g, b: c.b, w: w as Weights, s: stud ? SURF.bronze : SURF.leather }));
+    }
+    for (let j = 0; j < rows - 1; j++) ctx.b.quad(ids[j * 2], ids[j * 2 + 2], ids[j * 2 + 3], ids[j * 2 + 1]);
+  }
 }
 
 /**

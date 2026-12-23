@@ -300,6 +300,27 @@ describe('fitting baked garments to people', () => {
     expect(belt).toBeGreaterThan(40);
   });
 
+  it('a soldier in a plain tunic keeps the brass plates of the belt and its studded straps, clear of the skirt', () => {
+    const rc = dressed({ footwear: 'caligae' });
+    const L = levels(rc.rig);
+    const geometry = buildShells(rc)!.geometry;
+    const p = geometry.getAttribute('position');
+    const surf = geometry.getAttribute('surf').array as Uint8Array;
+    const skirt = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
+    let plates = 0, studs = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (surf[i * 4 + 2] !== SURF.bronze.pattern) continue;
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      if (Math.abs(y - L.belt) < 0.03) { plates++; continue; }
+      studs++;
+      for (let v = 0; v < skirt.count; v++) {
+        if (Math.abs(skirt.position[v * 3] - x) < 0.015 && Math.abs(skirt.position[v * 3 + 1] - y) < 0.015) expect(z).toBeGreaterThan(skirt.position[v * 3 + 2]);
+      }
+    }
+    expect(plates).toBeGreaterThan(20);
+    expect(studs).toBe(20);
+  });
+
   it('an apron is cut straight from the skirt and stands off it', () => {
     const rc = dressed({});
     const skirt = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
