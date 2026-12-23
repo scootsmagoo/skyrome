@@ -38,6 +38,7 @@ import { deformAttributes, deformTable, paramsOf, type DeformVertex } from './de
 import { measureJaw } from './head/faceRig';
 import { fitFace, setFaceRest, type FaceFit } from './head/faceFit';
 import { applyFace, eyeShift, faceKey, faceOf, faceShapes, restingLids, type Face, type FaceShapes } from './head/identity';
+import { farEyes, farFace } from './head/farFace';
 import { headMeasureOf, measureHead } from './head/frame';
 import { MOUTH } from './head/beard';
 import { HandDriver } from '../anim/hands';
@@ -64,6 +65,8 @@ const MAP_LODS = 3;
 export const REAL_LOD_DISTANCE = [9, 22, 55] as const;
 /** Eyes are a separate draw: only the LODs below this show them. */
 const EYE_LODS = 1;
+/** The LOD whose face is avatarMaterial's own pattern, with small eyes in its one draw (head/farFace.ts). */
+const FACE_LOD = 1;
 /** Triangle target of LOD 3. */
 const LOD3_TRIS = 300;
 /** LODs that wear the painted face (a per-appearance skin material). */
@@ -378,6 +381,7 @@ function rigidPieces(e: Entry, lod: number, shells: boolean, torso: TorsoMeasure
     buildCloak(ctx, L, prof);
   }
   buildArmorPieces(ctx, L, prof, headFrame(ctx, L));
+  if (lod === FACE_LOD) farEyes(ctx.b, e.app.sex, templates.get(e.app.sex)!.eyeCenters, e.face, refRig(e.app.sex), e.rig);
   if (ctx.b.triangleCount === 0) return null;
   return ctx.b.build();
 }
@@ -457,6 +461,7 @@ function* buildLodSteps(e: Entry, lod: number): Generator<void, LodData, void> {
   geo.name = `real:${e.app.sex}:lod${lod}`;
   if (lod <= 2) applyCorrectives(geo, a, context(e, lod as 0 | 1 | 2));
   if (lod === 3) farHead(geo, e);
+  if (lod === FACE_LOD) farFace(e.app.sex, tpl.lods[lod], geo.getAttribute('surf').array as Uint8Array, refRig(e.app.sex));
   if (split) {
     // Fingers, thumbs and jaw bend in the skin shader (real/deform.ts); appended cloth copies stay still.
     const d = deformAttributes(tpl.deform, geo.getAttribute('position').count, refRig(e.app.sex), e.rig, eyeShift(e.face));
