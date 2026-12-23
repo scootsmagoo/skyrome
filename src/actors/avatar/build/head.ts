@@ -782,7 +782,9 @@ export function buildVeil(ctx: Ctx, H: HeadFrame, L: Levels, style: HairStyle) {
   const cloth = app.garments.find((g) => g.kind === 'palla') ?? app.garments.find((g) => g.kind === 'toga');
   const color = style === 'vestal' ? srgb('#f0ece2') : srgb(cloth?.color ?? '#7d6a55');
   const seg = ctx.hi ? 13 : 9;
-  const headRows = ctx.hi ? VEIL_ROWS_HI : VEIL_ROWS_LO;
+  // The highest ring of a measured head is a few centimetres wide: a point over its middle closes the cloth.
+  const crown = H.at(1, 0).add(H.at(1, Math.PI)).multiplyScalar(0.5);
+  const headRows = [...(ctx.hi ? [1.01] : []), ...(ctx.hi ? VEIL_ROWS_HI : VEIL_ROWS_LO)];
   const drapeRows = 2;
   const rows = headRows.length + drapeRows;
   // Clear of the scalp (the hair under the veil is not displaced) and of chord sag between rows.
@@ -806,7 +808,7 @@ export function buildVeil(ctx: Ctx, H: HeadFrame, L: Levels, style: HairStyle) {
         let p: THREE.Vector3;
         let w: Weights;
         if (head) {
-          p = H.at(yf, az);
+          p = yf > 1 ? crown.clone() : H.at(yf, az);
           const n = p.clone().sub(H.c);
           n.y *= 0.4;
           p.addScaledVector(n.normalize(), T + 0.003 * hs * Math.sin(az * 9) * smooth(0.95, 0.7, yf));

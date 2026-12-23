@@ -29,6 +29,7 @@ import { faceKey } from './identity';
 import type { RealContext, RealHeadFrame } from '../types';
 import type { BodyArrays } from '../morph';
 import { packSkinned } from '../pack';
+import { headMiddle, UnderCloth, type HeadCloth } from '../garments/headCloth';
 import type { SkinPaint } from '../skin';
 
 export { setHairAlphaToCoverage } from './hairMaterial';
@@ -120,7 +121,7 @@ const lerpOf = (n: number) => Math.round(n * 1000);
  * `hairLod`: the hair's level to start with (default the context's). RealBody builds the head from
  * the full-detail body measure but starts the hair at the level of the body it wears.
  */
-export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLater?: () => BodyArrays): RealHead {
+export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLater?: () => BodyArrays, clothOver?: (lod: 0 | 1 | 2) => HeadCloth | null): RealHead {
   const { app, rig, sex } = ctx;
   const startLod = ctx.lod;
   let body: BodyArrays | null = ctx.body;
@@ -136,13 +137,20 @@ export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLa
   const color = srgb(app.hair.color);
   // Hair and headgear lie on this person's own skull (head/identity.ts).
   const who = faceKey(app);
-  const hairKey = (lod: number) => [who, sex, app.hair.style, app.hair.color, beardStyle, app.age, lerpOf(rig.headH), open || enclosed ? 'h' : helmet ? 'p' : '', lerpOf(rig.height), lod].join('|');
+  // Cloth over the head: his toga (fitted per LOD, `clothOver`) or the veil below.
+  const under = !veiled ? '' : clothOver && app.garments.some((g) => g.kind === 'toga') ? '|toga' : '|veil';
+  const middle = headMiddle(rig);
+  let veil: HeadCloth | null = null;
+  const lookKey = (lod: number) => [who, sex, app.hair.style, app.hair.color, beardStyle, app.age, lerpOf(rig.headH), open || enclosed ? 'h' : helmet ? 'p' : '', lerpOf(rig.height), lod].join('|');
+  const hairKey = (lod: number) => lookKey(lod) + under;
   const gearKey = [who, app.age, sex, helmet ? `${helmet.kind}:${helmet.crest ?? ''}:${helmet.metal ?? ''}` : '', veiled ? app.hair.style + ':' + (app.garments.find((g) => g.kind === 'palla' || g.kind === 'toga')?.color ?? '') : '', lerpOf(rig.headH), lerpOf(rig.height), startLod > 1 ? 'low' : 'high'].join('|');
 
   const makeHair = (lod: 0 | 1 | 2): Geo => {
     if (enclosed) return null;
-    const rng = new Rng(hashString(hairKey(lod)));
+    const rng = new Rng(hashString(lookKey(lod)));
     const hair = buildHair({ H, style: app.hair.style, color, rng, lod, helmet: open, hat: helmet?.kind === 'pileus', age: app.age, body: bodyNow });
+    const cloth = hair && veiled ? veil ?? clothOver?.(lod) : null;
+    if (cloth) hair!.triangles = new UnderCloth(cloth, middle, rig.s, lod).hair(hair!.geometry);
     // Only a beard needs the body (and the morph it may have to be made again from); none or stubble
     // builds nothing, and nothing draws from the generator after this.
     const beard = beardStyle === 'none' || beardStyle === 'stubble' ? null : buildBeard(H, beardStyle, color, rng.fork('beard'), lod, bodyNow(), app.hair.style === 'curly-short');
@@ -191,14 +199,12 @@ export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLa
     } else hairMesh.geometry = got.value.geometry;
     hairMesh.visible = true;
   };
-  setHairLod(hairLod);
 
-  // Helmet, veil, infula.
-  if (helmet || veiled) {
-    const got = gearCache.acquire(gearKey, () => {
-      const g = buildGear(app, rig, H, startLod);
-      return g ?? empty();
-    });
+  // Helmet, veil, infula (before the hair, which lies under a veil).
+  const got = helmet || veiled ? gearCache.acquire(gearKey, () => buildGear(app, rig, H, startLod) ?? empty()) : null;
+  if (got && veiled && got.value.triangles) veil = { position: got.value.geometry.getAttribute('position').array, index: got.value.geometry.index!.array };
+  setHairLod(hairLod);
+  if (got) {
     held.push({ cache: gearCache, key: gearKey });
     if (got.value.triangles) {
       const m = gearMesh(got.value);

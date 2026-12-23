@@ -305,6 +305,14 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
             w[B.hips] += d * (1 - up) * (1 - low);
           }
         }
+        if (id === 'toga_velata') {
+          // Cloth on the head goes with the head. Smoothing mixes in the chest and the hips up to the crown, the more the
+          // coarser the mesh: the head turned and nodded inside its cloth and came out through it.
+          const chin = refRig(sex).height - refRig(sex).headH;
+          const k = smooth(chin - 0.04 * L.s, chin + 0.1 * L.s, y);
+          for (let b = 0; b < 25; b++) w[b] *= 1 - k;
+          w[B.head] += k;
+        }
         const sk = spec.skirt?.(L, sex);
         if (!sk) return;
         // Cloth in front of the hip joints is the trunk's: only the skirt rule below gives it to the legs.
