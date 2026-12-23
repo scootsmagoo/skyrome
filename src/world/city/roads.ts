@@ -105,6 +105,35 @@ export function findJunctions(roads: PlanRoad[]): Junction[] {
   return out;
 }
 
+/**
+ * The paved ground of a crossing: the hull of the cross-sections where its legs begin (as wide as each
+ * leg is drawn there), so the paving runs on from leg to leg. (A disc of the crossing's radius stood
+ * out of the road on every side: a round basalt mat on the Forum's travertine.) A crossing with fewer
+ * than two legs keeps the disc.
+ */
+export function junctionPoly(plan: CityPlan, j: Junction): Polygon {
+  const pts: Vec2[] = [];
+  let legs = 0;
+  for (const ri of j.roads) {
+    const road = plan.roads[ri];
+    const len = lineLength(road.points);
+    const c = nearestOnPolyline(j.p, road.points);
+    for (const side of [-1, 1]) {
+      const s = c.s + side * j.r;
+      if (s < 0 || s > len) continue;
+      const a = pointAt(road.points, Math.max(0, s - 0.5)), b = pointAt(road.points, Math.min(len, s + 0.5)), p = pointAt(road.points, s);
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const n: Vec2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+      const ctx = roadContext(plan, road, { p, s, n } as Sample);
+      const hw = road.style !== 'paved' || ctx === 'rural' ? road.carriage / 2 : ctx === 'open' ? (road.carriage + road.sidewalk) / 2 : road.half;
+      legs++;
+      for (const o of [p, j.p]) for (const e of [-1, 1]) pts.push([o[0] + n[0] * hw * e, o[1] + n[1] * hw * e]);
+    }
+  }
+  if (legs >= 2) return hull(pts);
+  return Array.from({ length: 16 }, (_, k): Vec2 => [j.p[0] + Math.cos((k / 16) * Math.PI * 2) * j.r, j.p[1] + Math.sin((k / 16) * Math.PI * 2) * j.r]);
+}
+
 function segIntersect(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Vec2 | null {
   const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]];
   const den = r[0] * s[1] - r[1] * s[0];
@@ -594,11 +623,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   // ---- junction squares
   const junctions = findJunctions(plan.roads);
   for (const j of junctions) {
-    const poly: Polygon = [];
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      poly.push([j.p[0] + Math.cos(a) * j.r, j.p[1] + Math.sin(a) * j.r]);
-    }
+    const poly = junctionPoly(plan, j);
     const allRural = j.roads.every((r) => plan.roads[r].style !== 'paved');
     const id = reg(j.p[0], j.p[1], RANK.junction, poly, 0);
     add(j.p[0], j.p[1], T(`junction:${j.id}`, (b) => buildConformPlaza(b, poly, H, { material: allRural ? 'gravel' : 'paving_basalt', lift: LIFT.junction, bevel: 0.45, ...conformOf(id), paved: (x, z) => pave.any(x, z, id) })));

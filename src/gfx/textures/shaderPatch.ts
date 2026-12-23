@@ -409,7 +409,7 @@ export function applyShaderPatch(
   const wear = opts.wear ?? 0;
   const grain = nearDetail ? opts.grain ?? 0 : 0;
   const flake = opts.flake ?? 0;
-  const edge = opts.edge ?? 0;
+  const edge = nearDetail ? opts.edge ?? 0 : 0;
   const puddle = NO_PUDDLE ? 0 : opts.puddle ?? 0;
   // SK_DETILE and SK_CONTRAST only act inside USE_MAP, so they are safe before the map loads.
   const detile = !!opts.detile;
@@ -425,7 +425,6 @@ export function applyShaderPatch(
     ...(mottle > 0 ? { SK_MOTTLE: '' } : {}),
     ...(wear > 0 ? { SK_WEAR: '' } : {}),
     ...(puddle > 0 ? { SK_PUDDLE: '' } : {}),
-    ...(edge > 0 ? { SK_EDGE: '' } : {}),
     ...(grain > 0 ? { SK_GRAIN: '' } : {}),
     ...(flake > 0 && weather > 0 ? { SK_FLAKE: '' } : {}),
     // Plaster and brick fronts get their own coats of paint, fade and stains.
@@ -444,6 +443,8 @@ export function applyShaderPatch(
   const edgeU = { value: edge };
   material.userData.skMacro = uniform;
   material.userData.skWeather = weatherU;
+  // The city's street batches switch SK_EDGE on in their copies (city/batches.ts), nobody else.
+  material.userData.skEdge = edge > 0;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.skNoiseTex = { value: skNoiseTexture() };
     shader.uniforms.skMacro = uniform;

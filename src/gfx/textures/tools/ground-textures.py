@@ -8,7 +8,7 @@ The ground's texture sets: two pavings made here, and photographs prepared as th
                       polished by wheels, earth in the joints. 5 m repeat. Stone grain: ambientCG Rock050.
   paving_travertine   the slabs of the Forum: courses of travertine, every slab cut from another place of the
                       quarry (ambientCG Travertine009 and Travertine001), close joints with grime beside them,
-                      worn arrises, chipped corners, a few cracks. 6 m repeat.
+                      worn arrises, chipped corners, a few cracks. 7.5 m repeat.
   dirt, gravel, grass Poly Haven photographs (SETS below).
 
 Needs numpy, scipy, pillow and `basisu` on PATH (or BASISU=/path). Sources are downloaded once into
@@ -199,12 +199,12 @@ def basolato():
 # ---------------------------------------------------------------- slabs
 
 def slabs():
-    M = 6.0
+    M = 7.5
     rng = np.random.default_rng(29)
     x, y = grid(M)
     warm = lin(load(ambientcg('Travertine009')))
     grey = lin(load(ambientcg('Travertine001')))
-    rows = np.array([1.05, 1.3, 0.95, 1.4, 1.3])
+    rows = np.array([1.05, 1.35, 1.0, 1.45, 1.2, 1.4])
     tops = np.concatenate([[0], np.cumsum(rows / rows.sum() * M)])
     alb = np.zeros((S, S, 3))
     h = np.zeros((S, S))
@@ -219,7 +219,7 @@ def slabs():
     crack = np.zeros((S, S))
     for ri in range(len(rows)):
         y0, y1 = tops[ri], tops[ri + 1]
-        k = [3, 4, 3, 3, 4][ri]
+        k = [4, 4, 5, 3, 4, 4][ri]
         w = rng.uniform(0.7, 1.45, k)
         heads = (rng.uniform(0, M) + np.concatenate([[0], np.cumsum(w / w.sum() * M)])) % M
         for si in range(k):
@@ -249,15 +249,15 @@ def slabs():
             a, b = (lu, lv) if rng.random() < 0.8 else (lv, lu)
             if rng.random() < 0.5:
                 b = -b
-            iu = (ox + a * S / 2.4 * sc).astype(int) % S
-            iv = (oy + b * S / 2.4 * sc).astype(int) % S
+            iu = (ox + a * S / 3.0 * sc).astype(int) % S
+            iv = (oy + b * S / 3.0 * sc).astype(int) % S
             c = src[iv, iu]
             c = c / c.mean(0)
             # The scans are polished panels; a floor of the open air shows its beds only faintly.
-            c = 1 + (c - 1) * (rng.uniform(0.45, 0.8) if src is warm else rng.uniform(0.25, 0.4))
+            c = 1 + (c - 1) * (rng.uniform(0.22, 0.48) if src is warm else rng.uniform(0.14, 0.26))
             c = c * target * (1 if src is warm else np.array([0.9, 0.93, 0.98]))
             tone = rng.normal(1.0, 0.085)
-            tint = 1 + rng.normal(0, 0.028) * np.array([1.0, 0.1, -1.3])
+            tint = 1 + rng.normal(0, 0.018) * np.array([1.0, 0.25, -1.2])
             alb[m] = c * tone * tint
             h[m] = rng.uniform(-0.003, 0.002) + rng.normal(0, 0.0035) * (lu / width - 0.5) * width + rng.normal(0, 0.0035) * (lv / H - 0.5) * H
             # Feet dish the middle of a slab.
@@ -307,10 +307,27 @@ def level(c, px):
     return c * (0.35 + 0.65 * lum.mean() / low)[..., None]
 
 
+def calm(c, k, px=3):
+    """Pale stones pulled towards the ground they lie on: a street is swept and trodden, a quarry floor is not."""
+    lum = blur(c.mean(-1), px)
+    mid = np.median(lum)
+    over = np.maximum(lum / mid - 1.12, 0)
+    f = (1.12 + over * (1 - k)) / (1.12 + over)
+    grey = c.mean((0, 1)) / c.mean() * c.mean(-1, keepdims=True)
+    t = np.clip(over * 2, 0, 1)[..., None] * k
+    return (c * (1 - t) + grey * t) * f[..., None]
+
+
 def photograph(asset):
     color, normal, arm = polyhaven(asset)
     a = load(arm)
-    return level(lin(load(color)), 150), load(normal), a[..., 1], a[..., 0]
+    c = level(lin(load(color)), 150)
+    if asset == 'dry_ground_rocks':
+        c = calm(c, 0.72)
+    if asset == 'gravel_ground_01':
+        # Ochre patches and grey stone at once: half way to its own mean hue.
+        c = 0.55 * c + 0.45 * c.mean((0, 1)) / c.mean() * c.mean(-1, keepdims=True)
+    return c, load(normal), a[..., 1], a[..., 0]
 
 
 # ---------------------------------------------------------------- output
@@ -331,7 +348,7 @@ def write(name, alb, nrm, rough, ao, preview=None):
     img(nrm, 1024).save(tmp / 'normal.png')
     img(arm, 512).save(tmp / 'arm.png')
     color.resize((1024, 1024), Image.LANCZOS).save(d / 'color.jpg', quality=80, subsampling=2)
-    img(nrm, 1024).save(d / 'normal.jpg', quality=80, subsampling=2)
+    img(nrm, 512).save(d / 'normal.jpg', quality=80, subsampling=2)
     img(arm, 512).save(d / 'arm.jpg', quality=85, subsampling=0)
     common = ['-ktx2', '-etc1s', '-effort', '4', '-mipmap', '-y_flip']
     run = lambda *a: subprocess.run([BASISU, *common, *a], check=True, stdout=subprocess.DEVNULL)

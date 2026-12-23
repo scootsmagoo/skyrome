@@ -35,6 +35,7 @@ const cache = join(tmpdir(), 'skyrome-texture-cache');
 mkdirSync(cache, { recursive: true });
 
 /** set id → source. `ph:` = Poly Haven asset id, `acg:` = ambientCG asset id. */
+// (paving_basalt, paving_travertine, dirt, gravel and grass are made by ground-textures.py.)
 export const SOURCES = {
   marble: 'acg:Marble001',
   marble_veined: 'acg:Marble012',
@@ -48,12 +49,7 @@ export const SOURCES = {
   roof_tile: 'acg:RoofingTiles006',
   wood: 'ph:weathered_brown_planks',
   wood_dark: 'ph:old_wood_floor',
-  paving_basalt: 'ph:grey_stone_path',
-  paving_travertine: 'acg:PavingStones126A',
   cobbles: 'ph:cobblestone_floor_04',
-  gravel: 'ph:gravel_floor',
-  dirt: 'ph:dirt',
-  grass: 'ph:grass_ground',
   dry_grass: 'ph:withered_grass',
   sand: 'ph:sand_01',
   mud: 'ph:brown_mud_02',

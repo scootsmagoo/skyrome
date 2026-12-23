@@ -19,10 +19,10 @@ describe('LOOK: one look per material (phase 4b)', () => {
     expect(cobble).toBeLessThan(0.2);
   });
 
-  it('paves travertine from one set at 6 m, for the meshes and the terrain layer alike', () => {
+  it('paves travertine from one set at 7.5 m, for the meshes and the terrain layer alike', () => {
     expect(MATERIAL_RECIPES.paving_travertine.set).toBe('paving_travertine');
     expect(MATERIAL_RECIPES.paving_travertine.proc).toBeUndefined();
-    expect(tile('paving_travertine')).toBe(6);
+    expect(tile('paving_travertine')).toBe(7.5);
   });
 
   it('lets earth creep over the edges of the street pavings, and only theirs', () => {

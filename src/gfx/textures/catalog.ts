@@ -124,11 +124,11 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   fabric_ochre: { proc: 'fabric', tile: 0.6 },
   fabric_blue: { proc: 'fabric', tile: 0.6 },
   // ground
-  // paving_basalt (blocks of 45-90 cm, 5 m repeat) and paving_travertine (slabs of 1.2-2.7 m, 6 m repeat) are made by
+  // paving_basalt (blocks of 45-90 cm, 5 m repeat) and paving_travertine (slabs of 1.2-2.7 m, 7.5 m repeat) are made by
   // tools/ground-textures.py; not normalised: their colours are as meant. Cobbles are fist-and-a-half stones (2.4 m repeat).
   paving_basalt: { set: 'paving_basalt', tile: 5, normalize: false, roughness: 0.62, macro: 0.1, mottle: 0.05, wear: 0.4, grain: 0.35, detail: 0.35, puddle: 0.5, edge: 1 },
   // The slabs' polish and wear are drawn per slab, so no streaky shader wear.
-  paving_travertine: { set: 'paving_travertine', tile: 6, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.25 },
+  paving_travertine: { set: 'paving_travertine', tile: 7.5, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.25 },
   cobbles: { set: 'cobbles', tile: 2.4, macro: 0.1, wear: 0.5, grain: 0.7, puddle: 0.5, edge: 1 },
   gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 0.8 },
   dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3 },

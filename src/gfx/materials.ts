@@ -95,16 +95,6 @@ function createMaterial(id: MaterialId): THREE.Material {
   }
   if (recipe.proc) applyProcedural(m, id, recipe);
   else if (recipe.set) applyPhotoSet(m, id, recipe, recipe.set);
-  // The earth in the joints and over the edges of the street paving is the ground's own.
-  if (recipe.edge) {
-    loadSet('dirt')
-      .then((t) => {
-        const map = cloneKeepSource(t.color);
-        releaseCompressedAfterUpload(map);
-        setEdgeEarth(map, tintFor(TEXTURE_STATS.dirt.albedo, streetEarth()), MATERIAL_RECIPES.dirt.tile as number);
-      })
-      .catch(() => {});
-  }
   const hasNormal = !!recipe.set || !!m.normalMap;
   const metal = (base.metalness ?? 0) > 0.3;
   applyShaderPatch(m, {
@@ -121,6 +111,16 @@ function createMaterial(id: MaterialId): THREE.Material {
     puddle: recipe.puddle,
     edge: recipe.edge,
   });
+  // The earth in the joints and over the edges of the street paving is the ground's own.
+  if (m.userData.skEdge) {
+    loadSet('dirt')
+      .then((t) => {
+        const map = cloneKeepSource(t.color);
+        releaseCompressedAfterUpload(map);
+        setEdgeEarth(map, tintFor(TEXTURE_STATS.dirt.albedo, streetEarth()), MATERIAL_RECIPES.dirt.tile as number);
+      })
+      .catch(() => {});
+  }
   return m;
 }
 

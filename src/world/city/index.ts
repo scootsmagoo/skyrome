@@ -112,7 +112,7 @@ export async function buildCity(
   // ---- 2. far massing for every block
   // Batches start small: half of the ~90 hold a few hundred to a few thousand vertices, and at the
   // old 8192 they were 8 MB of empty capacity on the CPU and the GPU (memory audit, phase 3).
-  const pool = new BatchPool(game.scene, { verts: 2048 });
+  const pool = new BatchPool(game.scene, { verts: 2048, streetEdge: true });
   const farMat = massingMaterial();
   const farBatch = pool.get(farMat, false, true);
   const blocks: BlockRec[] = [];

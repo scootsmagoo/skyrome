@@ -52,9 +52,9 @@
   "dirt": {
     "source": "ph:dry_ground_rocks",
     "albedo": [
-      0.3142,
-      0.1856,
-      0.0869
+      0.3041,
+      0.1776,
+      0.0813
     ],
     "roughness": 0.8119,
     "ktx2": true
@@ -82,9 +82,9 @@
   "gravel": {
     "source": "ph:gravel_ground_01",
     "albedo": [
-      0.2988,
-      0.2363,
-      0.1488
+      0.2989,
+      0.2359,
+      0.1518
     ],
     "roughness": 0.8689,
     "ktx2": true
@@ -132,11 +132,11 @@
   "paving_travertine": {
     "source": "gen:slabs (acg:Travertine009, acg:Travertine001)",
     "albedo": [
-      0.5386,
-      0.4804,
-      0.3806
+      0.5424,
+      0.4848,
+      0.387
     ],
-    "roughness": 0.7583,
+    "roughness": 0.7556,
     "ktx2": true
   },
   "peperino": {
