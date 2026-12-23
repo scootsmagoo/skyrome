@@ -53,12 +53,15 @@ def rgb(h):
 # Fired clay: mostly pinkish brown, some pale (more lime), some over-fired, a few new.
 CLAY = [(0xA4694C, 5), (0x9A5E44, 4), (0xAE7857, 4), (0xB38666, 2), (0x8E5742, 2.4), (0x805244, 1.2), (0xAD6646, 1.4)]
 
+STEP = 0.4  # how much of the clays' difference one tile shows against the next
+
 
 def main():
     rng = np.random.default_rng(113)
     hexes = np.array([rgb(h) for h, _ in CLAY])
     w = np.array([x for _, x in CLAY])
     w = w / w.sum()
+    mean = w @ hexes
 
     yy, xx = np.mgrid[0:S, 0:S]
     wob = (noise(rng, 24, 2) - 0.5) * 0.006
@@ -74,7 +77,11 @@ def main():
         r = t / ch + jit[col] / ch
         row = np.floor(r).astype(int) % ROWS
         ids = row * COLS + col
-        base = hexes[rng.choice(len(CLAY), COLS * ROWS, p=w)] * rng.uniform(0.92, 1.07, (COLS * ROWS, 1))
+        # A roof was laid from one kiln's tiles: each is a small step from the next, each course a
+        # smaller one. At the clays' full difference the flat pans read as a checkerboard from afar.
+        base = hexes[rng.choice(len(CLAY), COLS * ROWS, p=w)]
+        base = mean + STEP * (base - mean)
+        base = base * rng.uniform(0.965, 1.035, (COLS * ROWS, 1)) * np.repeat(rng.uniform(0.97, 1.03, ROWS), COLS)[:, None]
         lift = rng.uniform(0, 1, COLS * ROWS)
         slip = rng.uniform(-0.006, 0.006, COLS * ROWS)
         return (a - np.floor(a) - 0.5) * cw + slip[ids], r - np.floor(r), base[ids], lift[ids]
@@ -97,16 +104,20 @@ def main():
     side = smooth(rad + 0.055, rad - 0.002, np.abs(cx)) * ~inside
     lip = np.where(inside, smooth(0.80, 1.0, ct), smooth(0.86, 1.0, pt))  # just below the lip of the course above
     runs = noise(rng, 40, 3, 0.6, aniso=9)
-    grime = np.clip(0.5 * side + 0.42 * lip + 0.75 * smooth(0.52, 0.8, runs) * ~inside + 0.35 * smooth(0.5, 0.85, noise(rng, 9, 4)), 0, 1)
+    grime = np.clip(0.5 * side + 0.42 * lip + 0.75 * smooth(0.52, 0.8, runs) * ~inside + 0.35 * smooth(0.5, 0.85, noise(rng, 17, 3)), 0, 1)
     col = col * (1 - 0.62 * grime)[..., None] + rgb(0x3A322A) * (0.5 * grime)[..., None]
     # Lichen: pale grey-ochre rosettes, thicker toward one part of the sheet.
-    patch = smooth(0.45, 0.75, noise(rng, 4, 3))
+    patch = smooth(0.4, 0.8, noise(rng, 11, 3))
     lich = smooth(0.66, 0.74, noise(rng, 46, 3, 0.55)) * (0.25 + 0.75 * patch)
     lc = np.where((noise(rng, 7, 2) > 0.52)[..., None], rgb(0xA79C80), rgb(0xA98F55))
     col = col * (1 - 0.55 * lich)[..., None] + lc * (0.55 * lich)[..., None]
     # The bright worn arris of each lower end.
     edge = smooth(0.045, 0.0, along)
     col = col * (1 + 0.12 * edge)[..., None]
+
+    # Nothing broader than a tile or two, or it comes back every 3.36 m down the roof.
+    low = nd.gaussian_filter(col, (S / ROWS * 0.8, S / COLS * 0.8, 0), mode='wrap')
+    col = col * col.reshape(-1, 3).mean(0) / low
 
     hs = nd.gaussian_filter(height + 0.0012 * noise(rng, 120, 3), 1.0, mode='wrap') * S / SIZE
     gx = (np.roll(hs, -1, 1) - np.roll(hs, 1, 1)) / 2

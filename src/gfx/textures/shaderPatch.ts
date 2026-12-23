@@ -11,6 +11,8 @@
  *   marble scans carry strong grey veining that, in shade with no AO, dominates the forms of
  *   columns and mouldings; at 0.5–0.6 the veins stay visible but the shading reads first.
  *
+ * - SK_CALM: fine courses (brick) fade to the map's mean with distance (strength `skCalm`, off on Low).
+ *
  * - SK_WEATHER: walls weather. The street's dirt splashed up their feet and the damp risen into them
  *   (height above the terrain from the heightmap texture), and soft clouding from old rain above.
  *   Only on steep faces. Strength per material via `skWeather`; the ground grid is shared and set
@@ -48,6 +50,7 @@ varying vec3 vSkWorld;
 uniform sampler2D skNoiseTex;
 uniform float skMacro;
 uniform float skContrast;
+uniform float skCalm;
 uniform vec3 skMean;
 uniform float skDetail;
 uniform float skMottle;
@@ -124,6 +127,10 @@ const MAP_FRAGMENT = /* glsl */ `
   #endif
   #ifdef SK_CONTRAST
     sampledDiffuseColor.rgb = mix( skMean, sampledDiffuseColor.rgb, skContrast );
+  #endif
+  #ifdef SK_CALM
+    // Courses thinner than a pixel leave dashes and shimmer: far off the wall keeps its colour, not its bricks.
+    sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, skMean, skCalm * smoothstep( 9.0, 45.0, distance( vSkWorld, cameraPosition ) ) );
   #endif
   diffuseColor *= sampledDiffuseColor;
 #endif
@@ -380,7 +387,7 @@ export function setWeatherGround(tex: THREE.Texture | null, g: { minX: number; m
  */
 export function applyShaderPatch(
   material: THREE.MeshStandardMaterial,
-  opts: { macro?: number; detile?: boolean; contrast?: number; mean?: readonly number[]; weather?: number; detail?: number; mottle?: number; wear?: number; grain?: number; facade?: boolean; puddle?: number; edge?: number; ashlar?: AshlarSpec; tile?: readonly [number, number]; vein?: { color: THREE.Color; amount: number }; metal?: boolean },
+  opts: { macro?: number; detile?: boolean; contrast?: number; calm?: number; mean?: readonly number[]; weather?: number; detail?: number; mottle?: number; wear?: number; grain?: number; facade?: boolean; puddle?: number; edge?: number; ashlar?: AshlarSpec; tile?: readonly [number, number]; vein?: { color: THREE.Color; amount: number }; metal?: boolean },
 ) {
   const macro = opts.macro ?? 0;
   const weather = opts.weather ?? 0;
@@ -401,6 +408,7 @@ export function applyShaderPatch(
     ...(detile ? { SK_DETILE: '' } : {}),
     // (cut stone always has it, at 1 when it is not wanted, so that all of it shares its programs)
     ...(contrast < 1 || (nearDetail && opts.ashlar && opts.tile) ? { SK_CONTRAST: '' } : {}),
+    ...(nearDetail && opts.calm && opts.mean ? { SK_CALM: '' } : {}),
     ...(detailV > 0 ? { SK_DETAIL: '' } : {}),
     ...(mottle > 0 ? { SK_MOTTLE: '' } : {}),
     ...(wear > 0 ? { SK_WEAR: '' } : {}),
@@ -414,6 +422,7 @@ export function applyShaderPatch(
   };
   const uniform = { value: macro };
   const contrastU = { value: contrast };
+  const calmU = { value: opts.calm ?? 0 };
   const meanU = { value: { x: opts.mean?.[0] ?? 0.5, y: opts.mean?.[1] ?? 0.5, z: opts.mean?.[2] ?? 0.5 } };
   const weatherU = { value: weather };
   const detailU = { value: detailV };
@@ -435,6 +444,7 @@ export function applyShaderPatch(
     shader.uniforms.skNoiseTex = { value: skNoiseTexture() };
     shader.uniforms.skMacro = uniform;
     shader.uniforms.skContrast = contrastU;
+    shader.uniforms.skCalm = calmU;
     shader.uniforms.skMean = meanU;
     shader.uniforms.skWeather = weatherU;
     shader.uniforms.skDetail = detailU;

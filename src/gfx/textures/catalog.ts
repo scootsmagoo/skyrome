@@ -68,6 +68,8 @@ export interface MaterialRecipe {
   mottle?: number;
   /** Polished, lightened traffic-wear patches on flat paving (0 = off). */
   wear?: number;
+  /** Fine courses: how much of the picture's contrast is gone by 45 m, where they are thinner than a pixel (0 = off). */
+  calm?: number;
   /** Fine grain bump near the camera (0 = off; ~1 for rough stone and plaster). */
   grain?: number;
   /** Street paving: earth fills the joints and creeps over the edges where the paving comes down to the ground (0 = off). */
@@ -108,7 +110,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // masonry / plaster
   // Procedural opus testaceum (long thin bricks in thick mortar); the photo set was modern brick.
   // Not normalised: a tint would turn the grey mortar red. MATERIAL_BASE.brick is the texture's mean.
-  brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.08, normal: 0.65, weather: 0.8, detail: 0, grain: 0.4, facade: true },
+  brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.1, mottle: 0, calm: 0.6, normal: 0.65, weather: 0.8, detail: 0, grain: 0.4, facade: true },
   reticulatum: { proc: 'reticulatum', tile: 0.85, macro: 0.08, weather: 0.6 },
   concrete: { set: 'concrete', tile: 2.2, macro: 0.1, weather: 0.8, grain: 1 },
   plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true },

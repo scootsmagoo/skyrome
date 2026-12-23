@@ -21,7 +21,8 @@ import type * as Atlas from '../../data/atlas';
 import { WORLD_SCALE } from '../coords';
 import { footprintPolygon, segDist2, signedDistance, type P2, type TerrainQuay, type TerrainRiver } from '../terrain/heightmap';
 import { chain, footOn, resolveQuays, type ChainedLine, type ResolvedQuay } from '../terrain/riverbanks';
-import { CORRIDORS, DISTRICT_LANDMARKS, EXTRA_ROADS, OPEN_SPACES, PINNED_OPEN, QUARTERS, SIGHTLINE_LANDMARKS, SIGHTLINE_RADIUS, SKIPPED_AQUEDUCTS, WILD_LANDMARKS, type Quarter } from './data';
+import { CORRIDORS, DISTRICT_LANDMARKS, EXTRA_ROADS, MARKER_GROUND, OPEN_SPACES, PINNED_OPEN, QUARTERS, SIGHTLINE_LANDMARKS, SIGHTLINE_RADIUS, SKIPPED_AQUEDUCTS, WILD_LANDMARKS, type Quarter } from './data';
+import { segmentsIntersect } from '../../arch/fabric/polygon';
 import { SIDEWALK } from './datum';
 import { auditRoadEnds, probeEnd } from './audit';
 import { closeRoadEnds, closeStubs } from './stubs';
@@ -990,11 +991,23 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
       else for (const i of cells) g.owner[i] = 2_000_000 + index;
     }
   }
+  // The district anchors' own corners: a hole in the block round them. Last, so no other block changes.
+  for (const lm of atlas.LANDMARKS) {
+    const m = MARKER_GROUND[lm.id];
+    if (!m) continue;
+    const poly = gpoly(footprintPolygon(lm.center, lm.rotation, { kind: 'rect', w: m.w / S, d: m.d / S } as never));
+    for (const b of blocks) if (polygonsMeet(b.outline, poly)) b.holes.push(poly);
+  }
   stats.blocks = blocks.length;
   stats.builtBlocks = blocks.filter((b) => b.kind === 'built').length;
   stats.totalMs = now() - t0;
   lab = mark = depthGrid = bfsQueue = new Int32Array(0);
   return { grid: g, hy, region, roads, streets, blocks, piazzas, walls, gates, aqueducts, bridges: (atlas.BRIDGES ?? []).map((b) => ({ id: b.id, a: g2(b.a), b: g2(b.b), width: Math.max(3, b.width * S) })), plazas, detailBounds, detailRects, inDetail, mergeCell, landmarkCategory: atlas.LANDMARKS.map((l) => l.category), landmarkPolys: lmPolys.filter((l) => l.solid).map((l) => ({ index: l.index, id: l.lm.id, category: l.lm.category, poly: l.poly })), corridor: (x, z) => corridorAt(x, z).w > 0.5, roadDetours, ground: groundGrid(hm), retaining: retainingOf(hm), cliffEnds, drop: drawnDrop(hm), stats };
+}
+
+function polygonsMeet(a: Pt[], b: Pt[]): boolean {
+  if (b.some((p) => pointInPoly(p[0], p[1], a)) || a.some((p) => pointInPoly(p[0], p[1], b))) return true;
+  return a.some((p, i) => b.some((q, k) => segmentsIntersect(p, a[(i + 1) % a.length], q, b[(k + 1) % b.length])));
 }
 
 /** The heightmap's retaining runs (GROUND's `features.retaining`, terrain v2), or none. */
