@@ -122,9 +122,9 @@
   "paving_travertine": {
     "source": "gen:slabs (acg:Travertine009, acg:Travertine001)",
     "albedo": [
-      0.5552,
-      0.4771,
-      0.3841
+      0.5516,
+      0.4833,
+      0.3811
     ],
     "roughness": 0.7556,
     "ktx2": true

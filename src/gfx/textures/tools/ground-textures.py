@@ -4,7 +4,7 @@ The ground's texture sets: two pavings made here, and photographs prepared as th
 
   python3 src/gfx/textures/tools/ground-textures.py [set ...] [--preview DIR]
 
-  paving_basalt       basolato: big polygonal blocks of grey lava, tightly fitted, their tops domed and
+  paving_basalt       basolato: big polygonal blocks of grey lava, tightly fitted, their tops worn flat and
                       polished by wheels, earth in the joints. 5 m repeat. Stone grain: ambientCG Rock050.
   paving_travertine   the slabs of the Forum: courses of travertine, every slab cut from another place of the
                       quarry (ambientCG Travertine009 and Travertine001), close joints with grime beside them,
@@ -216,7 +216,7 @@ def slabs():
     polish = np.zeros((S, S))
     wander = noise(21, 6, 40, 1.2) * 0.0028 + noise(22, 60, 400, 1.0) * 0.0014
     px = S / M
-    target = np.array([0.606, 0.522, 0.416])
+    target = np.array([0.603, 0.530, 0.414])
     n1, n2, n3 = noise(23, 2, 10, 1.3), noise(24, 10, 80, 1.2), noise(25, 80, 700, 0.8)
     crack = np.zeros((S, S))
     for ri in range(len(rows)):
