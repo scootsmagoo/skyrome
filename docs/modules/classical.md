@@ -195,7 +195,9 @@ corner sees (its own triangles in a grid of cells, 20 rays), and keeps it as the
 (0.3 to 1): no attribute, no memory, no draw. `shelterPatch.ts` dims the fill light by it; sunlight is left
 alone. So never renormalise a landmark's normals: `packNormals`, `LandmarkBatcher` and `simplifyByGrid` keep short
 ones. A builder can add its own (`MeshBuilder.add(..., { shelter })`: the hollows of the Rostra's rams).
-`?lodoff=shelter` builds without it.
+`?lodoff=shelter` builds without it. The sums (`shelterGrid.ts`, no three.js) run in a worker
+(`shelter.worker.ts`) while the next landmarks are built: `ShelterBaker` finishes each landmark (batches, welding) in
+order once its normals are back, and all of them before the build goes on. Without a worker it bakes on the spot.
 
 ## Known limits / next steps
 

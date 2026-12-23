@@ -10,7 +10,7 @@ import { MeshBuilder, registerColliders, weldLater } from '../../gfx/MeshBuilder
 import { WORLD_SCALE, toGame } from '../coords';
 import type { Heightmap } from '../terrain/heightmap';
 import { LANDMARK_DETAIL_DISTANCE, bakeLandmarkFar } from './farBake';
-import { COARSE_CELL, bakeShelter, shelterStats } from './shelter';
+import { COARSE_CELL, ShelterBaker, shelterStats } from './shelter';
 import { fillsAtRuntime, landmarkBatcherFor } from './landmarkBatch';
 import { landmarkLodStats } from './landmarkLod';
 import { builderFor } from './registry';
@@ -68,6 +68,8 @@ export async function buildLandmarks(
     return true;
   });
   let i = 0;
+  // (phones: at most a million vertices, 24 MB of copies, wait for the worker at once; 300 k held the build up 1.2 s)
+  const shelter = new ShelterBaker(lite.flush ? 1_000_000 : undefined);
   for (const lm of list) {
     i++;
     const builder = builderFor(lm);
@@ -135,15 +137,23 @@ export async function buildLandmarks(
       });
       // Far from the camera the baked stand-in casts the shadow in place of the detailed meshes.
       if (bake && perf) trackLandmarkShadow(obj, far!, entry.sphere);
-      // How sheltered each wall is, for the fill light (before the batches copy the normals; after the far bake, which needs none).
-      if (!OFF.includes('shelter')) bakeShelter(obj, detail === 'low' ? COARSE_CELL : undefined);
-      // A static landmark's meshes join the shared batches (landmarkBatch.ts): a few draw calls for
-      // all of them, culled per piece, with coarser twins by distance. Ones whose instanced meshes
-      // fill in at runtime (the Colosseum, the Circus) manage their own meshes.
-      if (perf && !OFF.includes('batch') && !fillsAtRuntime(obj)) landmarkBatcherFor(game).add(obj);
-      // What stays a mesh of its own (not batched; a builder's far mesh kept) is welded now: the
-      // builders leave it to here, as the batches and the far bake take their meshes unwelded.
-      weldLater(obj);
+      const finish = () => {
+        try {
+          // A static landmark's meshes join the shared batches (landmarkBatch.ts): a few draw calls for
+          // all of them, culled per piece, with coarser twins by distance. Ones whose instanced meshes
+          // fill in at runtime (the Colosseum, the Circus) manage their own meshes.
+          if (perf && !OFF.includes('batch') && !fillsAtRuntime(obj)) landmarkBatcherFor(game).add(obj);
+          // What stays a mesh of its own (not batched; a builder's far mesh kept) is welded now: the
+          // builders leave it to here, as the batches and the far bake take their meshes unwelded.
+          weldLater(obj);
+        } catch (err) {
+          console.error(`[landmarks] failed to finish ${lm.id}`, err);
+        }
+      };
+      // How sheltered each wall is, for the fill light: baked in a worker while the next landmarks are built. The
+      // batches copy the normals, so a landmark is finished when they are back (after the far bake, which needs none).
+      if (OFF.includes('shelter')) finish();
+      else shelter.add(obj, detail === 'low' ? COARSE_CELL : undefined, finish);
       if (far && !bake) weldLater(far);
       const spots = (built.spots ?? []).map((s) => ({ ...s, position: s.position.clone().applyMatrix4(obj.matrixWorld), heading: (s.heading ?? 0) + rotY }));
       placed.set(lm.id, { lm, object: obj, position: obj.position.clone(), rotationY: rotY, spots, builder: builder.handles[0] });
@@ -153,12 +163,14 @@ export async function buildLandmarks(
     opts.onProgress?.(i, list.length, lm.name);
     // Yield to the browser now and then so the loading screen can paint.
     if (i % 8 === 0) await new Promise((r) => setTimeout(r, 0));
+    await shelter.settle();
     // Phones: the library's textures that have arrived go up as the build goes on, freeing their pixels (world/city/uploadNow.ts).
     if (lite.flush && perf) {
       uploadTexturesNow(game);
       if (lite.gens) await landmarkBatcherFor(game).flushRetired(game);
     }
   }
+  await shelter.settle(true);
   // Every landmark is built and baked: their static shapes now only need to reach the GPU once
   // (~400 MB of vertex arrays freed after upload, gfx/release). After the loop, because builders
   // share instance shapes and the far bakes read them.

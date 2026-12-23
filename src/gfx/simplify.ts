@@ -26,6 +26,21 @@ export interface SimplifyOptions {
 const OFF = 4096;
 const SPAN = 8192;
 
+/** An attribute's numbers, `size` to a vertex: its own array where that is plain floats, a copy otherwise. */
+function plainFloats(a: THREE.BufferAttribute, size = 3): ArrayLike<number> {
+  const data = a.array as unknown;
+  const interleaved = (a as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute;
+  if (!interleaved && a.itemSize === size && data instanceof Float32Array) return data;
+  const out = new Float64Array(a.count * size);
+  // A landmark's normals, packed to bytes (three.js reads them so).
+  if (!interleaved && a.itemSize === size && a.normalized && data instanceof Int8Array) {
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(data[i] / 127, -1);
+    return out;
+  }
+  for (let i = 0; i < a.count; i++) for (let k = 0; k < size; k++) out[i * size + k] = a.getComponent(i, k);
+  return out;
+}
+
 export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number, number, number], opts: SimplifyOptions = {}): THREE.BufferGeometry | null {
   const pos = src.getAttribute('position') as THREE.BufferAttribute | undefined;
   if (!pos || !(pos.array as ArrayLike<number> | null)) return null;
@@ -45,10 +60,14 @@ export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number
   // The normals' lengths (a landmark's shelter, world/landmarks/shelter.ts), averaged apart from their directions.
   let lens = new Float64Array(1024);
   let n = 0;
+  // Read straight from the arrays: the accessors were a good part of the landmarks' twins at boot.
+  const P0 = plainFloats(pos);
+  const N0 = hasN ? plainFloats(nor!) : null;
+  const U0 = hasUV ? plainFloats(uv!, 2) : null;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
+    const x = P0[i * 3];
+    const y = P0[i * 3 + 1];
+    const z = P0[i * 3 + 2];
     const key = ((Math.round(x / cx) + OFF) * SPAN + (Math.round(y / cy) + OFF)) * SPAN + (Math.round(z / cz) + OFF);
     let k = keyOf.get(key);
     if (k === undefined) {
@@ -68,15 +87,16 @@ export function simplifyByGrid(src: THREE.BufferGeometry, cell: readonly [number
     sums[o] += x;
     sums[o + 1] += y;
     sums[o + 2] += z;
-    if (hasN) {
-      sums[o + 3] += nor!.getX(i);
-      sums[o + 4] += nor!.getY(i);
-      sums[o + 5] += nor!.getZ(i);
-      lens[k] += Math.sqrt(nor!.getX(i) ** 2 + nor!.getY(i) ** 2 + nor!.getZ(i) ** 2);
+    if (N0) {
+      const nx = N0[i * 3], ny = N0[i * 3 + 1], nz = N0[i * 3 + 2];
+      sums[o + 3] += nx;
+      sums[o + 4] += ny;
+      sums[o + 5] += nz;
+      lens[k] += Math.sqrt(nx * nx + ny * ny + nz * nz);
     }
-    if (hasUV) {
-      sums[o + 6] += uv!.getX(i);
-      sums[o + 7] += uv!.getY(i);
+    if (U0) {
+      sums[o + 6] += U0[i * 2];
+      sums[o + 7] += U0[i * 2 + 1];
     }
     sums[o + 8]++;
   }
