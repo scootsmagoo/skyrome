@@ -217,8 +217,9 @@ function make(name: string, withCover: boolean): THREE.MeshStandardMaterial {
     m.defines = { ...m.defines, AV_KEEP_ALPHA: '' };
     m.alphaToCoverage = true;
     m.polygonOffset = true;
-    m.polygonOffsetFactor = -2;
-    m.polygonOffsetUnits = -2;
+    // Units only: a slope factor drew every edge-on triangle of the tunic as a bright hair through the cloak over it.
+    m.polygonOffsetFactor = 0;
+    m.polygonOffsetUnits = -4;
   } else {
     if (nearMaterialDetail()) m.defines = { ...m.defines, CLOTH_YARN: '' };
     // Baked cloth is a single sheet: its inside shows under hems, in the sinus and inside cloaks.

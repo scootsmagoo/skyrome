@@ -165,7 +165,7 @@ export const buildShells: BuildShells = (rc) => {
   if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
   if (baked && (plan.top || plan.stola)) {
-    if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments);
+    if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments, o.apron ? 0.009 * s : 0);
   } else buildBelt(ctx, L, prof);
   let cloakFrom = 0;
   let cloakTo = 0;
@@ -196,9 +196,10 @@ export const buildShells: BuildShells = (rc) => {
 
 /**
  * The belt round the fitted cloth: at every angle just outside the furthest cloth under it (measured on the garment
- * itself, so it neither sinks into the gathers nor floats), leather for men, a cord for a woman's high girdle.
+ * itself, so it neither sinks into the gathers nor floats), leather for men, a cord for a woman's high girdle. `apron`: how far
+ * the apron it ties stands off the tunic in front.
  */
-export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: FittedGarment[]) {
+export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: FittedGarment[], apron = 0) {
   const belt = ctx.outfit.belt;
   if (!belt) return;
   const s = L.s;
@@ -234,7 +235,7 @@ export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: Fitt
     (i, j, v) => {
       const th = (i / seg) * Math.PI * 2;
       const mid = j === 1 || j === 2;
-      const R = at(th) + (mid ? 0.0045 : 0.0005) * s;
+      const R = at(th) + (mid ? 0.0045 : 0.0005) * s + apron * Math.min(1, Math.max(0, Math.sin(th) * 4 + 1.2));
       v.x = Math.cos(th) * R;
       v.y = y0 + (j < 2 ? -1 : 1) * (mid ? h / 2 - 0.002 * s : h / 2);
       v.z = zc + Math.sin(th) * R;

@@ -180,7 +180,7 @@ export interface GarmentRules {
   /** Which skin a part of the garment hangs on: a sleeve only on the arm, a tunic's body never (any, when absent). */
   hangsOn?: (part: number) => 'arm' | 'trunk' | null;
   weights: (body: BodyArrays, mesh: BakedMesh) => WeightPolicy;
-  cover: (body: BodyArrays) => Omit<CoverOptions, 'eligible'> & { eligible: (v: number) => boolean };
+  cover: (body: BodyArrays, mesh: BakedMesh) => Omit<CoverOptions, 'eligible'> & { eligible: (v: number) => boolean };
 }
 
 const bound = new Map<string, BoundGarment>();
@@ -227,7 +227,7 @@ export function boundGarment(sex: Sex, id: BakedId, lod: number, rules: GarmentR
   }
   const binding = bindGarment({ position: mesh.position, normal: mesh.normal, index: mesh.index }, { position: tpl.body.position, normal: tpl.body.normal, index: tpl.index }, grid, bind);
   const w = transferWeights(binding, tpl.body, tpl.index, 25, rules.weights(tpl.body, mesh));
-  const cover = rules.cover(tpl.body);
+  const cover = rules.cover(tpl.body, mesh);
   const gGrid = new TriGrid(mesh.position, mesh.index, 0.04);
   const hide = coverMask({ position: tpl.body.position, normal: tpl.body.normal, index: tpl.index }, gGrid, cover);
   b = { id, mesh, binding, skinIndex: w.skinIndex, skinWeight: w.skinWeight, hide, bodyIndex: tpl.index, triangles: mesh.index.length / 3 };

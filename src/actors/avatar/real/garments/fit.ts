@@ -315,7 +315,10 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
         for (let b = 0; b < 25; b++) w[b] = w[b] * (1 - k) + rule[b] * k;
       },
     }),
-    cover: (body: BodyArrays) => {
+    cover: (body: BodyArrays, mesh: BakedMesh) => {
+      // The arm inside a wide sleeve is seen from below: it stays for a hand's breadth above the sleeve's hem.
+      let sleeve = Infinity;
+      if (spec.hangsOn) for (let v = 0; v < mesh.part.length; v++) if (spec.hangsOn(mesh.part[v]) === 'arm') sleeve = Math.min(sleeve, mesh.position[v * 3 + 1]);
       const low = spec.hideAboveHem ? (spec.skirt?.(L, sex).hem ?? 0) + spec.hideAboveHem(L, sex) : -Infinity;
       return {
         maxDist: spec.hideMax,
@@ -324,6 +327,7 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
           if (body.position[v * 3 + 1] < low) return false;
           let t = 0;
           for (let q = 0; q < 4; q++) if (hideBones.includes(body.skinIndex[v * 4 + q])) t += body.skinWeight[v * 4 + q];
+          if (sleeve < Infinity && body.position[v * 3 + 1] < sleeve + 0.09 * L.s) for (let q = 0; q < 4; q++) if (body.skinWeight[v * 4 + q] > 0.3 && ARMS.includes(body.skinIndex[v * 4 + q])) return false;
           return t > 0.97;
         },
       };

@@ -305,7 +305,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
         const [e, m] = pair(at, w * s);
         strap(b, e, m, -0.02, 0.52, d === 90);
       }
-      for (let v = 0; v < hide.length; v++) if (body.position[v * 3] * side > 0 && body.position[v * 3 + 1] < 0.115 * s + collar - 0.012 * s && FOOT_BONES.has(body.skinIndex[v * 4])) hide[v] = 1;
+      for (let v = 0; v < hide.length; v++) if (body.position[v * 3] * side > 0 && body.position[v * 3 + 1] < 0.115 * s + collar - 0.03 * s && FOOT_BONES.has(body.skinIndex[v * 4])) hide[v] = 1;
     } else if (kind === 'caligae') {
       // Straps over the foot from the toes' roots to the instep, then two ties round the ankle.
       const ball = f.tip - 0.052 * s;
