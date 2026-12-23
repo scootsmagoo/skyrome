@@ -133,16 +133,16 @@ export function buildHead(ctx: RealContext, hairLod: 0 | 1 | 2 = ctx.lod, bodyLa
   const male = sex === 'male';
   const beardStyle = male && app.age !== 'child' && !enclosed ? app.beard ?? 'none' : 'none';
   const color = srgb(app.hair.color);
-  const hairKey = (lod: number) => [sex, app.hair.style, app.hair.color, beardStyle, app.age, lerpOf(rig.headH), open || enclosed ? 'h' : '', lerpOf(rig.height), lod].join('|');
+  const hairKey = (lod: number) => [sex, app.hair.style, app.hair.color, beardStyle, app.age, lerpOf(rig.headH), open || enclosed ? 'h' : helmet ? 'p' : '', lerpOf(rig.height), lod].join('|');
   const gearKey = [sex, helmet ? `${helmet.kind}:${helmet.crest ?? ''}:${helmet.metal ?? ''}` : '', veiled ? app.hair.style + ':' + (app.garments.find((g) => g.kind === 'palla' || g.kind === 'toga')?.color ?? '') : '', lerpOf(rig.headH), lerpOf(rig.height), startLod > 1 ? 'low' : 'high'].join('|');
 
   const makeHair = (lod: 0 | 1 | 2): Geo => {
     if (enclosed) return null;
     const rng = new Rng(hashString(hairKey(lod)));
-    const hair = buildHair({ H, style: app.hair.style, color, rng, lod, helmet: open, age: app.age });
+    const hair = buildHair({ H, style: app.hair.style, color, rng, lod, helmet: open, hat: helmet?.kind === 'pileus', age: app.age, body: bodyNow });
     // Only a beard needs the body (and the morph it may have to be made again from); none or stubble
     // builds nothing, and nothing draws from the generator after this.
-    const beard = beardStyle === 'none' || beardStyle === 'stubble' ? null : buildBeard(H, beardStyle, color, rng.fork('beard'), lod, bodyNow());
+    const beard = beardStyle === 'none' || beardStyle === 'stubble' ? null : buildBeard(H, beardStyle, color, rng.fork('beard'), lod, bodyNow(), app.hair.style === 'curly-short');
     const parts = [hair?.geometry, beard?.geometry].filter((g): g is THREE.BufferGeometry => !!g);
     if (!parts.length) return null;
     const geometry = parts.length === 1 ? parts[0] : mergeGeometries(parts, false)!;

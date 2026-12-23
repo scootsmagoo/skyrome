@@ -1,16 +1,29 @@
 /**
- * Accumulates the geometry of hair: ribbons ("cards": three vertices across, curved along a path),
- * tubes (plaits, curls, coils) and scalp-cap grids, all skinned to the head bone (or blended down the neck
+ * Accumulates the geometry of hair: cards (a lock or a curl clump of the texture along a path), sheets of
+ * combed hair and plaits, all skinned to the head bone (or blended down the neck
  * for a tail). One BufferGeometry results, with the attributes the hair material wants:
- * position, normal, uv (hairTexture.ts regions), color, strand (direction root -> tip), fade (0 solid ... 1 bare:
- * the density the material keeps of the fade region's streaks), skinIndex, skinWeight.
+ * position, normal, uv (hairTexture.ts regions), color (/ HAIR_GAIN), strand (direction root -> tip), fade (sheets:
+ * 0 solid ... 1 bare), skinIndex, skinWeight.
  */
 import * as THREE from 'three';
 import { B } from '../../rig';
-import { HAIR_UV } from './hairTexture';
+import { HAIR_UV, type Rect } from './hairTexture';
 
 export type Region = readonly [number, number];
 export type WeightsFn = (t: number) => readonly [number, number, number, number, number, number, number, number];
+/** Vertex colours are stored this many times darker than drawn, so light hair stays inside the packed 0 ... 1. */
+export const HAIR_GAIN = 2;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** u of the sheet region at column i, there and back every 3 columns: neighbours always join, without a seam. */
+export const sheetU = (i: number) => {
+  const k = i % 6;
+  return lerp(HAIR_UV.fade[0], HAIR_UV.fade[1], (k <= 3 ? k : 6 - k) / 3);
+};
+const side = new THREE.Vector3();
+const tan = new THREE.Vector3();
+const pt = new THREE.Vector3();
+const nn = new THREE.Vector3();
+const col = new THREE.Color();
 const HEAD_W = [B.head, 1, 0, 0, 0, 0, 0, 0] as const;
 
 export interface VertexIn {
@@ -21,7 +34,7 @@ export interface VertexIn {
   c: THREE.Color;
   t: THREE.Vector3;
   w?: readonly number[];
-  /** Bareness of the fade region at this vertex (0 solid, 1 bare); ignored by the other regions. */
+  /** Sheet: bareness at this vertex (0 solid, 1 bare). Cards: a random number for the card's dither. */
   f?: number;
 }
 
@@ -48,7 +61,7 @@ export class HairBuilder {
     this.pos.push(a.p.x, a.p.y, a.p.z);
     this.nor.push(a.n.x, a.n.y, a.n.z);
     this.uvs.push(a.u, a.v);
-    this.col.push(a.c.r, a.c.g, a.c.b);
+    this.col.push(Math.min(1, a.c.r / HAIR_GAIN), Math.min(1, a.c.g / HAIR_GAIN), Math.min(1, a.c.b / HAIR_GAIN));
     this.str.push(a.t.x, a.t.y, a.t.z);
     this.fad.push(a.f ?? 0);
     const w = a.w ?? HEAD_W;
@@ -64,105 +77,99 @@ export class HairBuilder {
   }
 
   /**
-   * A ribbon along `path` (>= 2 points), `width(t)` wide (t 0 root ... 1 tip), facing `normal(t)`.
-   * Three vertices across, the middle one lifted a little so the card has a rounded section.
+   * A card along `path` (>= 2 points), `width(t)` wide (t 0 root ... 1 tip), facing `normal[i]`: a lock or a curl
+   * clump of the texture (`rect`). `across` 3 lifts the middle a little so the card has a rounded section, 2 is
+   * flat and half the triangles.
    */
-  ribbon(
+  card(
     path: readonly THREE.Vector3[],
     width: (t: number) => number,
-    normal: (t: number, i: number) => THREE.Vector3,
+    normal: readonly THREE.Vector3[],
     color: THREE.Color,
-    opts: { region?: Region; shade?: (t: number) => number; lift?: number; weights?: WeightsFn; v1?: number } = {},
+    rect: Rect,
+    opts: { shade?: (t: number) => number; across?: 2 | 3; lift?: number; round?: number; weights?: WeightsFn; w?: readonly number[]; flip?: boolean; rnd?: number; v1?: number } = {},
   ) {
-    const region = opts.region ?? HAIR_UV.strand;
     const n = path.length;
     const base = this.vertexCount;
-    const lift = opts.lift ?? 0.12;
-    const side = new THREE.Vector3();
-    const tan = new THREE.Vector3();
-    const p = new THREE.Vector3();
-    const c = new THREE.Color();
+    const across = opts.across ?? 2;
+    const lift = opts.lift ?? 0.2;
+    const round = opts.round ?? 0.3;
+    const [u0, u1] = opts.flip ? [rect[1], rect[0]] : [rect[0], rect[1]];
+    const v1 = lerp(rect[2], rect[3], opts.v1 ?? 1);
+    const f = opts.rnd ?? 0;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
       tan.subVectors(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]).normalize();
-      const nm = normal(t, i);
+      const nm = normal[i];
       side.crossVectors(tan, nm).normalize();
       const w = width(t) * 0.5;
-      const shade = opts.shade ? opts.shade(t) : 0.8 + 0.3 * t;
-      c.copy(color).multiplyScalar(shade);
-      const wts = opts.weights ? opts.weights(t) : undefined;
-      for (let k = -1; k <= 1; k++) {
-        p.copy(path[i]).addScaledVector(side, k * w).addScaledVector(nm, (1 - k * k) * lift * w);
-        // Tilt the shading normal toward the side so a card reads as a rounded lock.
-        const sn = nm.clone().addScaledVector(side, k * 0.45).normalize();
-        this.vertex({ p, n: sn, u: region[0] + ((k + 1) / 2) * (region[1] - region[0]), v: t * (opts.v1 ?? 0.97), c, t: tan, w: wts });
+      col.copy(color).multiplyScalar(opts.shade ? opts.shade(t) : 0.8 + 0.25 * t);
+      const wts = opts.weights ? opts.weights(t) : opts.w;
+      for (let m = 0; m < across; m++) {
+        const k = across === 2 ? m * 2 - 1 : m - 1;
+        pt.copy(path[i]).addScaledVector(side, k * w).addScaledVector(nm, (1 - k * k) * lift * w);
+        // The shading normal leans to the side, so a card reads as a rounded lock.
+        nn.copy(nm).addScaledVector(side, k * round).normalize();
+        this.vertex({ p: pt, n: nn, u: lerp(u0, u1, (k + 1) / 2), v: lerp(rect[2], v1, t), c: col, t: tan, w: wts, f });
       }
     }
     for (let i = 0; i < n - 1; i++)
-      for (let k = 0; k < 2; k++) {
-        const a = base + i * 3 + k;
-        const b = a + 1;
-        const c2 = base + (i + 1) * 3 + k + 1;
-        const d = base + (i + 1) * 3 + k;
-        this.tri(a, b, c2);
-        this.tri(a, c2, d);
+      for (let k = 0; k < across - 1; k++) {
+        const a = base + i * across + k;
+        const d = a + across;
+        this.tri(a, a + 1, d + 1);
+        this.tri(a, d + 1, d);
       }
   }
 
-  /** A tube along `path`: `segs` vertices around, texture u around the tube, v along it. */
-  tube(
-    path: readonly THREE.Vector3[],
-    radius: (t: number) => number,
-    segs: number,
-    color: THREE.Color,
-    opts: { region?: Region; shade?: (t: number, a: number) => number; weights?: WeightsFn; vRepeat?: number; capEnd?: boolean } = {},
-  ) {
-    const region = opts.region ?? HAIR_UV.plait;
+  /**
+   * A sheet of combed hair: `nu` x `nv` vertices from `at` (position, normal, colour, fade, hair direction),
+   * joined into a grid (`closed`: the last column meets the first). Winding does not matter: hair shades by its
+   * own normals on both sides.
+   */
+  sheet(nu: number, nv: number, at: (i: number, j: number) => VertexIn, closed = false) {
+    const base = this.vertexCount;
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) this.vertex(at(i, j));
+    const cols = closed ? nu : nu - 1;
+    for (let j = 0; j < nv - 1; j++)
+      for (let i = 0; i < cols; i++) {
+        const a = base + j * nu + i;
+        const b = base + j * nu + ((i + 1) % nu);
+        this.tri(a, b, b + nu);
+        this.tri(a, b + nu, a + nu);
+      }
+  }
+
+  /**
+   * A plait along `path`, lying with its face toward `normal[i]`: an arched band `width` wide and `height` thick with
+   * the braid across it (its back is never seen, so there is none). `v` repeats the braid.
+   */
+  braid(path: readonly THREE.Vector3[], normal: readonly THREE.Vector3[], width: (t: number) => number, height: number, vRepeat: number, color: THREE.Color, opts: { across?: number; weights?: WeightsFn; w?: readonly number[] } = {}) {
     const n = path.length;
     const base = this.vertexCount;
-    const tan = new THREE.Vector3();
-    const nrm = new THREE.Vector3();
-    const bin = new THREE.Vector3();
-    const prev = new THREE.Vector3(0, 0, 1);
-    const p = new THREE.Vector3();
-    const c = new THREE.Color();
+    const m = opts.across ?? 5;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
       tan.subVectors(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]).normalize();
-      // Parallel-transported frame.
-      nrm.copy(prev).addScaledVector(tan, -prev.dot(tan));
-      if (nrm.lengthSq() < 1e-8) nrm.set(1, 0, 0).addScaledVector(tan, -tan.x);
-      nrm.normalize();
-      prev.copy(nrm);
-      bin.crossVectors(tan, nrm);
-      const r = radius(t);
-      const wts = opts.weights ? opts.weights(t) : undefined;
-      for (let s = 0; s < segs; s++) {
-        const a = (s / segs) * Math.PI * 2;
-        const dx = Math.cos(a);
-        const dy = Math.sin(a);
-        const o = nrm.clone().multiplyScalar(dx).addScaledVector(bin, dy);
-        p.copy(path[i]).addScaledVector(o, r);
-        const sh = opts.shade ? opts.shade(t, a) : 0.7 + 0.35 * Math.sin(a + t * 3);
-        c.copy(color).multiplyScalar(sh);
-        // v runs along the tube unwrapped (the texture repeats in v).
-        this.vertex({ p, n: o, u: region[0] + (s / segs) * (region[1] - region[0]), v: t * (opts.vRepeat ?? 1), c, t: tan, w: wts });
+      const nm = normal[i];
+      side.crossVectors(tan, nm).normalize();
+      const wts = opts.weights ? opts.weights(t) : opts.w;
+      for (let k = 0; k < m; k++) {
+        const a = (k / (m - 1) - 0.5) * Math.PI;
+        const s = Math.sin(a);
+        const c = Math.cos(a);
+        pt.copy(path[i]).addScaledVector(side, s * width(t) * 0.5).addScaledVector(nm, c * height);
+        nn.copy(nm).multiplyScalar(0.35 + c).addScaledVector(side, s).normalize();
+        col.copy(color).multiplyScalar(0.72 + 0.34 * c);
+        this.vertex({ p: pt, n: nn, u: lerp(HAIR_UV.plait[0], HAIR_UV.plait[1], k / (m - 1)), v: t * vRepeat, c: col, t: tan, w: wts });
       }
     }
     for (let i = 0; i < n - 1; i++)
-      for (let s = 0; s < segs; s++) {
-        const a = base + i * segs + s;
-        const b = base + i * segs + ((s + 1) % segs);
-        const c2 = base + (i + 1) * segs + ((s + 1) % segs);
-        const d = base + (i + 1) * segs + s;
-        this.tri(a, d, c2);
-        this.tri(a, c2, b);
+      for (let k = 0; k < m - 1; k++) {
+        const a = base + i * m + k;
+        this.tri(a, a + 1, a + m + 1);
+        this.tri(a, a + m + 1, a + m);
       }
-    if (opts.capEnd) {
-      // Close the far end with a fan to the last path point.
-      const ci = this.vertex({ p: path[n - 1], n: tan.clone(), u: region[0], v: 0.5, c: color, t: tan, w: opts.weights ? opts.weights(1) : undefined });
-      for (let s = 0; s < segs; s++) this.tri(ci, base + (n - 1) * segs + ((s + 1) % segs), base + (n - 1) * segs + s);
-    }
   }
 
   build(): THREE.BufferGeometry {

@@ -35,21 +35,32 @@ Integration notes for the avatar (C2a):
 | File | Purpose |
 |---|---|
 | `frame.ts` | `measureHead`: polar radius table (26 rows chin to crown x 36 azimuths) from the head-weighted vertices (weight on `head` >= 0.5) of the reference pose; ears removed by a per-row ellipse fit (`earOut`, `earTop`, `earBottom` kept); crown closed into a dome. `HeadSurface`: the table carried to a rig (uniform scale `rig.headH / ref.headH` about the head joint, as morph.ts does), with `at(yf, th)` (the old HeadFrame contract), `normalAt`, `radius`. |
-| `hairTexture.ts` | One 1024x1024 RGBA texture built once from a seed (no canvas), four regions (`HAIR_UV`): **strand** (a clump of fifty wavy strands, solid root, tapering tips), **curl** (a clump of tight curls: 150 locks wound in small loops over a soft round silhouette), **plait** (an opaque three-bundle braid, ridged, dark grooves; repeats in v), **fade** (continuous streaks, long along the hair, fine across it). Wrap T repeats (tubes run v unwrapped along the plait). |
-| `hairMaterial.ts` | One `MeshStandardMaterial` for all hair: vertex colour x strand texture, alpha test + alpha-to-coverage, Kajiya-Kay highlight (two lobes, per-strand shift) along a `strand` vertex attribute carried through the skin, a little forward scatter. Fade region: keeps the streaks above the vertex's own `fade` density with a soft threshold (a hairline thins out as wisps that A2C dithers, not dots) and is a shade darker (the root layer); strand and curl cards darken toward the root (v = 0) and lighten a touch toward the tips. |
-| `cards.ts` | `HairBuilder`: ribbons (3 vertices across), tubes, per-vertex skin weights, and a `fade` attribute (0 solid ... 1 bare). |
-| `hair.ts` | Per `HairStyle`: scalp cap (u round the head, v up the meridian, `fade` from the hairline band; `receding` and old age thin the crown so scalp shows through streaks), then cards. `cropped` (comb-forward fringe, shingled sides), `curly-short` (a mass of about 300 overlapping **curl cards**: small cards of the curl texture bulging off the cap in a lying and a raised layer, flat at the hairline, plus a fringe), `receding`, `long-tied` (tail down the neck), `bun` and the Trajanic nodus (`knot()`: two rings of plait with the braid's bumps and a button in the middle), `braided-crown` (plait rings that swell once per crossing), `trajanic-tower` (a tiered diadem of curl cards over a bed of lying ones, raised a little more row by row), `veiled`/`vestal` (front hair under the veil). Under an open helmet: a short cap. |
-| `beard.ts` | `short` and `full`: cap over jaw, chin and cheeks (stipple edge), hanging cards (longer and below the chin when full), moustache. `stubble` is painted. |
+| `hairTexture.ts` | One 1024x1024 RGBA texture painted once from a seed, hair by hair with a height, then shadowed (about 160 ms). Four regions (`HAIR_UV`): four **locks** (`LOCKS`: two dense, one of loose hairs, one ragged at both ends), four **curl clumps** (`CURLS`, the last a single ringlet), a **plait** (`PLAIT_TURNS` turns, repeats in v) and the **sheet** of combed hair. R tone, G openness (dims the highlight in the depth of a lock), B a random number per hair, A coverage (in the sheet: each hair's rank). |
+| `hairMaterial.ts` | One `MeshStandardMaterial` for all hair. The texture's alpha goes to alpha-to-coverage as it is, with a small dither: three's own chunk sharpens it to a hard cut, which made every hairline and beard saw-toothed. The sheet thins out hair by hair where `fade` passes a hair's rank. Wrapped diffuse light, the head's own normals on both faces of a card, a Kajiya-Kay highlight along `strand` (weak on curls), no GGX highlight (white sparks at the rim). Low tier: a dithered alpha test. |
+| `cards.ts` | `HairBuilder`: `card` (3 vertices across), `sheet` (a grid of combed hair), `braid`; vertex colours stored at 1 / `HAIR_GAIN` so they pack; per-vertex skin weights and `fade`. |
+| `hair.ts` | Per `HairStyle`. Short hair is a thin sheet (`cap`) with locks or curl clumps spread evenly over it and combed from the crown; they lie flatter toward the hairline. Long hair is a combed sheet from the hairline to a tie (`parted` for women, `swept` for provincials), waved, with locks lying along it, the nape drawn up, and fine hair at the brow; then the `tail`, `knot` (bun), plaited coronet or the `diadem` of ringlets. Under an open helmet, a felt cap (`hat`) or a man's drawn-up toga (`covered`) the hair lies flat and has locks only where they show. |
+| `scalp.ts` | `Scalp`: the skull's skin by direction from the middle of the head (the polar table stands 3 to 12 mm off it at the forehead and the top, so caps had a floating rim). `hairlineOf` / `hairlineAt`: the height of the hairline round the head (temples, sideburns, over the ear, nape); `pt_hairline` in paintShader.ts paints the scalp to the same line: change both (a test compares the knots). |
+| `beard.ts` | `short` and `full`: a sheet that thins out up the cheek, locks (curl clumps on a curly head) longest at the chin, a moustache of small locks parted under the nose. `stubble` is painted. |
 | `gear.ts` | The existing `buildHelmet` (build/armor.ts, now exported) and `buildVeil` (build/head.ts, now exported) fitted through `legacyFrame(HeadSurface)`: ears pushed back in so bowls and cloth clear them. Plus the Vestal's infula and fillets. Output: one avatarMaterial mesh. |
 | `paint.ts`, `paintShader.ts`, `real/skin.ts` | The painted face. The atlas has only baked normals and AO, so the face is painted from the bind-pose position: `q = (vRest - headJoint) / headScale` is the position in the reference head's frame, where brows (strand noise), lips (cupid's bow, mouth line), lid lines, lashes, crease, nostrils, nose-wing creases, blush, eye-socket shadow, stubble and beard-skin tone, age lines (forehead, crow's feet, nasolabial fold, eye bags, as albedo and a small bump) and the shadow of the hair roots above the hairline are drawn. `skThin` (ears, nose) adds light through thin skin in the direct-light hook. |
 
 ## Measurements (M4 Max, headless Chromium, `?scene=avatars&avatar=real`)
 
-Hair triangles per head (LOD 0 / 1 / 2, measured in the game after the curl rework; `head.test.ts` holds every style at or
-below the numbers before it, in brackets): cropped 3304 / 1344 / 512 [3316 / 1356 / 504, seed-dependent], curly-short 3568 / 1724 / 776 [5752 / 2148 / 904],
-receding 2304 / 984 / 408 [same], long-tied 2948 / 1392 / 708 [same], bun 2512 / 982 / 506 [2546 / 996 / 604], braided-crown 3136 / 1192 / 784 [same],
-trajanic-tower 3464 / 1634 / 674 [5794 / 2908 / 1368], veiled/vestal 1584 / 624 / 312 (+ veil) [same], beard short 2288 / 584 / 496, full 3404 / 872 / 632 [same]
-(a beard is the priciest part of a head: LOD 0 only near the camera).
+Hair triangles per head (LOD 0 / 1 / 2; before the art round in brackets; `head.test.ts` holds every style just above):
+
+| Style | Now | Before |
+|---|---|---|
+| cropped | 2898 / 872 / 272 | 3304 / 1344 / 512 |
+| curly-short | 2380 / 936 / 320 | 3568 / 1724 / 776 |
+| receding | 2100 / 692 / 232 | 2304 / 984 / 408 |
+| long-tied | 1684 / 574 / 218 | 2948 / 1392 / 708 |
+| bun | 2512 / 568 / 232 | 2512 / 982 / 506 |
+| braided-crown | 2628 / 634 / 276 | 3136 / 1192 / 784 |
+| trajanic-tower | 2232 / 716 / 276 | 3464 / 1634 / 674 |
+| veiled, vestal (+ veil) | 720 / 318 / 92, a man 1428 / 540 / 188 | 1584 / 624 / 312 |
+| beard short | 1352 / 444 / 188 | 2288 / 584 / 496 |
+| beard full | 1912 / 512 / 208 | 3404 / 872 / 632 |
+
 51 bodies (30-person crowd, lineup, player) from 9 m: 145 draws / 622 k triangles without heads, 194 / 681 k with.
 
 ## Known limits
@@ -135,7 +146,16 @@ flat spiral disc), hairlines a stipple of square dots, and buns and tails showed
 - **Beards.** The cap's fading top band is shorter (4 cm full, 2.2 cm short) and denser, so the cheeks read as beard
   rather than bare streaks; the hanging cards and moustache are unchanged.
 
-Known limits: curl cards are flat at the silhouette (a few read as flakes at 1 m), the full beard's hanging cards still
-read as cut-outs at 1 m, braids are thin ropes rather than a wide plaited coronet, and the fade streaks are blotchy at
-1 m on a close hairline.
+## Hair that grows out of the head (art round, AD 113)
 
+- **The side hairline was at 0.69 of the head**, high over the ears, on everybody: men looked shaved and women's
+  parted hair looked like a man's crop. It now follows a real line (`hairlineAt`) with sideburns, and the painted scalp
+  under it thins into the skin over about a centimetre.
+- **The saw-tooth edges** came from three.js's alpha-to-coverage chunk (see hairMaterial.ts), **the floating rims** from
+  the polar table (see scalp.ts), **the white dots in grey hair** from the GGX highlight on cards facing away.
+- Brows are single painted hairs, stubble is finer, a veiled man (a priest) has short hair under his toga and not a
+  woman's parting.
+- Hair keeps its colour and outline from LOD 0 to 2: cards get fewer and wider, and lie 1.5 and 4.5 mm further out.
+
+Known limits: hair does not move; a tight curl's outline still shows single clumps at 1 m; the four locks repeat if you
+look for them; the hair casts no shadow on the face.
