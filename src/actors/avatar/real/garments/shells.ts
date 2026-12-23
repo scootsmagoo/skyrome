@@ -161,11 +161,17 @@ export const buildShells: BuildShells = (rc) => {
     // Round to a little behind the hips, straight at the hem.
     pieces.push(apronOver(tunic, (_x, y, z) => Math.min(y - hem, z - bp.centre(L.hip) + 0.03 * s), 0.007 * s, o.apron.color));
   }
+  // The skirt of a mail or scale shirt, or of a padded coat, lies on the tunic's.
+  const mail = tunic && armorSkirtOverlay(ctx, L);
+  if (tunic && mail) {
+    const { color, surf } = mail.paint(L.hip, 0);
+    pieces.push(apronOver(tunic, (_x, y) => y - mail.bottom, 0.007 * s, color, surf));
+  }
   const shoes = wearsShoes(o.footwear, rc.lod) ? fitShoes(o.footwear, rc.sex, rc.body, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', !!o.braccae) : null;
   if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
-  if (baked && (plan.top || plan.stola)) {
-    if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments, o.apron ? 0.009 * s : 0);
+  if (baked && (plan.top || plan.stola || plan.tunic)) {
+    if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments, o.apron || mail ? 0.009 * s : 0, o.armor.body ? 0.024 * s : 0.006 * s);
   } else buildBelt(ctx, L, prof);
   let cloakFrom = 0;
   let cloakTo = 0;
@@ -197,9 +203,9 @@ export const buildShells: BuildShells = (rc) => {
 /**
  * The belt round the fitted cloth: at every angle just outside the furthest cloth under it (measured on the garment
  * itself, so it neither sinks into the gathers nor floats), leather for men, a cord for a woman's high girdle. `apron`: how far
- * the apron it ties stands off the tunic in front.
+ * the apron it ties (or a mail shirt's skirt) stands off the tunic in front; `body`: how far what is worn on the body itself (armour) stands off it.
  */
-export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: FittedGarment[], apron = 0) {
+export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: FittedGarment[], apron = 0, body = 0.006 * L.s) {
   const belt = ctx.outfit.belt;
   if (!belt) return;
   const s = L.s;
@@ -209,7 +215,7 @@ export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: Fitt
   const zc = bp.centre(y0);
   const N = 72;
   const r = new Float32Array(N);
-  for (let k = 0; k < N; k++) r[k] = bp.radius(y0, (k / N) * Math.PI * 2) + 0.006 * s;
+  for (let k = 0; k < N; k++) r[k] = bp.radius(y0, (k / N) * Math.PI * 2) + body;
   for (const g of garments) {
     if (!g.id.startsWith('tunic') && g.id !== 'stola') continue;
     for (let i = 0; i < g.count; i++) {
@@ -251,14 +257,14 @@ export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: Fitt
     'auto',
     () => [0, y0, zc],
   );
-  if (belt.military) strapsOnCloth(ctx, L, garments, y0 - h / 2, (th) => [Math.cos(th) * (at(th) + 0.004 * s), zc + Math.sin(th) * (at(th) + 0.004 * s)]);
+  if (belt.military) strapsOnCloth(ctx, L, garments, y0 - h / 2, apron + (ctx.hi ? 0.006 : 0.012) * s, (th) => [Math.cos(th) * (at(th) + 0.004 * s), zc + Math.sin(th) * (at(th) + 0.004 * s)]);
 }
 
 const BRASS = srgb('#b08d4a');
 const STRAP = srgb('#3a281a');
 
 /** The studded straps that hang from a soldier's belt, lying on the skirt's own front and moving with it. */
-function strapsOnCloth(ctx: Ctx, L: Levels, garments: FittedGarment[], yTop: number, start: (th: number) => [number, number]) {
+function strapsOnCloth(ctx: Ctx, L: Levels, garments: FittedGarment[], yTop: number, out: number, start: (th: number) => [number, number]) {
   const s = L.s;
   const skirt = garments.find((g) => g.id.startsWith('tunic'));
   const rows = 6;
@@ -282,7 +288,7 @@ function strapsOnCloth(ctx: Ctx, L: Levels, garments: FittedGarment[], yTop: num
           w = [];
           for (let q = 0; q < 4; q++) if (skirt.skinWeight[i * 4 + q] > 0) w.push(skirt.skinIndex[i * 4 + q], skirt.skinWeight[i * 4 + q]);
         }
-        if (front > -Infinity) z = front + 0.006 * s;
+        if (front > -Infinity) z = front + out;
       }
       const stud = j === 2 || j === 4;
       const c = stud ? BRASS : STRAP;

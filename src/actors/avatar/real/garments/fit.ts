@@ -18,6 +18,7 @@ import { B, PARENT_INDEX, type BoneName, type Rig } from '../../rig';
 import { levels, type Levels } from '../../build/body';
 import { resolveOutfit, type Outfit } from '../../build/outfit';
 import { srgb } from '../../build/common';
+import type { Surf } from '../../SkinBuilder';
 import { refRig } from '../refs';
 import type { BodyArrays } from '../morph';
 import type { RealContext } from '../types';
@@ -369,8 +370,8 @@ export function bakedPlan(rc: RealContext, outfit: Outfit = resolveOutfit(rc.app
     }
   } else if (outfit.tunic) {
     const id = `tunic_${outfit.tunic.hem}` as BakedId;
-    // Armour hangs its own skirt overlay over the tunic: keep the procedural skirt there.
-    if (has(id) && !outfit.armor.body) {
+    // A leather cuirass hangs strips of its own over the tunic: the procedural skirt goes with them.
+    if (has(id) && outfit.armor.body?.kind !== 'leather') {
       plan.ids.push(id);
       plan.tunic = true;
     }
@@ -654,9 +655,10 @@ function layersOver(plan: BakedPlan, id: BakedId): { ids: BakedId[]; parts?: num
 
 /**
  * An apron: the front of a fitted tunic skirt over again, a little out from it, cut along straight lines (`keep` is
- * positive inside). It has the tunic's own folds and moves with it, so the two can never cross.
+ * positive inside). It has the tunic's own folds and moves with it, so the two can never cross. `surf`: of something
+ * other than linen (the skirt of a mail shirt).
  */
-export function apronOver(skirt: ShellPiece, keep: (x: number, y: number, z: number) => number, out: number, color: { r: number; g: number; b: number }): ShellPiece {
+export function apronOver(skirt: ShellPiece, keep: (x: number, y: number, z: number) => number, out: number, color: { r: number; g: number; b: number }, surf?: Surf): ShellPiece {
   const f = new Float32Array(skirt.count);
   for (let i = 0; i < skirt.count; i++) f[i] = keep(skirt.position[i * 3], skirt.position[i * 3 + 1], skirt.position[i * 3 + 2]);
   const from: [number, number, number][] = [];
@@ -715,8 +717,11 @@ export function apronOver(skirt: ShellPiece, keep: (x: number, y: number, z: num
     topFour(row, piece.skinIndex, piece.skinWeight, i);
     for (let k = 0; k < 3; k++) piece.position[i * 3 + k] += piece.normal[i * 3 + k] * out;
     piece.color.set([color.r, color.g, color.b], i * 3);
-    piece.surf[i * 4 + 2] = PATTERN_BAKED_LINEN;
     piece.cloth[i * 4] = 9;
+    if (surf) {
+      piece.surf.set([surf.rough * 255, surf.metal * 255, surf.pattern, surf.emissive * 255], i * 4);
+      piece.cloth[i * 4] = 0;
+    } else piece.surf[i * 4 + 2] = PATTERN_BAKED_LINEN;
     // The nearer end's limb (codes do not mix); it keeps its distance from the tunic under it.
     const n = w < 0.5 ? a : b;
     piece.legs[i * 4 + 3] = skirt.legs[n * 4 + 3];

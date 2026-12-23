@@ -295,6 +295,29 @@ describe('fitting baked garments to people', () => {
     expect(gone).toBeLessThan(arm * 0.1);
   });
 
+  it('under armour the tunic is the same hung cloth, and a mail shirt has its skirt from it', () => {
+    const worn = (kind: 'lorica-hamata' | 'lorica-segmentata' | 'leather') => dressed({ footwear: 'caligae', armor: { body: { kind, metal: 'iron' } } } as Partial<Appearance>);
+    expect(bakedPlan(worn('lorica-segmentata')).ids).toEqual(['tunic_knee']);
+    expect(bakedPlan(worn('leather')).tunic).toBe(false);
+    const rc = worn('lorica-hamata');
+    const skirt = fitBaked(rc, bakedPlan(rc)).garments[0];
+    const g = buildShells(rc)!.geometry;
+    const p = g.getAttribute('position');
+    const surf = g.getAttribute('surf').array as Uint8Array;
+    let [mail, low] = [0, Infinity];
+    for (let i = 0; i < p.count; i++) {
+      if (surf[i * 4 + 2] !== SURF.mail.pattern) continue;
+      mail++;
+      low = Math.min(low, p.getY(i));
+    }
+    const L = levels(rc.rig);
+    let hem = Infinity;
+    for (let i = 0; i < skirt.count; i++) hem = Math.min(hem, skirt.position[i * 3 + 1]);
+    expect(mail).toBeGreaterThan(200);
+    expect(low).toBeGreaterThan(L.crotch - 0.04);
+    expect(hem).toBeLessThan(low - 0.1);
+  });
+
   it('the clavi run one each side of the middle, front and back', () => {
     const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee', clavi: 'wide' }] });
     for (const g of fitBaked(rc, bakedPlan(rc)).garments) {
