@@ -196,6 +196,7 @@ export const finish = {
   async lods(id, m, g, body, under, TriGrid) {
     await MeshoptSimplifier.ready;
     const count = m.position.length / 3;
+    if (id === 'palla') smoothBack(m, body);
     const ao = this.occlusion(m, body, under, TriGrid);
     // One value per particle, softened over the cloth.
     const W = Math.max(...m.weld) + 1;
@@ -224,6 +225,57 @@ export const finish = {
     return out;
   },
 };
+
+/** A knot of the bloused tunic under a mantle stands out in its back as a button: the back below the shoulders is evened out along its normals. */
+function smoothBack(m, body, passes = 40) {
+  const { L } = body;
+  const W = Math.max(...m.weld) + 1;
+  const { nb } = neighbours(W, Array.from(m.index, (i) => m.weld[i]));
+  const P = new Float64Array(W * 3), N = new Float64Array(W * 3);
+  m.weld.forEach((w, v) => {
+    for (let k = 0; k < 3; k++) {
+      P[w * 3 + k] = m.position[v * 3 + k];
+      N[w * 3 + k] = m.normal[v * 3 + k];
+    }
+  });
+  const ramp = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const keep = Float64Array.from({ length: W }, (_, i) => {
+    const [x, y] = [P[i * 3], P[i * 3 + 1]];
+    return ramp(L.belt - 0.02, L.belt + 0.08, y) * ramp(L.shoulder - 0.05, L.shoulder - 0.13, y) * ramp(0.17, 0.11, Math.abs(x)) * (P[i * 3 + 2] < body.axis(y) ? 1 : 0);
+  });
+  for (let pass = 0; pass < passes; pass++) {
+    const Q = Float64Array.from(P);
+    for (let i = 0; i < W; i++) {
+      if (!keep[i] || !nb[i].size) continue;
+      let d = 0;
+      for (const j of nb[i]) for (let k = 0; k < 3; k++) d += (Q[j * 3 + k] - Q[i * 3 + k]) * N[i * 3 + k];
+      for (let k = 0; k < 3; k++) P[i * 3 + k] += N[i * 3 + k] * (d / nb[i].size) * 0.6 * keep[i];
+    }
+  }
+  const moved = new Float32Array(m.position);
+  m.weld.forEach((w, v) => {
+    if (keep[w]) for (let k = 0; k < 3; k++) moved[v * 3 + k] = P[w * 3 + k];
+  });
+  m.position = moved;
+  m.normal = Float32Array.from(m.normal);
+  const nn = new Float64Array(W * 3);
+  for (let t = 0; t < m.index.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => m.weld[m.index[t + k]] * 3);
+    const [ux, uy, uz, vx, vy, vz] = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2], P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    for (const q of [a, b, c]) {
+      nn[q] += uy * vz - uz * vy;
+      nn[q + 1] += uz * vx - ux * vz;
+      nn[q + 2] += ux * vy - uy * vx;
+    }
+  }
+  m.weld.forEach((w, v) => {
+    if (!keep[w]) return;
+    const l = Math.hypot(nn[w * 3], nn[w * 3 + 1], nn[w * 3 + 2]) || 1;
+    const q = [0, 1, 2].map((k) => m.normal[v * 3 + k] * (1 - keep[w]) + (nn[w * 3 + k] / l) * keep[w]);
+    const r = Math.hypot(...q) || 1;
+    for (let k = 0; k < 3; k++) m.normal[v * 3 + k] = q[k] / r;
+  });
+}
 
 /**
  * Far cloth and far skin are both a few big triangles, and a flat back cut through a round one in patches: wherever the
