@@ -22,13 +22,14 @@ export function pushLimb(p: THREE.Vector3, rest: THREE.Vector3, legs: ArrayLike<
     const arm = armed && (k === 1 || rest.y > 0.78 * joint);
     const thigh = armed && !arm;
     const side = armed ? (code < 4 ? 1 : -1) : k === 0 ? 1 : -1;
-    const bone = thigh ? (side > 0 ? B.thighL : B.thighR) : arm ? (k === 0 ? (side > 0 ? B.upperArmL : B.upperArmR) : side > 0 ? B.forearmL : B.forearmR) : code < 1.5 ? (k === 0 ? B.thighL : B.thighR) : k === 0 ? B.shinL : B.shinR;
+    const calf = thigh && rest.z < az && rest.y < 0.67 * joint;
+    const bone = calf ? (side > 0 ? B.shinL : B.shinR) : thigh ? (side > 0 ? B.thighL : B.thighR) : arm ? (k === 0 ? (side > 0 ? B.upperArmL : B.upperArmR) : side > 0 ? B.forearmL : B.forearmR) : code < 1.5 ? (k === 0 ? B.thighL : B.thighR) : k === 0 ? B.shinL : B.shinR;
     const ex = side * ax * (thigh ? 0.42 : 1);
-    const ey = arm ? joint : !armed && code >= 2 ? Math.min(rest.y, joint) : rest.y;
+    const ey = arm ? joint : calf ? Math.min(rest.y, 0.445 * joint) : !armed && code >= 2 ? Math.min(rest.y, joint) : rest.y;
     dir.set(side * Math.max(0, side * (rest.x - ex)), 0, rest.z - az);
     const o0 = dir.length();
     if (o0 < 1e-4) continue;
-    const r = thigh ? Math.min(0.115 * joint, o0 * 0.98) : keep;
+    const r = Math.min(thigh ? 0.115 * joint : keep, o0 * 0.98);
     dir.transformDirection(skin);
     if (!arm) dir.setY(Math.max(0, dir.y)).normalize();
     const s0 = arm ? (k === 0 ? 0 : -0.43 * joint) : -0.16;

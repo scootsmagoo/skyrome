@@ -583,7 +583,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         const y = position[i * 3 + 1];
         if (y > shoulder + 0.05 * s) continue;
         // Below the crotch the cloth out at the sides hangs by the hands, the rest by the legs.
-        if (y <= L.crotch && (y < wrist - 0.26 * s || Math.abs(x) < 0.19 * s)) continue;
+        if (y <= L.crotch && (y < wrist - 0.45 * s || Math.abs(x) < 0.19 * s)) continue;
         const side = x >= 0 ? 1 : -1;
         if (spec.arms === 'left' && side < 0) continue;
         armAxis(rc.rig, Math.max(wrist, Math.min(shoulder, y)), axisTmp);

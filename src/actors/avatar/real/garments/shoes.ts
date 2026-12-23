@@ -172,7 +172,7 @@ function sole(b: Builder, f: Foot, seg: number, thick: number, out: number) {
   const r = new Float32Array(seg);
   for (let i = 0; i < seg; i++) {
     const th = (i / seg) * Math.PI * 2;
-    for (const y of [0.008, 0.02]) {
+    for (const y of [0.008, 0.02, 0.032]) {
       const h = f.grid.raycast(f.x + Math.cos(th) * R, f.low + y * f.s, f.z + mid + Math.sin(th) * R, -Math.cos(th), 0, -Math.sin(th), R);
       if (h >= 0) r[i] = Math.max(r[i], R - h);
     }
@@ -216,7 +216,7 @@ export function buildShoes(kind: Footwear, body: BodyArrays, index: ArrayLike<nu
     const from = b.position.length / 3;
     const T = 0.0028 * s;
     b.paint(soleC);
-    sole(b, f, lod === 0 ? 18 : 12, (kind === 'caligae' ? 0.014 : 0.01) * s, (kind === 'calcei' ? 0.006 : 0.004) * s);
+    sole(b, f, lod === 0 ? 20 : 12, (kind === 'caligae' ? 0.014 : 0.01) * s, (kind === 'calcei' ? 0.006 : 0.004) * s);
     b.paint(leather);
     const pair = (at: (d: number, out: number) => Ring, w: number): [[Ring, Ring], [Ring, Ring] | null] => [
       // Without its thickness (farther off) the strap stands clear of the coarser foot instead.
