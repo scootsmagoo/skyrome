@@ -1170,18 +1170,9 @@ const PAVED = new Set<number>([K.MARGIN, K.ROAD]);
 export const COVER_MAX_GRADE = 0.4;
 
 /**
- * Ground cover over the covered raster classes of one cell. The packed earth over the town's scraps
- * is the terrain's own (townGround); laid here: cobbles on the landmark margins and, along the golden path, on the scraps
- * and squares too. Not inside a block's outline (the block lays its own yard), not on slopes
- * steeper than COVER_MAX_GRADE (no paving draped over a cliff) and not outside the detail area.
- * Marching squares on the lattice of cell centres: interior squares merge into runs of up to
- * ~6 m, the boundary squares get the smooth (45°) edge pieces, so the cover never shows the
- * raster's staircase against the grass.
- */
-/**
  * How built-up each spot is, for the terrain's splat (`Terrain.markTown`): 1 on the town's own ground
  * (yards, scraps, the strips beside the streets), less in the thin quarters and round the monuments,
- * null where the plan has nothing to say (gardens, slopes, the river, open country). The terrain
+ * null where the plan has nothing to say (gardens, the river, open country). The terrain
  * paints trodden earth there. It used to be a mesh of earth laid over the grass on the plan's 2 m
  * raster, and the grass showed round it in hard-edged polygons.
  */
@@ -1203,6 +1194,15 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   };
 }
 
+/**
+ * Ground cover over the covered raster classes of one cell. The packed earth over the town's scraps
+ * is the terrain's own (townGround); laid here: cobbles on the landmark margins and, along the golden path, on the scraps
+ * and squares too. Not inside a block's outline (the block lays its own yard), not on slopes
+ * steeper than COVER_MAX_GRADE (no paving draped over a cliff) and not outside the detail area.
+ * Marching squares on the lattice of cell centres: interior squares merge into runs of up to
+ * ~6 m, the boundary squares get the smooth (45°) edge pieces, so the cover never shows the
+ * raster's staircase against the grass.
+ */
 function groundCover(b: MeshBuilder, plan: CityPlan, H: HeightFn, x0: number, z0: number, size: number, inArea: (x: number, z: number) => boolean = () => true, pave: PavingIndex | null = null, ground: GroundGrid | null = null, drop: ((x: number, z: number) => number) | null = null) {
   const kinds = coverKinds(plan, x0, z0, size, inArea);
   coverSet(b, plan, H, x0, z0, size, (i) => kinds.get(i) === 2, 'cobbles', 0.05, pave, ground, drop);
@@ -1405,7 +1405,6 @@ export function streetMouths(plan: CityPlan): Map<number, { s: number; side: -1 
   return out;
 }
 
-/** One piece of an atlas road (≤ 80 m) in its context (urban, open ground, rural, stairs). */
 /** Does a road piece run across paving (most points just beyond its edges on a square, a monument or its margin)? */
 function besideSquare(plan: CityPlan, pts: readonly Vec2[], off: number): boolean {
   let on = 0, n = 0;
