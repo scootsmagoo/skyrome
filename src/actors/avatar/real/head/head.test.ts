@@ -93,19 +93,19 @@ describe('hair texture', () => {
   });
 });
 
-/** Hair triangles per head (LOD 0 / 1 / 2) before the curl rework: no style may cost more than it did. */
+/** Most hair triangles per head (LOD 0 / 1 / 2), a little over what they measure (docs/modules/avatar-real-head.md): a crowd pays for every one. */
 const BUDGET: Record<Exclude<HairStyle, 'bald'>, [number, number, number]> = {
-  cropped: [3316, 1356, 504],
-  'curly-short': [5752, 2148, 904],
-  receding: [2304, 984, 408],
-  'long-tied': [2948, 1392, 708],
-  bun: [2546, 996, 604],
-  'braided-crown': [3136, 1192, 784],
-  'trajanic-tower': [5794, 2908, 1368],
-  veiled: [1584, 624, 312],
-  vestal: [1584, 624, 312],
+  cropped: [3100, 950, 300],
+  'curly-short': [2550, 1000, 350],
+  receding: [2304, 760, 260],
+  'long-tied': [1850, 640, 250],
+  bun: [2546, 630, 260],
+  'braided-crown': [2800, 700, 310],
+  'trajanic-tower': [2450, 790, 310],
+  veiled: [1584, 600, 210],
+  vestal: [1584, 600, 210],
 };
-const BEARD_BUDGET: Record<'short' | 'full', [number, number, number]> = { short: [2288, 584, 496], full: [3404, 872, 632] };
+const BEARD_BUDGET: Record<'short' | 'full', [number, number, number]> = { short: [1500, 490, 210], full: [2100, 570, 230] };
 
 describe('hair and beards on the real heads', () => {
   for (const sex of ['male', 'female'] as const) {
@@ -222,6 +222,18 @@ describe('the hairline and the scalp', () => {
     const veiled = build({ style: 'veiled' });
     const cropped = build();
     expect(veiled.triangles).toBeLessThan(cropped.triangles * 0.7);
+    // Sideburns, which a woman's parted hair (what he used to get) has not.
+    const burns = (geo: THREE.BufferGeometry) => {
+      const S = new Scalp(H, hairlineOf('cropped', false, earTop), () => body);
+      const p = geo.getAttribute('position');
+      let n = 0;
+      for (let i = 0; i < p.count; i++) {
+        const { yf, deg } = S.place(new THREE.Vector3().fromBufferAttribute(p, i).sub(S.c).normalize());
+        if (yf < 0.54 && deg > 60 && deg < 82) n++;
+      }
+      return n;
+    };
+    expect(burns(veiled.geometry)).toBeGreaterThan(5);
     veiled.geometry.computeBoundingBox();
     cropped.geometry.computeBoundingBox();
     expect(veiled.geometry.boundingBox!.max.y).toBeLessThan(cropped.geometry.boundingBox!.max.y + 0.001);
