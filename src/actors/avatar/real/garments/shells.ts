@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { B } from '../../rig';
-import { SURF } from '../../SkinBuilder';
+import { SURF, type Weights } from '../../SkinBuilder';
 import { TorsoProfile, levels, type Levels } from '../../build/body';
 import { makeCtx, srgb, type Ctx } from '../../build/common';
 import { resolveOutfit } from '../../build/outfit';
@@ -25,7 +25,11 @@ import { BodyProfile, ARM_BONES, HEAD_BONES, boneWeight } from './profile';
 import { buildRealSkirt, type SkirtCover } from './skirt';
 import { buildTogaDrapery } from './drape';
 import { buildRealCloak, buildRealPalla } from './cloaks';
-import { bakedPlan, fitBaked, type FittedGarment } from './fit';
+import { apronOver, bakedPlan, fitBaked, type FittedGarment, type ShellPiece } from './fit';
+import { bodyTemplate, registerWarmUp } from './baked';
+import { fitShoes, wearsShoes } from './shoes';
+import { refRig } from '../refs';
+import type { Appearance, GarmentKind, Sex } from '../../../appearance';
 import type { BuildShells, RealContext } from '../types';
 
 /** The torso profile of the procedural builders, answering from the real body's silhouette. */
@@ -135,7 +139,7 @@ export const buildShells: BuildShells = (rc) => {
       strips: srgb('#2e2016'),
     });
   }
-  if (o.apron && o.tunic) {
+  if (o.apron && o.tunic && !plan.tunic) {
     skirt({
       top: L.waist,
       hem: L.knee + 0.08 * s,
@@ -149,7 +153,26 @@ export const buildShells: BuildShells = (rc) => {
       hemTilt: (th) => (Math.sin(th) < -0.1 ? 0.3 * s : 0),
     });
   }
-  buildBelt(ctx, L, prof);
+  const baked = plan.ids.length ? fitBaked(rc, plan, outfit) : null;
+  const pieces: ShellPiece[] = baked ? [...baked.garments] : [];
+  const tunic = baked?.garments.find((g) => g.id.startsWith('tunic'));
+  if (o.apron && tunic) {
+    const hem = Math.max(L.knee + 0.06 * s, (o.tunic!.hem === 'short' ? L.hemShort : o.tunic!.hem === 'knee' ? L.hemKnee : 0) + 0.05 * s);
+    // Round to a little behind the hips, straight at the hem.
+    pieces.push(apronOver(tunic, (_x, y, z) => Math.min(y - hem, z - bp.centre(L.hip) + 0.03 * s), 0.007 * s, o.apron.color));
+  }
+  // The skirt of a mail or scale shirt, or of a padded coat, lies on the tunic's.
+  const mail = tunic && armorSkirtOverlay(ctx, L);
+  if (tunic && mail) {
+    const { color, surf } = mail.paint(L.hip, 0);
+    pieces.push(apronOver(tunic, (_x, y) => y - mail.bottom, 0.007 * s, color, surf));
+  }
+  const shoes = wearsShoes(o.footwear, rc.lod) ? fitShoes(o.footwear, rc.sex, rc.body, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', !!o.braccae) : null;
+  if (shoes) pieces.push(shoes.piece);
+  // Over baked cloth the belt lies on the cloth; a toga hides it.
+  if ((baked && (plan.top || plan.stola || plan.tunic)) || (o.subligaculum && !o.tunic && !o.armor.body)) {
+    if (!plan.toga) beltOnCloth(ctx, L, bp, baked?.garments ?? [], o.apron || mail ? 0.009 * s : 0, o.armor.body ? 0.024 * s : (o.subligaculum ? 0.013 : 0.006) * s);
+  } else buildBelt(ctx, L, prof);
   let cloakFrom = 0;
   let cloakTo = 0;
   const procPalla = !!o.palla && !o.toga && !plan.palla;
@@ -162,26 +185,126 @@ export const buildShells: BuildShells = (rc) => {
     if (procCloak) buildRealCloak(ctx, L, pr.wide);
     cloakTo = ctx.b.vertexCount;
   }
-  const baked = plan.ids.length ? fitBaked(rc, plan, outfit) : null;
-  if (ctx.b.vertexCount === 0 && !baked?.garments.length) return null;
+  if (ctx.b.vertexCount === 0 && !pieces.length) return null;
   const proc = ctx.b.vertexCount ? ctx.b.build() : null;
   if (proc && cloakTo > cloakFrom) {
     keepOutside(proc, pr.wide!, cloakFrom, cloakTo, 0.008 * s);
     proc.computeVertexNormals();
   }
-  const geometry = mergeShells(proc, baked?.garments ?? []);
+  const geometry = mergeShells(proc, pieces);
   geometry.name = `real:shells:${rc.sex}:lod${rc.lod}`;
   geometry.computeBoundingSphere();
   const hide = coverMask(rc, bp, covers, s);
   if (baked) for (let v = 0; v < hide.length; v++) hide[v] |= baked.hide[v];
+  if (shoes) for (let v = 0; v < hide.length; v++) hide[v] |= shoes.hide[v];
   return { geometry, hide };
 };
+
+/**
+ * The belt round the fitted cloth: at every angle just outside the furthest cloth under it (measured on the garment
+ * itself, so it neither sinks into the gathers nor floats), leather for men, a cord for a woman's high girdle. `apron`: how far
+ * the apron it ties (or a mail shirt's skirt) stands off the tunic in front; `body`: how far what is worn on the body itself (armour) stands off it.
+ */
+export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: FittedGarment[], apron = 0, body = 0.006 * L.s) {
+  const belt = ctx.outfit.belt;
+  if (!belt) return;
+  const s = L.s;
+  // A gladiator's broad belt sits over the edge of the loincloth.
+  const broad = !!ctx.outfit.subligaculum && !ctx.outfit.tunic;
+  const y0 = broad ? L.iliac + 0.01 * s : belt.high ? L.chest - 0.045 * s : L.belt;
+  const h = (broad ? 0.07 : belt.military ? 0.05 : belt.high ? 0.013 : 0.024) * s;
+  const seg = ctx.hi ? 28 : 14;
+  const zc = bp.centre(y0);
+  const N = 72;
+  const r = new Float32Array(N);
+  for (let k = 0; k < N; k++) r[k] = bp.radius(y0, (k / N) * Math.PI * 2) + body;
+  for (const g of garments) {
+    if (!g.id.startsWith('tunic') && g.id !== 'stola') continue;
+    for (let i = 0; i < g.count; i++) {
+      if (Math.abs(g.position[i * 3 + 1] - y0) > h * 0.5 + 0.004 * s) continue;
+      const x = g.position[i * 3], z = g.position[i * 3 + 2] - zc;
+      const k = Math.round((Math.atan2(z, x) / (Math.PI * 2)) * N + N) % N;
+      r[k] = Math.max(r[k], Math.hypot(x, z));
+    }
+  }
+  // Drawn tight: a taut line over the high points.
+  const at = (th: number) => {
+    let m = 0;
+    for (let k = 0; k < N; k++) {
+      const c = Math.cos(th - (k / N) * Math.PI * 2);
+      if (c > 0.94) m = Math.max(m, r[k] * (0.35 + 0.65 * c));
+    }
+    return m;
+  };
+  ctx.b.grid(
+    seg,
+    4,
+    true,
+    (i, j, v) => {
+      const th = (i / seg) * Math.PI * 2;
+      const mid = j === 1 || j === 2;
+      const R = at(th) + (mid ? 0.0045 : 0.0005) * s + apron * Math.min(1, Math.max(0, Math.sin(th) * 4 + 1.2));
+      v.x = Math.cos(th) * R;
+      v.y = y0 + (j < 2 ? -1 : 1) * (mid ? h / 2 - 0.002 * s : h / 2);
+      v.z = zc + Math.sin(th) * R;
+      // A soldier's belt carries brass plates side by side.
+      const plate = belt.military && mid && i % 2 === 0;
+      const c = plate ? BRASS : belt.color;
+      v.r = c.r;
+      v.g = c.g;
+      v.b = c.b;
+      v.s = plate ? SURF.bronze : SURF.leather;
+      v.w = [B.hips, 0.5, B.spine, 0.5];
+    },
+    'auto',
+    () => [0, y0, zc],
+  );
+  if (belt.military) strapsOnCloth(ctx, L, garments, y0 - h / 2, apron + (ctx.hi ? 0.006 : 0.012) * s, (th) => [Math.cos(th) * (at(th) + 0.004 * s), zc + Math.sin(th) * (at(th) + 0.004 * s)]);
+}
+
+const BRASS = srgb('#b08d4a');
+const STRAP = srgb('#3a281a');
+
+/** The studded straps that hang from a soldier's belt, lying on the skirt's own front and moving with it. */
+function strapsOnCloth(ctx: Ctx, L: Levels, garments: FittedGarment[], yTop: number, out: number, start: (th: number) => [number, number]) {
+  const s = L.s;
+  const skirt = garments.find((g) => g.id.startsWith('tunic'));
+  const rows = 6;
+  const hw = 0.009 * s;
+  for (let k = 0; k < 5; k++) {
+    const [x, z0] = start(Math.PI / 2 + (k - 2) * 0.17);
+    const ids: number[] = [];
+    let z = z0;
+    for (let j = 0; j < rows; j++) {
+      const y = yTop + 0.004 * s - (j / (rows - 1)) * 0.2 * s;
+      let w: number[] = [B.hips, 1];
+      if (skirt && j > 0) {
+        let near = Infinity;
+        let front = -Infinity;
+        for (let i = 0; i < skirt.count; i++) {
+          const dx = Math.abs(skirt.position[i * 3] - x), dy = Math.abs(skirt.position[i * 3 + 1] - y), pz = skirt.position[i * 3 + 2];
+          if (pz < 0 || dx > 0.035 * s || dy > 0.035 * s) continue;
+          front = Math.max(front, pz);
+          if (dx + dy >= near) continue;
+          near = dx + dy;
+          w = [];
+          for (let q = 0; q < 4; q++) if (skirt.skinWeight[i * 4 + q] > 0) w.push(skirt.skinIndex[i * 4 + q], skirt.skinWeight[i * 4 + q]);
+        }
+        if (front > -Infinity) z = front + out;
+      }
+      const stud = j === 2 || j === 4;
+      const c = stud ? BRASS : STRAP;
+      for (const side of [-1, 1]) ids.push(ctx.b.vertex({ x: x + side * hw, y, z, r: c.r, g: c.g, b: c.b, w: w as Weights, s: stud ? SURF.bronze : SURF.leather }));
+    }
+    for (let j = 0; j < rows - 1; j++) ctx.b.quad(ids[j * 2], ids[j * 2 + 2], ids[j * 2 + 3], ids[j * 2 + 1]);
+  }
+}
 
 /**
  * One geometry for the procedural pieces and the fitted baked garments, in the shell material's layout (see
  * fit.ts): the procedural vertices get neutral cloth/trim/clavus/legs values (their patterns ignore them).
  */
-export function mergeShells(proc: THREE.BufferGeometry | null, garments: FittedGarment[]): THREE.BufferGeometry {
+export function mergeShells(proc: THREE.BufferGeometry | null, garments: ShellPiece[]): THREE.BufferGeometry {
   const pn = proc ? proc.getAttribute('position').count : 0;
   let n = pn;
   let ni = proc ? proc.index!.count : 0;
@@ -290,3 +413,30 @@ function keepOutside(geometry: THREE.BufferGeometry, bp: BodyProfile, from: numb
     if (r < need) pos.setXYZ(v, (x / r) * need, y, zc + (dz / r) * need);
   }
 }
+
+/** What the street wears: dressing the reference bodies in it once finds which layer hides which and makes the shoes. */
+const SAMPLES: [Sex, GarmentKind[], Appearance['footwear']][] = [
+  ['male', ['tunica'], 'soleae'],
+  ['male', ['tunica', 'paenula'], 'calcei'],
+  ['male', ['tunica', 'lacerna'], 'calcei'],
+  ['male', ['tunica', 'toga'], 'calcei'],
+  ['male', ['tunica', 'toga', 'palla'], 'calcei'],
+  ['male', ['tunica-long', 'palla'], 'soleae'],
+  ['male', ['tunica', 'sagum'], 'caligae'],
+  ['female', ['tunica-long'], 'calcei'],
+  ['female', ['tunica-long', 'palla'], 'soleae'],
+  ['female', ['tunica-long', 'stola', 'palla'], 'calcei'],
+];
+
+function* dressSamples() {
+  for (const lod of [1, 0, 2] as const)
+    for (const [sex, kinds, footwear] of SAMPLES) {
+      const body = bodyTemplate(sex, lod)?.body;
+      if (!body) continue;
+      const garments = kinds.map((kind) => ({ kind, color: '#888888' }));
+      const app: Appearance = { sex, age: 'adult', build: 'average', height: 1.7, skin: '#b08060', hair: { style: kinds.length > 2 && sex === 'male' ? 'veiled' : 'bald', color: '#222222' }, garments, footwear };
+      buildShells({ app, rig: refRig(sex), sex, lod, body })?.geometry.dispose();
+      yield;
+    }
+}
+registerWarmUp(dressSamples);

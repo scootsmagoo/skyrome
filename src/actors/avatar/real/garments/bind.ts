@@ -1,7 +1,7 @@
 /**
  * Binding baked garments to a body surface, and fitting them to another body (pure maths, no three.js).
  *
- * A baked garment (tools/characters/garments.py) was simulated on the reference body of its sex. Every garment
+ * A baked garment (tools/characters/drape/) was simulated on the reference body of its sex. Every garment
  * vertex is bound once to that body's surface: the nearest point on it (a triangle and barycentric coordinates),
  * the distance out along the body's smooth normal there, and the small tangential rest. Fitting re-evaluates
  * the binding on a morphed body with the same triangles (any person's proportions): the anchor moves with the
@@ -336,6 +336,8 @@ export interface BindOptions {
   softTo?: number;
   /** Body triangles the garment may bind to (e.g. not the hands). */
   filter?: (tri: number) => boolean;
+  /** The same per garment vertex (a sleeve binds to the arm in it, not to the ribs beside it). */
+  filterOf?: (vertex: number) => ((tri: number) => boolean) | undefined;
 }
 
 /** Bind a garment (reference pose) to the reference body it was simulated on. */
@@ -358,7 +360,8 @@ export function bindGarment(garment: SurfaceMesh, body: SurfaceMesh, grid: TriGr
     const px = garment.position[i * 3];
     const py = garment.position[i * 3 + 1];
     const pz = garment.position[i * 3 + 2];
-    if (!grid.nearest(px, py, pz, maxR, hit, opt.filter)) grid.nearest(px, py, pz, 4, hit, opt.filter);
+    const filter = opt.filterOf?.(i) ?? opt.filter;
+    if (!grid.nearest(px, py, pz, maxR, hit, filter)) grid.nearest(px, py, pz, 4, hit, filter);
     const t = Math.max(0, hit.tri);
     tri[i] = t;
     bu[i] = hit.u;
@@ -441,6 +444,8 @@ export function fitGarment(
   out: { position: Float32Array; normal: Float32Array },
   scratch = new Float32Array(b.n * 3),
   extra?: Float32Array,
+  /** Size of the person against the reference body: a boy's cloak stands off him by a boy's measure. */
+  scale = 1,
 ) {
   const bp = body.position;
   const nn = new Float32Array(3);
@@ -457,10 +462,10 @@ export function fitGarment(
     const n0x = b.n0[i * 3], n0y = b.n0[i * 3 + 1], n0z = b.n0[i * 3 + 2];
     rotateBetween(n0x, n0y, n0z, nn[0], nn[1], nn[2], b.tan[i * 3], b.tan[i * 3 + 1], b.tan[i * 3 + 2], out.position, i * 3);
     // `extra`: more distance off the skin for this vertex (a cloak worn over armour).
-    const o = b.off[i] + (extra ? extra[i] : 0);
-    const x = bp[a] * w + bp[bb] * u + bp[c] * v + nn[0] * o + out.position[i * 3];
-    const y = bp[a + 1] * w + bp[bb + 1] * u + bp[c + 1] * v + nn[1] * o + out.position[i * 3 + 1];
-    const z = bp[a + 2] * w + bp[bb + 2] * u + bp[c + 2] * v + nn[2] * o + out.position[i * 3 + 2];
+    const o = b.off[i] * scale + (extra ? extra[i] : 0);
+    const x = bp[a] * w + bp[bb] * u + bp[c] * v + nn[0] * o + out.position[i * 3] * scale;
+    const y = bp[a + 1] * w + bp[bb + 1] * u + bp[c + 1] * v + nn[1] * o + out.position[i * 3 + 1] * scale;
+    const z = bp[a + 2] * w + bp[bb + 2] * u + bp[c + 2] * v + nn[2] * o + out.position[i * 3 + 2] * scale;
     disp[i * 3] = x - b.rest[i * 3];
     disp[i * 3 + 1] = y - b.rest[i * 3 + 1];
     disp[i * 3 + 2] = z - b.rest[i * 3 + 2];
@@ -493,6 +498,19 @@ export function fitGarment(
     out.position[i * 3] = b.rest[i * 3] + disp[r * 3];
     out.position[i * 3 + 1] = b.rest[i * 3 + 1] + disp[r * 3 + 1];
     out.position[i * 3 + 2] = b.rest[i * 3 + 2] + disp[r * 3 + 2];
+    // Relaxing may draw cloth that lies close into a fuller body: back out to its own small distance.
+    if (b.off[i] > 0 && b.off[i] < 0.05) {
+      const t = b.tri[i];
+      const u = b.bu[i];
+      const v = b.bv[i];
+      const w = 1 - u - v;
+      const [a, bb, c] = [index[t * 3] * 3, index[t * 3 + 1] * 3, index[t * 3 + 2] * 3];
+      lerpNormal(body.normal, index, t, u, v, nn, 0);
+      let d = 0;
+      for (let k = 0; k < 3; k++) d += (out.position[i * 3 + k] - bp[a + k] * w - bp[bb + k] * u - bp[c + k] * v) * nn[k];
+      const need = Math.min(b.off[i] * scale, 0.008) - d;
+      if (need > 0) for (let k = 0; k < 3; k++) out.position[i * 3 + k] += nn[k] * need;
+    }
     const l = Math.hypot(out.normal[i * 3], out.normal[i * 3 + 1], out.normal[i * 3 + 2]) || 1;
     out.normal[i * 3] /= l;
     out.normal[i * 3 + 1] /= l;

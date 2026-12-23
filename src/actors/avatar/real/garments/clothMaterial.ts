@@ -11,13 +11,14 @@
  * Both share the cloth look. Large folds come from the geometry; the material adds only what is too small for
  * it: a plain weave (wool: coarser, with a twill hint; linen: finer, with slubs) as a height bump and a faint
  * thread shade, a whisper of dye variation, and a sheen that brightens the lit cloth toward grazing angles
- * (the fuzz of wool, the glint of linen). The weave and its bump fade with distance through screen-space
+ * (the fuzz of wool, the glint of linen) and next to no specular reflection. The weave and its bump fade with distance through screen-space
  * derivatives, like the skin's pores (real/skin.ts), so nothing shimmers beyond a few metres.
  * A small polygon offset keeps the body cloth in front of the skin it lies on.
  */
 import * as THREE from 'three';
 import { avatarMaterial } from '../../material';
 import { B } from '../../rig';
+import { nearMaterialDetail } from '../../../../gfx/textures/shaderPatch';
 
 let cloth: THREE.MeshStandardMaterial | null = null;
 let shell: THREE.MeshStandardMaterial | null = null;
@@ -77,9 +78,17 @@ if (vPat > 11.5 && vPat < 13.5) {
   float dye = av_noise(vCloth.zw * 7.0);
   avTint = (0.985 + 0.03 * dye) * (1.0 - 0.03 * fade * (1.0 - weave));
   avTint *= 1.0 - 0.32 * smoothstep(0.4, 0.8, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+#ifdef CLOTH_YARN
+  // Hand-spun yarn: threads thick and thin, paler and darker, run a hand's length along warp and weft. Unlike the
+  // weave (3 mm, gone at two metres) this still tells cloth from paint across a room.
+  float warp = av_noise(vCloth.zw * vec2(190.0, 6.0)), weft = av_noise(vCloth.zw * vec2(5.0, 170.0) + 31.0);
+  float yarn = (warp + weft - 1.0) * (1.0 - smoothstep(0.35, 1.1, length(fwidth(vCloth.zw)) * 180.0));
+  avTint *= 1.0 + (lin ? 0.13 : 0.2) * yarn;
+  avH += 0.9 * yarn;
+#endif
   float band = vTrim.w > 0.0 ? 1.0 - smoothstep(vTrim.w - rbAa, vTrim.w + rbAa, vCloth.x) : 0.0;
   diffuseColor.rgb = mix(diffuseColor.rgb, vTrim.rgb, band);
-  float cl = step(1.5, vClavus.w) * (1.0 - smoothstep(vClavus.z - rbAaC, vClavus.z + rbAaC, abs(vClavus.x)));
+  float cl = step(1.5, vClavus.w) * (1.0 - smoothstep(vClavus.z - rbAaC, vClavus.z + rbAaC, abs(abs(vClavus.x) - vClavus.y)));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.078, 0.009, 0.04), cl);
   avTint *= 1.0 - 0.14 * vSurf.w;
   avDust = (1.0 - smoothstep(0.02, 0.24 + 0.18 * av_noise(vCloth.zw * 9.0), vRest.y)) * 0.24;
@@ -91,30 +100,57 @@ if (vPat > 11.5 && vPat < 13.5) {
 `;
 
 /**
- * Legs inside long cloth (vertex shader, after skinning): a skirt vertex below the crotch is pushed out of the
- * capsule round the thigh or shin at its height (axis and radius per vertex in `legs`, the bone matrices from
- * the skeleton), so a striding leg presses the cloth forward instead of poking through it.
+ * Limbs inside loose cloth (vertex shader, after skinning). `legs` gives a vertex the limb it hangs by (the axis' |x|
+ * and z at rest, the distance to keep, the limb: 1 thigh, 2 shin, 3 left arm, 5 right arm; a quarter more on an outer layer, whose tent is the wider). A limb that comes nearer
+ * than that lifts the cloth, always toward the side of the limb the cloth hangs on at rest (measured from where the limb
+ * is now, a knee driven past the cloth pushed it backward, through the leg), and the cloth beside it rises too, as a
+ * tent falls away from its pole: the farther the lift, the wider. pushLimb in limbs.ts is the same in script, for tests.
  */
 const LEG_PUSH = /* glsl */ `
 #ifdef USE_SKINNING
 if (legs.z > 0.0) {
-  // Codes 1/2: thigh/shin (both legs); 3/4: left upper arm/forearm; 5/6: the right arm's.
-  bool arm = legs.w > 2.5;
+  bool armed = legs.w > 2.5;
+  vec3 lift = vec3(0.0);
   for (int k = 0; k < 2; k++) {
-    if (arm && k == 1) break;
-    float side = arm ? (legs.w < 4.5 ? 1.0 : -1.0) : (k == 0 ? 1.0 : -1.0);
-    float bi = arm
-      ? (legs.w < 3.5 ? ${B.upperArmL}.0 : legs.w < 4.5 ? ${B.forearmL}.0 : legs.w < 5.5 ? ${B.upperArmR}.0 : ${B.forearmR}.0)
-      : (legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0));
+    // Beside the hands the thigh pushes too: a cloak's side hangs between the forearm and the striding leg.
+    bool arm = armed && (k == 1 || position.y > 0.78 * cloth.y);
+    float side = armed ? (legs.w < 4.0 ? 1.0 : -1.0) : (k == 0 ? 1.0 : -1.0);
+    // (Low behind it, the calf: the same as for the cloth next to it that hangs by the legs.)
+    bool calf = armed && !arm && position.z < legs.y && position.y < 0.67 * cloth.y;
+    float bi = calf ? (side > 0.0 ? ${B.shinL}.0 : ${B.shinR}.0) : armed && !arm ? (side > 0.0 ? ${B.thighL}.0 : ${B.thighR}.0) : arm ? (k == 0 ? (side > 0.0 ? ${B.upperArmL}.0 : ${B.upperArmR}.0) : (side > 0.0 ? ${B.forearmL}.0 : ${B.forearmR}.0))
+                   : legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0);
+    vec3 e = vec3(side * legs.x * (armed && !arm ? 0.42 : 1.0), arm ? cloth.y : calf ? min(position.y, 0.445 * cloth.y) : legs.w >= 2.0 && !armed ? min(position.y, cloth.y) : position.y, legs.y);
+    vec3 out0 = vec3(position.x - e.x, 0.0, position.z - e.z);
+    // Never in toward the body's middle: cloth between an arm and the ribs goes forward or back.
+    out0.x = side * max(0.0, side * out0.x);
+    float o0 = length(out0);
+    if (o0 < 1e-4) continue;
+    float r = min(armed && !arm ? 0.115 * cloth.y : legs.z, o0 * 0.98);
     mat4 bm = bindMatrixInverse * getBoneMatrix(bi) * bindMatrix;
-    vec3 la = (bm * vec4(side * legs.x, position.y, legs.y, 1.0)).xyz;
-    vec3 ld = normalize(mat3(bm) * vec3(0.0, -1.0, 0.0));
-    vec3 lq = transformed - la;
-    float lt = clamp(dot(lq, ld), -0.12, 0.12);
-    vec3 lr = lq - ld * lt;
-    float lrl = length(lr);
-    if (lrl < legs.z && lrl > 1e-4) transformed += lr * (legs.z / lrl - 1.0);
+    vec2 seg = arm ? (k == 0 ? vec2(0.0, 0.285) : vec2(-0.43, 0.0)) * cloth.y : vec2(-0.16, 0.16);
+    vec3 a = (bm * vec4(e + vec3(0.0, seg.x, 0.0), 1.0)).xyz;
+    vec3 ab = (bm * vec4(e + vec3(0.0, seg.y, 0.0), 1.0)).xyz - a;
+    vec3 dir = mat3(skinMatrix) * (out0 / o0);
+    // A leg only presses cloth outward: tilted down with a striding thigh it drove the hem into the ground.
+    if (!arm) dir.y = max(dir.y, 0.0);
+    dir = normalize(dir);
+    // A forearm held out level goes out through the cloth: driven to its far end, the cloth stood out in shards.
+    float hang = arm && k == 1 ? clamp((ab.y / length(ab) - 0.35) / 0.3, 0.0, 1.0) : 1.0;
+    vec3 q = transformed - a;
+    q -= ab * clamp(dot(q, ab) / dot(ab, ab), 0.0, 1.0);
+    float t = dot(q, dir);
+    float h = r - t;
+    // Cloth lying close on an arm at rest keeps a full arm's thickness from it once the arm has driven well into it.
+    if (arm) h += max(0.0, 0.1 * cloth.y - r) * smoothstep(0.0, 0.05, h);
+    if (h > 0.0) {
+      float w = length(q - dir * t) / (r + (0.9 + 3.0 * fract(legs.w)) * h);
+      if (w < 1.0) {
+        vec3 l = dir * min(h, 0.4) * hang * (1.0 - w * w * (3.0 - 2.0 * w));
+        if (dot(l, l) > dot(lift, lift)) lift = l;
+      }
+    }
   }
+  transformed += lift;
 }
 #endif
 `;
@@ -145,6 +181,8 @@ const CLAVI = /* glsl */ `
 function patch(shader: { vertexShader: string; fragmentShader: string }, withCover: boolean) {
   shader.fragmentShader = shader.fragmentShader
     .replace('diffuseColor.rgb *= avTint * avTint3;', `${WEAVE}\n${withCover ? '' : BAKED}\ndiffuseColor.rgb *= avTint * avTint3;`)
+    // Cloth has no gloss: the grazing reflection of a smooth surface (F90 = 1) is what made it look like plastic.
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif (rcSheen > 0.0) {\n  material.specularColor *= 0.4;\n  material.specularColorBlended *= 0.4;\n  material.specularF90 *= 0.15;\n}')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${SHEEN}`);
   if (!withCover) {
     shader.vertexShader = shader.vertexShader
@@ -181,9 +219,11 @@ function make(name: string, withCover: boolean): THREE.MeshStandardMaterial {
     m.defines = { ...m.defines, AV_KEEP_ALPHA: '' };
     m.alphaToCoverage = true;
     m.polygonOffset = true;
-    m.polygonOffsetFactor = -2;
-    m.polygonOffsetUnits = -2;
+    // Units only: a slope factor drew every edge-on triangle of the tunic as a bright hair through the cloak over it.
+    m.polygonOffsetFactor = 0;
+    m.polygonOffsetUnits = -4;
   } else {
+    if (nearMaterialDetail()) m.defines = { ...m.defines, CLOTH_YARN: '' };
     // Baked cloth is a single sheet: its inside shows under hems, in the sinus and inside cloaks.
     m.side = THREE.DoubleSide;
   }
@@ -191,7 +231,7 @@ function make(name: string, withCover: boolean): THREE.MeshStandardMaterial {
     base.onBeforeCompile(shader, renderer);
     patch(shader, withCover);
   };
-  m.customProgramCacheKey = () => `skyrome-${name}-v8`;
+  m.customProgramCacheKey = () => `skyrome-${name}-v14`;
   return m;
 }
 

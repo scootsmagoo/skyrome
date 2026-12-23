@@ -372,6 +372,12 @@ export function stanceArmMask(stance: Stance, drawn: boolean, torch: boolean, to
   return out;
 }
 
+/** Arms a cloak hangs over: mantles pinned on the right shoulder cover the left one, a paenula covers both. */
+export function mantledArms(garments: readonly { kind: string }[]): { L: boolean; R: boolean } {
+  const R = garments.some((g) => g.kind === 'paenula');
+  return { L: R || garments.some((g) => g.kind === 'lacerna' || g.kind === 'sagum' || g.kind === 'palla'), R };
+}
+
 // ---- first person ---------------------------------------------------------------
 //
 // The first-person camera sits at eye height, 0.12 m forward, FOV 70. Hands must be ~0.45 m

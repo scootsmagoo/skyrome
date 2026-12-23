@@ -302,6 +302,11 @@ export function setNearMaterialDetail(on: boolean) {
 /** Whether the cut-stone joints are drawn in the shader (not on Low). */
 export const stoneInShader = () => nearDetail;
 
+/** Whether materials carry near-field detail this session (read when a material is made). */
+export function nearMaterialDetail(): boolean {
+  return nearDetail;
+}
+
 /** `?puddle=0` switches the street wetness off, for A/B shots. */
 const NO_PUDDLE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('puddle') === '0';
 

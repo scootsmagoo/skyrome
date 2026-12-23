@@ -9,11 +9,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Appearance, Sex } from '../../../appearance';
 import { B, computeRig } from '../../rig';
+import { SURF } from '../../SkinBuilder';
+import { levels } from '../../build/body';
 import { morphBody, type BodyArrays } from '../morph';
 import { refRig } from '../refs';
 import { TriGrid, fitGarment } from './bind';
-import { boundGarment, coveredVertices, hasBaked, loadBakedGarments, type BakedId } from './baked';
-import { bakedPlan, fitBaked, rulesFor } from './fit';
+import { boundGarment, coveredVertices, hasBaked, loadBakedGarments, tuckUnder, type BakedId } from './baked';
+import { apronOver, bakedPlan, fitBaked, rulesFor } from './fit';
+import { pushLimb } from './limbs';
+import { paintBody } from './paint';
+import { buildShells } from './shells';
+import { buildShoes, fitShoes } from './shoes';
 
 const root = new URL('../../../../../', import.meta.url).pathname;
 
@@ -63,8 +69,8 @@ beforeAll(async () => {
 }, 60000);
 
 const GARMENTS: Record<Sex, BakedId[]> = {
-  male: ['toga', 'toga_velata', 'tunic_short', 'tunic_knee', 'tunic_long', 'paenula', 'sagum', 'lacerna', 'palla'],
-  female: ['tunic_long', 'stola', 'palla'],
+  male: ['top', 'toga', 'toga_velata', 'tunic_short', 'tunic_knee', 'tunic_long', 'paenula', 'sagum', 'lacerna', 'palla'],
+  female: ['top', 'slip', 'tunic_long', 'stola', 'palla'],
 };
 const BUDGET = [4500, 2400, 520];
 const FREE = new Set(['shoulderL', 'upperArmL', 'forearmL', 'handL', 'shoulderR', 'upperArmR', 'forearmR', 'handR', 'head'].map((b) => B[b as keyof typeof B]));
@@ -121,7 +127,7 @@ describe('fitting baked garments to people', () => {
       const body: BodyArrays = { ...src, position: out.position, normal: out.normal };
       const rc = { app, rig, sex, lod: 0 as const, body };
       const plan = bakedPlan(rc);
-      expect(plan.ids.length).toBe(sex === 'male' ? 1 : 2);
+      expect(plan.ids.length).toBe(sex === 'male' ? 2 : 3);
       const { garments, hide } = fitBaked(rc, plan);
       expect(hide.reduce((a, x) => a + x, 0)).toBeGreaterThan(50);
       // Distance of each garment vertex to the morphed body: outside it (the binding keeps the offset along the
@@ -130,6 +136,7 @@ describe('fitting baked garments to people', () => {
       const hit = { tri: 0, u: 0, v: 0, d2: 0 };
       for (const g of garments) {
         let inside = 0;
+        const part = g.id === 'top' || g.id === 'slip' ? boundGarment(sex, g.id, 0, rulesFor(g.id, sex))!.mesh.part : null;
         for (let i = 0; i < g.count; i++) {
           const x = g.position[i * 3], y = g.position[i * 3 + 1], z = g.position[i * 3 + 2];
           expect(Number.isFinite(x + y + z)).toBe(true);
@@ -148,6 +155,8 @@ describe('fitting baked garments to people', () => {
           // Cloth under an arm lies inside it in the bind pose (the arms rest against the ribs; the simulation swung
           // them out of the way): only the torso and legs count.
           if (FREE.has(body.skinIndex[a * 4])) continue;
+          // Nor a sleeve's inside, pressed between the arm and the ribs.
+          if (part?.[i] === 4) continue;
           if ((x - px) * nx + (y - py) * ny + (z - pz) * nz < -0.004) inside++;
         }
         // The skin under hems and in the armpits is a few millimetres from the cloth; allow a sliver.
@@ -164,8 +173,318 @@ describe('fitting baked garments to people', () => {
       const c = coveredVertices(sex, id, 0, [...outer], parts)!;
       const n = c.reduce((a, x) => a + x, 0);
       expect(n, `${sex} ${id}`).toBeGreaterThan(0);
-      // Never the outer parts themselves, and never most of the garment.
-      expect(n, `${sex} ${id}`).toBeLessThan(c.length * 0.6);
+      // Never the outer parts themselves nor most of the garment (a cloak as long as the tunic does cover most of it),
+      // and never the tunic's hem, which shows when the cloth over it swings.
+      expect(n, `${sex} ${id}`).toBeLessThan(c.length * (outer[0] === 'paenula' ? 0.8 : 0.6));
+      const m = boundGarment(sex, id, 0, rulesFor(id, sex))!.mesh;
+      let hem = Infinity;
+      for (let v = 0; v < c.length; v++) hem = Math.min(hem, m.position[v * 3 + 1]);
+      for (let v = 0; v < c.length; v++) if (m.position[v * 3 + 1] < hem + 0.02) expect(c[v], `${sex} ${id} hem`).toBe(0);
+    }
+  });
+
+  it('an inner layer is kept behind the cloth over it, and only there', () => {
+    const tuck = tuckUnder('male', 'top', 0, ['lacerna'])!;
+    const m = boundGarment('male', 'top', 0, rulesFor('top', 'male'))!.mesh;
+    const o = boundGarment('male', 'lacerna', 0, rulesFor('lacerna', 'male'))!.mesh;
+    const grid = new TriGrid(o.position, o.index, 0.04);
+    const hit = { tri: 0, u: 0, v: 0, d2: 0 };
+    let [moved, near, before] = [0, 0, 0];
+    for (let v = 0; v < tuck.length / 3; v++) {
+      const [x, y, z] = [m.position[v * 3], m.position[v * 3 + 1], m.position[v * 3 + 2]];
+      const step = Math.hypot(tuck[v * 3], tuck[v * 3 + 1], tuck[v * 3 + 2]);
+      expect(step).toBeLessThan(0.06);
+      // The chest under the cloak, clear of its edges.
+      if (z < 0.05 || y > 1.3 || Math.abs(x) > 0.1) continue;
+      if (grid.nearest(x, y, z, 0.012, hit)) before++;
+      if (step > 0) moved++;
+      if (grid.nearest(x + tuck[v * 3], y + tuck[v * 3 + 1], z + tuck[v * 3 + 2], 0.012, hit)) near++;
+    }
+    expect(before).toBeGreaterThan(5);
+    expect(moved).toBeGreaterThanOrEqual(before - 1);
+    expect(near).toBeLessThan(before * 0.2);
+    // Nothing worn over it: nothing to keep behind.
+    expect(tuckUnder('male', 'top', 0, [])).toBeNull();
+  });
+
+  const dressed = (over: Partial<Appearance>) => {
+    const sex = (over.sex ?? 'male') as Sex;
+    const app = { sex, age: 'adult', build: 'average', height: 1.75, skin: '#c08060', hair: { style: 'cropped', color: '#222' }, garments: [{ kind: 'tunica', color: '#eee' }], ...over } as Appearance;
+    const rig = computeRig(app);
+    const tpl = bodies.get(sex)!;
+    const src = tpl.lods[0];
+    const out = { position: new Float32Array(src.position.length), normal: new Float32Array(src.normal.length) };
+    morphBody(src, refRig(sex), rig, out);
+    return { app, rig, sex, lod: 0 as const, body: { ...src, position: out.position, normal: out.normal } as BodyArrays, index: tpl.index[0] };
+  };
+
+  it('hems keep their level: a child in a long tunic does not drag it along the ground', () => {
+    const rc = dressed({ age: 'child', build: 'slight', height: 1.3, garments: [{ kind: 'tunica-long', color: '#eee' }] });
+    const plan = bakedPlan(rc);
+    const skirt = fitBaked(rc, plan).garments.find((g) => g.id === 'tunic_long')!;
+    let low = Infinity;
+    for (let i = 0; i < skirt.count; i++) low = Math.min(low, skirt.position[i * 3 + 1]);
+    expect(low).toBeGreaterThan(0.02);
+  });
+
+  it('under a paenula the tunic keeps its skirt and has no upper part of cloth', () => {
+    const cloak = (kind: 'paenula' | 'lacerna') => bakedPlan(dressed({ garments: [{ kind: 'tunica', color: '#eee' }, { kind, color: '#654' }] }));
+    expect(cloak('paenula').top).toBe(false);
+    expect(cloak('paenula').tunic).toBe(true);
+    expect(cloak('lacerna').top).toBe(true);
+  });
+
+  it('at rest a limb moves no cloth; a leg swung forward lifts the skirt before it, forward and never down', () => {
+    const rc = dressed({});
+    const g = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
+    const rest = Array.from({ length: 25 }, () => new THREE.Matrix4());
+    const J = rc.rig.joints;
+    const hip = new THREE.Vector3(J[B.thighL * 3], J[B.thighL * 3 + 1], J[B.thighL * 3 + 2]);
+    const swing = new THREE.Matrix4().makeTranslation(hip).multiply(new THREE.Matrix4().makeRotationX(-0.9)).multiply(new THREE.Matrix4().makeTranslation(hip.clone().negate()));
+    const strode = rest.map((m, b) => (b === B.thighL || b === B.shinL || b === B.footL || b === B.toeL ? swing : m));
+    let lifted = 0;
+    for (let i = 0; i < g.count; i++) {
+      const r = new THREE.Vector3().fromArray(g.position, i * 3);
+      const legs = g.legs.subarray(i * 4, i * 4 + 4);
+      const joint = g.cloth[i * 4 + 1];
+      const still = pushLimb(r.clone(), r, legs, joint, rest, rest[0]);
+      expect(still.distanceTo(r)).toBeLessThan(1e-3);
+      const p = pushLimb(r.clone(), r, legs, joint, strode, rest[0]);
+      expect(p.y).toBeGreaterThan(r.y - 1e-6);
+      if (r.z > 0.1 && Math.abs(r.x - hip.x) < 0.04 && r.y < 0.62 && p.z > r.z + 0.05) lifted++;
+      // Not the other leg's side.
+      if (r.x < -0.3) expect(p.distanceTo(r)).toBeLessThan(0.02);
+    }
+    expect(lifted).toBeGreaterThan(3);
+  });
+
+  it('a forearm held out level goes through the cloth, it does not carry it to its far end', () => {
+    // A paenula's side, close in front of the left forearm's axis; the forearm bone turned forward about the elbow.
+    const J = dressed({}).rig.joints;
+    const elbow = new THREE.Vector3().fromArray(J, B.forearmL * 3);
+    const move = (turn: number) => {
+      const bones = Array.from({ length: 25 }, () => new THREE.Matrix4());
+      bones[B.forearmL].makeTranslation(elbow.x, elbow.y, elbow.z).multiply(new THREE.Matrix4().makeRotationX(turn)).multiply(new THREE.Matrix4().makeTranslation(-elbow.x, -elbow.y, -elbow.z));
+      const r = new THREE.Vector3(elbow.x, elbow.y - 0.06, elbow.z + 0.05);
+      return pushLimb(r.clone(), r, [elbow.x, elbow.z, 0.049, 3.25], elbow.y, bones, bones[0]).distanceTo(r);
+    };
+    expect(move(-0.6)).toBeGreaterThan(0.03);
+    expect(move(-Math.PI / 2)).toBe(0);
+  });
+
+  it('a paenula hides the painted tunic on the shoulders under it, not the arm below them', () => {
+    const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee' }, { kind: 'paenula', color: '#543' }] });
+    const { hide } = buildShells(rc)!;
+    const p = rc.body.position;
+    const y = rc.rig.joints[B.upperArmL * 3 + 1];
+    let [front, bare, arm, gone] = [0, 0, 0, 0];
+    for (let v = 0; v < hide.length; v++) {
+      const [vx, vy, vz] = [Math.abs(p[v * 3]), p[v * 3 + 1], p[v * 3 + 2]];
+      if (vx > 0.1 && vx < 0.17 && vy > y - 0.09 && vy < y - 0.02 && vz > 0.03) {
+        front++;
+        if (!hide[v]) bare++;
+      }
+      if (vx > 0.15 && vy < y - 0.16) {
+        arm++;
+        if (hide[v]) gone++;
+      }
+    }
+    expect(front).toBeGreaterThan(20);
+    expect(bare).toBe(0);
+    expect(arm).toBeGreaterThan(100);
+    expect(gone).toBeLessThan(arm * 0.1);
+  });
+
+  it('under armour the tunic is the same hung cloth, and a mail shirt has its skirt from it', () => {
+    const worn = (kind: 'lorica-hamata' | 'lorica-segmentata' | 'leather') => dressed({ footwear: 'caligae', armor: { body: { kind, metal: 'iron' } } } as Partial<Appearance>);
+    expect(bakedPlan(worn('lorica-segmentata')).ids).toEqual(['tunic_knee']);
+    expect(bakedPlan(worn('leather')).tunic).toBe(false);
+    const rc = worn('lorica-hamata');
+    const skirt = fitBaked(rc, bakedPlan(rc)).garments[0];
+    const g = buildShells(rc)!.geometry;
+    const p = g.getAttribute('position');
+    const surf = g.getAttribute('surf').array as Uint8Array;
+    let [mail, low] = [0, Infinity];
+    for (let i = 0; i < p.count; i++) {
+      if (surf[i * 4 + 2] !== SURF.mail.pattern) continue;
+      mail++;
+      low = Math.min(low, p.getY(i));
+    }
+    const L = levels(rc.rig);
+    let hem = Infinity;
+    for (let i = 0; i < skirt.count; i++) hem = Math.min(hem, skirt.position[i * 3 + 1]);
+    expect(mail).toBeGreaterThan(200);
+    expect(low).toBeGreaterThan(L.crotch - 0.04);
+    expect(hem).toBeLessThan(low - 0.1);
+  });
+
+  it('the clavi run one each side of the middle, front and back', () => {
+    const rc = dressed({ garments: [{ kind: 'tunica', color: '#eee', clavi: 'wide' }] });
+    for (const g of fitBaked(rc, bakedPlan(rc)).garments) {
+      let [left, right] = [0, 0];
+      for (let i = 0; i < g.count; i++) {
+        if (g.clavus[i * 4 + 3] < 1.5) continue;
+        const [u, c, h] = [g.clavus[i * 4], g.clavus[i * 4 + 1], g.clavus[i * 4 + 2]];
+        expect(c).toBeGreaterThan(h);
+        // Signed: a triangle from one side of a stripe to the other interpolates through it.
+        if (Math.abs(u - c) < h) left++;
+        if (Math.abs(u + c) < h) right++;
+      }
+      expect(left, g.id).toBeGreaterThan(3);
+      expect(right, g.id).toBeGreaterThan(3);
+    }
+  });
+
+  it('the belt lies on the cloth: outside the skirt under it, and close', () => {
+    const rc = dressed({});
+    const sh = buildShells(rc)!;
+    const p = sh.geometry.getAttribute('position');
+    const surf = sh.geometry.getAttribute('surf').array as Uint8Array;
+    const skirt = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
+    const L = levels(rc.rig);
+    const r = (x: number, z: number) => Math.hypot(x, z);
+    let belt = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (surf[i * 4 + 2] !== SURF.leather.pattern || Math.abs(p.getY(i) - L.belt) > 0.02) continue;
+      belt++;
+      const th = Math.atan2(p.getZ(i), p.getX(i));
+      let under = 0;
+      for (let v = 0; v < skirt.count; v++) {
+        const [x, y, z] = [skirt.position[v * 3], skirt.position[v * 3 + 1], skirt.position[v * 3 + 2]];
+        if (Math.abs(y - L.belt) < 0.012 && Math.abs(Math.atan2(Math.sin(Math.atan2(z, x) - th), Math.cos(Math.atan2(z, x) - th))) < 0.08) under = Math.max(under, r(x, z));
+      }
+      if (!under) continue;
+      expect(r(p.getX(i), p.getZ(i))).toBeGreaterThan(under - 0.004);
+      expect(r(p.getX(i), p.getZ(i))).toBeLessThan(under + 0.045);
+    }
+    expect(belt).toBeGreaterThan(40);
+  });
+
+  it('a soldier in a plain tunic keeps the brass plates of the belt and its studded straps, clear of the skirt', () => {
+    const rc = dressed({ footwear: 'caligae' });
+    const L = levels(rc.rig);
+    const geometry = buildShells(rc)!.geometry;
+    const p = geometry.getAttribute('position');
+    const surf = geometry.getAttribute('surf').array as Uint8Array;
+    const skirt = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
+    let plates = 0, studs = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (surf[i * 4 + 2] !== SURF.bronze.pattern) continue;
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      if (Math.abs(y - L.belt) < 0.03) { plates++; continue; }
+      studs++;
+      for (let v = 0; v < skirt.count; v++) {
+        if (Math.abs(skirt.position[v * 3] - x) < 0.015 && Math.abs(skirt.position[v * 3 + 1] - y) < 0.015) expect(z).toBeGreaterThan(skirt.position[v * 3 + 2]);
+      }
+    }
+    expect(plates).toBeGreaterThan(20);
+    expect(studs).toBe(20);
+  });
+
+  it("a gladiator's broad belt covers the painted edge of the loincloth, clear of the body", () => {
+    const rc = dressed({ footwear: 'barefoot', garments: [{ kind: 'subligaculum', color: '#eee' }, { kind: 'balteus', color: '#432' }] });
+    const L = levels(rc.rig);
+    const g = buildShells(rc)!.geometry;
+    const p = g.getAttribute('position');
+    let [low, high] = [Infinity, -Infinity];
+    for (let i = 0; i < p.count; i++) {
+      low = Math.min(low, p.getY(i));
+      high = Math.max(high, p.getY(i));
+    }
+    const edge = L.iliac + 0.015 * L.s;
+    expect(low).toBeLessThan(edge - 0.03);
+    expect(high).toBeGreaterThan(edge + 0.02);
+  });
+
+  it('an apron is cut straight from the skirt and stands off it', () => {
+    const rc = dressed({});
+    const skirt = fitBaked(rc, bakedPlan(rc)).garments.find((q) => q.id === 'tunic_knee')!;
+    const hem = 0.7;
+    const a = apronOver(skirt, (_x, y, z) => Math.min(y - hem, z), 0.007, { r: 1, g: 1, b: 1 });
+    expect(a.index.length / 3).toBeGreaterThan(100);
+    const pts = new THREE.Vector3();
+    let onHem = 0;
+    for (let i = 0; i < a.count; i++) {
+      pts.fromArray(a.position, i * 3);
+      expect(pts.y).toBeGreaterThan(hem - 0.0075);
+      expect(pts.z).toBeGreaterThan(-0.0075);
+      if (Math.abs(pts.y - hem) < 0.0075) onHem++;
+      expect(a.skinWeight[i * 4] + a.skinWeight[i * 4 + 1] + a.skinWeight[i * 4 + 2] + a.skinWeight[i * 4 + 3]).toBeCloseTo(1, 4);
+    }
+    expect(onHem).toBeGreaterThan(20);
+  });
+
+  for (const kind of ['calcei', 'caligae', 'soleae'] as const)
+    it(`${kind} fit the foot: a sole under all of it, ${kind === 'calcei' ? 'the toes hidden' : 'the foot left bare between the straps'}`, () => {
+      const rc = dressed({ footwear: kind });
+      for (const lod of [0, 1]) {
+        const tpl = bodies.get('male')!;
+        const { piece, hide } = buildShoes(kind, tpl.lods[lod], tpl.index[lod], refRig('male'), lod, false);
+        const pos = tpl.lods[lod].position;
+        const box = new THREE.Box3().setFromArray(piece.position);
+        let [n, hidden] = [0, 0];
+        for (let v = 0; v < pos.length / 3; v++) {
+          if (pos[v * 3 + 1] > 0.04) continue;
+          n++;
+          hidden += hide[v];
+          expect(pos[v * 3 + 2]).toBeLessThan(box.max.z + 0.003);
+          expect(pos[v * 3 + 2]).toBeGreaterThan(box.min.z - 0.003);
+        }
+        expect(hidden).toBe(kind === 'calcei' ? n : 0);
+        expect(piece.index.length / 3).toBeLessThan(lod === 0 ? 2300 : 900);
+        for (let i = 0; i < piece.count; i++) expect(piece.position[i * 3 + 1]).toBeLessThan(0.22);
+      }
+      // Near by the shoe is a piece of its own and the skin under it is painted bare; farther off it is paint.
+      const leather = (lod: 0 | 2) => {
+        const tpl = bodies.get('male')!;
+        const paint = paintBody({ app: rc.app, rig: refRig('male'), body: tpl.lods[lod], index: tpl.index[lod], lod });
+        let k = 0;
+        for (let v = 0; v < paint.surf.length / 4; v++) if (tpl.lods[lod].position[v * 3 + 1] < 0.1 && paint.surf[v * 4 + 2] === SURF.leather.pattern) k++;
+        return k;
+      };
+      expect(leather(0)).toBe(0);
+      expect(leather(2)).toBeGreaterThan(5);
+    });
+
+  it('a calceus closes round the leg at its collar, near and far, and stands off trousers by as much as asked', () => {
+    const tpl = bodies.get('male')!;
+    const rig = refRig('male');
+    for (const lod of [0, 1])
+      for (const tucked of [0, 0.012]) {
+        const { piece } = buildShoes('calcei', tpl.lods[lod], tpl.index[lod], rig, lod, false, tucked);
+        const shoe = new TriGrid(piece.position, piece.index, 0.02);
+        const leg = new TriGrid(tpl.lods[lod].position, tpl.index[lod], 0.02);
+        const y = 0.16 * rig.s;
+        for (let i = 0; i < 24; i++) {
+          const [c, d] = [Math.cos((i / 24) * Math.PI * 2), Math.sin((i / 24) * Math.PI * 2)];
+          const from = [rig.joints[B.footL * 3] + c * 0.09, y, rig.joints[B.footL * 3 + 2] + d * 0.09] as const;
+          const a = shoe.raycast(...from, -c, 0, -d, 0.09);
+          const b = leg.raycast(...from, -c, 0, -d, 0.09);
+          expect(a).toBeGreaterThanOrEqual(0);
+          if (b >= 0) expect(b - a).toBeGreaterThan(tucked * 0.8);
+        }
+      }
+  });
+
+  it("a person's shoes are the ones measured on their own feet, to a few millimetres, on a flat sole", () => {
+    const tpl = bodies.get('male')!;
+    for (const [height, build] of [[1.6, 'slight'], [1.85, 'heavy']] as const) {
+      const rc = dressed({ height, build });
+      for (const kind of ['calcei', 'caligae', 'soleae'] as const) {
+        const own = buildShoes(kind, rc.body, tpl.index[0], rc.rig, 0, false).piece;
+        const fit = fitShoes(kind, 'male', rc.body, rc.rig, 0, false, false)!.piece;
+        const g = new TriGrid(own.position, own.index, 0.02);
+        const low = Math.min(...own.position.filter((_, i) => i % 3 === 1));
+        const hit = { tri: 0, u: 0, v: 0, d2: 0 };
+        let flat = 0;
+        for (let i = 0; i < fit.count; i++) {
+          g.nearest(fit.position[i * 3], fit.position[i * 3 + 1], fit.position[i * 3 + 2], 0.1, hit);
+          expect(Math.sqrt(hit.d2)).toBeLessThan(0.008);
+          expect(fit.position[i * 3 + 1]).toBeGreaterThan(low - 0.001);
+          if (fit.position[i * 3 + 1] < low + 0.001) flat++;
+        }
+        expect(flat).toBeGreaterThan(60);
+      }
     }
   });
 
