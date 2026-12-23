@@ -399,6 +399,25 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
   };
   /** Rooted inside the sheet, the tips slipping out below its edge (a root outside it is a blunt end on bare skin). */
   const alongEdge = (): [number, number] => [rng.range(0.03, 0.08), rng.range(0.02, 0.62)];
+  /** The fine locks a woman's hair leaves hanging before the ear. */
+  const earlocks = () => {
+    if (lod) return;
+    for (const sd of [1, -1])
+      for (let k = 0; k < 3; k++) {
+        const deg = rng.range(76, 86);
+        const drop = rng.range(0.1, 0.17);
+        const path: THREE.Vector3[] = [];
+        const nrm: THREE.Vector3[] = [];
+        for (let i = 0; i < 4; i++) {
+          const t = i / 3;
+          const d = mirrorless(S.line.side + 0.03 - drop * t, deg - 5 * Math.sin(t * 2.6) + 2 * k * t);
+          d.x *= sd;
+          path.push(S.at(d, (1.5 + 1.5 * Math.sin(t * Math.PI)) * mm));
+          nrm.push(S.normal(d));
+        }
+        b.card(path, (t) => (k ? 8 : 11) * mm * (1 - 0.3 * t), nrm, jitter(0.1, 0.95), LOCKS[k ? 2 : 1], { flip: rng.chance(0.5), rnd: rng.next(), w: S.weights(nrm[0]) });
+      }
+  };
   const alongLine = (): [number, number] => [Math.pow(rng.next(), 0.8), rng.range(-0.035, 0.03)];
 
   // ---------------------------------------------------------------- the styles
@@ -452,7 +471,8 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       const o = parted(tieY, 9 * mm, 2.6 * mm);
       long(o, true);
       nape(tieY, 5 * mm);
-      overlay(o, 80, 9 * mm, [0.2, 0.42], 2.4 * mm, undefined, lod === 0 ? 7 : M);
+      overlay(o, 77, 9 * mm, [0.2, 0.42], 2.4 * mm, undefined, lod === 0 ? 7 : M);
+      earlocks();
       browWisps(o, 34, alongEdge, -0.026);
       const d = mirrorless(tieY, 180);
       knot(b, S.at(d, 4 * mm), new THREE.Vector3(0, 0.1, -1).normalize(), new THREE.Vector3(0, 1, 0), 33 * mm, 17 * mm, base.clone().multiplyScalar(0.95), lod, rng);
@@ -464,7 +484,8 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       const o = parted(tieY, 8 * mm, 2.4 * mm);
       long(o, true);
       nape(tieY, 5 * mm);
-      overlay(o, 70, 9 * mm, [0.2, 0.42], 2.2 * mm, undefined, lod === 0 ? 7 : M);
+      overlay(o, 67, 9 * mm, [0.2, 0.42], 2.2 * mm, undefined, lod === 0 ? 7 : M);
+      earlocks();
       browWisps(o, 30, alongEdge, -0.026);
       for (let ring = 0; ring < 2; ring++) {
         const np = lod === 0 ? 36 : lod === 1 ? 24 : 16;
@@ -493,10 +514,11 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       const o = swept(tieY, 5 * mm);
       long(o);
       nape(tieY, 5 * mm, 84);
-      overlay(o, 40, 11 * mm, [0.25, 0.5], 2.2 * mm);
+      overlay(o, 34, 11 * mm, [0.25, 0.5], 2.2 * mm);
       const d = mirrorless(tieY, 180);
       knot(b, S.at(d, 2 * mm), S.normal(d).add(new THREE.Vector3(0, 0.15, 0)).normalize(), new THREE.Vector3(0, 1, 0), 48 * mm, 18 * mm, base.clone().multiplyScalar(0.97), lod, rng, 3);
       diadem();
+      earlocks();
       break;
     }
     case 'veiled':
@@ -551,7 +573,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
    */
   function diadem() {
     const A = 86;
-    const height = (deg: number) => 50 * mm * Math.pow(Math.max(0, Math.cos((deg / A) * Math.PI * 0.5)), 1.15) + 3 * mm;
+    const height = (deg: number) => 66 * mm * Math.pow(Math.max(0, Math.cos((deg / A) * Math.PI * 0.5)), 1.9) + 3 * mm;
     const foot = (deg: number, back = 0) => {
       const a = Math.abs(deg);
       const yf = a < 48 ? lerp(S.line.front, S.line.temple - 0.02, smooth(0, 48, a)) + 0.012 : lerp(S.line.temple - 0.008, S.line.side + 0.015, smooth(44, A, a));
@@ -569,7 +591,7 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       const crest = front.clone().addScaledVector(up, h);
       if (s <= 0.6) {
         const k = s / 0.6;
-        return { p: front.lerp(crest, k).addScaledVector(n, Math.min(8 * mm, h * 0.3) * Math.sin(k * Math.PI * 0.85)), n: n.clone().setY(n.y * 0.4).addScaledVector(up, k * k * 0.5).normalize(), up };
+        return { p: front.lerp(crest, k).addScaledVector(n, Math.min(9 * mm, h * 0.3) * Math.sin(k * Math.PI * 0.85)), n: n.clone().setY(n.y * 0.4).addScaledVector(up, k * k * 0.5).normalize(), up };
       }
       const k = (s - 0.6) / 0.4;
       const back = S.at(foot(deg, 0.36), 4 * mm);
@@ -577,9 +599,10 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
     };
     const nu = lod === 0 ? 19 : lod === 1 ? 13 : 9;
     const rows = lod === 2 ? [0, 0.6, 1] : [0, 0.22, 0.45, 0.6, 0.78, 1];
+    // Behind the curls the ridge is only depth: hair on end, which catches no light.
     b.sheet(nu, rows.length, (i, j) => {
       const r = ridge(lerp(-A, A, i / (nu - 1)), rows[j]);
-      return { p: r.p, n: r.n, u: sheetU(i), v: rows[j] * 0.9, c: base.clone().multiplyScalar(lod === 2 ? 0.8 : j < 4 ? 0.42 : 0.8), t: r.up, f: j === 0 ? 0.4 : 0 };
+      return { p: r.p, n: r.n, u: sheetU(i), v: rows[j] * 0.9, c: base.clone().multiplyScalar(lod === 2 ? 0.8 : j < 4 ? 0.34 : 0.8), t: j < 4 && lod < 2 ? r.n : r.up, f: 0 };
     });
     // The band.
     const np = lod === 0 ? 26 : lod === 1 ? 14 : 8;
@@ -603,12 +626,12 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
       for (let i = 0; i < n; i++) {
         // Evenly strewn, thinner toward the ears where there is less to cover.
         const x = (((p0 + i * 0.7548777) % 1) * 2 - 1) * 0.97;
-        const deg = A * Math.sign(x) * Math.pow(Math.abs(x), 1.18);
+        const deg = A * Math.sign(x) * Math.pow(Math.abs(x), 1.3);
         const low = Math.min(1, height(deg) / (24 * mm));
         const s = 0.1 + 0.53 * ((q0 + i * 0.5698403) % 1);
         const q = ridge(deg, s);
-        const nn = q.n.clone().addScaledVector(q.up, s > 0.4 ? -0.35 : 0).addScaledVector(tangentAt(q.n, rng.range(0, 6.3)), 0.22).normalize();
-        const w = size * rng.range(0.7, 1.3) * (0.6 + 0.4 * low) * wide;
+        const nn = q.n.clone().addScaledVector(q.up, s > 0.4 ? -0.35 : 0).addScaledVector(tangentAt(q.n, rng.range(0, 6.3)), 0.16).normalize();
+        const w = size * rng.range(0.7, 1.3) * (0.45 + 0.55 * low) * wide;
         const a = tangentAt(nn, rng.range(0, 6.3));
         const mid = q.p.clone().addScaledVector(q.n, off * rng.range(0.6, 1.3) * low);
         const path = [-1, 0, 1].map((k) => mid.clone().addScaledVector(a, (k * w) / 2).addScaledVector(nn, -Math.abs(k) * 0.16 * w));
@@ -616,8 +639,8 @@ export function buildHair(inp: HairInput): { geometry: THREE.BufferGeometry; tri
         b.card(path, () => w * rng.range(0.85, 1), nrm, jitter(0.14, shade * (0.8 + 0.25 * (s / 0.6))), rect(), { across, lift: 0.3, round: 0.5, shade: () => 1, rnd: rng.next(), flip: rng.chance(0.5) });
       }
     };
-    put(many(76), 25 * mm, 4 * mm, 0.82, () => CURLS[rng.int(0, 1)], 2);
-    put(many(26), 19 * mm, 6.5 * mm, 0.95, () => CURLS[2], 2);
+    put(many(80), 27 * mm, 4 * mm, 0.85, () => CURLS[rng.int(0, 1)], 2);
+    put(many(24), 19 * mm, 6.5 * mm, 0.95, () => CURLS[2], 2);
     put(many(46), 13.5 * mm, 7 * mm, 1.02, () => CURLS[3], lod === 0 ? 3 : 2);
   }
 
