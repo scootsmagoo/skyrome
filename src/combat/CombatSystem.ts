@@ -44,6 +44,8 @@ import type { CombatProfile } from '../rpg/types';
 import { VitalsImpl } from '../rpg/vitals';
 import { canArrest, resolveYield, type YieldChoice } from '../rpg/yield';
 import type { BossView, CompassMarker, TargetView } from '../ui/types';
+import { findSafeGround } from '../world/safeGround';
+import type { SafetyNet } from '../world/terrain/safety';
 import { AvatarCombatView, ActorBody } from './adapters';
 import { ChoiceView } from './choice';
 import type { BoutOptions } from './ArenaBout';
@@ -232,6 +234,8 @@ export class CombatSystem implements System, PlayerCombatHost {
   private flights: Flight[] = [];
   private drapes = new Map<string, THREE.Object3D>();
   private spawned = new Map<string, Actor>();
+  /** Where each of them was put down (`catchFallen` brings back one that fell out of the world). */
+  private spawnedAt = new Map<string, THREE.Vector3>();
   private footsteps = new Map<string, () => void>();
   /** Ground surface for spawned enemies' footsteps (scenes set it: sand → 'dirt'). */
   surfaceAt: ((x: number, y: number, z: number) => Surface) | null = null;
@@ -754,6 +758,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     const actor = new Actor(game, { id, position, heading: opts.heading ?? 0, layer: Layer.Npc, avatar });
     game.actors.add(actor);
     this.spawned.set(id, actor);
+    this.spawnedAt.set(id, new THREE.Vector3(position.x, position.y, position.z));
     // Footsteps (hobnails and mail for soldiers).
     const steps = game.audio?.footsteps?.attach(actor, {
       surfaceAt: this.surfaceAt ?? undefined,
@@ -806,6 +811,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     if (a) {
       this.game.actors.remove(a);
       this.spawned.delete(c.id);
+      this.spawnedAt.delete(c.id);
     }
     this.footsteps.get(c.id)?.();
     this.footsteps.delete(c.id);
@@ -1884,6 +1890,29 @@ export class CombatSystem implements System, PlayerCombatHost {
   private nextHousekeeping = 0;
 
   /**
+   * A fighter put down inside a building or pushed through a wall can fall out of the world. The
+   * player has a net for that (terrain/safety.ts); without one here the lost enemy stayed 'active'
+   * under the city for good, and the player in combat with it: no saving, no resting. A body is let go,
+   * anyone else is put back on open ground by where they were spawned.
+   */
+  private catchFallen(c: Combatant): boolean {
+    const g = this.game;
+    const floorY = g.getSystem<SafetyNet>('safetyNet')?.floorY;
+    const actor = this.spawned.get(c.id);
+    // (standing that low is an interior cell under the world, not a fall)
+    if (floorY === undefined || !actor || actor.grounded || c.position.y >= floorY) return false;
+    const home = this.spawnedAt.get(c.id);
+    const to = c.status === 'dead' || !home ? null : findSafeGround(g, home, { maxRadius: 25 });
+    if (to) {
+      actor.teleport(to);
+      return true;
+    }
+    this.bodies.remove(c.id);
+    this.despawn(c);
+    return true;
+  }
+
+  /**
    * Every few seconds: old bodies expire (3 game days), and spawned enemies that are over —
    * corpses already searched or far away, the fled, the spared who walked off — leave the world.
    */
@@ -1913,6 +1942,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     const corpses: { c: Combatant; d: number; seen: boolean }[] = [];
     for (const c of [...this.core.list]) {
       if (!this.spawned.has(c.id) || c.isPlayer) continue;
+      if (this.catchFallen(c)) continue;
       const d = dist2D(c.position, pp);
       const over = c.status === 'fled' || (c.status === 'active' && c.team.startsWith('spared:'));
       const corpse = c.status === 'dead';

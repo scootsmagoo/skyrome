@@ -181,7 +181,7 @@ await page.evaluate(([home, dieEvery, arrest]) => {
     // A fight every ~3 minutes: a mugger right ahead, fought with F until it drops.
     const foe = game.combat?.core.get('soak-foe');
     // (a foe who fled far or yielded is done with: chasing him forever stalled the bot, playtest 2026-10-14)
-    const foeOn = foe && foe.active && foe.status === 'active' && Math.hypot(foe.position.x - p.position.x, foe.position.z - p.position.z) < 20;
+    const foeOn = foe && foe.active && foe.status === 'active' && Math.hypot(foe.position.x - p.position.x, foe.position.y - p.position.y, foe.position.z - p.position.z) < 20 && now - lastFight < 60000;
     if (foeOn) {
       p.yaw = Math.atan2(-(foe.position.x - p.position.x), -(foe.position.z - p.position.z));
       game.input.simulate('KeyF', true);
@@ -191,7 +191,9 @@ await page.evaluate(([home, dieEvery, arrest]) => {
     if (now - lastFight > 180000 && game.combat) {
       lastFight = now;
       s.fights++;
-      const f = { x: p.position.x + Math.sin(p.heading) * 3, y: p.position.y, z: p.position.z + Math.cos(p.heading) * 3 };
+      // On walkable ground: three metres ahead blindly was sometimes inside a building, and he fell through the world.
+      const w = game.population?.nav?.grid?.nearestWalkable(p.position.x + Math.sin(p.heading) * 3, p.position.z + Math.cos(p.heading) * 3, 6, { x: 0, z: 0 }, true) ?? p.position;
+      const f = { x: w.x, y: (game.physics.groundHeight(w.x, w.z, p.position.y + 2, 6) ?? p.position.y) + 0.05, z: w.z };
       game.combat.spawnEnemy('grassator', f, { id: 'soak-foe', engage: true });
       return;
     }
