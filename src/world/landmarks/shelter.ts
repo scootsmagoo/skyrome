@@ -42,9 +42,10 @@ for (const [el, n] of [[-0.25, 5], [0.2, 7], [0.8, 7]] as const)
 /** The same, flat: x y z, and one over each (what is left of the box divided by the step). */
 const D = Float64Array.from(DIRS.flatMap(([x, y, z]) => [x, y, z, 1 / (Math.abs(x) + 1e-9), 1 / (Math.abs(y) + 1e-9), 1 / (Math.abs(z) + 1e-9)]));
 
-function dist(p: ArrayLike<number>, a: number, b: number): number {
+/** Square of the distance between two corners. */
+function dist2(p: ArrayLike<number>, a: number, b: number): number {
   const x = p[a] - p[b], y = p[a + 1] - p[b + 1], z = p[a + 2] - p[b + 2];
-  return Math.sqrt(x * x + y * y + z * z); // not Math.hypot: it allocates
+  return x * x + y * y + z * z;
 }
 
 /** A box of cells, filled where there is masonry. */
@@ -87,18 +88,19 @@ export class CellGrid {
   }
   /** Fill the cells a triangle passes through (points in rows parallel to its longest edge). */
   triangle(p: ArrayLike<number>, a: number, b: number, c: number) {
-    const ab = dist(p, a, b), bc = dist(p, b, c), ca = dist(p, c, a);
-    const len = Math.max(ab, bc, ca);
+    const ab = dist2(p, a, b), bc = dist2(p, b, c), ca = dist2(p, c, a);
+    const most = Math.max(ab, bc, ca);
     // Most of a building's triangles are smaller than a cell: its corners will do.
-    if (len < this.cell) {
+    if (most < this.cell * this.cell) {
       this.fill(p[a], p[a + 1], p[a + 2]);
       this.fill(p[b], p[b + 1], p[b + 2]);
       this.fill(p[c], p[c + 1], p[c + 2]);
       return;
     }
-    const u = len === ab ? a : len === bc ? b : c;
-    const v = len === ab ? b : len === bc ? c : a;
-    const w = len === ab ? c : len === bc ? a : b;
+    const len = Math.sqrt(most);
+    const u = most === ab ? a : most === bc ? b : c;
+    const v = most === ab ? b : most === bc ? c : a;
+    const w = most === ab ? c : most === bc ? a : b;
     const step = this.cell * 0.7;
     const ux = p[v] - p[u], uy = p[v + 1] - p[u + 1], uz = p[v + 2] - p[u + 2];
     const wx = p[w] - p[u], wy = p[w + 1] - p[u + 1], wz = p[w + 2] - p[u + 2];
@@ -188,12 +190,25 @@ export const shelterOf = (open: number) => {
 const done = new WeakSet<THREE.BufferGeometry>();
 const v = new THREE.Vector3();
 
+/** An attribute's numbers as plain floats, xyz (its own array where it can be: do not write to it). */
+function xyz(a: THREE.BufferAttribute): Float32Array {
+  if (a.array instanceof Float32Array && a.itemSize === 3 && !(a as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute) return a.array;
+  const out = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) (out[i * 3] = a.getX(i)), (out[i * 3 + 1] = a.getY(i)), (out[i * 3 + 2] = a.getZ(i));
+  return out;
+}
+
 /** Vertex positions of a mesh in the frame of `inv`. */
 function positions(mesh: THREE.Mesh, inv: THREE.Matrix4): Float32Array {
-  const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-  const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
-  const out = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m).toArray(out, i * 3);
+  const p = xyz(mesh.geometry.getAttribute('position') as THREE.BufferAttribute);
+  const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld).elements;
+  const out = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2];
+    out[i] = m[0] * x + m[4] * y + m[8] * z + m[12];
+    out[i + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+    out[i + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+  }
   return out;
 }
 
@@ -295,16 +310,18 @@ function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Mat
   const ix = g.index?.array;
   const verts = p.length / 3;
   const n = ix ? ix.length : verts;
-  // Unit normals in the landmark's frame, and the length each came with (AddOptions.shelter).
+  // Normals in the landmark's frame (mostly the mesh's own).
+  const raw = xyz(nor);
   const m = new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld)).elements;
-  const N = new Float32Array(verts * 3);
-  const own = new Float32Array(verts);
-  for (let i = 0; i < verts; i++) {
-    const x = nor.getX(i), y = nor.getY(i), z = nor.getZ(i);
-    const X = m[0] * x + m[3] * y + m[6] * z, Y = m[1] * x + m[4] * y + m[7] * z, Z = m[2] * x + m[5] * y + m[8] * z;
-    const l = Math.sqrt(X * X + Y * Y + Z * Z) || 1; // not Math.hypot: it allocates
-    (N[i * 3] = X / l), (N[i * 3 + 1] = Y / l), (N[i * 3 + 2] = Z / l);
-    own[i] = Math.min(1, Math.sqrt(x * x + y * y + z * z) || 1);
+  let N = raw;
+  if (m.some((v, i) => Math.abs(v - (i % 4 ? 0 : 1)) > 1e-3)) {
+    N = new Float32Array(verts * 3);
+    for (let i = 0; i < N.length; i += 3) {
+      const x = raw[i], y = raw[i + 1], z = raw[i + 2];
+      const X = m[0] * x + m[3] * y + m[6] * z, Y = m[1] * x + m[4] * y + m[7] * z, Z = m[2] * x + m[5] * y + m[8] * z;
+      const l = Math.sqrt(X * X + Y * Y + Z * Z) || 1; // not Math.hypot: it allocates
+      (N[i] = X / l), (N[i + 1] = Y / l), (N[i + 2] = Z / l);
+    }
   }
   const sum = new Float32Array(verts);
   const cnt = new Uint16Array(verts);
@@ -314,10 +331,12 @@ function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Mat
   for (let i = 0; i < n; i += 3) {
     const a = (ix ? ix[i] : i) * 3, b = (ix ? ix[i + 1] : i + 1) * 3, c = (ix ? ix[i + 2] : i + 2) * 3;
     const cx = (p[a] + p[b] + p[c]) / 3, cy = (p[a + 1] + p[b + 1] + p[c + 1]) / 3, cz = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
-    const size = Math.max(dist(p, a, b), dist(p, b, c), dist(p, c, a));
+    const size = Math.sqrt(Math.max(dist2(p, a, b), dist2(p, b, c), dist2(p, c, a)));
     // A piece of ornament smaller than half a cell is asked once.
     if (size < grid.cell * 0.5) {
-      const w = grid.openOf(cx, cy, cz, N[a], N[a + 1], N[a + 2]);
+      const x = N[a], y = N[a + 1], z = N[a + 2], ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
+      // (facing the nearest of six ways: a carved leaf's many facets share their answers)
+      const w = ay >= ax && ay >= az ? grid.openOf(cx, cy, cz, 0, Math.sign(y), 0) : ax >= az ? grid.openOf(cx, cy, cz, Math.sign(x), 0, 0) : grid.openOf(cx, cy, cz, 0, 0, Math.sign(z));
       const f = shelterOf(w >= 0 ? w : BURIED);
       (sum[a / 3] += f), cnt[a / 3]++;
       (sum[b / 3] += f), cnt[b / 3]++;
@@ -365,8 +384,10 @@ function shade(mesh: THREE.Mesh, p: Float32Array, grid: CellGrid, inv: THREE.Mat
   for (const { f, n, at } of shared.values()) for (const j of at) (sum[j] += f / n), cnt[j]++;
   for (let i = 0; i < verts; i++) {
     if (!cnt[i]) continue;
-    const x = nor.getX(i), y = nor.getY(i), z = nor.getZ(i);
-    const f = Math.max(SHELTER_MIN, (own[i] * sum[i]) / cnt[i]) / (Math.sqrt(x * x + y * y + z * z) || 1);
+    const x = raw[i * 3], y = raw[i * 3 + 1], z = raw[i * 3 + 2];
+    const l = Math.sqrt(x * x + y * y + z * z) || 1;
+    // (times the length it came with: AddOptions.shelter)
+    const f = Math.max(SHELTER_MIN, (Math.min(1, l) * sum[i]) / cnt[i]) / l;
     nor.setXYZ(i, x * f, y * f, z * f);
   }
   nor.needsUpdate = true;
