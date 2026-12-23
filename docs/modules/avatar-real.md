@@ -425,10 +425,10 @@ belt), `slip` (the same, drawn in under a stola), `tunic_short/knee/long` (from 
 - **Layers**: what lies wholly under another garment is dropped (`coveredVertices`), the rest is kept 16 mm behind it
   (`tuckUnder`). Outer layers are drawn 3 cm nearer in depth (more far off) where their outside faces the camera (`LAYER_DEPTH`; the
   quarter in `legs.w`). At LOD 0 the back of a covered skirt stays, for whoever sits down (0.03 in `legs.w`): 12 cm back in
-  depth until both thighs are up. Only the vertices of triangles that touch that kept part carry the mark: on every covered vertex it
+  depth until both thighs are up. So does all covered cloth below the ribs, at every LOD; higher up the mark
   laid the tunic's breast behind the skin inside a mantle's neckline, in shards. **Necklines**: cloth round the neck is
   never dropped under a mantle (`coveredVertices`: from 11 cm under the neck joint up, within 16 cm of the middle), nor is skin within 4 cm of a neckline's rim
-  hidden (a hole seen from above). **Hems** keep their level on short and tall people (`levelHang`).
+  hidden (a hole seen from above), and the 16 mm of `tuckUnder` are a third there (the tunic lay on the skin, which came through). **Hems** keep their level on short and tall people (`levelHang`).
 - **Belt, apron, shoes** (`shells.ts`, `fit.ts`, `shoes.ts`): the belt is measured on the fitted cloth; an apron is the
   front of the fitted skirt over again, cut straight, and so is the skirt of a mail or scale shirt (only a leather cuirass
   still hangs a procedural skirt); a soldier's studded straps lie on the skirt's front; calcei, caligae and soleae are measured on the reference foot once

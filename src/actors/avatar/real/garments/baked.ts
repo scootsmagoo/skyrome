@@ -288,6 +288,7 @@ export function tuckUnder(sex: Sex, id: BakedId, lod: number, outer: BakedId[], 
   const p = inner.position;
   out = new Float32Array(p.length);
   const h = { tri: 0, u: 0, v: 0, d2: 0 };
+  const neck = refRig(sex).joints[B.neck * 3 + 1];
   for (let v = 0; v < p.length / 3; v++) {
     if (outerParts !== undefined && inner.part[v] >= outerParts) continue;
     const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
@@ -321,9 +322,12 @@ export function tuckUnder(sex: Sex, id: BakedId, lod: number, outer: BakedId[], 
       dy -= ny * (d + TUCK);
       dz -= nz * (d + TUCK);
     }
-    out[v * 3] = dx;
-    out[v * 3 + 1] = dy;
-    out[v * 3 + 2] = dz;
+    // Round the neck there is no room for it: the tunic was pressed onto the skin, which came through at the neckline's
+    // corners. A third there; the outer layer's depth (LAYER_DEPTH) does the rest.
+    const k = outerParts === undefined && y > neck - 0.13 && Math.abs(x) < 0.17 ? 0.33 : 1;
+    out[v * 3] = dx * k;
+    out[v * 3 + 1] = dy * k;
+    out[v * 3 + 2] = dz * k;
   }
   tucks.set(k, out);
   return out;

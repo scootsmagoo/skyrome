@@ -200,9 +200,9 @@ describe('fitting baked garments to people', () => {
     for (let i = 0; i < g.count; i++) {
       const mark = g.legs[i * 4 + 3] % 1;
       const held = mark > 0.02 && mark < 0.05;
-      if (covered[i] === 2) expect(held).toBe(true);
-      // Not the breast, seen in the neckline, nor what is not covered.
-      if (m.position[i * 3 + 1] > 1.1 || !covered[i]) expect(held).toBe(false);
+      // All covered cloth below the ribs (without it a striding tunic showed through a toga); not the breast, seen in the
+      // neckline, nor what is not covered.
+      expect(held).toBe(!!covered[i] && m.position[i * 3 + 1] < 1.1);
       if (mark > 0) marked++;
     }
     expect(marked).toBeGreaterThan(50);
@@ -344,6 +344,25 @@ describe('fitting baked garments to people', () => {
         expect(bad * 0.25, `${sex} ${build} ${garments.map((g) => g.kind)} from ${deg}: cm2 of skin`).toBeLessThan(1.5);
       }
     }
+  });
+
+  it('a mantle does not press the tunic onto the skin round the neck', () => {
+    for (const sex of ['male', 'female'] as const)
+      for (const over of ['toga', 'palla', 'lacerna', 'sagum', 'paenula']) {
+        const rc = dressed({ sex, garments: wool('tunica', over) });
+        const g = fitBaked(rc, bakedPlan(rc)).garments[0];
+        if (!g || !(g.id === 'top' || g.id === 'slip' || g.id.startsWith('tunic'))) continue;
+        const m = boundGarment(sex, g.id, 0, rulesFor(g.id, sex))!.mesh;
+        const grid = new TriGrid(rc.body.position, rc.index as never, 0.03);
+        const hit = { tri: 0, u: 0, v: 0, d2: 0 };
+        const neck = rc.rig.joints[B.neck * 3 + 1];
+        let least = 1;
+        for (let v = 0; v < g.count; v++) {
+          if (m.rim[v] || g.position[v * 3 + 1] < neck - 0.09 || Math.abs(g.position[v * 3]) > 0.13) continue;
+          if (grid.nearest(g.position[v * 3], g.position[v * 3 + 1], g.position[v * 3 + 2], 0.1, hit)) least = Math.min(least, Math.sqrt(hit.d2));
+        }
+        expect(least, `${sex} ${over}: m off the skin`).toBeGreaterThan(0.003);
+      }
   });
 
   it('the arm under a mantle stays under it, standing, talking and walking', () => {

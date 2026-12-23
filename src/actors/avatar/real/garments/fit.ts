@@ -619,15 +619,10 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         clothA[i * 4 + 1] = elbow;
       }
     }
-    const seat = new Uint8Array(count);
     const covered = over && coveredVertices(rc.sex, id, rc.lod, over.ids, over.parts);
-    // Covered cloth that stays for whoever sits down lies behind the cloak until then (LAYER_DEPTH), with the row it
-    // hangs from. Nothing higher: the tunic's breast, seen in a mantle's neckline, would go behind the skin.
-    if (covered) for (let t = 0; t < m.index.length; t += 3) {
-      const tri = [m.index[t], m.index[t + 1], m.index[t + 2]];
-      if (tri.some((i) => covered[i] === 2)) for (const i of tri) if (covered[i]) seat[i] = 1;
-    }
-    for (let i = 0; i < count; i++) if (seat[i]) legsA[i * 4 + 3] += 0.03;
+    // Covered cloth (what stays for whoever sits down, and the rows that hang from it) lies behind the cloak until then
+    // (LAYER_DEPTH). Nothing above the ribs: the tunic's breast, seen in a mantle's neckline, would go behind the skin.
+    if (covered) for (let i = 0; i < count; i++) if (covered[i] && m.position[i * 3 + 1] < 1.1) legsA[i * 4 + 3] += 0.03;
     garments.push({
       id,
       count,
