@@ -100,7 +100,32 @@ export const finish = {
       const l = Math.hypot(...q);
       if (d < 0 && l > 1e-9) for (let k = 0; k < 3; k++) x[i * 3 + k] -= (q[k] / l) * Math.max(d, -0.01);
     }
-    if (unpose) lowerArms(x, cloth.tri, n, body, unpose, TriGrid);
+    if (unpose) {
+      lowerArms(x, cloth.tri, n, body, unpose, TriGrid);
+      // Turned back with the arm, the cloth at the sides went into the ribs: out of them again, its neighbours with it.
+      const trunk = body.trunk();
+      const { nb } = neighbours(n, cloth.tri);
+      for (let pass = 0; pass < 6; pass++) {
+        let push = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const d = trunk.at(x[i * 3], x[i * 3 + 1], x[i * 3 + 2], q) - (g.gap ?? 0.004) - 0.004;
+          const l = Math.hypot(...q);
+          if (d < 0 && l > 1e-9) for (let k = 0; k < 3; k++) push[i * 3 + k] = (-q[k] / l) * d;
+        }
+        const own = push;
+        for (let r = 0; r < 3; r++) {
+          const next = Float32Array.from(push);
+          for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+            let m = 0;
+            for (const j of nb[i]) m += push[j * 3 + k];
+            m = (m / (nb[i].size || 1)) * 0.9;
+            if (Math.abs(m) > Math.abs(next[i * 3 + k])) next[i * 3 + k] = m;
+          }
+          push = next;
+        }
+        for (let i = 0; i < x.length; i++) x[i] += Math.abs(own[i]) > 0 ? own[i] : push[i];
+      }
+    }
     const nrm = normals(x, cloth.tri);
     const map = new Map();
     const position = [], normal = [], uv = [], border = [], part = [], weld = [];

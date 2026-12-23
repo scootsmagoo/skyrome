@@ -25,7 +25,9 @@ import { BodyProfile, ARM_BONES, HEAD_BONES, boneWeight } from './profile';
 import { buildRealSkirt, type SkirtCover } from './skirt';
 import { buildTogaDrapery } from './drape';
 import { buildRealCloak, buildRealPalla } from './cloaks';
-import { bakedPlan, fitBaked, type FittedGarment } from './fit';
+import { apronOver, bakedPlan, fitBaked, type FittedGarment, type ShellPiece } from './fit';
+import { bodyIndex } from './baked';
+import { buildShoes, wearsShoes } from './shoes';
 import type { BuildShells, RealContext } from '../types';
 
 /** The torso profile of the procedural builders, answering from the real body's silhouette. */
@@ -135,7 +137,7 @@ export const buildShells: BuildShells = (rc) => {
       strips: srgb('#2e2016'),
     });
   }
-  if (o.apron && o.tunic) {
+  if (o.apron && o.tunic && !plan.tunic) {
     skirt({
       top: L.waist,
       hem: L.knee + 0.08 * s,
@@ -150,6 +152,16 @@ export const buildShells: BuildShells = (rc) => {
     });
   }
   const baked = plan.ids.length ? fitBaked(rc, plan, outfit) : null;
+  const pieces: ShellPiece[] = baked ? [...baked.garments] : [];
+  const tunic = baked?.garments.find((g) => g.id.startsWith('tunic'));
+  if (o.apron && tunic) {
+    const hem = Math.max(L.knee + 0.06 * s, (o.tunic!.hem === 'short' ? L.hemShort : o.tunic!.hem === 'knee' ? L.hemKnee : 0) + 0.05 * s);
+    // Round to a little behind the hips, straight at the hem.
+    pieces.push(apronOver(tunic, (_x, y, z) => Math.min(y - hem, z - bp.centre(L.hip) + 0.03 * s), 0.007 * s, o.apron.color));
+  }
+  const feet = wearsShoes(o.footwear, rc.lod) ? bodyIndex(rc.sex, rc.lod) : null;
+  const shoes = feet && buildShoes(o.footwear as 'calcei', rc.body, feet, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide');
+  if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
   if (baked && (plan.top || plan.stola)) {
     if (!plan.toga) beltOnCloth(ctx, L, bp, baked.garments);
@@ -166,17 +178,18 @@ export const buildShells: BuildShells = (rc) => {
     if (procCloak) buildRealCloak(ctx, L, pr.wide);
     cloakTo = ctx.b.vertexCount;
   }
-  if (ctx.b.vertexCount === 0 && !baked?.garments.length) return null;
+  if (ctx.b.vertexCount === 0 && !pieces.length) return null;
   const proc = ctx.b.vertexCount ? ctx.b.build() : null;
   if (proc && cloakTo > cloakFrom) {
     keepOutside(proc, pr.wide!, cloakFrom, cloakTo, 0.008 * s);
     proc.computeVertexNormals();
   }
-  const geometry = mergeShells(proc, baked?.garments ?? []);
+  const geometry = mergeShells(proc, pieces);
   geometry.name = `real:shells:${rc.sex}:lod${rc.lod}`;
   geometry.computeBoundingSphere();
   const hide = coverMask(rc, bp, covers, s);
   if (baked) for (let v = 0; v < hide.length; v++) hide[v] |= baked.hide[v];
+  if (shoes) for (let v = 0; v < hide.length; v++) hide[v] |= shoes.hide[v];
   return { geometry, hide };
 };
 
@@ -239,7 +252,7 @@ export function beltOnCloth(ctx: Ctx, L: Levels, bp: BodyProfile, garments: Fitt
  * One geometry for the procedural pieces and the fitted baked garments, in the shell material's layout (see
  * fit.ts): the procedural vertices get neutral cloth/trim/clavus/legs values (their patterns ignore them).
  */
-export function mergeShells(proc: THREE.BufferGeometry | null, garments: FittedGarment[]): THREE.BufferGeometry {
+export function mergeShells(proc: THREE.BufferGeometry | null, garments: ShellPiece[]): THREE.BufferGeometry {
   const pn = proc ? proc.getAttribute('position').count : 0;
   let n = pn;
   let ni = proc ? proc.index!.count : 0;

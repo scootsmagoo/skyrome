@@ -21,15 +21,15 @@ import { srgb } from '../../build/common';
 import { refRig } from '../refs';
 import type { BodyArrays } from '../morph';
 import type { RealContext } from '../types';
-import { fitGarment, type WeightPolicy } from './bind';
+import { fitGarment, topFour, type WeightPolicy } from './bind';
 import { boundGarment, coveredVertices, tuckUnder, hasBaked, registerGarmentRules, type BakedId, type BakedMesh, type GarmentRules } from './baked';
 
 /** Pattern ids of the baked cloth in the avatar material's surf contract (see clothMaterial.ts). */
 export const PATTERN_BAKED_WOOL = 12;
 export const PATTERN_BAKED_LINEN = 13;
 
-export interface FittedGarment {
-  id: BakedId;
+/** A piece of clothing in the shell geometry's layout. */
+export interface ShellPiece {
   count: number;
   position: Float32Array;
   normal: Float32Array;
@@ -42,6 +42,10 @@ export interface FittedGarment {
   clavus: Float32Array;
   legs: Float32Array;
   index: Uint32Array;
+}
+
+export interface FittedGarment extends ShellPiece {
+  id: BakedId;
 }
 
 /** Which garments of an outfit come from the baked library (the rest stay procedural). */
@@ -546,7 +550,8 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
       legs ??= legRadii(rc.body, rc.rig);
       for (let i = 0; i < count; i++) {
         const y = position[i * 3 + 1];
-        if (y > L.crotch) continue;
+        // Up to the hip joint: a thigh swung forward lifts the cloth from there down.
+        if (y > L.hip + 0.06 * s) continue;
         legAxis(rc.rig, y, axisTmp);
         const k = Math.min(legs.r.length - 1, Math.max(0, Math.round(y / legs.dy)));
         legsA[i * 4] = axisTmp[0];
@@ -554,7 +559,7 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         // Never more than the cloth's own distance from the leg as it hangs at rest: the push answers a moving leg
         // and leaves the standing drape alone (it used to shove whole hems out into shelves).
         const rest = Math.hypot(Math.abs(position[i * 3]) - axisTmp[0], position[i * 3 + 2] - axisTmp[1]);
-        legsA[i * 4 + 2] = Math.min(legs.r[k] * 1.08 + (spec.clear ? spec.clear(m.part[i]) : 0.016) * s, rest * 0.98);
+        legsA[i * 4 + 2] = Math.min(legs.r[k] * 1.08 + (spec.clear ? spec.clear(m.part[i]) : 0.016) * s, rest * 0.98) * (1 - smooth(L.hip - 0.02 * s, L.hip + 0.06 * s, y));
         // A calf swung back reaches the cloth behind the thigh: the outer layer, which ends there, goes by the shin from
         // higher up, or the skirt under it (longer, and so lifted) came through.
         const outer = !!spec.clear && spec.clear(m.part[i]) > 0.02;
@@ -635,6 +640,79 @@ function layersOver(plan: BakedPlan, id: BakedId): { ids: BakedId[]; parts?: num
   if (id === 'toga' || id === 'toga_velata') return { ids: [], parts: 1 };
   const ids = plan.ids.filter((o) => (id.startsWith('tunic') && o !== id && (o === 'paenula' || o === 'sagum' || o === 'lacerna' || o === 'palla')) || (id === 'stola' && o === 'palla') || ((id === 'top' || id === 'slip') && o !== id && !o.startsWith('tunic')));
   return ids.length ? { ids } : null;
+}
+
+/**
+ * An apron: the front of a fitted tunic skirt over again, a little out from it, cut along straight lines (`keep` is
+ * positive inside). It has the tunic's own folds and moves with it, so the two can never cross.
+ */
+export function apronOver(skirt: ShellPiece, keep: (x: number, y: number, z: number) => number, out: number, color: { r: number; g: number; b: number }): ShellPiece {
+  const f = new Float32Array(skirt.count);
+  for (let i = 0; i < skirt.count; i++) f[i] = keep(skirt.position[i * 3], skirt.position[i * 3 + 1], skirt.position[i * 3 + 2]);
+  const from: [number, number, number][] = [];
+  const at = new Map<number, number>();
+  const vertex = (a: number, b: number) => {
+    const key = Math.min(a, b) * 65536 + Math.max(a, b);
+    let v = at.get(key);
+    if (v === undefined) {
+      at.set(key, (v = from.length));
+      from.push([a, b, a === b ? 0 : f[a] / (f[a] - f[b])]);
+    }
+    return v;
+  };
+  const index: number[] = [];
+  for (let t = 0; t < skirt.index.length; t += 3) {
+    const tri = [skirt.index[t], skirt.index[t + 1], skirt.index[t + 2]];
+    // The turned hem stays the tunic's.
+    if (tri.some((v) => skirt.surf[v * 4 + 3] > 0)) continue;
+    const poly: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      const a = tri[k], b = tri[(k + 1) % 3];
+      if (f[a] >= 0) poly.push(vertex(a, a));
+      if (f[a] >= 0 !== f[b] >= 0) poly.push(f[a] >= 0 ? vertex(a, b) : vertex(b, a));
+    }
+    for (let k = 2; k < poly.length; k++) index.push(poly[0], poly[k - 1], poly[k]);
+  }
+  const count = from.length;
+  const mix = <T extends Float32Array | Uint8Array>(src: T, size: number, dst: T): T => {
+    from.forEach(([a, b, w], i) => {
+      for (let k = 0; k < size; k++) dst[i * size + k] = src[a * size + k] * (1 - w) + src[b * size + k] * w;
+    });
+    return dst;
+  };
+  const F = (size: number) => new Float32Array(count * size);
+  const piece: ShellPiece = {
+    count,
+    position: mix(skirt.position, 3, F(3)),
+    normal: mix(skirt.normal, 3, F(3)),
+    color: F(3),
+    surf: mix(skirt.surf, 4, new Uint8Array(count * 4)),
+    skinIndex: new Uint8Array(count * 4),
+    skinWeight: F(4),
+    cloth: mix(skirt.cloth, 4, F(4)),
+    trim: F(4),
+    clavus: F(4),
+    legs: mix(skirt.legs, 4, F(4)),
+    index: Uint32Array.from(index),
+  };
+  const row = new Float32Array(25);
+  from.forEach(([a, b, w], i) => {
+    row.fill(0);
+    for (let q = 0; q < 4; q++) {
+      row[skirt.skinIndex[a * 4 + q]] += skirt.skinWeight[a * 4 + q] * (1 - w);
+      row[skirt.skinIndex[b * 4 + q]] += skirt.skinWeight[b * 4 + q] * w;
+    }
+    topFour(row, piece.skinIndex, piece.skinWeight, i);
+    for (let k = 0; k < 3; k++) piece.position[i * 3 + k] += piece.normal[i * 3 + k] * out;
+    piece.color.set([color.r, color.g, color.b], i * 3);
+    piece.surf[i * 4 + 2] = PATTERN_BAKED_LINEN;
+    piece.cloth[i * 4] = 9;
+    // The nearer end's limb (codes do not mix); it keeps its distance from the tunic under it.
+    const n = w < 0.5 ? a : b;
+    piece.legs[i * 4 + 3] = skirt.legs[n * 4 + 3];
+    if (piece.legs[i * 4 + 2] > 0) piece.legs[i * 4 + 2] += out;
+  });
+  return piece;
 }
 
 /** The triangles not wholly under another layer. */

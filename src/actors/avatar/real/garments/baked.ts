@@ -132,6 +132,11 @@ export function hasBaked(sex: Sex, id: BakedId, lod: number): boolean {
   return meshes.has(key(sex, id, lod)) && !!templateOf?.(sex, lod);
 }
 
+/** The triangles of a reference body (every morphed body of that sex and LOD shares them). */
+export function bodyIndex(sex: Sex, lod: number): ArrayLike<number> | null {
+  return templateOf?.(sex, lod)?.index ?? null;
+}
+
 /** For tests and tools: register a garment mesh and the template source directly. */
 export function registerBaked(sex: Sex, id: BakedId, lod: number, mesh: BakedMesh, templates?: TemplateSource) {
   meshes.set(key(sex, id, lod), mesh);

@@ -27,6 +27,8 @@ import type { Appearance } from '../../../appearance';
 import type { BodyArrays } from '../morph';
 import { armRelief, inToga, torsoRelief, type Relief } from './detail';
 import { bakedPlan } from './fit';
+import { bodyIndex } from './baked';
+import { wearsShoes } from './shoes';
 
 export interface BodyPaint {
   /** Linear RGB per vertex. */
@@ -205,6 +207,8 @@ export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): G
     // The tunic's cloth covers the shoulders and upper arms; only long sleeves are still painted, below its own.
     if (plan.top) onSkin.tunic = null;
   }
+  // Shoes near by are pieces of their own (shoes.ts), over a bare foot.
+  if (lod !== undefined && wearsShoes(outfit.footwear, lod) && bodyIndex(app.sex, lod)) outfit = { ...outfit, footwear: 'barefoot' };
   // The clavi are not painted on the vertices (see BodyPaint.clavus): paintTorso sees a tunic without them.
   const clavi = outfit.tunic?.clavi;
   const ctx: Ctx = makeCtx(rig, app, clavi ? { ...outfit, tunic: { ...outfit.tunic!, clavi: undefined } } : outfit, 'high');
