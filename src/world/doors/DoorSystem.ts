@@ -89,6 +89,18 @@ const v3 = new THREE.Vector3();
 const q = new THREE.Quaternion();
 const sc = new THREE.Vector3();
 
+/**
+ * The grain along a board (the wood textures' planks run along U, 2 m a UV unit), for a leaf of about
+ * 1 × 2.2 m; `shift` gives each board a place of its own in the sheet.
+ */
+function grain(g: THREE.BufferGeometry, upright: boolean, shift: number) {
+  const p = g.getAttribute('position'), uv = g.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / 2 + p.getZ(i) * 0.02, y = p.getY(i) * 1.1;
+    uv.setXY(i, (upright ? y : x) + shift * 0.37, (upright ? x : y) + shift * 0.23);
+  }
+}
+
 /** A leaf of unit size: vertical planks, two cross battens on the inside, the edge at x = 0..1. */
 function leafGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -96,11 +108,13 @@ function leafGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < n; i++) {
     const g = new THREE.BoxGeometry(1 / n - 0.012, 1, 1);
     g.translate((i + 0.5) / n, 0.5, (i % 2) * 0.04);
+    grain(g, true, i);
     parts.push(g);
   }
   for (const y of [0.18, 0.82]) {
     const g = new THREE.BoxGeometry(0.94, 0.07, 0.6);
     g.translate(0.5, y, 0.75);
+    grain(g, false, y);
     parts.push(g);
   }
   return mergeAll(parts);
