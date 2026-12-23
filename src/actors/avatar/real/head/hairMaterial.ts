@@ -12,6 +12,7 @@
  *     never flipped for a card's back, so a head of cards shades as one mass;
  *   - Kajiya-Kay anisotropic highlight along the `strand` attribute (carried through the skin like the normal):
  *     a sharp pale lobe and a broad one in the hair's colour, shifted per hair, dimmed in the depth of a lock.
+ *     On curls the strand's direction comes from the texture (not in the Low tier).
  */
 import * as THREE from 'three';
 import { hairAlphaToCoverage, onHairAlphaToCoverage } from './hairConfig';
@@ -43,6 +44,8 @@ vec3 hrT = vec3(0.0, 1.0, 0.0);
 vec3 hrCol = vec3(1.0);
 float hrShift = 0.0;
 float hrOpen = 1.0;
+float hrCurl = 0.0;
+float hrAngle = 0.5;
 `;
 
 /** The two lines of three.js's direct light the hair replaces (head.test: they must still be there). */
@@ -52,6 +55,11 @@ export const GLOSS = 'reflectedLight.directSpecular += irradiance * specularBRDF
 
 const KK = `vec3 hL = directLight.direction;
 	float hNL = saturate( ( dot( geometryNormal, hL ) + 0.3 ) / 1.3 );
+	if ( hrCurl > 0.0 ) {
+		// The windings of a curl catch the light in turn: each strand is brightest square to it.
+		float hTL = dot( normalize( hrT ), hL );
+		hNL *= mix( 1.0, 0.45 + 0.75 * sqrt( saturate( 1.0 - hTL * hTL ) ), hrCurl );
+	}
 	vec3 irradiance = hNL * directLight.color;
 	{
 		// Kajiya-Kay: highlight where the half vector is perpendicular to the strand.
@@ -95,10 +103,18 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
         vec4 hx = texture2D( map, vMapUv );
         hrOpen = hx.g * hx.g;
         hrShift = ( hx.b - 0.5 ) * 0.34;
-        // A curl turns through every direction: no clump shines as a whole.
-        if ( vMapUv.x > ${HAIR_UV.curl[0].toFixed(3)} && vMapUv.x < ${HAIR_UV.curl[1].toFixed(3)} ) hrOpen *= 0.3;
+        // A curl turns through every direction, which the texture holds in B: no clump shines as a whole.
+        float hCurl = step( ${HAIR_UV.curl[0].toFixed(3)}, vMapUv.x ) * step( vMapUv.x, ${HAIR_UV.curl[1].toFixed(3)} );
+        hrAngle = hx.b;
+        float hTone = mix( hx.b, 0.5, hCurl );
+        #ifdef ALPHA_TO_COVERAGE
+          // Too far to see the windings, the light on them is their mean.
+          hrCurl = hCurl * saturate( 1.6 - fwidth( vMapUv.y ) * 700.0 );
+        #endif
+        hrOpen *= mix( 1.0, 0.25 + 0.6 * hrCurl, hCurl );
+        hrShift = mix( hrShift, 0.0, hCurl );
         // Tone (with the shadow between hairs), and a little of each hair's own colour.
-        diffuseColor.rgb *= ${HAIR_GAIN.toFixed(1)} * hx.r * ( 0.8 + 0.4 * hx.b );
+        diffuseColor.rgb *= ${HAIR_GAIN.toFixed(1)} * hx.r * ( 0.8 + 0.4 * hTone );
         diffuseColor.a = hx.a;
         if ( vMapUv.x > 0.75 ) {
           // Sheet: the hairs ranked above the vertex's bareness. Far away the ranks average out in the mips, so the
@@ -113,6 +129,22 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
       '#include <color_fragment>',
       `#include <color_fragment>
       hrT = vStrand;
+      #if defined( USE_MAP ) && defined( ALPHA_TO_COVERAGE )
+      {
+        // The strand's direction on a curl: the texture's, carried over by the card's own u and v.
+        vec3 hq0 = dFdx( -vViewPosition ), hq1 = dFdy( -vViewPosition );
+        vec2 hs0 = dFdx( vMapUv ), hs1 = dFdy( vMapUv );
+        if ( hrCurl > 0.0 ) {
+          vec3 hN = cross( hq0, hq1 );
+          vec3 hA = cross( hq1, hN ), hB = cross( hN, hq0 );
+          float ha = hrAngle * PI;
+          vec3 hW = ( hA * hs0.x + hB * hs1.x ) * cos( ha ) + ( hA * hs0.y + hB * hs1.y ) * sin( ha );
+          float hL2 = dot( hW, hW );
+          if ( hL2 > 0.0 ) hrT = hW * inversesqrt( hL2 );
+          else hrCurl = 0.0;
+        }
+      }
+      #endif
       hrCol = diffuseColor.rgb;`,
     )
     .replace(
@@ -145,6 +177,6 @@ export function hairMaterial(): THREE.MeshStandardMaterial {
     envMapIntensity: 0.55,
   });
   mat.onBeforeCompile = patchHair;
-  mat.customProgramCacheKey = () => 'real-hair-v9';
+  mat.customProgramCacheKey = () => 'real-hair-v10';
   return mat;
 }
