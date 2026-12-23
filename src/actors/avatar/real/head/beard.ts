@@ -94,8 +94,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
   const mm = 0.001 * hs;
   const full = style === 'full';
   const b = new HairBuilder();
-  // A shade under the hair of the head, as beards are.
-  const base = color.clone().multiplyScalar(1.2);
+  const base = color.clone().multiplyScalar(1.35).addScalar(0.006);
   const jitter = (k = 0.16, m = 1) => base.clone().multiplyScalar(m * (1 + (rng.next() * 2 - 1) * k));
   const count = (n: number) => Math.round(n * (lod === 0 ? 1 : lod === 1 ? 0.34 : 0.12));
   const wide = lod === 0 ? 1 : lod === 1 ? 1.5 : 2.2;
@@ -132,7 +131,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
       const yf = top - down / H.H;
       const last = j === R - 1 ? 0.75 : j === R - 2 ? 0.2 : 0;
       const d = dense(yf, a);
-      const c = base.clone().multiplyScalar(0.62 + 0.1 * Math.sin(i * 2.3 + j));
+      const c = base.clone().multiplyScalar(0.76 + 0.1 * Math.sin(i * 2.3 + j));
       return { p: P(yf, th, thick * d * (j === R - 1 ? 0.35 : 1)), n: H.normalAt(Math.max(0.03, yf), th), u: sheetU(i), v: (down / hs) * 11, c, t: DOWN, f: Math.max(1 - d, last) };
     });
   }
@@ -149,7 +148,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
     const d = dense(yf0, a);
     if (rng.next() > d * 1.15 + 0.1) continue;
     const front = 1 - smooth(0.25, 1.1, a);
-    const shade = rng.range(0.82, 1.08);
+    const shade = rng.range(0.9, 1.14);
     const normal = (yf: number, t: number) => H.normalAt(Math.min(0.9, Math.max(0.04, yf)), t);
     if (curly && rng.chance(0.75)) {
       const w = (full ? 19 : 13) * mm * Math.sqrt(wide) * rng.range(0.85, 1.2);
@@ -182,9 +181,11 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
   for (const side of [1, -1])
     for (let k = 0; k < nM; k++) {
       const s = (k + rng.next() * 0.7) / nM;
-      const th0 = side * (0.21 * s - 0.004);
+      // The first ones fall straight, over the groove under the nose.
+      const mid = s < 0.25 ? 0.3 : 1;
+      const th0 = side * (0.21 * s - 0.006);
       const y0 = lerp(0.362, 0.325, s) - 0.05 * rng.next();
-      const run = (full ? 0.15 : 0.11) * rng.range(0.8, 1.15);
+      const run = (full ? 0.15 : 0.11) * rng.range(0.8, 1.15) * mid;
       const y1 = Math.max(0.262 - 0.09 * smooth(0.18, 0.34, Math.abs(th0) + run), y0 - rng.range(0.045, 0.07) - 0.05 * s);
       const path: THREE.Vector3[] = [];
       const nrm: THREE.Vector3[] = [];
@@ -195,7 +196,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
         path.push(P(yf, th, (0.3 + (full ? 2.8 : 1.6) * Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.6)) * mm));
         nrm.push(H.normalAt(yf, th));
       }
-      b.card(path, (t) => (full ? 8 : 7) * mm * wide * (1 - 0.3 * t), nrm, jitter(0.1, 0.92), LOCKS[rng.pick([0, 1, 2])], { shade: (t) => 0.75 + 0.3 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
+      b.card(path, (t) => (full ? 8 : 7) * mm * wide * (1 - 0.3 * t), nrm, jitter(0.1, 1), LOCKS[rng.pick([0, 1, 2])], { shade: (t) => 0.75 + 0.3 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
     }
 
   const geometry = b.build();

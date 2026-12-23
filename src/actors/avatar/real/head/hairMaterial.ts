@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { hairAlphaToCoverage, onHairAlphaToCoverage } from './hairConfig';
 import { HAIR_GAIN } from './cards';
-import { hairTexture } from './hairTexture';
+import { HAIR_UV, hairTexture } from './hairTexture';
 import { patchDeform } from '../deform';
 
 export { setHairAlphaToCoverage } from './hairConfig';
@@ -45,7 +45,7 @@ float hrShift = 0.0;
 float hrOpen = 1.0;
 `;
 
-/** The two lines of three.js's direct light the hair replaces (hairMaterial.test: they must still be there). */
+/** The two lines of three.js's direct light the hair replaces (head.test: they must still be there). */
 export const LIT = 'vec3 irradiance = dotNL * directLight.color;';
 /** The mirror-like highlight: on a card that faces away (the normals are the head's) it blew up into white sparks. */
 export const GLOSS = 'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;';
@@ -95,6 +95,8 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
         vec4 hx = texture2D( map, vMapUv );
         hrOpen = hx.g * hx.g;
         hrShift = ( hx.b - 0.5 ) * 0.34;
+        // A curl turns through every direction: no clump shines as a whole.
+        if ( vMapUv.x > ${HAIR_UV.curl[0].toFixed(3)} && vMapUv.x < ${HAIR_UV.curl[1].toFixed(3)} ) hrOpen *= 0.3;
         // Tone (with the shadow between hairs), and a little of each hair's own colour.
         diffuseColor.rgb *= ${HAIR_GAIN.toFixed(1)} * hx.r * ( 0.8 + 0.4 * hx.b );
         diffuseColor.a = hx.a;
@@ -142,6 +144,6 @@ export function hairMaterial(): THREE.MeshStandardMaterial {
     envMapIntensity: 0.55,
   });
   mat.onBeforeCompile = patchHair;
-  mat.customProgramCacheKey = () => 'real-hair-v7';
+  mat.customProgramCacheKey = () => 'real-hair-v8';
   return mat;
 }

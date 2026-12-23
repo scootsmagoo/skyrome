@@ -199,7 +199,7 @@ export const PAINT_COLOR = /* glsl */ `
     dist += 0.008 * (sk_noise(q * 130.0) - 0.5);
     // Longer in running out at the nape.
     float s = smoothstep(-0.004, 0.012 + 0.014 * smoothstep(100.0, 130.0, hd), dist);
-    if (uMisc.w > 1.0) s *= 1.0 - 0.94 * smoothstep(0.79, 0.92, yf);
+    if (uMisc.w > 1.0) s *= 1.0 - 0.94 * smoothstep(0.79, 0.92, yf + 0.13 * smoothstep(100.0, 60.0, hd));
     // Single roots at the edge; finer than a pixel they fade to their mean (no shimmer at a distance).
     float roots = mix(0.55, smoothstep(0.35, 0.7, sk_noise(q * 1700.0)), smoothstep(0.0012, 0.0005, aa));
     col = mix(col, uHlC, s * mix(0.35 + 0.65 * roots, 1.0, s) * 0.88);
