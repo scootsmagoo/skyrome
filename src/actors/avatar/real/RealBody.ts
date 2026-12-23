@@ -7,7 +7,7 @@
  *
  * The GLB holds three LODs and the eyes in the bind pose of the reference rig (refs.ts), skinned to
  * the game's 25 bones by name. Only the vertex weights of the GLB skin are used: the avatar keeps
- * its own skeleton, so every animation, socket and IK target works unchanged. LOD 3 (about 300
+ * its own skeleton, so every animation, socket and IK target works unchanged. LOD 3 (about 400
  * triangles, for crowds far away) is made at load by vertex-cluster decimation of LOD 2.
  *
  * A body for an appearance is the template morphed to its rig (morph.ts), then dressed: the garment
@@ -43,7 +43,7 @@ import { headMeasureOf, measureHead } from './head/frame';
 import { MOUTH } from './head/beard';
 import { HandDriver } from '../anim/hands';
 import { FaceDriver } from '../anim/face';
-import { clusterDecimate, REAL_HEAD_CELL } from './decimate';
+import { clusterDecimate, REAL_FAR_TRIS, realFarCells } from './decimate';
 import { skinMarks, smoothGroin } from './bodyFit';
 import { handParts, measureHand, reshapeHand, type HandMeasure, type HandParts } from './handShape';
 import { paintBodySteps, type TorsoMeasure } from './garments/paint';
@@ -57,7 +57,7 @@ import { packSkinned } from './pack';
 import { addCorrectives, updateCorrectives } from './corrective';
 import type { RealContext } from './types';
 
-/** Body LODs: 0 (11 k triangles), 1 (4 k), 2 (1.2 k), 3 (about 300). */
+/** Body LODs: 0 (11 k triangles), 1 (4 k), 2 (1.2 k), 3 (about 400). */
 export const REAL_LODS = 4;
 /** LODs that have baked normal and AO maps. */
 const MAP_LODS = 3;
@@ -67,8 +67,6 @@ export const REAL_LOD_DISTANCE = [9, 22, 55] as const;
 const EYE_LODS = 1;
 /** The LOD whose face is avatarMaterial's own pattern, with small eyes in its one draw (head/farFace.ts). */
 const FACE_LOD = 1;
-/** Triangle target of LOD 3. */
-const LOD3_TRIS = 300;
 /** LODs that wear the painted face (a per-appearance skin material). */
 const PAINT_LODS = 1;
 /** LODs drawn as skin + cloth with the realistic skin material; the others are one avatarMaterial draw. */
@@ -243,10 +241,8 @@ function extract(scene: THREE.Object3D, normalMaps: THREE.Texture[], aoMaps: THR
   const face = fitFace(sex, lods, index[0], eyes, centers, eyeR, m0.chin + MOUTH.line * (m0.crown - m0.chin), m0.noseTip.z - 0.012);
   setFaceRest(sex, face);
   // LOD 3: decimated from LOD 2 (no maps, so no UVs or tangents).
-  // Half-size cells on the head keep its silhouette (a skull and a chin, not a wedge).
-  const cells = new Array<number>(BONES.length).fill(1);
-  cells[B.head] = REAL_HEAD_CELL;
-  const d = clusterDecimate(lods[2], index[2], LOD3_TRIS, cells);
+  // Smaller cells on the head and the limbs keep their silhouette (a skull and a chin, legs with calves).
+  const d = clusterDecimate(lods[2], index[2], REAL_FAR_TRIS, realFarCells());
   lods.push({ position: d.position, normal: d.normal, skinIndex: d.skinIndex, skinWeight: d.skinWeight });
   index.push(d.index);
   const jaw = measureJaw(lods[0], headMeasureOf(lods[0], sex), face);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clusterDecimate, REAL_HEAD_CELL } from './decimate';
+import { clusterDecimate, REAL_FAR_TRIS, REAL_HEAD_CELL, realFarCells } from './decimate';
 import { B } from '../rig';
 import { loadBody, loadIndex } from './head/testBody';
 
@@ -96,6 +96,32 @@ describe('clusterDecimate on the real body (LOD 3 from LOD 2)', () => {
       // The skull keeps most of its width and depth.
       expect(a.size[0]).toBeGreaterThan(ref.size[0] * 0.8);
       expect(a.size[2]).toBeGreaterThan(ref.size[2] * 0.8);
+    }
+  });
+
+  /** Width (cm) of the figure's left leg where a horizontal plane at height y (m) cuts its surface. */
+  function legWidth(p: ArrayLike<number>, index: ArrayLike<number>, y: number): number {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < index.length; i++) {
+      const a = index[i] * 3;
+      const b = index[i % 3 === 2 ? i - 2 : i + 1] * 3;
+      const y0 = p[a + 1], y1 = p[b + 1];
+      if (y0 === y1 || (y0 - y) * (y1 - y) > 0) continue;
+      const x = p[a] + ((p[b] - p[a]) * (y - y0)) / (y1 - y0);
+      if (x < 0.02) continue;
+      lo = Math.min(lo, x);
+      hi = Math.max(hi, x);
+    }
+    return (hi - lo) * 100;
+  }
+  it('keeps the legs legs (not sticks) from the ankle to the thigh', () => {
+    for (const sex of ['male', 'female'] as const) {
+      const src = loadBody(sex, 2);
+      const index = loadIndex(sex, 2);
+      const far = clusterDecimate(src, index, REAL_FAR_TRIS, realFarCells());
+      expect(far.index.length / 3).toBeLessThanOrEqual(REAL_FAR_TRIS);
+      for (const y of [0.25, 0.35, 0.45, 0.6]) expect(legWidth(far.position, far.index, y), `${sex} leg at ${y} m`).toBeGreaterThan(legWidth(src.position, index, y) * 0.65);
     }
   });
 });

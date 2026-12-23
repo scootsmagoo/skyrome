@@ -9,10 +9,20 @@
  * `cellScale` shrinks the cells of some bones: a head clustered like the trunk becomes a wedge, the
  * silhouette that reads first at a distance; with half-size cells it keeps a skull, a face and a chin.
  */
+import { BONES } from '../rig';
 import type { BodyArrays } from './morph';
 
 /** Cell scale of the head for the realistic bodies' LOD 3 (RealBody). */
 export const REAL_HEAD_CELL = 0.45;
+/** Cell scale of the arms and legs: with trunk-sized cells a shin fell into one cell and became a 2 cm stick. */
+export const REAL_LIMB_CELL = 0.55;
+/** Triangle target of the realistic bodies' LOD 3. */
+export const REAL_FAR_TRIS = 400;
+
+/** The cell scale per bone for the realistic bodies' LOD 3. */
+export function realFarCells(): number[] {
+  return BONES.map((b) => (b === 'head' ? REAL_HEAD_CELL : /^(hips|spine|chest|neck|shoulder)/.test(b) ? 1 : REAL_LIMB_CELL));
+}
 
 export interface Decimated extends BodyArrays {
   index: Uint16Array;
