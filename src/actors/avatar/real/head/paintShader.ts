@@ -2,17 +2,23 @@
  * GLSL for the painted face (used by real/skin.ts when a SkinPaint is given).
  *
  * The body's UV atlas carries only baked normals and AO, so the face is painted procedurally from the
- * bind-pose position: `q = (vRest - uHeadJ) / uHeadK` is the position in the REFERENCE head's frame
- * (metres from the head joint; the head bone's morph is exactly that scale and translation), where the
- * features sit at fixed places measured on the baked heads. Painted: brows, lips, lid lines and lashes,
+ * bind-pose position: `q` (`vFaceQ`, the `aFace` attribute) is the vertex's place on the baked head, metres
+ * from its head joint, before the person's own face (head/identity.ts) and size: the features sit at fixed
+ * places there and follow the skin wherever a face has them. `p` is the place on this person's head, for what is measured on it (hairline, beard). Painted: brows, lips, lid lines and lashes,
  * nostrils, blush, the shadows of the eye sockets and under the nose, age lines, stubble and the skin
  * under a beard, the shadow of the hair roots above the hairline, and a thin-skin mask for the ears and
  * nose (`skThin`: light shining through, used by the direct-light hook).
  */
 
+import { LID_GLSL } from './faceFit';
+
 export const PAINT_PARS = /* glsl */ `
+${LID_GLSL}
 uniform vec3 uHeadJ;
 uniform float uHeadK;
+varying vec3 vFaceQ;
+uniform vec4 uLids;     // the eye's opening: corners' azimuth (in, out) and elevation (in, out), rad
+uniform vec2 uLidH;     // how far its upper and lower edges stand from the line between the corners
 uniform vec3 uEye;      // eye centre (x > 0), relative to the head joint, reference metres
 uniform vec4 uFace;     // mouth y, nose-tip y, nose-tip z, mouth half width
 uniform vec4 uHead;     // chin y, head height, axis z, brow y (all relative)
@@ -22,11 +28,12 @@ uniform vec3 uLipC;
 uniform vec4 uStubC;    // rgb: beard colour; a: stubble amount 0..1
 uniform vec4 uHl;       // hairline height fractions: front, temple, side, nape
 uniform vec3 uHlC;      // colour of the hair roots
-uniform vec4 uMisc;     // beard (0 none, 1 stubble, 2 short, 3 full), blush, age 0..1, scalp on (0/1)
-uniform vec2 uLook;     // sex (0 male, 1 female), brow thickness
+uniform vec4 uMisc;     // beard (0 none, 1 stubble, 2 short, 3 full), blood in the cheeks, age 0..1, scalp on (0/1)
+uniform vec4 uLook;     // sex (0 male, 1 female), brow thickness, seed, how dark the skin is (0..1)
 float skThin = 0.0;
 float skPaintH = 0.0;
 float skCavity = 0.0;
+float skRough = 0.0;
 float pt_noise(vec2 p) { return sk_noise(vec3(p, 0.37)); }
 float pt_line(float d, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(d)); }
 float pt_hairline(float a) {
@@ -46,52 +53,77 @@ float pt_beardTop(float a) {
 /** Replaces nothing: appended after the base colour block. Reads vRest, writes diffuseColor, skThin, skPaintH. */
 export const PAINT_COLOR = /* glsl */ `
 {
-  vec3 q = (vRest - uHeadJ) / uHeadK;
+  vec3 q = vFaceQ;
+  vec3 p = (vRest - uHeadJ) / uHeadK;
   vec3 dq = max(fwidth(q), vec3(0.0003));
   float aa = max(dq.x, dq.y) * 1.2;
   float ax = abs(q.x);
   float ex = uEye.x;
-  float yf = (q.y - uHead.x) / uHead.y;
-  float zc = q.z - uHead.z;
-  float az = abs(atan(q.x, zc));
+  float yf = (p.y - uHead.x) / uHead.y;
+  float zc = p.z - uHead.z;
+  float az = abs(atan(p.x, zc));
   float fr = smoothstep(uEye.z - 0.05, uEye.z - 0.02, q.z);
-  float inHead = smoothstep(uHead.x - 0.012, uHead.x + 0.004, q.y);
+  float inHead = smoothstep(uHead.x - 0.012, uHead.x + 0.004, p.y);
   vec3 col = diffuseColor.rgb;
   float tint = 1.0;
 
-  // ---- soft facial colour: blush, sockets, nose, forehead
-  float cheek = exp(-pow((ax - 0.046) / 0.02, 2.0) - pow((q.y - (uEye.y - 0.03)) / 0.022, 2.0)) * fr;
-  col = mix(col, col * vec3(1.1, 0.78, 0.72), clamp(uMisc.y * cheek, 0.0, 0.7));
-  float socket = exp(-pow((ax - ex) / 0.022, 2.0) - pow((q.y - (uEye.y + 0.004)) / 0.016, 2.0)) * fr;
-  tint *= 1.0 - 0.1 * socket - 0.05 * uMisc.z * socket;
-  float bag = exp(-pow((ax - ex) / 0.018, 2.0) - pow((q.y - (uEye.y - 0.017)) / 0.006, 2.0)) * fr;
-  tint *= 1.0 - (0.07 + 0.1 * uMisc.z) * bag;
-  float noseW = exp(-pow(ax / 0.011, 2.0) - pow((q.y - uFace.y) / 0.014, 2.0)) * smoothstep(uFace.z - 0.025, uFace.z - 0.008, q.z);
-  col = mix(col, col * vec3(1.04, 0.92, 0.89), noseW * 0.5);
-  float philtrum = exp(-pow(q.x / 0.0045, 2.0) - pow((q.y - (uFace.y - 0.016)) / 0.007, 2.0)) * fr;
-  tint *= 1.0 - 0.07 * philtrum;
-
-  // ---- lips
+  // ---- blood under the skin: cheeks, nose, ears and chin run warm, the brow and the mouth's surround pale
   {
-    float mx = q.x;
-    float my = q.y - uFace.x;
-    float hw = uFace.w;
-    float lx = clamp(abs(mx) / hw, 0.0, 1.0);
-    float curve = sqrt(max(0.0, 1.0 - lx * lx));
-    float lipU = 0.0092 * (0.85 + 0.35 * uLook.x);
-    float lipL = 0.0115 * (0.85 + 0.4 * uLook.x);
-    float upTop = lipU * curve - 0.0025 * exp(-mx * mx / 0.000025) * (1.0 - 0.4 * uLook.x) + 0.0006;
-    float loBot = -lipL * curve;
-    float inLip = smoothstep(loBot - aa, loBot + aa * 0.6, my) * smoothstep(upTop + aa * 0.6, upTop - aa, my) * smoothstep(1.02, 0.9, abs(mx) / hw) * fr;
-    // The upper lip is a shade darker than the lower (it faces down).
-    vec3 lc = uLipC * mix(0.86, 1.0, smoothstep(0.0, -0.004, my));
-    col = mix(col, lc, inLip * 0.88);
-    float line = pt_line(my - 0.0006 * (1.0 - lx) + 0.0012 * lx * lx, 0.00075, aa) * smoothstep(1.0, 0.82, abs(mx) / hw);
-    tint *= 1.0 - 0.55 * line * fr;
-    // Shadow under the lower lip and the corners of the mouth.
-    tint *= 1.0 - 0.1 * exp(-pow(mx / 0.016, 2.0) - pow((my + lipL + 0.0045) / 0.0042, 2.0)) * fr;
-    tint *= 1.0 - 0.18 * exp(-pow((abs(mx) - hw) / 0.0032, 2.0) - pow(my / 0.0035, 2.0)) * fr;
-    skPaintH -= 0.5 * line * fr;
+    float n1 = sk_noise(vec3(q.xy * 55.0, uLook.z)) - 0.5;
+    float n2 = sk_noise(vec3(q.xy * 160.0, uLook.z + 5.0)) - 0.5;
+    float cheek = exp(-pow((ax - 0.047) / 0.021, 2.0) - pow((q.y - (uEye.y - 0.033)) / 0.02, 2.0)) * fr;
+    float nose = exp(-pow(ax / 0.017, 2.0) - pow((q.y - uFace.y + 0.002) / 0.015, 2.0)) * smoothstep(uFace.z - 0.036, uFace.z - 0.012, q.z);
+    float chin = exp(-pow(ax / 0.017, 2.0) - pow((q.y - uFace.x + 0.031) / 0.011, 2.0)) * fr;
+    float blood = clamp(cheek * (1.0 + 1.1 * n1 + 0.7 * n2) + 0.85 * nose + 0.35 * chin, 0.0, 1.0) * uMisc.y * (1.0 - 0.6 * uLook.w);
+    col *= mix(vec3(1.0), vec3(1.08, 0.72, 0.68), blood);
+    float brow = exp(-pow(ax / 0.05, 2.0) - pow((q.y - uHead.w - 0.03) / 0.022, 2.0)) * fr;
+    col *= mix(vec3(1.0), vec3(1.02, 1.015, 0.95), brow * 0.6);
+    // Thin skin round the eyes: cooler and darker, more so with age.
+    vec2 ed = vec2((ax - uEye.x) / 0.021, (q.y - uEye.y + 0.004) / 0.0165);
+    float socket = exp(-dot(ed, ed)) * fr;
+    col *= mix(vec3(1.0), vec3(0.86, 0.8, 0.82), socket * (0.5 + 0.35 * uMisc.z));
+    float bag = exp(-pow((ax - uEye.x + 0.003) / 0.013, 2.0) - pow((q.y - (uEye.y - 0.0165)) / 0.005, 2.0)) * fr;
+    col *= mix(vec3(1.0), vec3(0.84, 0.76, 0.78), bag * (0.22 + 0.4 * uMisc.z));
+    float philtrum = exp(-pow(q.x / 0.0045, 2.0) - pow((q.y - (uFace.y - 0.017)) / 0.007, 2.0)) * fr;
+    tint *= 1.0 - 0.05 * philtrum;
+    // Oilier down the middle of the face, drier on the cheeks.
+    skRough = -0.11 * (nose + brow) + 0.05 * cheek;
+    // Moles and sun spots: a few, small, soft, more with age.
+    vec3 mc = vec3(q.xy * 58.0, uLook.z * 3.7);
+    vec2 cell = floor(mc.xy);
+    float pick = sk_hash(vec3(cell, mc.z));
+    vec2 mo = fract(mc.xy) - 0.3 - 0.4 * vec2(sk_hash(vec3(cell, mc.z + 1.3)), sk_hash(vec3(cell, mc.z + 2.9)));
+    float mr = 0.025 + 0.05 * sk_hash(vec3(cell, mc.z + 4.1));
+    float mole = step(0.984 - 0.04 * uMisc.z, pick) * (1.0 - smoothstep(mr * 0.5, mr + 58.0 * aa, length(mo))) * fr * step(uFace.w * 1.15, length(vec2(ax, (q.y - uFace.x) * 1.6)));
+    col *= mix(vec3(1.0), vec3(0.6, 0.46, 0.42), mole * 0.7);
+  }
+
+  // ---- lips: the skin with the blood showing, soft at the edge; the dark line is where they touch
+  {
+    float mx = abs(q.x);
+    float lw = mx / uFace.w;
+    float lx = min(lw, 1.0);
+    float my = q.y - uFace.x + 0.001 * lx * lx;
+    float lipU = mix(0.0082, 0.0078, uLook.x);
+    float lipL = mix(0.0098, 0.0096, uLook.x);
+    // Cupid's bow: two peaks beside the middle, a dip between them.
+    float top = lipU * (1.0 - pow(lx, 1.7)) * (1.0 - 0.2 * exp(-pow(q.x / 0.0032, 2.0)));
+    float bot = lipL * pow(max(1.0 - lx * lx, 0.0), 0.75);
+    float soft = max(aa, 0.0011);
+    float upper = smoothstep(top + soft, top - soft, my);
+    float lower = smoothstep(-bot - soft * 1.4, -bot + soft, my);
+    float inLip = upper * lower * smoothstep(1.03, 0.86, lw) * smoothstep(uFace.z - 0.045, uFace.z - 0.03, q.z);
+    float creases = sk_noise(vec3(q.x * 1100.0 + my * 90.0, my * 90.0, 3.0)) * 0.65 + sk_noise(vec3(q.x * 2300.0, my * 200.0, 7.0)) * 0.35;
+    float near = smoothstep(0.0009, 0.0004, aa);
+    vec3 lc = uLipC * mix(0.86, 1.03, smoothstep(0.001, -0.003, my)) * (1.0 - 0.16 * near * (creases - 0.5));
+    col = mix(col, lc, inLip * mix(0.72, 0.85, uLook.x));
+    skRough -= 0.16 * inLip * smoothstep(0.002, -0.002, my);
+    skPaintH -= 0.12 * creases * inLip * near;
+    float line = exp(-pow(my / max(0.00085, aa), 2.0)) * smoothstep(1.06, 0.86, lw) * fr;
+    col *= mix(vec3(1.0), vec3(0.42, 0.26, 0.24), line * 0.8);
+    // The hollow under the lower lip and the corners of the mouth.
+    tint *= 1.0 - 0.07 * exp(-pow(q.x / 0.016, 2.0) - pow((my + lipL + 0.005) / 0.0042, 2.0)) * fr;
+    tint *= 1.0 - 0.16 * exp(-pow((mx - uFace.w - 0.001) / 0.0035, 2.0) - pow(my / 0.004, 2.0)) * fr;
   }
 
   // ---- inside the mouth (seen when the jaw opens): dark and red, facing away from the light
@@ -105,30 +137,32 @@ export const PAINT_COLOR = /* glsl */ `
     skCavity = cavity;
   }
 
-  // ---- eyes: lid line, lashes, crease
+  // ---- lids: the lash line and the wet rim along the very opening the lids were fitted to
   {
-    float dx = ax - ex;
-    float dy = q.y - uEye.y;
-    float rx = 0.0165;
-    float ry = 0.0072 + 0.0008 * uLook.x;
-    float d = length(vec2(dx / rx, dy / ry));
-    // Upper lid line (lashes): a dark arc on the upper half of the opening.
-    float arcY = ry * sqrt(max(0.0, 1.0 - (dx / (rx * 1.05)) * (dx / (rx * 1.05))));
-    float upper = pt_line(dy - arcY * 1.04 - 0.0005, 0.0011 + 0.0006 * uLook.x, aa) * smoothstep(1.12, 0.9, abs(dx) / rx);
-    tint *= 1.0 - (0.62 + 0.15 * uLook.x) * upper * fr;
-    // Lashes flicking out at the outer end.
-    float outer = smoothstep(0.35, 1.0, dx / rx) * smoothstep(1.3, 0.95, dx / rx);
-    float lash = pt_line(dy - arcY * 1.04 - 0.0012 * outer, 0.0007 + 0.0008 * outer, aa) * outer;
-    tint *= 1.0 - 0.4 * lash * fr * (1.0 + uLook.x);
-    // Lower lid, fainter.
-    float lower = pt_line(dy + arcY * 0.9 + 0.0016, 0.0007, aa) * smoothstep(1.1, 0.8, abs(dx) / rx);
-    tint *= 1.0 - 0.22 * lower * fr;
-    // Crease above the lid and the inner corner.
-    float crease = pt_line(dy - arcY * 1.7 - 0.0042 - 0.002 * (dx / rx), 0.0009, aa * 1.5) * smoothstep(1.2, 0.5, abs(dx) / rx);
-    tint *= 1.0 - (0.26 + 0.1 * uMisc.z) * crease * fr;
-    float caruncle = exp(-pow((dx + rx * 0.95) / 0.0024, 2.0) - pow(dy / 0.0035, 2.0));
-    col = mix(col, col * vec3(1.0, 0.55, 0.52), 0.55 * caruncle * fr);
-    skPaintH -= 0.4 * crease * fr;
+    vec3 e = vec3(ax, q.y, q.z) - uEye;
+    float r = length(e);
+    if (r < 0.026 && e.z > 0.0) {
+      float ea = atan(e.x, e.z);
+      float el = asin(clamp(e.y / r, -1.0, 1.0));
+      float w = max(aa, 0.0002);
+      float inside = smoothstep(uLids.x - 0.04, uLids.x + 0.12, ea) * smoothstep(uLids.y + 0.05, uLids.y - 0.1, ea);
+      float du = (el - lid_edge(uLids, uLidH, ea, true)) * r;
+      float dl = (lid_edge(uLids, uLidH, ea, false) - el) * r;
+      float outer = smoothstep(uLids.x, uLids.y, ea);
+      float hairs = 0.75 + 0.25 * sk_noise(vec3(ea * 90.0, 1.0, 0.0));
+      // The roots of the lashes, thicker outward; the lid itself thin and warm up to its fold.
+      float lash = smoothstep(0.0007 + 0.0006 * outer + 0.0003 * uLook.x + w, 0.0002, du) * step(-0.004, du) * inside * hairs;
+      float fold = smoothstep(0.0105, 0.004, du) * step(0.0, du) * inside;
+      col *= mix(vec3(1.0), vec3(0.9, 0.78, 0.76), fold * 0.6);
+      col = mix(col, vec3(0.02, 0.013, 0.01), lash * 0.82);
+      float rim = smoothstep(0.0007 + w, 0.0001, dl) * step(-0.004, dl) * inside;
+      col = mix(col, col * vec3(1.02, 0.7, 0.66), rim * 0.7);
+      skRough -= 0.2 * rim;
+      float lashL = exp(-pow((dl - 0.0011) / (0.0006 + w), 2.0)) * inside * hairs * smoothstep(0.1, 0.5, outer);
+      col *= 1.0 - 0.3 * lashL;
+      float inner = exp(-pow(length(vec2((ea - uLids.x) * r, (el - uLids.z) * r)) / 0.003, 2.0));
+      col *= mix(vec3(1.0), vec3(1.0, 0.6, 0.56), inner * 0.7);
+    }
   }
 
   // ---- brows
@@ -149,13 +183,12 @@ export const PAINT_COLOR = /* glsl */ `
     float nx = ax - 0.0098;
     float ny = q.y - (uFace.y - 0.0085);
     float nostril = exp(-(nx * nx) / (0.0035 * 0.0035) - (ny * ny) / (0.0021 * 0.0021)) * smoothstep(uFace.z - 0.03, uFace.z - 0.012, q.z);
-    tint *= 1.0 - 0.72 * nostril;
-    float wing = pt_line(length(vec2(ax - 0.0165, (q.y - (uFace.y - 0.0045)) * 1.4)) - 0.0075, 0.0009, aa * 1.4) * smoothstep(0.0, 0.01, ax - 0.013);
-    tint *= 1.0 - 0.2 * wing * fr;
-    float fdy = clamp((uFace.y + 0.004 - q.y) / 0.04, 0.0, 1.0);
-    float fold = pt_line((ax - 0.0155) - 0.02 * (fdy * 0.55 + fdy * fdy * 0.45) * 1.0, 0.0024, aa * 2.5) * smoothstep(uFace.x + 0.014, uFace.x + 0.022, q.y) * smoothstep(uFace.y + 0.012, uFace.y + 0.004, q.y);
-    tint *= 1.0 - (0.05 + 0.1 * uMisc.z) * fold * fr;
-    skPaintH -= 0.25 * fold * fr * (0.4 + uMisc.z);
+    tint *= 1.0 - 0.6 * nostril;
+    // The crease from the wing of the nose to the corner of the mouth: a soft shade, deep only with age.
+    float fdy = clamp((uFace.y - 0.002 - q.y) / 0.036, 0.0, 1.0);
+    float fold = exp(-pow((ax - 0.0195 - 0.0165 * fdy * (0.45 + 0.55 * fdy)) / 0.0042, 2.0)) * smoothstep(uFace.x - 0.004, uFace.x + 0.014, q.y) * smoothstep(uFace.y + 0.004, uFace.y - 0.008, q.y);
+    col *= mix(vec3(1.0), vec3(0.8, 0.68, 0.66), fold * fr * (0.12 + 0.5 * uMisc.z));
+    skPaintH -= 0.5 * fold * fr * uMisc.z;
   }
 
   // ---- age: forehead lines, crow's feet, jowls
@@ -201,7 +234,7 @@ export const PAINT_COLOR = /* glsl */ `
 
   // ---- thin skin: the ears and the nose let the light through
   {
-    float ear = smoothstep(uEar.x - 0.006, uEar.x + 0.004, ax) * smoothstep(uEar.y - 0.01, uEar.y + 0.01, q.y) * smoothstep(uEar.z + 0.012, uEar.z - 0.012, q.y) * smoothstep(uEar.w + 0.015, uEar.w - 0.005, q.z);
+    float ear = smoothstep(uEar.x - 0.003, uEar.x + 0.004, ax) * smoothstep(uEar.y - 0.005, uEar.y + 0.005, q.y) * smoothstep(uEar.z + 0.006, uEar.z - 0.006, q.y) * smoothstep(uEar.w + 0.004, uEar.w - 0.006, q.z);
     float nose = exp(-pow(length(vec3(q.x / 1.2, q.y - uFace.y - 0.002, (q.z - uFace.z + 0.004) / 1.5)) / 0.0105, 2.0));
     float wings = exp(-pow((ax - 0.014) / 0.006, 2.0) - pow((q.y - uFace.y) / 0.008, 2.0)) * smoothstep(uFace.z - 0.03, uFace.z - 0.01, q.z) * 0.8;
     skThin = clamp(ear + 0.6 * max(nose, wings), 0.0, 1.0) * inHead;

@@ -17,13 +17,17 @@
  * negative so a geometry without the attribute (read as w = 1) stays still; `aDef1` = pivot 2 and weight 2). Channels: 1 to 3 the left fingers, index and thumb, 4 to 6 the right, 7 the jaw. A finger
  * bends at its middle joint (pivot 1) and its end joint (pivot 2, 0.75 of the middle's angle); the thumb
  * swings about its base (pivot 1) toward the palm and bends at its end joint (pivot 2); the jaw turns
- * about its hinge (pivot 1) around the x axis. The knuckles stay with the bones (anim/hands.ts).
+ * about its hinge (pivot 1) around the x axis. The knuckles stay with the bones (anim/hands.ts). Channels
+ * 8 and 9 are the lids: they turn up (the lower one) or down (the upper one) about the eye's centre
+ * (pivot 1) by the blink of their side times the weight (rad; head/faceFit.ts measures it), and the upper
+ * lid follows the eyes down.
  */
 import * as THREE from 'three';
 import { B, BONE_COUNT, type Rig } from '../rig';
 import { boneScales, type BoneScale } from './morph';
 import { DIP_AT, handPlans, PIP_AT, THUMB_IP_AT, type HandMeasure, type HandParts } from './handShape';
 import type { JawRig } from './head/faceRig';
+import type { FaceFit } from './head/faceFit';
 
 /** The free bone-texture slot that carries the parameters. */
 export const PARAM_SLOT = BONE_COUNT;
@@ -37,7 +41,10 @@ export const PRM = {
   /** Per hand (left, right): fingers' middle joint, index's middle joint, thumb swing, thumb end joint. */
   hand: [5, 9] as const,
 } as const;
-export const DEFORM_CHANNEL = { fingersL: 1, indexL: 2, thumbL: 3, fingersR: 4, indexR: 5, thumbR: 6, jaw: 7 } as const;
+export const DEFORM_CHANNEL = { fingersL: 1, indexL: 2, thumbL: 3, fingersR: 4, indexR: 5, thumbR: 6, jaw: 7, lidUp: 8, lidDown: 9 } as const;
+
+/** How much of the eyes' look down the upper lid takes along (times a lid vertex's weight). */
+export const LID_FOLLOW = 0.8;
 
 const views = new WeakMap<THREE.Skeleton, { arr: Float32Array; view: Float32Array }>();
 
@@ -83,6 +90,11 @@ void rdDeform( inout vec3 p, inout vec3 n, inout vec3 t ) {
   float w2 = aDef1.w;
   if ( ch > 6.5 ) {
     float a = prm[0].x * w1;
+    if ( ch > 7.5 ) {
+      a = ( P1.x > 0.0 ? prm[0].y : prm[0].z ) * w1;
+      if ( ch > 8.5 ) a += ${LID_FOLLOW.toFixed(2)} * max( - prm[1].x, 0.0 ) * w1;
+      else a = - a;
+    }
     vec3 k = vec3( 1.0, 0.0, 0.0 );
     p = P1 + rdRot( p - P1, k, a );
     n = rdRot( n, k, a );
@@ -169,12 +181,14 @@ export interface DeformVertex {
 
 /**
  * The two attributes for `count` vertices (template order) of one appearance: pivots carried to its rig.
- * `table` lists the vertices that move (all others get zeros, i.e. no deformation).
+ * `table` lists the vertices that move (all others get zeros, i.e. no deformation). `eyeShift`: how far this
+ * face's left eye stands from the template's (head/identity.ts; the right one mirrors x).
  */
-export function deformAttributes(table: ReadonlyMap<number, DeformVertex>, count: number, ref: Rig, rig: Rig): { a0: Float32Array; a1: Float32Array } {
+export function deformAttributes(table: ReadonlyMap<number, DeformVertex>, count: number, ref: Rig, rig: Rig, eyeShift: readonly number[] = [0, 0, 0]): { a0: Float32Array; a1: Float32Array } {
   const a0 = new Float32Array(count * 4);
   const a1 = new Float32Array(count * 4);
   const scales = boneScales(ref, rig);
+  const kh = scales[B.head].sx;
   // Pivots are shared by many vertices: carry each once.
   const carried = new Map<ArrayLike<number>, [number, number, number]>();
   const carry = (p: ArrayLike<number>, bone: number) => {
@@ -184,7 +198,8 @@ export function deformAttributes(table: ReadonlyMap<number, DeformVertex>, count
   };
   for (const [v, d] of table) {
     if (v >= count) continue;
-    const p1 = carry(d.p1, d.bone1);
+    let p1 = carry(d.p1, d.bone1);
+    if (d.ch >= DEFORM_CHANNEL.lidUp) p1 = [p1[0] + Math.sign(p1[0]) * eyeShift[0] * kh, p1[1] + eyeShift[1] * kh, p1[2] + eyeShift[2] * kh];
     a0[v * 4] = p1[0];
     a0[v * 4 + 1] = p1[1];
     a0[v * 4 + 2] = p1[2];
@@ -211,9 +226,9 @@ export const HAND_BONES = {
 
 /**
  * Which vertices of a template LOD move, and how: the fingers and thumbs (from the reshaped hands' parts,
- * pivots at their placed joints) and the jaw. Indices are template vertex order.
+ * pivots at their placed joints), the lids (about the `eyes`' centres) and the jaw. Indices are template vertex order.
  */
-export function deformTable(hands: readonly (HandMeasure | null)[], parts: HandParts, jaw: JawRig | null): Map<number, DeformVertex> {
+export function deformTable(hands: readonly (HandMeasure | null)[], parts: HandParts, jaw: JawRig | null, face?: Pick<FaceFit, 'lids'>, eyes?: readonly ArrayLike<number>[]): Map<number, DeformVertex> {
   const out = new Map<number, DeformVertex>();
   const smooth = (a: number, b: number, x: number) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -254,6 +269,8 @@ export function deformTable(hands: readonly (HandMeasure | null)[], parts: HandP
       }
     }
   }
+  if (face && eyes)
+    for (const [v, l] of face.lids) out.set(v, { ch: l.close < 0 ? DEFORM_CHANNEL.lidDown : DEFORM_CHANNEL.lidUp, p1: eyes[l.eye], bone1: B.head, w1: Math.abs(l.close) });
   if (jaw) for (const [v, w] of jaw.weights) if (!out.has(v)) out.set(v, { ch: DEFORM_CHANNEL.jaw, p1: jaw.hinge, bone1: B.head, w1: w });
   return out;
 }
@@ -284,6 +301,11 @@ export function deformPoint(p: ArrayLike<number>, a0: ArrayLike<number>, a1: Arr
     return [v[0] / l, v[1] / l, v[2] / l];
   };
   const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  if (ch > 7.5) {
+    const a = (P1[0] > 0 ? prm[PRM.blinkL] : prm[PRM.blinkR]) * w1;
+    rot(P1, [1, 0, 0], ch > 8.5 ? a + LID_FOLLOW * Math.max(-prm[PRM.gazePitch], 0) * w1 : -a);
+    return q;
+  }
   if (ch > 6.5) {
     rot(P1, [1, 0, 0], prm[PRM.jaw] * w1);
     return q;

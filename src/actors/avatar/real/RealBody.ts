@@ -33,10 +33,13 @@ import { makeCtx, srgb } from '../build/common';
 import { resolveOutfit } from '../build/outfit';
 import { morphBody, type BodyArrays } from './morph';
 import { refRig } from './refs';
-import { eyeMaterial, IRIS_COLORS, skinMaterial, type EyeLids } from './skin';
+import { eyeMaterial, IRIS_COLORS, skinMaterial } from './skin';
 import { deformAttributes, deformTable, paramsOf, type DeformVertex } from './deform';
-import { measureJaw, measureLids } from './head/faceRig';
-import { headMeasureOf } from './head/frame';
+import { measureJaw } from './head/faceRig';
+import { fitFace, setFaceRest, type FaceFit } from './head/faceFit';
+import { applyFace, eyeShift, faceKey, faceOf, faceShapes, restingLids, type Face, type FaceShapes } from './head/identity';
+import { headMeasureOf, measureHead } from './head/frame';
+import { MOUTH } from './head/beard';
 import { HandDriver } from '../anim/hands';
 import { FaceDriver } from '../anim/face';
 import { clusterDecimate, REAL_HEAD_CELL } from './decimate';
@@ -94,8 +97,10 @@ interface Template {
   handParts: HandParts[];
   /** LOD 0 vertices that bend in the shader (fingers, thumbs, jaw: real/deform.ts). */
   deform: Map<number, DeformVertex>;
-  /** The eye opening (head/faceRig.ts), for the eye shader's lids. */
-  lids: EyeLids;
+  /** The face at rest: the eyes' opening, lids and lips (head/faceFit.ts). */
+  face: FaceFit;
+  /** The axes faces differ along, per LOD, made on first use (head/identity.ts). */
+  shapes: (FaceShapes | undefined)[];
 }
 
 const templates = new Map<Sex, Template>();
@@ -208,13 +213,7 @@ function extract(scene: THREE.Object3D, normalMaps: THREE.Texture[], aoMaps: THR
     for (const h of hands) if (h) reshapeHand(lods[i], h, refRig(sex), parts);
     partsByLod.push(parts);
   }
-  // LOD 3: decimated from LOD 2 (no maps, so no UVs or tangents).
-  // Half-size cells on the head keep its silhouette (a skull and a chin, not a wedge).
-  const cells = new Array<number>(BONES.length).fill(1);
-  cells[B.head] = REAL_HEAD_CELL;
-  const d = clusterDecimate(lods[2], index[2], LOD3_TRIS, cells);
-  lods.push({ position: d.position, normal: d.normal, skinIndex: d.skinIndex, skinWeight: d.skinWeight });
-  index.push(d.index);
+  // The eyes and the face at rest (head/faceFit.ts), before anything is measured on or made from the heads.
   const em = find('eyes');
   const eyes = arrays(em);
   // Eye centres: the two clusters of the eye mesh (x > 0 is the figure's left).
@@ -229,14 +228,23 @@ function extract(scene: THREE.Object3D, normalMaps: THREE.Texture[], aoMaps: THR
   }
   c[0].divideScalar(n[0]);
   c[1].divideScalar(n[1]);
-  // The face's moving parts: the jaw and the lids (head/faceRig.ts), measured on LOD 0.
   let eyeR = 0;
   for (let i = 0; i < eyes.position.length / 3; i++)
     if (eyes.position[i * 3] > 0) eyeR = Math.max(eyeR, Math.hypot(eyes.position[i * 3] - c[0].x, eyes.position[i * 3 + 1] - c[0].y, eyes.position[i * 3 + 2] - c[0].z));
-  const lids = measureLids(lods[0], index[0], c[0].toArray(), eyeR, 1);
-  const jaw = measureJaw(lods[0], headMeasureOf(lods[0], sex));
-  const deform = deformTable(hands, partsByLod[0], jaw);
-  return { lods, uv, index, eyes, eyeIndex: (em.geometry.index!.array as Uint16Array).slice(), eyeCenters: c, normalMaps, aoMaps, hands, handParts: partsByLod, deform, lids };
+  const centers = c.map((v) => v.toArray());
+  const m0 = measureHead(lods[0], sex);
+  const face = fitFace(sex, lods, index[0], eyes, centers, eyeR, m0.chin + MOUTH.line * (m0.crown - m0.chin), m0.noseTip.z - 0.012);
+  setFaceRest(sex, face);
+  // LOD 3: decimated from LOD 2 (no maps, so no UVs or tangents).
+  // Half-size cells on the head keep its silhouette (a skull and a chin, not a wedge).
+  const cells = new Array<number>(BONES.length).fill(1);
+  cells[B.head] = REAL_HEAD_CELL;
+  const d = clusterDecimate(lods[2], index[2], LOD3_TRIS, cells);
+  lods.push({ position: d.position, normal: d.normal, skinIndex: d.skinIndex, skinWeight: d.skinWeight });
+  index.push(d.index);
+  const jaw = measureJaw(lods[0], headMeasureOf(lods[0], sex), face);
+  const deform = deformTable(hands, partsByLod[0], jaw, face, centers);
+  return { lods, uv, index, eyes, eyeIndex: (em.geometry.index!.array as Uint16Array).slice(), eyeCenters: c, normalMaps, aoMaps, hands, handParts: partsByLod, deform, face, shapes: [] };
 }
 
 // ---------------------------------------------------------------- per-appearance geometry
@@ -253,6 +261,8 @@ interface Entry {
   key: string;
   app: Appearance;
   rig: Rig;
+  /** Whose face it is (head/identity.ts). */
+  face: Face;
   eyes: THREE.BufferGeometry;
   /** Eye height of the morphed body (bind pose). */
   eyeY: number;
@@ -270,9 +280,10 @@ export const buildStats = { lods: 0, ms: 0, stageMax: { morph: 0, paint: 0, shel
 const MAX_ENTRIES = 40;
 let lastBuild = -Infinity;
 
-/** Cache key: everything that changes the morph or the painted garments (hair is the head module's). */
+/** Cache key: everything that changes the morph, the face or the painted garments (hair is the head module's). */
 export function realKey(app: Appearance): string {
-  return JSON.stringify([app.sex, app.age, app.build, Math.round(app.height * 1000), app.skin, app.garments, app.footwear ?? '', app.armor ?? null]);
+  // The hair's colour counts through the face it goes with (head/identity.ts), its cut does not.
+  return JSON.stringify([faceKey(app), app.sex, app.age, app.build, Math.round(app.height * 1000), app.skin, app.garments, app.footwear ?? '', app.armor ?? null]);
 }
 
 /**
@@ -284,6 +295,33 @@ export function realKey(app: Appearance): string {
  */
 const morphs = new Map<Entry, (BodyArrays | null)[]>();
 const MAX_MORPHED = 12;
+
+/** A template LOD with this person's own face (reference pose; the far LOD keeps the sculpt's). */
+function withFace(tpl: Template, lod: number, e: Entry): BodyArrays {
+  const src = tpl.lods[lod];
+  const shapes = (tpl.shapes[lod] ??= faceShapes(src, e.app.sex, refRig(e.app.sex)));
+  const position = src.position.slice();
+  const normal = src.normal.slice();
+  applyFace(shapes, e.face, position, normal);
+  return { ...src, position, normal };
+}
+
+/**
+ * Where each vertex of LOD 0 sits on the template's own head (metres from the head joint, before the person's
+ * face and size): the painted face is drawn from it, so brows, lips and lids lie on the features wherever a
+ * face has them. w = 0 marks the attribute as there (a geometry without it reads 1; skin.ts).
+ */
+function facePositions(tpl: Template, sex: Sex, count: number): Float32Array {
+  const p = tpl.lods[0].position;
+  const J = refRig(sex).joints;
+  const out = new Float32Array(count * 4);
+  for (let v = 0; v < p.length / 3; v++) {
+    out[v * 4] = Math.max(-1, Math.min(1, p[v * 3] - J[B.head * 3]));
+    out[v * 4 + 1] = Math.max(-1, p[v * 3 + 1] - J[B.head * 3 + 1]);
+    out[v * 4 + 2] = p[v * 3 + 2] - J[B.head * 3 + 2];
+  }
+  return out;
+}
 
 function morphedBody(e: Entry, lod: number): BodyArrays {
   let list = morphs.get(e);
@@ -304,7 +342,7 @@ function morphedBody(e: Entry, lod: number): BodyArrays {
     normal: new Float32Array(src.normal.length),
     tangent: src.tangent ? new Float32Array(src.tangent.length) : undefined,
   };
-  morphBody(src, refRig(e.app.sex), e.rig, out);
+  morphBody(lod < MAP_LODS ? withFace(tpl, lod, e) : src, refRig(e.app.sex), e.rig, out);
   const b: BodyArrays = { position: out.position, normal: out.normal, tangent: out.tangent, skinIndex: src.skinIndex, skinWeight: src.skinWeight };
   list[lod] = b;
   return b;
@@ -415,9 +453,10 @@ function* buildLodSteps(e: Entry, lod: number): Generator<void, LodData, void> {
   if (lod === 3) farHead(geo, e);
   if (split) {
     // Fingers, thumbs and jaw bend in the skin shader (real/deform.ts); appended cloth copies stay still.
-    const d = deformAttributes(tpl.deform, geo.getAttribute('position').count, refRig(e.app.sex), e.rig);
+    const d = deformAttributes(tpl.deform, geo.getAttribute('position').count, refRig(e.app.sex), e.rig, eyeShift(e.face));
     geo.setAttribute('aDef0', new THREE.BufferAttribute(d.a0, 4));
     geo.setAttribute('aDef1', new THREE.BufferAttribute(d.a1, 4));
+    geo.setAttribute('aFace', new THREE.BufferAttribute(facePositions(tpl, e.app.sex, geo.getAttribute('position').count), 4));
   }
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, e.rig.height * 0.5, 0), e.rig.height * 1.15);
   if (shells) shells.geometry.boundingSphere = geo.boundingSphere.clone();
@@ -579,9 +618,17 @@ function sharedEyes(sex: Sex, tpl: Template) {
 function buildEntry(app: Appearance): Entry {
   const tpl = templates.get(app.sex)!;
   const rig = computeRig(app);
-  // Eyes: morphed with the head bone.
+  const face = faceOf(app);
+  // Eyes: where this face has them, morphed with the head bone.
+  const shift = eyeShift(face);
+  const at = tpl.eyes.position.slice();
+  for (let i = 0; i < at.length; i += 3) {
+    at[i] += Math.sign(at[i]) * shift[0];
+    at[i + 1] += shift[1];
+    at[i + 2] += shift[2];
+  }
   const eo = { position: new Float32Array(tpl.eyes.position.length), normal: new Float32Array(tpl.eyes.normal.length) };
-  morphBody(tpl.eyes, refRig(app.sex), rig, eo);
+  morphBody({ ...tpl.eyes, position: at }, refRig(app.sex), rig, eo);
   const eg = new THREE.BufferGeometry();
   eg.setAttribute('position', new THREE.BufferAttribute(eo.position, 3));
   eg.setAttribute('normal', new THREE.BufferAttribute(eo.normal, 3));
@@ -596,7 +643,7 @@ function buildEntry(app: Appearance): Entry {
   packSkinned(eg);
   eg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, rig.height * 0.5, 0), rig.height * 1.15);
   rig.eyeHeight = ey;
-  return { key: realKey(app), app, rig, eyes: eg, eyeY: ey, lods: new Array(REAL_LODS).fill(null), refs: 0, headHelmets: false, version: 0 };
+  return { key: realKey(app), app, rig, face, eyes: eg, eyeY: ey, lods: new Array(REAL_LODS).fill(null), refs: 0, headHelmets: false, version: 0 };
 }
 
 function acquire(app: Appearance): Entry {
@@ -790,6 +837,7 @@ export class RealBody {
     // Skinned meshes cull on their own sphere, not the geometry's (see mountHead).
     this.eyes.boundingSphere = this.entry.eyes.boundingSphere!.clone();
     this.eyes.visible = this.lod < EYE_LODS && !this.firstPerson;
+    this.face.restLids = restingLids(this.look);
     this.mountHead();
     this.applyShells();
   }
@@ -901,7 +949,7 @@ export class RealBody {
   /** Iris, lid skin and the template's lid opening. */
   private eyeMaterial(): THREE.Material {
     const app = this.look;
-    return eyeMaterial(irisFor(app), app.skin, templates.get(app.sex)!.lids, app.sex);
+    return eyeMaterial(irisFor(app), app.skin, templates.get(app.sex)!.face.eye, app.sex);
   }
 
   /**
@@ -986,6 +1034,7 @@ export class RealBody {
       this.eyes!.geometry = this.entry.eyes;
       this.eyes!.boundingSphere = this.entry.eyes.boundingSphere!.clone();
       this.eyes!.material = this.eyeMaterial();
+      this.face.restLids = restingLids(app);
       this.mountHead();
     }
     // Keep the LOD in use; the geometry is built now (the look just changed, there is no old mesh to keep).

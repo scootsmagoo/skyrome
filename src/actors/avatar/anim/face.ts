@@ -90,6 +90,8 @@ export class FaceDriver {
   /** Screenshots and tests: hold the lids (0 open ... 1 shut) or the jaw (0..1) at a value; null lets them live. */
   debugBlink: number | null = null;
   debugJaw: number | null = null;
+  /** How far this face's lids rest shut between blinks (0 ... about 0.3; head/identity.ts). */
+  restLids = 0;
 
   constructor(private readonly rnd: () => number = Math.random) {
     this.nextBlink = BLINK_GAP[0] * rnd() + 0.5 * BLINK_GAP[1] * rnd();
@@ -138,7 +140,8 @@ export class FaceDriver {
         this.nextBlink = BLINK_GAP[0] + (BLINK_GAP[1] - BLINK_GAP[0]) * this.rnd();
       }
     }
-    const blink = this.debugBlink ?? (this.blinkT >= 0 ? blinkCurve(this.blinkT) : 0);
+    const shut = this.debugBlink ?? (this.blinkT >= 0 ? blinkCurve(this.blinkT) : 0);
+    const blink = this.restLids + (1 - this.restLids) * shut;
     // Speech.
     let jawWant = 0;
     if (this.speaking) {

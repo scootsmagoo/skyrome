@@ -6,7 +6,7 @@
  *
  *  - skinWeight  float × 4 in [0, 1]   → normalized uint16 (error ≤ 8e-6 of a weight)
  *  - skinIndex   any int < 256          → uint8 (the rig has 25 bones)
- *  - normal, tangent, strand in [−1, 1] → normalized int16 (error ≤ 2e-5)
+ *  - normal, tangent, strand, aFace (metres from the head joint) in [−1, 1] → normalized int16 (error ≤ 2e-5)
  *  - color, uv in [0, 1]                → normalized uint16 (finer than any 8-bit texel or colour step)
  *
  * The shaders read the same floats (WebGL normalizes on fetch); `BufferAttribute.getX/getComponent`
@@ -24,6 +24,7 @@ const RULES: Record<string, Kind> = {
   normal: 'snorm16',
   tangent: 'snorm16',
   strand: 'snorm16',
+  aFace: 'snorm16',
   color: 'unorm16',
   uv: 'unorm16',
 };
