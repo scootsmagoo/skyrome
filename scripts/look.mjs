@@ -4,6 +4,7 @@
  *
  *   node scripts/look.mjs [--group ground,houses,monuments,bodies,clothes] [--only name,name]
  *                         [--out .shots/look] [--query 'graphics=low'] [--size 1280x720] [--list]
+ *                         [--hour 22] [--weather rain]   (instead of the views' own)
  *
  * One boot per page the groups need (Rome, or the avatar plaza), then every view in turn, each with
  * its hour. Nobody walks through the ground and building views (people are hidden there). Prints
@@ -58,6 +59,8 @@ if (args.list) {
   for (const v of views) console.log(`${v.group.padEnd(10)} ${v.name}`);
   process.exit(0);
 }
+if (args.hour) for (const v of views) if (v.at) v.hour = Number(args.hour);
+if (args.weather) for (const v of views) v.weather = String(args.weather);
 const [vw, vh] = String(args.size ?? '1280x720').split('x').map(Number);
 const outDir = resolve(root, args.out ?? '.shots/look');
 mkdirSync(outDir, { recursive: true });
@@ -163,6 +166,7 @@ await Promise.all(
             const game = window.__skyrome.game;
             game.time.setHour?.(v.hour);
             if (!game.time.setHour) game.console?.exec(`sethour ${v.hour}`);
+            if (v.weather) game.sky.setWeather(v.weather, 0);
             const p = game.player;
             if (Math.hypot(p.position.x - v.at[0], p.position.z - v.at[1]) > 0.5) {
               p.teleport({ x: v.at[0], y: (game.heightmap?.heightAt(v.at[0], v.at[1]) ?? 10) + 0.3, z: v.at[1] }, 0);
