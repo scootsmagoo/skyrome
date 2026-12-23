@@ -173,12 +173,13 @@ const MAP_FRAGMENT = /* glsl */ `
     // One coarse and one fine reading of the wall's own noise carry all the patterns below.
     float skN1 = skNoise2( vec2( skU * 0.55, vSkWorld.y * 0.8 ) + 3.0 );
     float skN2 = skNoise2( skWc * 3.7 + 29.0 );
-    // The splash zone: rain throws the street's dirt up the wall. A dun film, thickest at the foot,
-    // that thins out over 0.5 to 1.3 m with no edge of its own.
+    // The splash zone: rain throws the street's dirt up the wall. A dun film that covers brick and
+    // joint alike, thickest at the foot, thinning out over 0.5 to 1.3 m in spatters.
     float skTop = 0.45 + 0.85 * skN1;
     float skG = 1.0 - smoothstep( 0.0, skTop, skH );
-    skG *= 0.75 + 0.5 * ( skN2 - 0.5 );
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.5, 0.44, 0.36 ) + vec3( 0.028, 0.021, 0.013 ), clamp( skG * 0.95 * skG0, 0.0, 1.0 ) );
+    skG = clamp( skG + 2.4 * skG * ( 1.0 - skG ) * ( skN2 - 0.5 ), 0.0, 1.0 );
+    vec3 skFilm = mix( diffuseColor.rgb * vec3( 0.55, 0.48, 0.4 ), vec3( 0.125, 0.094, 0.062 ), 0.6 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, skFilm, min( skG * 1.05 * skG0, 1.0 ) );
     // Rising damp: the wall is a shade darker up to a tide line that wanders at knee to hip height.
     float skTide = 0.35 + 1.1 * skNoise2( vec2( skU * 0.31, 7.0 ) ) + 0.18 * ( skN2 - 0.5 );
     float skWet = 1.0 - smoothstep( skTide - 0.22, skTide, skH );
@@ -371,5 +372,5 @@ export function applyShaderPatch(
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SK_WEAR\nroughnessFactor *= 1.0 - 0.25 * skWearK;\n#endif\n#ifdef SK_PUDDLE\nroughnessFactor = mix( roughnessFactor, 0.07, skPuddleK );\n#endif')
       .replace('#include <normal_fragment_maps>', normalFragmentMaps());
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v9';
+  material.customProgramCacheKey = () => 'skyrome-macro-v10';
 }

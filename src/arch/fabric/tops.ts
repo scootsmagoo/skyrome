@@ -134,8 +134,12 @@ export function timberTop(F: Draw, x0: number, x1: number, y0: number, y1: numbe
       if (y1 - 0.18 - (o.y1 + 0.12) > 0.1) F.span(plaster, a, o.y1 + 0.12, zo + 0.025, b, y1 - 0.18, zi);
     } else {
       F.span(plaster, a, y0 + 0.16, zo + 0.025, b, y1 - 0.18, zi);
-      const up = (i % 2) === 0;
-      F.rod(wood, { x: a, y: up ? y0 + 0.2 : y1 - 0.22, z: zo + 0.02 }, { x: b, y: up ? y1 - 0.22 : y0 + 0.2, z: zo + 0.02 }, 0.055, 4, { shadow: false });
+      // A stay across the corner bays, a rail across the others (Herculaneum's House of the opus
+      // craticium is a plain grid; a brace in every bay is a later age's half-timbering).
+      const first = i === 0, last = i === posts.length - 2;
+      const ym = (y0 + y1) / 2, up = last;
+      if (!first && !last) F.span(wood, a, ym - 0.05, zo, b, ym + 0.05, zi);
+      else F.rod(wood, { x: a, y: up ? y0 + 0.2 : y1 - 0.22, z: zo + 0.02 }, { x: b, y: up ? y1 - 0.22 : y0 + 0.2, z: zo + 0.02 }, 0.055, 4, { shadow: false });
     }
   }
 }
