@@ -957,11 +957,28 @@ function taperZ(g: THREE.BufferGeometry, fx: number, fy: number) {
 }
 
 let ramMat: THREE.Material | null = null;
-/** Bronze for the rams: oiled and rubbed, and plain (the statuary bronze's stains read as wood grain on their flat faces). */
+/** One pixel of a texture: the material keeps the shader of a mapped one without its pattern. */
+function plainMap(r: number, g: number, b: number, like: THREE.Texture): THREE.Texture {
+  const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+  t.colorSpace = like.colorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * Bronze for the rams: oiled and rubbed, and plain (the statuary bronze's stains read as wood grain on their flat
+ * faces). A copy of that bronze with one-pixel maps, so it adds no shader program to the first look round the Forum.
+ */
 export function ramBronze(): THREE.Material {
   if (!ramMat) {
-    const m = new THREE.MeshStandardMaterial({ color: '#c99a5c', roughness: 0.46, metalness: 1 });
-    applyShaderPatch(m, { metal: true });
+    const m = (getMaterial('bronze') as THREE.MeshStandardMaterial).clone();
+    if (m.map) m.map = plainMap(255, 255, 255, m.map);
+    if (m.normalMap) m.normalMap = plainMap(128, 128, 255, m.normalMap);
+    if (m.roughnessMap) m.roughnessMap = plainMap(255, 255, 255, m.roughnessMap);
+    m.color.set('#c99a5c');
+    m.roughness = 0.46;
+    m.metalness = 1;
+    applyShaderPatch(m, { metal: true }); // a clone does not carry the patch
     m.name = 'forum:ram-bronze';
     ramMat = m;
   }
