@@ -93,6 +93,19 @@ export function settleProps(props: { kind: string; base: THREE.Vector3; geoms: T
   }
 }
 
+/**
+ * Marble boxes the size of a wall are masonry, blocks and joints (`marble_ashlar`), not one polished
+ * sheet: a pier over 2 m high, or a wall over 1.2 m high and 3 m long. Thin slabs stay whole.
+ */
+export function masonryBox(geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4): boolean {
+  if (geometry.getAttribute('position').count !== 24 || geometry.type !== 'BoxGeometry') return false;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  geometry.boundingBox!.getSize(tmpPos);
+  if (matrix) tmpPos.multiply(tmpScale.setFromMatrixScale(matrix));
+  const { x: w, y: h, z: d } = tmpPos;
+  return Math.max(w, d) >= 0.6 && (h >= 2 || (h >= 1.2 && Math.max(w, d) >= 3));
+}
+
 /** Time spent separating coplanar faces (for profiling). */
 export const coplanarStats = { ms: 0, builds: 0 };
 
@@ -161,6 +174,7 @@ export class MeshBuilder {
    * shared library id or, for one-off textured surfaces, a THREE.Material (merged per instance).
    */
   add(geometry: THREE.BufferGeometry, material: MaterialId | THREE.Material, matrix?: THREE.Matrix4, opts: AddOptions = {}): this {
+    if (material === 'marble' && (opts.uv ?? 'box') === 'box' && masonryBox(geometry, matrix)) material = 'marble_ashlar';
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     if (matrix) g.applyMatrix4(matrix);
     if (!g.getAttribute('normal')) g.computeVertexNormals();

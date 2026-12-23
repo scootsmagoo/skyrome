@@ -4,6 +4,7 @@
  * large-scale variation the shader adds. Pure data — no DOM, safe to import in tests.
  */
 import type { MaterialId } from '../materialIds';
+import type { AshlarSpec } from './stonePatch';
 import statsJson from './stats.gen.json';
 
 /**
@@ -73,21 +74,27 @@ export interface MaterialRecipe {
   flake?: number;
   /** Damp patches, clear puddles and smudges on flat ground (0 = off; ~1 for streets). */
   puddle?: number;
+  /** Cut into blocks with joints, each block its own piece of the stone (stonePatch.ts). */
+  ashlar?: AshlarSpec;
+  /** Colour (sRGB hex) and strength of the albedo map's dark veins. Photo sets only. */
+  vein?: { color: number; amount: number };
 }
 
 export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // stone
   // White marble's scanned veining is softened (contrast) so forms in shade read before the veins.
-  marble: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.5, weather: 0.5, mottle: 0.1, grain: 0.25 },
-  marble_veined: { set: 'marble_veined', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.8, weather: 0.35 },
-  marble_giallo: { set: 'marble', tile: 2.0, normal: 0.6, macro: 0.08, contrast: 0.6, weather: 0.35 },
-  marble_pavonazzetto: { set: 'marble_veined', tile: 2.0, normal: 0.6, macro: 0.05, contrast: 0.9, weather: 0.35 },
+  marble: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.5, weather: 0.15, mottle: 0.05, grain: 0.25 },
+  // The same stone as wall masonry (Luna blocks in 0.6 m courses): MeshBuilder.box picks it for wall-sized boxes.
+  marble_ashlar: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.2, mottle: 0.04, grain: 0.25, ashlar: { block: [1.5, 0.6], joint: 0.008, tone: 0.06 } },
+  marble_veined: { set: 'marble_veined', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.8, weather: 0.15 },
+  marble_giallo: { set: 'marble_veined', tile: 1.6, normal: 0.6, macro: 0.08, contrast: 0.7, weather: 0.1, vein: { color: 0x9c4a2c, amount: 0.7 } },
+  marble_pavonazzetto: { set: 'marble_veined', tile: 2.0, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.1, vein: { color: 0x5e3350, amount: 0.8 } },
   porphyry: { proc: 'porphyry', tile: 0.8, macro: 0.04 },
-  // Procedural ashlar travertine (laminae, voids along the bedding, hairline joints), drawn for a
-  // 2.4 × 1.2 m repeat: two 0.6 m courses, smooth as in AD 113 (the pockmarks are medieval).
-  travertine: { proc: 'travertine', tile: [2.4, 1.2], normal: 0.4, macro: 0.09, weather: 0.7, grain: 0.5 },
-  tufa: { set: 'tufa', tile: 2.0, macro: 0.1, weather: 0.6, grain: 1 },
-  peperino: { set: 'peperino', tile: 1.6, macro: 0.08, weather: 0.6, grain: 1 },
+  // Procedural travertine (laminae, voids along the bedding), drawn for a 2.4 × 1.2 m repeat and cut
+  // into blocks by the shader: smooth as in AD 113 (the pockmarks are medieval).
+  travertine: { proc: 'travertine', tile: [2.4, 1.2], normal: 0.5, macro: 0.07, weather: 0.35, grain: 0.5, ashlar: { block: [1.5, 0.6], joint: 0.01, tone: 0.09 } },
+  tufa: { set: 'tufa', tile: 2.0, macro: 0.08, contrast: 0.6, weather: 0.45, grain: 1, ashlar: { block: [1.3, 0.6], joint: 0.018, tone: 0.13 } },
+  peperino: { set: 'peperino', tile: 1.6, macro: 0.06, contrast: 0.7, weather: 0.45, grain: 1, ashlar: { block: [1.4, 0.6], joint: 0.014, tone: 0.1 } },
   basalt: { set: 'basalt', tile: 2.0, macro: 0.08, weather: 0.4, grain: 1 },
   rock: { set: 'rock', tile: 3.5, macro: 0.12, detile: true, grain: 1.2 },
   // masonry / plaster

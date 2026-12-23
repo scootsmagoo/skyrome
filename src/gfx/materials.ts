@@ -109,6 +109,9 @@ function createMaterial(id: MaterialId): THREE.Material {
     grain: recipe.grain,
     flake: recipe.flake,
     puddle: recipe.puddle,
+    ashlar: recipe.ashlar,
+    tile: typeof recipe.tile === 'number' ? [recipe.tile, recipe.tile] : recipe.tile,
+    vein: recipe.vein && { color: new THREE.Color(recipe.vein.color), amount: recipe.vein.amount },
   });
   return m;
 }
