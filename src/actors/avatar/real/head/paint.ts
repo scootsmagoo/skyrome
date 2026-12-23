@@ -32,7 +32,7 @@ export function makeSkinPaint(app: Appearance, H: HeadSurface, rig: Rig, helmet:
   const beard = !female && app.age !== 'child' ? app.beard ?? 'none' : 'none';
   const beardCode = beard === 'full' ? 3 : beard === 'short' ? 2 : beard === 'stubble' ? 1 : !female && app.age !== 'child' ? 1 : 0;
   const stubAmt = beard === 'stubble' ? 0.85 : beard === 'none' ? (beardCode ? 0.16 : 0) : 1;
-  const brow = mixC(shade(skin, 0.75), hair, old ? 0.5 : 0.78);
+  const brow = mixC(shade(skin, 0.5), shade(hair, 0.75), old ? 0.6 : 0.8);
   const lip = mixC(shade(skin, 0.8), srgb(female ? '#a24f4a' : '#8a4a40'), female ? 0.55 : 0.4);
   const roots = shade(hair, 0.55);
   const line = hairlineOf(style, female, (H.earTop - H.chin) / H.H);

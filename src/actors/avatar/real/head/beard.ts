@@ -100,7 +100,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
   const count = (n: number) => Math.round(n * (lod === 0 ? 1 : lod === 1 ? 0.34 : 0.12));
   const wide = lod === 0 ? 1 : lod === 1 ? 1.5 : 2.2;
   const thick = (full ? 7 : 3) * mm;
-  const below = (full ? 30 : 5) * mm;
+  const below = (full ? 20 : 4) * mm;
   const A = 1.5;
 
   const snap = skinSnap(body, H);
@@ -108,9 +108,9 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
     // On the skin itself where it is measured (the jaw, chin and cheeks), else on the head's surface table.
     if (yf >= 0) return snap ? snap(H.at(yf, th), off + 0.4 * mm) : H.at(yf, th).addScaledVector(H.normalAt(yf, th), off);
     // Below the chin the beard hangs on, jutting forward a little.
-    const p = snap ? snap(H.at(0, th), off + 0.4 * mm) : H.at(0, th).addScaledVector(H.normalAt(0.02, th), off);
-    p.y += yf * H.H;
-    p.z += -yf * H.H * 0.25 * Math.max(0, Math.cos(th));
+    const p = snap ? snap(H.at(0.04, th), off + 0.4 * mm) : H.at(0.04, th).addScaledVector(H.normalAt(0.04, th), off);
+    p.y = Math.min(p.y, H.chin + 0.03 * H.H) + yf * H.H;
+    p.z += -yf * H.H * 0.12 * Math.max(0, Math.cos(th));
     return p;
   };
   /** How dense the beard is at (yf, a): thin over the last centimetre and a half to the cheek and the ear. */
@@ -147,7 +147,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
     const top = beardTop(a) - (4 * mm) / H.H;
     const yf0 = lerp(top, (-below * 0.35 * (1 - smooth(0.2, 0.9, a))) / H.H + 0.015, (i * 0.5698403) % 1);
     const d = dense(yf0, a);
-    if (rng.next() > d + 0.25) continue;
+    if (rng.next() > d * 1.15 + 0.1) continue;
     const front = 1 - smooth(0.25, 1.1, a);
     const shade = rng.range(0.82, 1.08);
     const normal = (yf: number, t: number) => H.normalAt(Math.min(0.9, Math.max(0.04, yf)), t);
@@ -158,11 +158,11 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
       const nn = normal(yf0, th);
       const path = [P(yf0 + h, th, lift * 0.6), P(yf0, th, lift + 2 * mm), P(yf0 - h, th, lift * 0.8)];
       const up = new THREE.Vector3(0, 0.4, 0);
-      b.card(path, () => w, [nn.clone().add(up).normalize(), nn, nn.clone().sub(up).normalize()], jitter(0.18, shade), CURLS[rng.int(0, 3)], { shade: () => 1, round: 0.4, flip: rng.chance(0.5), rnd: rng.next() });
+      b.card(path, () => w, [nn.clone().add(up).normalize(), nn, nn.clone().sub(up).normalize()], jitter(0.18, shade), CURLS[rng.int(0, 2)], { shade: () => 1, round: 0.4, flip: rng.chance(0.5), rnd: rng.next() });
       continue;
     }
-    const len = (full ? 17 + 20 * front : 11) * mm * rng.range(0.75, 1.15);
-    const w = (full ? 14 : 10) * mm * wide * rng.range(0.8, 1.2);
+    const len = (full ? 17 + 12 * front : 11) * mm * rng.range(0.75, 1.15);
+    const w = (full ? 14 : 10) * mm * wide * rng.range(0.8, 1.2) * (0.6 + 0.4 * d);
     const drift = rng.range(-0.05, 0.05) - 0.05 * Math.sign(th) * smooth(0.5, 1.1, a);
     const lift = thick * d * rng.range(0.7, 1.25) + 0.8 * mm;
     const path: THREE.Vector3[] = [];
@@ -174,7 +174,7 @@ export function buildBeard(H: HeadSurface, style: BeardStyle, color: THREE.Color
       path.push(P(yf, at, lift * (0.35 + 0.8 * t) + (full ? 2.5 : 1) * mm * t));
       nrm.push(normal(yf, at));
     }
-    b.card(path, (t) => w * (1 - 0.25 * t), nrm, jitter(0.16, shade), LOCKS[d < 0.6 ? 2 : rng.int(0, 1)], { shade: (t) => 0.68 + 0.36 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
+    b.card(path, (t) => w * (1 - 0.25 * t), nrm, jitter(0.16, shade), LOCKS[d < 0.75 ? 2 : rng.int(0, 1)], { shade: (t) => 0.78 + 0.26 * t, flip: rng.chance(0.5), rnd: rng.next(), v1: 0.98 });
   }
 
   // Moustache: short hairs from under the nose, combed out and down along the lip to the corner of the mouth.

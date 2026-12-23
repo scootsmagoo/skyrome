@@ -45,6 +45,11 @@ float hrShift = 0.0;
 float hrOpen = 1.0;
 `;
 
+/** The two lines of three.js's direct light the hair replaces (hairMaterial.test: they must still be there). */
+export const LIT = 'vec3 irradiance = dotNL * directLight.color;';
+/** The mirror-like highlight: on a card that faces away (the normals are the head's) it blew up into white sparks. */
+export const GLOSS = 'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;';
+
 const KK = `vec3 hL = directLight.direction;
 	float hNL = saturate( ( dot( geometryNormal, hL ) + 0.3 ) / 1.3 );
 	vec3 irradiance = hNL * directLight.color;
@@ -79,7 +84,8 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
     );
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
-    .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', KK))
+    .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(LIT, KK).replace(GLOSS, ''))
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.25;')
     .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
     .replace(
       '#include <map_fragment>',
@@ -136,6 +142,6 @@ export function hairMaterial(): THREE.MeshStandardMaterial {
     envMapIntensity: 0.55,
   });
   mat.onBeforeCompile = patchHair;
-  mat.customProgramCacheKey = () => 'real-hair-v6';
+  mat.customProgramCacheKey = () => 'real-hair-v7';
   return mat;
 }

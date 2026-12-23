@@ -137,11 +137,15 @@ export const PAINT_COLOR = /* glsl */ `
     float arch = sin(t * 2.5) * (0.0085 + 0.0035 * uLook.x) - 0.0035 * t * t;
     float yb = uHead.w + arch + 0.0015 * uLook.x;
     float thick = mix(0.0052, 0.0014, pow(t, 1.1)) * uLook.y;
-    float inBrow = smoothstep(thick + aa, thick - aa * 0.5, abs(q.y - yb)) * smoothstep(0.004, 0.014, ax) * smoothstep(0.068, 0.054, ax) * fr;
-    float strands = sk_noise(vec3(q.y * 1300.0 - ax * 150.0, ax * 90.0, 0.5)) * 0.65 + sk_noise(vec3(q.y * 2900.0, ax * 200.0, 1.5)) * 0.35;
-    float dens = inBrow * (0.5 + 0.5 * strands) * (1.0 - 0.15 * t);
-    col = mix(col, uBrowC, clamp(dens * (1.15 - 0.2 * uLook.x), 0.0, 1.0));
-    tint *= 1.0 - 0.05 * inBrow;
+    // Single hairs: up and outward at the inner end, along the brow at its tail. Their ends make the edge ragged.
+    float bt = mix(0.35, 1.35, smoothstep(0.0, 0.75, t));
+    float by = q.y - yb;
+    vec2 bh = vec2(ax * cos(bt) - by * sin(bt), ax * sin(bt) + by * cos(bt));
+    float hair = sk_noise(vec3(bh.x * 1900.0, bh.y * 170.0, 0.5));
+    hair = mix(0.5, hair, smoothstep(0.0014, 0.0006, aa));
+    float body = abs(by) / (thick + aa) + (0.5 - hair) * 1.1;
+    float inBrow = smoothstep(1.25, 0.45, body) * smoothstep(0.004, 0.017, ax + 0.004 * hair) * smoothstep(0.07, 0.052, ax) * fr;
+    col = mix(col, uBrowC, inBrow * (0.45 + 0.5 * smoothstep(0.25, 0.7, hair)));
   }
 
   // ---- nostrils and the creases of the nose wings
@@ -192,8 +196,9 @@ export const PAINT_COLOR = /* glsl */ `
     float hd = az * 57.2958;
     float hs = (pt_hairline(hd + 2.0) - pt_hairline(max(hd - 2.0, 0.0))) * 39.1;
     float dist = (yf - pt_hairline(hd)) * uHead.y / sqrt(1.0 + hs * hs);
-    dist += 0.005 * (sk_noise(q * 160.0) - 0.5);
-    float s = smoothstep(-0.005, 0.011, dist);
+    dist += 0.008 * (sk_noise(q * 130.0) - 0.5);
+    // Longer in running out at the nape.
+    float s = smoothstep(-0.004, 0.012 + 0.014 * smoothstep(100.0, 130.0, hd), dist);
     if (uMisc.w > 1.0) s *= 1.0 - 0.94 * smoothstep(0.79, 0.92, yf);
     // Single roots at the edge; finer than a pixel they fade to their mean (no shimmer at a distance).
     float roots = mix(0.55, smoothstep(0.35, 0.7, sk_noise(q * 1700.0)), smoothstep(0.0012, 0.0005, aa));

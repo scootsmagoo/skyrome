@@ -3,11 +3,11 @@
  * 1024 x 1024 RGBA, four regions side by side (u ranges in HAIR_UV). Hairs are drawn one by one, back to front:
  *
  *   strand  (u 0 .. 0.25)     four locks (LOCKS, 128 x 512 each, root at v = 0): 0 and 1 are dense locks whose
- *                             hairs gather into a few points, 2 is a wisp of loose hairs, 3 a long lock that
- *                             thins only near its end. Roots fade in, so a card has no visible root line;
- *   curl    (u 0.25 .. 0.5)   four clumps of curls (CURLS, 256 x 256 each): locks that wind up toward their
- *                             tips, each a bundle of hairs, rounded and shadowed where one lies over another;
- *   plait   (u 0.5 .. 0.75)   an opaque braid of three bundles (v along the plait, u around the tube, repeats);
+ *                             hairs gather into a few points, 2 is a wisp of loose hairs, 3 a strand ragged at
+ *                             both ends, to lie on combed hair. Hairs start at different heights, so a card has no root line;
+ *   curl    (u 0.25 .. 0.5)   four clumps of curls (CURLS, 256 x 256 each): 0 to 2 of many locks that wind up
+ *                             toward their tips, each a bundle of hairs, shadowed where one lies over another; 3 one ringlet;
+ *   plait   (u 0.5 .. 0.75)   a braid of three bundles seen from its face (v along it, u across it, repeats);
  *   sheet   (u 0.75 .. 1)     combed hair, hair beside hair along v (repeats in v). Alpha is each hair's rank:
  *                             the material keeps the hairs ranked above the vertex's `fade`, so a hairline or a
  *                             bald crown thins out hair by hair.
@@ -30,7 +30,7 @@ export const HAIR_UV = {
 
 /** A card's rectangle in the texture: u0, u1, v0 (root), v1 (tip). */
 export type Rect = readonly [number, number, number, number];
-/** The four locks of the strand region: dense, dense and curved, wispy, long. */
+/** The four locks of the strand region: dense, dense and curved, wispy, ragged at both ends. */
 export const LOCKS: readonly Rect[] = [
   [0.003, 0.122, 0.002, 0.494],
   [0.128, 0.247, 0.002, 0.494],
@@ -39,6 +39,9 @@ export const LOCKS: readonly Rect[] = [
 ];
 /** The four clumps of the curl region. */
 export const CURLS: readonly Rect[] = [0, 1, 2, 3].map((k) => [0.252, 0.498, k * 0.25 + 0.003, k * 0.25 + 0.247] as const);
+
+/** Full turns of a bundle in one repeat of the plait region. */
+export const PLAIT_TURNS = 6;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (a: number, b: number, x: number) => {
@@ -157,7 +160,7 @@ function blur(src: Float32Array, w: number, h: number, r: number, wrapY: boolean
 }
 
 /** A lock of straight hair: `n` hairs gathered into `clumps` points, ending between `end` (fractions of v). */
-function drawLock(p: Patch, rng: Rng, o: { n: number; clumps: number; end: [number, number]; gather: number; bend: number; wave: number; loose: number }) {
+function drawLock(p: Patch, rng: Rng, o: { n: number; clumps: number; end: [number, number]; gather: number; bend: number; wave: number; loose: number; start: number }) {
   const { w, h } = p;
   const tips = Array.from({ length: o.clumps }, (_, c) => ({
     x0: (c + 0.5) / o.clumps,
@@ -171,7 +174,7 @@ function drawLock(p: Patch, rng: Rng, o: { n: number; clumps: number; end: [numb
     const c = tips[Math.floor(rng.next() * o.clumps)];
     const off = rng.range(-1, 1); // across the clump
     const loose = rng.chance(o.loose);
-    return { c, off, loose, z: c.z + 0.5 * (1 - off * off) + rng.range(0, 0.25), tone: rng.range(0.62, 1), w: rng.range(0.55, 0.95), end: Math.min(0.985, c.end * (loose ? rng.range(0.6, 1.1) : rng.range(0.84, 1.03))), ph: rng.range(0, 6.3), stray: loose ? rng.range(-0.12, 0.12) : 0, id: rng.next() };
+    return { c, off, loose, z: c.z + 0.5 * (1 - off * off) + rng.range(0, 0.25), tone: rng.range(0.62, 1), w: rng.range(0.55, 0.95), end: Math.min(0.985, c.end * (loose ? rng.range(0.6, 1.1) : rng.range(0.84, 1.03))), ph: rng.range(0, 6.3), stray: loose ? rng.range(-0.12, 0.12) : 0, id: rng.next(), start: o.start * Math.pow(rng.next(), 1.5) };
   });
   hairs.sort((a, b) => a.z - b.z);
   for (const s of hairs) {
@@ -186,8 +189,8 @@ function drawLock(p: Patch, rng: Rng, o: { n: number; clumps: number; end: [numb
         out[0] = (0.06 + 0.88 * clamp01(x)) * w;
         out[1] = v * h;
       },
-      (t) => s.w * smooth(0, 0.05, t) * (1 - 0.75 * smooth(0.6, 1, t)),
-      (t) => s.tone * (0.72 + 0.28 * smooth(0, 0.35, t)) * (0.78 + 0.22 * (1 - s.off * s.off)),
+      (t) => s.w * smooth(s.start, s.start + 0.06, t) * (1 - 0.75 * smooth(0.6, 1, t)),
+      (t) => s.tone * (0.86 + 0.14 * smooth(0, 0.35, t)) * (0.78 + 0.22 * (1 - s.off * s.off)),
       () => s.z,
       s.id,
     );
@@ -195,7 +198,7 @@ function drawLock(p: Patch, rng: Rng, o: { n: number; clumps: number; end: [numb
 }
 
 /** A clump of curls: locks that wind up toward the tip, each a bundle of hairs. */
-function drawCurls(p: Patch, rng: Rng, o: { locks: number; size: [number, number]; turn: [number, number] }) {
+function drawCurls(p: Patch, rng: Rng, o: { locks: number; size: [number, number]; turn: [number, number]; wide?: number; spread?: number }) {
   const { w, h } = p;
   for (let l = 0; l < o.locks; l++) {
     const z = l / o.locks;
@@ -204,12 +207,12 @@ function drawCurls(p: Patch, rng: Rng, o: { locks: number; size: [number, number
     const turns = rng.range(o.turn[0], o.turn[1]) * Math.PI * 2;
     // The eye of the curl, spread over the clump (the first ones, underneath, reach further out).
     const a = rng.range(0, 6.3);
-    const d = Math.sqrt(rng.next()) * (0.5 * w - R - 0.075 * w - 3);
+    const d = Math.sqrt(rng.next()) * (0.5 * w - R - 0.075 * w - 3) * (o.spread ?? 1);
     const cx = w / 2 + Math.cos(a) * d;
     const cy = h / 2 + Math.sin(a) * d;
     const th0 = rng.range(0, 6.3);
-    const wide = rng.range(0.03, 0.055) * w;
-    const n = 15;
+    const wide = (o.wide ?? rng.range(0.03, 0.055)) * w;
+    const n = o.wide ? 26 : 15;
     const base = rng.range(0.66, 1);
     const hairs = Array.from({ length: n }, (_, i) => {
       // A few hairs leave the bundle: without them a lock reads as a worm.
@@ -265,10 +268,10 @@ export function hairPixels(seed = 7): Uint8Array {
 
   // --- locks
   const locks: Parameters<typeof drawLock>[2][] = [
-    { n: 230, clumps: 4, end: [0.8, 0.96], gather: 0.95, bend: 0.05, wave: 0.02, loose: 0.08 },
-    { n: 210, clumps: 3, end: [0.78, 0.95], gather: 1, bend: 0.16, wave: 0.03, loose: 0.08 },
-    { n: 34, clumps: 6, end: [0.55, 0.96], gather: 0.4, bend: 0.06, wave: 0.03, loose: 0.7 },
-    { n: 250, clumps: 5, end: [0.92, 0.98], gather: 0.5, bend: 0.0, wave: 0.025, loose: 0.12 },
+    { n: 230, clumps: 4, end: [0.8, 0.96], gather: 0.95, bend: 0.05, wave: 0.02, loose: 0.08, start: 0.1 },
+    { n: 210, clumps: 3, end: [0.78, 0.95], gather: 1, bend: 0.16, wave: 0.03, loose: 0.08, start: 0.1 },
+    { n: 34, clumps: 6, end: [0.55, 0.96], gather: 0.4, bend: 0.06, wave: 0.03, loose: 0.7, start: 0.3 },
+    { n: 210, clumps: 6, end: [0.6, 0.98], gather: 0.55, bend: 0.0, wave: 0.03, loose: 0.2, start: 0.45 },
   ];
   locks.forEach((o, k) => {
     const p = new Patch(rw / 2, h / 2);
@@ -281,7 +284,7 @@ export function hairPixels(seed = 7): Uint8Array {
     { locks: 34, size: [0.09, 0.15], turn: [0.7, 1.3] },
     { locks: 30, size: [0.1, 0.18], turn: [0.55, 1.1] },
     { locks: 40, size: [0.08, 0.14], turn: [0.8, 1.4] },
-    { locks: 26, size: [0.12, 0.21], turn: [0.6, 1.1] },
+    { locks: 5, size: [0.34, 0.37], turn: [1.5, 2.1], wide: 0.085, spread: 0.12 },
   ];
   curls.forEach((o, k) => {
     const p = new Patch(rw, h / 4);
@@ -289,12 +292,12 @@ export function hairPixels(seed = 7): Uint8Array {
     write(p, rw, k * (h / 4), p.shadow(9, 1.1));
   });
 
-  // --- plait: three bundles braided (v along the plait, u around it); the one nearest the eye shows.
+  // --- plait: three bundles braided; the one nearest the eye shows, and the plait's sides bulge with them.
   {
     const p = new Patch(rw, h, true);
-    const n = 12; // crossings per unit v (tube callers repeat v)
+    const n = PLAIT_TURNS;
     const r = rng.fork('plait');
-    const fine = Array.from({ length: 64 }, () => r.next());
+    const fine = Array.from({ length: 96 }, () => r.next());
     for (let y = 0; y < h; y++) {
       const ph = (y / h) * n * Math.PI * 2;
       for (let x = 0; x < rw; x++) {
@@ -310,13 +313,13 @@ export function hairPixels(seed = 7): Uint8Array {
           if (depth <= best) continue;
           best = depth;
           // The bundle's own hairs, side by side across it.
-          const f = (d * 0.5 + 0.5) * 18 + b * 21;
+          const f = (d * 0.5 + 0.5) * 26 + b * 31;
           const i = Math.floor(f);
           const e = Math.abs(f - i - 0.5) * 2;
-          id = fine[i % 64];
+          id = fine[i % 96];
           tone = (0.35 + 0.65 * Math.pow(1 - d * d, 0.35)) * (0.78 + 0.22 * id) * (1 - 0.3 * e * e) * (0.6 + 0.4 * (depth * 0.5 + 0.5));
         }
-        p.put(x, y, tone, 1, best < -1.5 ? 0 : 0.5 + 0.5 * best, id);
+        if (best > -1.5) p.put(x, y, tone, 1, 0.5 + 0.5 * best, id);
       }
     }
     write(p, rw * 2, 0, p.shadow(6, 0.6));
