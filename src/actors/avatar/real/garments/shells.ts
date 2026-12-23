@@ -25,9 +25,11 @@ import { BodyProfile, ARM_BONES, HEAD_BONES, boneWeight } from './profile';
 import { buildRealSkirt, type SkirtCover } from './skirt';
 import { buildTogaDrapery } from './drape';
 import { buildRealCloak, buildRealPalla } from './cloaks';
-import { apronOver, bakedPlan, fitBaked, type FittedGarment, type ShellPiece } from './fit';
-import { bodyTemplate, registerWarmUp } from './baked';
+import { apronOver, bakedPlan, fitBaked, type BakedPlan, type FittedGarment, type ShellPiece } from './fit';
+import { bodyIndex, bodyTemplate, hasBaked, registerWarmUp } from './baked';
 import { fitShoes, wearsShoes } from './shoes';
+import { buildGreaves } from './greaves';
+import { loincloth } from './loincloth';
 import { refRig } from '../refs';
 import type { Appearance, GarmentKind, Sex } from '../../../appearance';
 import type { BuildShells, RealContext } from '../types';
@@ -167,11 +169,16 @@ export const buildShells: BuildShells = (rc) => {
     const { color, surf } = mail.paint(L.hip, 0);
     pieces.push(apronOver(tunic, (_x, y) => y - mail.bottom, 0.007 * s, color, surf));
   }
+  if (o.subligaculum && !o.tunic && !o.armor.body && hasBaked(rc.sex, 'tunic_short', rc.lod)) {
+    const as: BakedPlan = { ids: ['tunic_short'], toga: false, stola: false, tunic: true, top: false, palla: false, cloak: false };
+    pieces.push(...loincloth(L, bp, fitBaked(rc, as, o).garments[0], o.subligaculum.color, rc.lod));
+  }
+  if (o.armor.greaves) buildGreaves(ctx, L, rc.body, bodyIndex(rc.sex, rc.lod), rc.lod);
   const shoes = wearsShoes(o.footwear, rc.lod) ? fitShoes(o.footwear, rc.sex, rc.body, rc.rig, rc.lod, !!o.toga || o.tunic?.clavi === 'wide', !!o.braccae) : null;
   if (shoes) pieces.push(shoes.piece);
   // Over baked cloth the belt lies on the cloth; a toga hides it.
   if ((baked && (plan.top || plan.stola || plan.tunic)) || (o.subligaculum && !o.tunic && !o.armor.body)) {
-    if (!plan.toga) beltOnCloth(ctx, L, bp, baked?.garments ?? [], o.apron || mail ? 0.009 * s : 0, o.armor.body ? 0.024 * s : (o.subligaculum ? 0.013 : 0.006) * s);
+    if (!plan.toga) beltOnCloth(ctx, L, bp, baked?.garments ?? [], o.apron || mail ? 0.009 * s : 0, o.armor.body ? 0.024 * s : (o.subligaculum ? 0.016 : 0.006) * s);
   } else buildBelt(ctx, L, prof);
   let cloakFrom = 0;
   let cloakTo = 0;

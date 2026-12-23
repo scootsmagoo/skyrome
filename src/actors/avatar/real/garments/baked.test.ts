@@ -4,7 +4,7 @@
  * fits a heavy, a tall and a child's body without tearing or sinking into it.
  */
 import { readFileSync } from 'node:fs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Appearance, Sex } from '../../../appearance';
@@ -199,7 +199,10 @@ describe('fitting baked garments to people', () => {
     let marked = 0;
     for (let i = 0; i < g.count; i++) {
       const mark = g.legs[i * 4 + 3] % 1;
-      expect(mark > 0.02 && mark < 0.05).toBe(covered[i] > 0);
+      const held = mark > 0.02 && mark < 0.05;
+      // All covered cloth below the ribs (without it a striding tunic showed through a toga); not the breast, seen in the
+      // neckline, nor what is not covered.
+      expect(held).toBe(!!covered[i] && m.position[i * 3 + 1] < 1.1);
       if (mark > 0) marked++;
     }
     expect(marked).toBeGreaterThan(50);
@@ -257,6 +260,146 @@ describe('fitting baked garments to people', () => {
     morphBody(src, refRig(sex), rig, out);
     return { app, rig, sex, lod: 0 as const, body: { ...src, position: out.position, normal: out.normal } as BodyArrays, index: tpl.index[0] };
   };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A mesh posed by the skeleton's matrices, cloth pushed by the limbs. */
+  const posed = (g: { count?: number; position: ArrayLike<number>; skinIndex: ArrayLike<number>; skinWeight: ArrayLike<number>; legs?: Float32Array; cloth?: Float32Array }, bones: THREE.Matrix4[]) => {
+    const n = g.position.length / 3;
+    const pos = new Float32Array(n * 3);
+    const [m, p, r] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let i = 0; i < n; i++) {
+      m.elements.fill(0);
+      for (let q = 0; q < 4; q++) if (g.skinWeight[i * 4 + q]) for (let e = 0; e < 16; e++) m.elements[e] += bones[g.skinIndex[i * 4 + q]].elements[e] * g.skinWeight[i * 4 + q];
+      p.copy(r.set(g.position[i * 3], g.position[i * 3 + 1], g.position[i * 3 + 2])).applyMatrix4(m);
+      if (g.legs) pushLimb(p, r, g.legs.subarray(i * 4, i * 4 + 4), g.cloth![i * 4 + 1], bones, m);
+      p.toArray(pos, i * 3);
+    }
+    return pos;
+  };
+  const bonesOf = (av: HumanoidAvatar) => {
+    av.root.updateMatrixWorld(true);
+    av.skeleton.update();
+    return Array.from({ length: 25 }, (_, b) => new THREE.Matrix4().fromArray(av.skeleton.boneMatrices!, b * 16));
+  };
+  /** Depth toward a camera at angle `deg` from the front, 5 mm pixels, 2 m by 2 m; `back` moves a vertex away. */
+  const seen = (p: Float32Array, index: ArrayLike<number>, deg: number, back?: (i: number) => number) => {
+    const N = 400;
+    const depth = new Float32Array(N * N).fill(-Infinity);
+    const [c, k] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+    const X = (i: number) => N / 2 + (p[i * 3] * c - p[i * 3 + 2] * k) / 0.005, Y = (i: number) => N - p[i * 3 + 1] / 0.005, Z = (i: number) => p[i * 3] * k + p[i * 3 + 2] * c - (back?.(i) ?? 0);
+    for (let t = 0; t < index.length; t += 3) {
+      const [a, b, e] = [index[t], index[t + 1], index[t + 2]];
+      const [ax, ay, bx, by, cx, cy] = [X(a), Y(a), X(b), Y(b), X(e), Y(e)];
+      const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      if (Math.abs(area) < 1e-6) continue;
+      const [za, zb, zc] = [Z(a), Z(b), Z(e)];
+      for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy))); y <= Math.min(N - 1, Math.max(ay, by, cy)); y++)
+        for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= Math.min(N - 1, Math.max(ax, bx, cx)); x++) {
+          const u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area, v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
+          if (u >= 0 && v >= 0 && u + v <= 1) depth[y * N + x] = Math.max(depth[y * N + x], za * (1 - u - v) + zb * u + zc * v);
+        }
+    }
+    return depth;
+  };
+  const wool = (...kinds: string[]) => kinds.map((kind) => ({ kind, color: '#ccc' })) as Appearance['garments'];
+
+  it('no skin through the cloth at the neckline, whatever is worn over it, on every build, the head turned', () => {
+    const outfits: [Sex, Appearance['garments'], Appearance['build']][] = [];
+    for (const build of ['slight', 'average', 'stocky', 'muscular', 'heavy'] as const) {
+      outfits.push(['male', wool('tunica', 'lacerna'), build], ['female', wool('tunica-long', 'stola', 'palla'), build]);
+      if (build === 'average' || build === 'heavy') for (const over of [[], ['toga'], ['palla'], ['sagum'], ['paenula']]) outfits.push(['male', wool('tunica', ...over), build], ['female', wool('tunica-long', ...over.filter((k) => k !== 'toga')), build]);
+    }
+    for (const [sex, garments, build] of outfits) {
+      const rc = dressed({ sex, garments, build, height: sex === 'male' ? 1.75 : 1.62 });
+      const { garments: fitted, hide } = fitBaked(rc, bakedPlan(rc));
+      const av = new HumanoidAvatar(rc.app, { body: 'classic', lod: 'low' });
+      av.lookAt(new THREE.Vector3(3, 1.6, 1));
+      const state = { speed: 0, forwardSpeed: 0, strafeSpeed: 0, verticalSpeed: 0, grounded: true, sprinting: false, sneaking: false, turnRate: 0 };
+      for (let k = 0; k < 60; k++) av.update(1 / 60, state);
+      const bones = bonesOf(av);
+      const [lo, hi] = [rc.rig.joints[B.chest * 3 + 1], rc.rig.joints[B.neck * 3 + 1] + 0.04];
+      const skin: number[] = [];
+      const arm = (v: number) => [0, 1, 2, 3].some((q) => rc.body.skinWeight[v * 4 + q] > 0.3 && [B.upperArmL, B.forearmL, B.handL, B.upperArmR, B.forearmR, B.handR, B.head].includes(rc.body.skinIndex[v * 4 + q]));
+      for (let t = 0; t < rc.index.length; t += 3) {
+        const tri = [rc.index[t], rc.index[t + 1], rc.index[t + 2]];
+        if (tri.every((v) => !hide[v] && !arm(v) && rc.body.position[v * 3 + 1] > lo && rc.body.position[v * 3 + 1] < hi)) skin.push(...tri);
+      }
+      const bodyAt = posed(rc.body, bones);
+      const cloth = fitted.map((g) => ({ g, at: posed(g, bones), whole: boundGarment(sex, g.id as BakedId, 0, rulesFor(g.id as BakedId, sex))!.mesh.index }));
+      for (const deg of [-35, 0, 35]) {
+        const body = seen(bodyAt, skin, deg);
+        const drawn = cloth.map(({ g, at }) => seen(at, g.index, deg, (i) => { const m = g.legs[i * 4 + 3] % 1; return m > 0.02 && m < 0.05 ? 0.12 : 0; }));
+        const whole = cloth.map(({ at, whole }) => seen(at, whole, deg));
+        // Skin where cloth lies in front of it (sent behind it in depth, or its triangles dropped), or through the
+        // breast of the cloth by up to 2 cm; higher up the shoulder is bare in the open neckline.
+        let bad = 0;
+        for (let i = 0; i < body.length; i++) {
+          if (body[i] <= Math.max(...drawn.map((d) => d[i]))) continue;
+          const over = body[i] - Math.max(...whole.map((d) => d[i]));
+          if (over < 0 || (over < 0.02 && 2 - Math.floor(i / 400) * 0.005 < hi - 0.13)) bad++;
+        }
+        expect(bad * 0.25, `${sex} ${build} ${garments.map((g) => g.kind)} from ${deg}: cm2 of skin`).toBeLessThan(1.5);
+      }
+    }
+  });
+
+  it('a mantle does not press the tunic onto the skin round the neck', () => {
+    for (const sex of ['male', 'female'] as const)
+      for (const over of ['toga', 'palla', 'lacerna', 'sagum', 'paenula']) {
+        const rc = dressed({ sex, garments: wool('tunica', over) });
+        const g = fitBaked(rc, bakedPlan(rc)).garments[0];
+        if (!g || !(g.id === 'top' || g.id === 'slip' || g.id.startsWith('tunic'))) continue;
+        const m = boundGarment(sex, g.id, 0, rulesFor(g.id, sex))!.mesh;
+        const grid = new TriGrid(rc.body.position, rc.index as never, 0.03);
+        const hit = { tri: 0, u: 0, v: 0, d2: 0 };
+        const neck = rc.rig.joints[B.neck * 3 + 1];
+        let least = 1;
+        for (let v = 0; v < g.count; v++) {
+          if (m.rim[v] || g.position[v * 3 + 1] < neck - 0.09 || Math.abs(g.position[v * 3]) > 0.13) continue;
+          if (grid.nearest(g.position[v * 3], g.position[v * 3 + 1], g.position[v * 3 + 2], 0.1, hit)) least = Math.min(least, Math.sqrt(hit.d2));
+        }
+        expect(least, `${sex} ${over}: m off the skin`).toBeGreaterThan(0.003);
+      }
+  });
+
+  it('the arm under a mantle stays under it, standing, talking and walking', () => {
+    // Most cm2 of the arm in front of the cloth, mean of five frames, a little over the worst idle phase.
+    for (const [name, garments, sides, limits] of [
+      ['toga', wool('tunica', 'toga'), 'L', { stand: 1, talk: 1, walk: 1 }],
+      ['pallium', wool('tunica', 'palla'), 'L', { stand: 2, talk: 2, walk: 12 }],
+      ['lacerna', wool('tunica', 'lacerna'), 'L', { stand: 1, talk: 1, walk: 4 }],
+      // Both arms are under a paenula. Not in `talk`: the gesturing arm does go through its front (about 47 cm2).
+      ['paenula', wool('tunica', 'paenula'), 'LR', { stand: 7.5, walk: 22 }],
+    ] as const) {
+      const rc = dressed({ garments });
+      const outer = fitBaked(rc, bakedPlan(rc)).garments.at(-1)!;
+      const limb = [...sides].flatMap((s) => (s === 'L' ? [B.forearmL, B.handL, B.fingersL, B.indexL] : [B.forearmR, B.handR, B.fingersR, B.indexR])) as number[];
+      const on = (v: number) => [0, 1, 2, 3].reduce((t, q) => t + (limb.includes(rc.body.skinIndex[v * 4 + q]) ? rc.body.skinWeight[v * 4 + q] : 0), 0) > 0.5;
+      const arm: number[] = [];
+      for (let t = 0; t < rc.index.length; t += 3) if (on(rc.index[t]) && on(rc.index[t + 1]) && on(rc.index[t + 2])) arm.push(rc.index[t], rc.index[t + 1], rc.index[t + 2]);
+      for (const [loop, limit] of Object.entries(limits)) for (const phase of [0, 0.25, 0.6]) {
+        // The idle starts at a random phase: fixed here.
+        vi.spyOn(Math, 'random').mockReturnValue(phase);
+        const av = new HumanoidAvatar(rc.app, { body: 'classic', lod: 'low' });
+        if (loop !== 'walk') av.setIdleLoop(loop as 'stand' | 'talk');
+        const speed = loop === 'walk' ? 1.4 : 0;
+        const state = { speed, forwardSpeed: speed, strafeSpeed: 0, verticalSpeed: 0, grounded: true, sprinting: false, sneaking: false, turnRate: 0 };
+        for (let k = 0; k < 90; k++) av.update(1 / 60, state);
+        let bad = 0;
+        for (let f = 0; f < 5; f++) {
+          for (let k = 0; k < 13; k++) av.update(1 / 60, state);
+          const bones = bonesOf(av);
+          const [a, c] = [seen(posed(rc.body, bones), arm, 0), seen(posed(outer, bones), outer.index, 0)];
+          // The outer layer is drawn 3 cm nearer (LAYER_DEPTH).
+          for (let i = 0; i < a.length; i++) if (a[i] > c[i] + 0.03 && a[i] < c[i] + 0.15) bad++;
+        }
+        expect((bad * 0.25) / 5, `${name} ${loop} ${phase}: cm2 of arm`).toBeLessThan(limit);
+      }
+    }
+  });
 
   it('through a stride no cloth comes out through the layer over it', () => {
     // Person drawn flat from behind, 1 cm pixels: how much of the inner cloth lies in front of the outer cloth's outside,

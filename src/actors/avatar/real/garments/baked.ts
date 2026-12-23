@@ -8,6 +8,7 @@
  * ambient occlusion), TEXCOORD_2 = (part id, 1 on the turned hem's rim). Packed (KHR_mesh_quantization): positions
  * are int16 in 1/16384 m (the node's scale), pattern coordinates and border distances unorm16 of 8 m.
  */
+import { refRig } from '../refs';
 import type * as THREE from 'three';
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Sex } from '../../../appearance';
@@ -287,6 +288,7 @@ export function tuckUnder(sex: Sex, id: BakedId, lod: number, outer: BakedId[], 
   const p = inner.position;
   out = new Float32Array(p.length);
   const h = { tri: 0, u: 0, v: 0, d2: 0 };
+  const neck = refRig(sex).joints[B.neck * 3 + 1];
   for (let v = 0; v < p.length / 3; v++) {
     if (outerParts !== undefined && inner.part[v] >= outerParts) continue;
     const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
@@ -320,9 +322,12 @@ export function tuckUnder(sex: Sex, id: BakedId, lod: number, outer: BakedId[], 
       dy -= ny * (d + TUCK);
       dz -= nz * (d + TUCK);
     }
-    out[v * 3] = dx;
-    out[v * 3 + 1] = dy;
-    out[v * 3 + 2] = dz;
+    // Round the neck there is no room for it: the tunic was pressed onto the skin, which came through at the neckline's
+    // corners. A third there; the outer layer's depth (LAYER_DEPTH) does the rest.
+    const k = outerParts === undefined && y > neck - 0.13 && Math.abs(x) < 0.17 ? 0.33 : 1;
+    out[v * 3] = dx * k;
+    out[v * 3 + 1] = dy * k;
+    out[v * 3 + 2] = dz * k;
   }
   tucks.set(k, out);
   return out;
@@ -367,6 +372,11 @@ export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: Baked
   }
   // The back of a skirt below the hip shows from within, between the knees, on whoever sits down: close by it stays whole.
   if (lod === 0 && outerParts === undefined) for (let v = 0; v < c.length; v++) if (c[v] && p[v * 3 + 1] < SEAT && p[v * 3 + 2] < 0) c[v] = 2;
+  // Nor what lies round the neck: a mantle's neckline stands open, and one looks down into it.
+  if (outerParts === undefined) {
+    const neck = refRig(sex).joints[B.neck * 3 + 1];
+    for (let v = 0; v < c.length; v++) if (p[v * 3 + 1] > neck - 0.11 && Math.abs(p[v * 3]) < 0.16) c[v] = 0;
+  }
   covered.set(k, c);
   return c;
 }
