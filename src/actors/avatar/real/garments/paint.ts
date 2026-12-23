@@ -269,9 +269,13 @@ export function* paintBodySteps({ app, rig, body, index, lod }: PaintOptions): G
   };
   // The garment rule for a point of region r: x across, y up, z forward (limbs: lateral and forward offsets are
   // taken from the limb axis at height y).
+  // Painted tunics end in the same boat-shaped slit as the cloth ones: at the root of the neck, lower in front.
+  const slit = (y: number, zc: number, z: number) => y > L.trap - (z > zc ? 0.045 : 0.012) * rig.s;
+  const bare: Ctx = { ...bodyCtx, outfit: { ...bodyCtx.outfit, tunic: null } };
   const ruleAt = (r: Region, x: number, y: number, z: number): Paint | null => {
     if (r === 'torso') {
       const zc = torso.at(y).zc;
+      if (slit(y, zc, z) && bodyCtx.outfit.tunic) return paintTorso(bare, L, x, y, z, Math.atan2((z - zc) * 1.6, x));
       const th = Math.atan2((z - zc) * 1.6, x);
       if (strapless === bodyCtx || y < stolaTop - 0.02 * rig.s) return paintTorso(bodyCtx, L, x, y, z, th);
       if (y >= stolaTop + 0.02 * rig.s) return paintTorso(strapless, L, x, y, z, th);

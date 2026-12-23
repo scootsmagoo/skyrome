@@ -84,6 +84,7 @@ interface Spec {
 
 const LEG_BONES: BoneName[] = ['thighL', 'thighR', 'shinL', 'shinR'];
 const ARMS = [B.upperArmL, B.forearmL, B.upperArmR, B.forearmR];
+const LEGS = LEG_BONES.map((b) => B[b]);
 const TORSO: BoneName[] = ['hips', 'spine', 'chest'];
 
 function tunicTop(L: Levels, sex: Sex) {
@@ -229,6 +230,7 @@ const SPECS: Record<BakedId, Spec> = {
   },
 };
 
+/** Smoothstep; e0 may be the larger (then it falls). */
 function smooth(e0: number, e1: number, x: number) {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
@@ -268,7 +270,9 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
   const hideBones = spec.hide.map((b) => B[b]);
   const rule = new Float32Array(25);
   const half = 0.17 * L.s;
-  const elbow = refRig(sex).joints[B.forearmL * 3 + 1];
+  const jy = (b: number) => refRig(sex).joints[b * 3 + 1];
+  const [elbow, hipY, spineY, chestY] = [jy(B.forearmL), jy(B.hips), jy(B.spine), jy(B.chest)];
+  const shoulderY = jy(B.upperArmL);
   r = {
     hangsOn: spec.hangsOn,
     weights: (_body: BodyArrays, mesh: BakedMesh): WeightPolicy => ({
@@ -277,18 +281,27 @@ export function rulesFor(id: BakedId, sex: Sex): GarmentRules {
       passes: spec.passes,
       adjust: (i, x, y, _z, w) => {
         if (spec.arms) {
-          // Cloth over an arm goes with it down to the elbow and hangs from there: below, the trunk carries it (and
-          // the arm, when it moves, pushes it: the shell material). Left on the arm's bones it swung like a board.
-          const free = 1 - smooth(elbow - 0.14 * L.s, elbow + 0.16 * L.s, y);
+          // Only the cloth on top of the shoulder goes with the arm. Down its length the cloth hangs from there: the
+          // trunk carries it and the arm, when it moves, pushes it (the shell material). Left on the arm's bones it
+          // swung like a board, and the cloth before the ribs was drawn into them by an arm swinging back.
+          const free = 1 - smooth(elbow + 0.02 * L.s, shoulderY, y) * smooth(0.1 * L.s, 0.2 * L.s, Math.abs(x));
+          const up = smooth(spineY, chestY, y);
+          const low = smooth(hipY, spineY, y);
           for (const b of ARMS) {
             const d = w[b] * free;
             w[b] -= d;
-            w[B.spine] += d * 0.4;
-            w[B.hips] += d * 0.6;
+            w[B.chest] += d * up;
+            w[B.spine] += d * (1 - up) * low;
+            w[B.hips] += d * (1 - up) * (1 - low);
           }
         }
         const sk = spec.skirt?.(L, sex);
         if (!sk) return;
+        // Cloth in front of the hip joints is the trunk's: only the skirt rule below gives it to the legs.
+        for (const b of LEGS) {
+          w[B.hips] += w[b];
+          w[b] = 0;
+        }
         const own = !sk.parts || sk.parts.includes(mesh.part[i]);
         // A skirt part follows the rule from its top down; any other part only where it hangs below `below`.
         const k = own ? smooth(sk.top + 0.02 * L.s, sk.top - 0.08 * L.s, y) : sk.below !== undefined ? smooth(sk.below + 0.04 * L.s, sk.below - 0.14 * L.s, y) * sk.strength : 0;
@@ -322,7 +335,9 @@ export function bakedPlan(rc: RealContext, outfit: Outfit = resolveOutfit(rc.app
   const plan: BakedPlan = { ids: [], toga: false, stola: false, tunic: false, top: false, palla: false, cloak: false };
   const has = (id: BakedId) => hasBaked(rc.sex, id, rc.lod);
   const top: BakedId = outfit.stola && !outfit.toga ? 'slip' : 'top';
-  if (outfit.tunic && !outfit.armor.body && has(top)) {
+  // Under a paenula, which covers it all, the tunic's upper part stays paint (two sheets a finger apart would show
+  // through each other in every stride).
+  if (outfit.tunic && !outfit.armor.body && has(top) && !(outfit.cloak?.kind === 'paenula' && has('paenula'))) {
     plan.ids.push(top);
     plan.top = true;
   }
@@ -488,7 +503,8 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
         extra[i] = 0.035 * s * Math.min(1, Math.max(0, (y - lo) / (0.12 * s)));
       }
     }
-    fitGarment(bg.binding, rc.body, bg.bodyIndex, { position, normal }, undefined, extra);
+    fitGarment(bg.binding, rc.body, bg.bodyIndex, { position, normal }, undefined, extra, s / refRig(rc.sex).s);
+    levelHang(bg.binding.rest, position, refRig(rc.sex), rc.rig);
     for (let v = 0; v < n; v++) if (bg.hide[v]) hide[v] = 1;
     // Colours.
     const isTunic = id === 'top' || id === 'slip' || id.startsWith('tunic');
@@ -555,7 +571,9 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
       for (let i = 0; i < count; i++) {
         const x = position[i * 3];
         const y = position[i * 3 + 1];
-        if (y <= L.crotch || y > shoulder + 0.05 * s) continue;
+        if (y > shoulder + 0.05 * s) continue;
+        // Below the crotch the cloth out at the sides hangs by the hands, the rest by the legs.
+        if (y <= L.crotch && (y < wrist - 0.26 * s || Math.abs(x) < 0.19 * s)) continue;
         const side = x >= 0 ? 1 : -1;
         if (spec.arms === 'left' && side < 0) continue;
         armAxis(rc.rig, Math.max(wrist, Math.min(shoulder, y)), axisTmp);
@@ -585,6 +603,26 @@ export function fitBaked(rc: RealContext, plan: BakedPlan, outfit: Outfit = reso
     });
   }
   return { garments, hide };
+}
+
+/**
+ * Hanging cloth keeps its level: below the hips a vertex's height comes from the person's own heights of hip, knee and
+ * ankle, not from the bit of leg it happened to be bound to (a hand's breadth away and turned a little on another
+ * body, it pulled a boy's hem 10 cm into the ground).
+ */
+export function levelHang(rest: ArrayLike<number>, position: Float32Array, ref: Rig, rig: Rig) {
+  const h = (r: Rig) => [0, r.joints[B.footL * 3 + 1], r.joints[B.shinL * 3 + 1], r.joints[B.thighL * 3 + 1]];
+  const a = h(ref);
+  const b = h(rig);
+  const lo = a[3] - 0.1 * ref.s;
+  for (let i = 0; i < position.length; i += 3) {
+    const y = rest[i + 1];
+    if (y >= a[3]) continue;
+    let k = 1;
+    while (k < 3 && y > a[k]) k++;
+    const to = b[k - 1] + ((y - a[k - 1]) / (a[k] - a[k - 1])) * (b[k] - b[k - 1]);
+    position[i + 1] += (to - position[i + 1]) * smooth(a[3], lo, y);
+  }
 }
 
 /** The layers worn over a garment of the plan (tools/characters/drape/wardrobe.mjs), or its own outer parts. */

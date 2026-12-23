@@ -63,8 +63,8 @@ beforeAll(async () => {
 }, 60000);
 
 const GARMENTS: Record<Sex, BakedId[]> = {
-  male: ['toga', 'toga_velata', 'tunic_short', 'tunic_knee', 'tunic_long', 'paenula', 'sagum', 'lacerna', 'palla'],
-  female: ['tunic_long', 'stola', 'palla'],
+  male: ['top', 'toga', 'toga_velata', 'tunic_short', 'tunic_knee', 'tunic_long', 'paenula', 'sagum', 'lacerna', 'palla'],
+  female: ['top', 'slip', 'tunic_long', 'stola', 'palla'],
 };
 const BUDGET = [4500, 2400, 520];
 const FREE = new Set(['shoulderL', 'upperArmL', 'forearmL', 'handL', 'shoulderR', 'upperArmR', 'forearmR', 'handR', 'head'].map((b) => B[b as keyof typeof B]));
@@ -121,7 +121,7 @@ describe('fitting baked garments to people', () => {
       const body: BodyArrays = { ...src, position: out.position, normal: out.normal };
       const rc = { app, rig, sex, lod: 0 as const, body };
       const plan = bakedPlan(rc);
-      expect(plan.ids.length).toBe(sex === 'male' ? 1 : 2);
+      expect(plan.ids.length).toBe(sex === 'male' ? 2 : 3);
       const { garments, hide } = fitBaked(rc, plan);
       expect(hide.reduce((a, x) => a + x, 0)).toBeGreaterThan(50);
       // Distance of each garment vertex to the morphed body: outside it (the binding keeps the offset along the
@@ -130,6 +130,7 @@ describe('fitting baked garments to people', () => {
       const hit = { tri: 0, u: 0, v: 0, d2: 0 };
       for (const g of garments) {
         let inside = 0;
+        const part = g.id === 'top' || g.id === 'slip' ? boundGarment(sex, g.id, 0, rulesFor(g.id, sex))!.mesh.part : null;
         for (let i = 0; i < g.count; i++) {
           const x = g.position[i * 3], y = g.position[i * 3 + 1], z = g.position[i * 3 + 2];
           expect(Number.isFinite(x + y + z)).toBe(true);
@@ -148,6 +149,8 @@ describe('fitting baked garments to people', () => {
           // Cloth under an arm lies inside it in the bind pose (the arms rest against the ribs; the simulation swung
           // them out of the way): only the torso and legs count.
           if (FREE.has(body.skinIndex[a * 4])) continue;
+          // Nor a sleeve's inside, pressed between the arm and the ribs.
+          if (part?.[i] === 4) continue;
           if ((x - px) * nx + (y - py) * ny + (z - pz) * nz < -0.004) inside++;
         }
         // The skin under hems and in the armpits is a few millimetres from the cloth; allow a sliver.

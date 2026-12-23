@@ -21,10 +21,10 @@ export const WARDROBE = {
     toga_velata: { tris: [3600, 1700, 460], over: ['toga_wrap', 'top'], with: 'toga_wrap', make: (b, l) => toga(b, l, { velata: true }) },
   },
   female: {
-    top: { tris: [2200, 1000, 300], make: (b) => top(b, { width: 0.84, slit: 0.29, beltY: high(b), spare: 0.035 }) },
+    top: { tris: [2200, 1000, 300], make: (b) => top(b, { width: 0.78, slit: 0.28, beltY: high(b), spare: 0.03 }) },
     tunic_long: { tris: [2300, 1050, 320], make: (b) => skirt(b, { top: high(b) + 0.015 * b.s, hem: b.L.hemLong, ...FOLDS }) },
     // The tunic under a stola, drawn in where the stola's bodice lies on it.
-    slip: { tris: [1900, 900, 280], make: (b) => top(b, { width: 0.84, slit: 0.29, beltY: high(b), spare: 0.01, snug: b.L.armpit + 0.03 * b.s }) },
+    slip: { tris: [1900, 900, 280], gap: 0.008, make: (b) => top(b, { width: 0.73, slit: 0.27, beltY: high(b), spare: 0, snug: b.L.armpit + 0.03 * b.s }) },
     stola: { tris: [2800, 1300, 380], over: ['slip'], overParts: [3], make: stola },
     palla: { tris: [2600, 1200, 340], over: ['stola', 'slip'], make: palla },
   },

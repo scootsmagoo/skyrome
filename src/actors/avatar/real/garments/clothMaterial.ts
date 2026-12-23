@@ -91,49 +91,47 @@ if (vPat > 11.5 && vPat < 13.5) {
 `;
 
 /**
- * Limbs inside loose cloth (vertex shader, after skinning). A skirt vertex below the crotch is pushed out of the
- * capsule round the thigh or shin at its height (axis and radius per vertex in `legs`, the bone matrices from the
- * skeleton), so a striding leg presses the cloth forward instead of poking through it. Cloth over the arms (cloaks,
- * the palla, the toga's left side) is lifted by the posed upper arm and forearm: always toward the side of the arm it
- * hangs on at rest, so a raised arm carries the cloth in front of it and never slips out through it.
+ * Limbs inside loose cloth (vertex shader, after skinning). `legs` gives a vertex the limb it hangs by (the axis' |x|
+ * and z at rest, the distance to keep, the limb: 1 thigh, 2 shin, 3 left arm, 5 right arm). A limb that comes nearer
+ * than that lifts the cloth, always toward the side of the limb the cloth hangs on at rest (measured from where the limb
+ * is now, a knee driven past the cloth pushed it backward, through the leg), and the cloth beside it rises too, as a
+ * tent falls away from its pole: the farther the lift, the wider. pushLimb in limbs.ts is the same in script, for tests.
  */
 const LEG_PUSH = /* glsl */ `
 #ifdef USE_SKINNING
-if (legs.z > 0.0 && legs.w < 2.5) {
+if (legs.z > 0.0) {
+  bool arm = legs.w > 2.5;
+  vec3 lift = vec3(0.0);
   for (int k = 0; k < 2; k++) {
-    float side = k == 0 ? 1.0 : -1.0;
-    float bi = legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0);
+    float side = arm ? (legs.w < 4.0 ? 1.0 : -1.0) : (k == 0 ? 1.0 : -1.0);
+    float bi = arm ? (k == 0 ? (side > 0.0 ? ${B.upperArmL}.0 : ${B.upperArmR}.0) : (side > 0.0 ? ${B.forearmL}.0 : ${B.forearmR}.0))
+                   : legs.w < 1.5 ? (k == 0 ? ${B.thighL}.0 : ${B.thighR}.0) : (k == 0 ? ${B.shinL}.0 : ${B.shinR}.0);
+    vec3 e = vec3(side * legs.x, arm ? cloth.y : position.y, legs.y);
+    vec3 out0 = vec3(position.x - e.x, 0.0, position.z - e.z);
+    // Never in toward the body's middle: cloth between an arm and the ribs goes forward or back.
+    out0.x = side * max(0.0, side * out0.x);
+    float o0 = length(out0);
+    if (o0 < 1e-4) continue;
     mat4 bm = bindMatrixInverse * getBoneMatrix(bi) * bindMatrix;
-    vec3 la = (bm * vec4(side * legs.x, position.y, legs.y, 1.0)).xyz;
-    vec3 ld = normalize(mat3(bm) * vec3(0.0, -1.0, 0.0));
-    vec3 lq = transformed - la;
-    float lt = clamp(dot(lq, ld), -0.12, 0.12);
-    vec3 lr = lq - ld * lt;
-    float lrl = length(lr);
-    if (lrl < legs.z && lrl > 1e-4) transformed += lr * (legs.z / lrl - 1.0);
-  }
-} else if (legs.z > 0.0) {
-  float side = legs.w < 4.0 ? 1.0 : -1.0;
-  vec3 e = vec3(side * legs.x, cloth.y, legs.y);
-  float seg = cloth.y * 0.285;
-  vec3 out0 = vec3(position.x - e.x, 0.0, position.z - e.z);
-  float o0 = length(out0);
-  if (o0 > 1e-4) {
+    vec2 seg = arm ? (k == 0 ? vec2(0.0, 0.285) : vec2(-0.37, 0.0)) * cloth.y : vec2(-0.16, 0.16);
+    vec3 a = (bm * vec4(e + vec3(0.0, seg.x, 0.0), 1.0)).xyz;
+    vec3 ab = (bm * vec4(e + vec3(0.0, seg.y, 0.0), 1.0)).xyz - a;
     vec3 dir = normalize(mat3(skinMatrix) * (out0 / o0));
-    for (int k = 0; k < 2; k++) {
-      mat4 bm = bindMatrixInverse * getBoneMatrix(side > 0.0 ? (k == 0 ? ${B.upperArmL}.0 : ${B.forearmL}.0) : (k == 0 ? ${B.upperArmR}.0 : ${B.forearmR}.0)) * bindMatrix;
-      vec3 a = (bm * vec4(e, 1.0)).xyz;
-      vec3 b = (bm * vec4(e + vec3(0.0, k == 0 ? seg : -seg, 0.0), 1.0)).xyz;
-      vec3 ab = b - a;
-      vec3 q = transformed - a - ab * clamp(dot(transformed - a, ab) / dot(ab, ab), 0.0, 1.0);
-      float t = dot(q, dir);
-      float lat = length(q - dir * t) / (legs.z * 1.6);
-      if (lat < 1.0) {
-        float need = legs.z * sqrt(1.0 - lat * lat) - t;
-        if (need > 0.0) transformed += dir * min(need, 0.35);
+    vec3 q = transformed - a;
+    q -= ab * clamp(dot(q, ab) / dot(ab, ab), 0.0, 1.0);
+    float t = dot(q, dir);
+    float h = legs.z - t;
+    // Cloth lying close on an arm at rest keeps a full arm's thickness from it once the arm has driven well into it.
+    if (arm) h += max(0.0, 0.1 * cloth.y - legs.z) * smoothstep(0.0, 0.05, h);
+    if (h > 0.0) {
+      float w = length(q - dir * t) / (legs.z + 0.9 * h);
+      if (w < 1.0) {
+        vec3 l = dir * min(h, 0.4) * (1.0 - w * w * (3.0 - 2.0 * w));
+        if (dot(l, l) > dot(lift, lift)) lift = l;
       }
     }
   }
+  transformed += lift;
 }
 #endif
 `;
@@ -210,7 +208,7 @@ function make(name: string, withCover: boolean): THREE.MeshStandardMaterial {
     base.onBeforeCompile(shader, renderer);
     patch(shader, withCover);
   };
-  m.customProgramCacheKey = () => `skyrome-${name}-v9`;
+  m.customProgramCacheKey = () => `skyrome-${name}-v10`;
   return m;
 }
 

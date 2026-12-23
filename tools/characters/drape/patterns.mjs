@@ -121,13 +121,13 @@ export function top(body, { width, slit, beltY, spare = 0.04, armhole = 0.2, res
           const kk = smooth(1.6, 3, t);
           for (let i = 0; i < x.length; i += 3) {
             const y = x[i + 1];
-            if (y > snug + 0.01 || y < beltY || Math.abs(x[i]) > J.upperArmL[0] * 0.95) continue;
+            if (y > snug + 0.02 || y < beltY || Math.abs(x[i]) > J.upperArmL[0] * 0.95) continue;
             const h = body.hullAt(y);
             const dz = x[i + 2] - h.zc, r = Math.hypot(x[i], dz) || 1e-6;
-            const rm = Math.max(h.at(Math.atan2(dz, x[i]) / RAD) + lerp(0.1, 0.007, kk), 0.02);
+            const rm = Math.max(h.at(Math.atan2(dz, x[i]) / RAD) + lerp(0.1, 0.011, kk), 0.02);
             if (r > rm) {
               x[i] *= 1 + (rm / r - 1) * 0.3;
-              x[i + 2] = h.zc + dz * (1 + (rm / r - 1) * 0.3);
+              x[i + 2] = h.zc + dz * (1 + (rm / r - 1) * 0.9);
             }
           }
         }
@@ -136,7 +136,7 @@ export function top(body, { width, slit, beltY, spare = 0.04, armhole = 0.2, res
       },
       damp: (t) => (t < 3 ? 2 : lerp(2, 10, smooth(3, 5, t))),
       friction: 0.3,
-      thick: 0.006,
+      thick: snug ? 0.01 : 0.007,
     },
   };
 }
@@ -410,33 +410,38 @@ function tubeInto(c, body, { y0, y1, gather, slack, out, res = 0.0125, seed = 21
 export function stola(body, layers) {
   const { L, s, J } = body;
   const y = L.chest - 0.045 * s, y1 = L.armpit + 0.02 * s;
-  const { cloth, opt } = skirt(body, { top: y, hem: L.ankle + 0.006 * s, gather: 1.8, flare: 1.15, pleats: 22, out: 0.014 });
-  const tube = tubeInto(cloth, body, { y0: y, y1, gather: 1.3, slack: 1.12, out: 0.013, part: 5 });
+  const { cloth, opt } = skirt(body, { top: y, hem: L.ankle + 0.006 * s, gather: 1.75, flare: 1.15, pleats: 22, out: 0.012 });
+  const tube = tubeInto(cloth, body, { y0: y, y1, gather: 1.18, slack: 1.05, out: 0.017, part: 5 });
   const pins = opt.pins;
   for (const sx of [1, -1]) {
-    const x0 = sx * J.upperArmL[0] * 0.7, w = 0.03 * s;
-    const front = body.trunkGrid.raycast(x0, y1, 0.6, 0, 0, -1, 1.2), back = body.trunkGrid.raycast(x0, y1, -0.6, 0, 0, 1, 1.2);
+    const x0 = sx * J.upperArmL[0] * 0.62, w = 0.03 * s;
+    const front = body.grid.raycast(x0, y1, 0.6, 0, 0, -1, 1.2), back = body.grid.raycast(x0, y1, -0.6, 0, 0, 1, 1.2);
     const zf = 0.6 - front, zb = -0.6 + back, zc = J.upperArmL[2], yt = over(body, x0)[1];
-    const line = spline(body, [[x0, y1 - 0.006, zf], [x0, lerp(y1, yt, 0.6), lerp(zf, zc, 0.35)], [x0, yt, zc], [x0, lerp(y1, yt, 0.6), lerp(zb, zc, 0.35)], [x0, y1 - 0.006, zb]], { closed: false, out: null });
-    const n = 30;
-    const P = cloth.grid({
-      nu: n, nv: 2, part: 6, bend: 0, bend2: 0,
-      at: (i, j) => {
-        const p = line(i / n);
-        const g = [0, 0, 0];
-        const q = [p[0] + sx * (j / 2 - 0.5) * w, p[1] + (Math.abs(i / n - 0.5) < 0.4 ? 0.03 : 0), p[2]];
-        // Down onto what is worn under it.
-        for (let k = 0; k < 60; k++) {
-          const d = layers.at(...q, g) - 0.007;
-          const l = Math.hypot(...g);
-          if (Math.abs(d) < 1e-3 || l < 1e-9 || d > 0.037) {
-            if (d > 0.037) q[1] -= 0.004;
-            else break;
-          } else for (let m = 0; m < 3; m++) q[m] -= (g[m] / l) * d * 0.7;
+    const line = spline(body, [[x0, y1 - 0.02, zf + 0.016], [x0, lerp(y1, yt, 0.6), lerp(zf, zc, 0.35)], [x0, yt, zc], [x0, lerp(y1, yt, 0.6), lerp(zb, zc, 0.35)], [x0, y1 - 0.02, zb - 0.016]], { closed: false, out: null });
+    const n = 24;
+    let long = 0;
+    for (let i = 1; i <= 100; i++) long += Math.hypot(...line(i / 100).map((v, k) => v - line((i - 1) / 100)[k]));
+    // Laid on what is worn under it, then drawn smooth along its length.
+    const lay = (dx) => {
+      const g = [0, 0, 0];
+      let row = Array.from({ length: n + 1 }, (_, i) => {
+        const e = line(i / n);
+        const q = i === 0 || i === n ? e : body.onSkin(e, 0.012);
+        q[0] = e[0] + dx;
+        for (let k = 0; k < 80; k++) {
+          const d = layers.at(...q, g) - 0.013, l = Math.hypot(...g);
+          if (Math.abs(d) < 5e-4 || l < 1e-9 || d > 0.03) break;
+          for (let m = 1; m < 3; m++) q[m] -= (g[m] / l) * d * 0.5;
         }
         return q;
-      },
-      du: () => 0.02, dv: () => w / 2, pat: (i, j) => [6 + i * 0.02, (j * w) / 2], outward: (a) => [a[0], Math.max(0, a[1] - y1) * 6, a[2] - zc],
+      });
+      for (let p = 0; p < 6; p++) row = row.map((q, i) => (i === 0 || i === n ? q : q.map((v, k) => 0.5 * v + 0.25 * (row[i - 1][k] + row[i + 1][k]))));
+      return row;
+    };
+    const rows = [lay(-w / 2), lay(0), lay(w / 2)];
+    const P = cloth.grid({
+      nu: n, nv: 2, part: 6, bend: 0, bend2: 0, at: (i, j) => rows[sx > 0 ? j : 2 - j][i],
+      du: () => long / n, dv: () => w / 2, pat: (i, j) => [6 + (i * long) / n, (j * w) / 2], outward: (a) => [0, Math.max(0, a[1] - y1) * 6, a[2] - zc],
     });
     for (let i = 0; i <= n; i++) for (let j = 0; j <= 2; j++) {
       const q = cloth.x[P(i, j)].slice();
@@ -547,7 +552,7 @@ export function toga(body, layers, { velata = false } = {}) {
     const a = (deg(p) + 360) % 360;
     return !(a > 72 && a < 160);
   };
-  const { cloth, P } = hang(body, { line, closed: true, len, gather: velata ? 1.15 : 1.3, flare: velata ? 1.5 : 1.7, slope: 0.7, seed: 11, folds: [8, 17], wave: 0.05, pin: tied, dir, res: 0.015, k: { bend: 0.03, bend2: 0.015, shear: 0.12 } });
+  const { cloth, P } = hang(body, { line, closed: true, len, gather: velata ? 1.15 : 1.3, flare: 1.5, slope: 0.7, seed: 11, folds: [8, 17], wave: 0.05, pin: tied, dir, res: 0.015, k: { bend: 0.03, bend2: 0.015, shear: 0.12 } });
   // The right arm is out of the way (it is free of the toga), the left one carries the cloth.
   return {
     cloth,

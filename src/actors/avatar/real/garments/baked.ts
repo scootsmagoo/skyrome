@@ -250,6 +250,20 @@ export function coveredVertices(sex: Sex, id: BakedId, lod: number, outer: Baked
     tilt: 0.5,
     eligible: (v) => !inner.rim[v] && (outerParts === undefined || inner.part[v] < outerParts),
   });
+  // Also what the outer cloth walls off all round: seen level from outside, a hand to either side, above and below, it
+  // is always behind the outer layer, however far that stands off (a bell cloak's sides).
+  const p = inner.position;
+  for (let v = 0; v < c.length; v++) {
+    if (c[v] || inner.rim[v] || (outerParts !== undefined && inner.part[v] >= outerParts)) continue;
+    const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
+    const th = Math.atan2(z, x);
+    let ok = true;
+    for (let r = 0; ok && r < 9; r++) {
+      const a = th + ((r % 3) - 1) * 0.6;
+      ok = grid.raycast(x, y + [0, 0.08, -0.12][(r / 3) | 0], z, Math.cos(a), 0, Math.sin(a), 0.4) >= 0;
+    }
+    if (ok) c[v] = 1;
+  }
   covered.set(k, c);
   return c;
 }
