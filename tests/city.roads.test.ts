@@ -387,5 +387,12 @@ describe('minor streets end at the cliff (phase 4b)', () => {
       expect(st.steps.length).toBe(st.points.length - 1);
     }
     expect(streets[1].index).toBe(1);
+    // A flight of steps fits this one, from piece to piece; a rise of 80 % is a cliff and gets none.
+    expect(r.flights.length).toBe(1);
+    expect(r.flights[0].steps.every(Boolean)).toBe(true);
+    expect(r.flights[0].points[0]).toEqual(streets[0].points[streets[0].points.length - 1]);
+    expect(r.flights[0].points[r.flights[0].points.length - 1]).toEqual(streets[1].points[0]);
+    const cliff = [{ ...streets[0], index: 0, points: [[0, 0], [0, 90]], steps: [false] } as PlanStreet];
+    expect(trimSteepStreets(cliff, (_x, z) => (z < 40 ? 0 : z < 50 ? (z - 40) * 0.8 : 8)).flights.length).toBe(0);
   });
 });

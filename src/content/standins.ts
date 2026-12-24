@@ -41,6 +41,7 @@ export type StandInKind =
   | 'slab'
   | 'tool-step'
   | 'offering-box'
+  | 'strongbox'
   | 'silt-heap'
   | 'loot-heap'
   | 'basket-crate'
@@ -215,6 +216,15 @@ const SHAPES: Record<StandInKind, Shape> = {
     d.span('bronze', -0.19, 0.84, -0.155, 0.19, 0.87, 0.155);
     d.box('black', 0, 0.921, 0, 0.1, 0.004, 0.015);
     d.solid(-0.24, 0, -0.22, 0.24, 0.92, 0.22);
+  },
+  /** A strongbox: dark boards bound with iron, a lock plate on the front. */
+  strongbox: (d) => {
+    d.span('wood_dark', -0.36, 0.05, -0.22, 0.36, 0.38, 0.22);
+    d.span('wood_dark', -0.39, 0.38, -0.25, 0.39, 0.44, 0.25);
+    for (const x of [-0.25, 0.25]) d.span('iron', x - 0.03, 0.04, -0.258, x + 0.03, 0.45, 0.258, { shadow: false });
+    for (const x of [-0.32, 0.32]) d.span('wood_dark', x - 0.04, 0, -0.2, x + 0.04, 0.05, 0.2, { shadow: false });
+    d.span('bronze', -0.06, 0.24, 0.22, 0.06, 0.36, 0.24, { shadow: false });
+    d.solid(-0.39, 0, -0.25, 0.39, 0.42, 0.25);
   },
   /** Silt heaped in a niche of the drain, a broken jar in it. */
   'silt-heap': (d) => {

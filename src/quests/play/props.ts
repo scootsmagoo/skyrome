@@ -174,35 +174,24 @@ export function makePot(r: number, shine: boolean): THREE.Mesh {
 }
 
 /**
- * What is left of the burned shop: a corner of wall, sooty to the top, with the stumps of its joists, and one
- * charred beam leaning on it, or lying in front of it once somebody has pushed it. Goes a metre into the ground (slopes).
+ * A charred beam out of the burned shop's roof: leaning back on a wall behind it (-z), or lying where it fell once
+ * somebody has pushed it. Goes a hand into the ground.
  */
-export function makeBurntCorner(down: boolean): THREE.Mesh {
-  const soot = 0x2b2420;
-  const char = 0x1d1815;
-  const plaster = 0xc2a98a;
-  const singed = 0x8a7461;
-  const parts: THREE.BufferGeometry[] = [];
-  // The back wall in courses, each shorter than the one under it, plaster low down and soot above.
-  const course = (w: number, x: number, y: number, h: number, c: number) => parts.push(part(new THREE.BoxGeometry(w, h, 0.42), c, x, y, -0.75));
-  course(3.6, 0, -0.35, 1.5, plaster);
-  course(3.5, -0.05, 0.7, 0.6, 0xa98f74);
-  course(3.0, -0.28, 1.25, 0.5, singed);
-  course(2.3, -0.6, 1.7, 0.4, 0x54463b);
-  course(1.2, -1.1, 2.08, 0.36, soot);
-  // The side wall, lower.
-  parts.push(part(new THREE.BoxGeometry(0.42, 1.5, 2.0), plaster, -1.6, -0.35, 0.3));
-  parts.push(part(new THREE.BoxGeometry(0.42, 0.55, 1.5), 0xa98f74, -1.6, 0.67, 0.05));
-  parts.push(part(new THREE.BoxGeometry(0.42, 0.5, 0.8), singed, -1.6, 1.2, -0.3));
-  // Where the fire came up: a black tongue on the plaster, in front of the courses.
-  parts.push(part(new THREE.BoxGeometry(0.8, 1.9, 0.02), soot, 0.75, 0.75, -0.53), part(new THREE.BoxGeometry(0.35, 1.2, 0.02), 0x54463b, 0.2, 0.4, -0.53));
-  // Joists burnt off short, bricks, and ash on the floor.
-  for (const x of [-1.0, -0.3]) parts.push(part(new THREE.BoxGeometry(0.16, 0.16, 0.5), char, x, 1.62, -0.42));
-  for (const [x, z, r] of [[1.3, -0.2, 0.4], [0.9, 0.5, 1.2], [-0.9, 0.7, 2.1], [1.7, 0.4, 0.9], [-0.4, 0.1, 2.8]]) parts.push(part(new THREE.BoxGeometry(0.34, 0.16, 0.2), r > 1 ? 0x6e4636 : soot, x, 0.1, z, r));
-  parts.push(part(new THREE.CylinderGeometry(1.35, 1.55, 0.1, 14), 0x35302c, 0, 0.03, 0.15));
-  const beam = new THREE.BoxGeometry(0.24, 2.7, 0.2);
-  if (down) parts.push(part(beam.rotateZ(Math.PI / 2), char, 0.2, 0.18, 0.95, 0.25));
-  else parts.push(part(beam.translate(0, 1.33, 0).rotateX(-0.3), char, 0.75, 0, 0.3));
+export function makeBurntBeam(down: boolean): THREE.Mesh {
+  const char = 0x1d1815, split = 0x4a3a2e;
+  const L = 2.9;
+  // Burnt thinner towards the top, in three lengths; a lighter split where it broke.
+  const parts = [
+    part(new THREE.BoxGeometry(0.24, 1.3, 0.2), char, 0, 0.6, 0),
+    part(new THREE.BoxGeometry(0.2, 1.0, 0.17), 0x241d19, 0.01, 1.7, 0.01),
+    part(new THREE.CylinderGeometry(0.03, 0.1, 0.65, 5), char, 0, L - 0.4, 0),
+    part(new THREE.BoxGeometry(0.05, 1.1, 0.02), split, 0.05, 0.75, 0.1),
+  ];
+  const m = new THREE.Matrix4();
+  if (down) m.compose(new THREE.Vector3(0.9, 0.12, 0.55), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.35, Math.PI / 2 - 0.03)), new THREE.Vector3(1, 1, 1));
+  else m.makeRotationX(-0.29);
+  for (const p of parts) p.applyMatrix4(m);
+  if (down) for (const [x, z, r] of [[0.7, 0.9, 0.4], [-0.6, 0.2, 1.2], [-1.3, 0.8, 2.1], [0.1, 0.2, 2.8]]) parts.push(part(new THREE.BoxGeometry(0.3, 0.06, 0.2), r > 2 ? 0x8a4a32 : char, x, 0.03, z, r));
   return solid(parts);
 }
 
