@@ -130,7 +130,7 @@ export const PRACTICE_DAGGER: WeaponStats = { class: 'blade', skill: 'blades', d
 const ZERO = { x: 0, z: 0 };
 /** On Normalis, this many on one man come at him one at a time; the next joins in only when somebody's turn has lasted `JOIN` s. */
 const CROWD = 4;
-const JOIN = 3;
+const JOIN = 3.5;
 /** An NPC with an aggro radius notices a hostile this close without seeing it (it hears it). */
 export const HEAR = 5;
 /** An engaged NPC keeps track of its foe this close, round a corner or behind a cart. */
@@ -1687,6 +1687,7 @@ export class CombatCore {
       tp.open = !!ta && ta.resolved && ta.hitAt !== undefined ? Math.max(0, ta.end - now) : 0;
       // The friend whose turn it is with the same foe: the other one goes round behind.
       p.partner = null;
+      p.alone = true;
       for (const o of this.list) if (o !== c && !o.isPlayer && o.active && o.target === t && o.brain?.state !== 'flee') p.alone = false;
       for (const o of this.list) {
         if (o === c || !o.active || o.isPlayer || o.target !== t || o.group !== c.group || !this.tokens.holds(o.id, t.id)) continue;
