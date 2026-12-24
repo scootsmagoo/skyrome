@@ -493,6 +493,10 @@ things came into view, which was the Forum's spike when you turn (72 to 86 ms, o
 picture's own target (`PostFX.sceneTarget`), and draws the other three quarters of the view once
 (`lookRound`; a new game does that too). Programs linked at the Forum: 297 to 140, and none after the loading screen.
 
+Its first frame takes no time, as the loop's own first frame does. Without that a fixed step ran before the systems that
+set themselves up in their first `update`: `MunusDirector` had not yet closed the Colosseum's sand, and forty townspeople
+were placed on it (75 more draws there, 1.5 ms: `perf-budget` showed it).
+
 **Where the boot's time went** (profile, `node scripts/perf-boot.mjs --prod --profile`), largest first:
 
 | Work | What was done |
