@@ -4,6 +4,8 @@ import { fillBlock, planLots, yardDressing } from '../src/arch/fabric/blockFille
 import { Rng } from '../src/core/Rng';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import type { Spot } from '../src/arch/fabric/types';
+import { Draw } from '../src/arch/fabric/draw';
+import { SHOP_KINDS, shopFrontage } from '../src/arch/fabric/shops';
 import { MAX_BUILDING_HEIGHT } from '../src/arch/fabric/insula';
 import { distToPolygonEdge, pointInPolygon } from '../src/arch/fabric/polygon';
 import { convexOverlap, lotPoly, polygonContains } from '../src/arch/fabric/quad';
@@ -151,5 +153,23 @@ describe('the well of a court', () => {
     };
     expect(wells(true)).toBeGreaterThan(3);
     expect(wells(false)).toBe(0);
+  });
+});
+
+describe("a shop's goods on the sidewalk", () => {
+  it("stay before the house's own front, not round its corner in the side street", () => {
+    // A shop 3 m wide whose left end is 0.5 m from the corner of the house.
+    const xs = (front?: [number, number]) => {
+      const out: number[] = [];
+      for (const kind of SHOP_KINDS) for (let seed = 0; seed < 12; seed++) {
+        const b = new MeshBuilder();
+        shopFrontage(new Draw(b), kind, 3, new Rng(seed), undefined, front);
+        for (const c of b.colliders) if (c.kind !== 'trimesh') out.push(c.center.x);
+      }
+      return out;
+    };
+    expect(Math.min(...xs())).toBeLessThan(-2.1);
+    expect(xs([-2, 6]).length).toBeGreaterThan(5);
+    expect(Math.min(...xs([-2, 6]))).toBeGreaterThan(-2);
   });
 });

@@ -292,7 +292,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
       }
       if (streetDressing) {
         // The same decorative draws at 'full' and 'mid'; 'mid' keeps only the awning.
-        if (full) shopFrontage(S, kind, ow, rng.fork(`front${cx}`), S.ground(spec.streetAt ?? ground));
+        if (full) shopFrontage(S, kind, ow, rng.fork(`front${cx}`), S.ground(spec.streetAt ?? ground), [-W / 2 - cx, W / 2 - cx]);
         if (!portico && drng.chance(0.45)) {
           const mats: [MaterialId, MaterialId] = drng.pick([['fabric_white', 'fabric_red'], ['fabric_ochre', 'fabric_white'], ['fabric_white', 'fabric_blue']] as [MaterialId, MaterialId][]);
           const ay = Math.min(lo.y1 + 0.55, G - bay.yb - 0.4);
