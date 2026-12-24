@@ -551,6 +551,20 @@ describe('The Bath Thief', () => {
     expect(w.rpg.inventory.count('paenula')).toBe(1);
   });
 
+  it('another game started in the same page: everybody has their own clothes on again', async () => {
+    const w = await world(14);
+    await known(w);
+    w.rpg.quests.state(BATH)!.vars.pegOne = 'worn';
+    const look = (id: string) => (w.game.npcs!.get(id) as { appearance: { garments: { kind: string }[] } }).appearance.garments.map((g) => g.kind);
+    w.events.emit('save:loaded', { slot: 'test' } as never);
+    expect(look(NICANOR)).toEqual(['tunica', 'paenula']);
+    expect(look(OPTIO)).toEqual(['tunica', 'paenula']);
+    w.rpg.quests.restore({});
+    w.events.emit('game:started', { kind: 'new' });
+    expect(look(NICANOR)).toEqual(['tunica']);
+    expect(look(OPTIO)).toEqual(['tunica', 'sagum']);
+  });
+
   it('the optio, Nicanor and Crispina still have their other business while it runs', async () => {
     const w = await world(14);
     await known(w);
