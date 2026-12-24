@@ -90,8 +90,8 @@ and facing the camera, above the dialogue panel. It **cuts**, never swings, and 
 - Who: `DialogueNode.speaker`; `to` says whom they address (default: the player), so that the two face each other; `look` shows somebody or
   something else (a stage direction). Names are 'npc', 'player', an actor's id, a person's name within 12 m, or a mark a staged scene has put up:
   `setTalkMark(game, 'ox', { at, size, from })` (`src/dialogue/cast.ts`; `src/content/funus.ts` uses it). The narrator without a `look` leaves the camera where it is.
-- Where: 2 m off (then 1.6, 2.5, 1.25), a little to one side of the line of their eyes (`shot`): not in a wall, nothing solid and nobody between, nobody
-  within 1.25 m in the picture. The lens follows the distance and the panel's height (`frame`), so a face is never less than a tenth or more than a third of the picture.
+- Where: 2 m off (then 1.6, 2.5, 1.25), a little to one side of the line of their eyes (`shot`): not in a wall, nothing solid between (both cheeks are tested, and staged things that
+  have no collider give a `solid` radius to `setTalkMark`), nobody's head beside the speaker's. If somebody still stands within 1.5 m of the lens or in front of the speaker they are hidden until the next cut. The lens follows the distance and the panel's height (`frame`), so a face is never less than a tenth or more than a third of the picture.
   The player's own figure is left out of pictures of other people. Nobody over 14 m away is framed.
 - First person: the eye stays, turns and zooms. Settings > Interface > Conversation camera (`talkCamera: false`) keeps the player's own view.
 - The world is paused, so the camera's system keeps the people near by breathing, turns the two to each other (at the cut, unseen), plays the 'talk' gesture while a
