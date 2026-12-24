@@ -494,6 +494,16 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     expect(w.staged.map((x) => x.id)).toContain(LUCIUS);
   });
 
+  it('with the measure in hand before the third hour, Lucius is let go from the spring to his stall', () => {
+    const w = world();
+    toClerk(w);
+    w.unstaged.length = 0;
+    talk(w, 'npc-clericus-aedilium', 'How do I prove it?');
+    close(w);
+    expect(status(w, MERC)!.stage).toBe('test');
+    expect(w.unstaged).toContain(LUCIUS);
+  });
+
   it('overhear Lucius, borrow the measure, test it, and REPORT him: 10 den., his stall sealed eight days', () => {
     const w = world();
     toClerk(w);

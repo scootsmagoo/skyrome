@@ -155,6 +155,8 @@ export default defineQuest({
     test: {
       journal: 'Naevius has lent me the real measure, the one the others are copied from. I’m to have Septimius fill it in front of his customers, and I’m not to put it down on anything wet.',
       objectives: [{ id: 'test', text: 'Have Septimius fill the measure at his stall in the cattle market', short: 'Have Septimius fill the measure', target: { kind: 'npc', id: LUCIUS } }],
+      // They are done praying: he is at his stall, not at the spring until the clock next strikes.
+      onEnter: (q) => clearScene(q),
       next: 'choose',
     },
     choose: {
