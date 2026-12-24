@@ -48,6 +48,8 @@ export interface InsulaSpec {
   roof?: 'hip' | 'gable';
   /** Above the last masonry floor: a tiled roof (default), a roof terrace, or a timber top storey (tops.ts). */
   top?: InsulaTop;
+  /** A shop that has to be of one kind: asked with the middle of its front (local x, z). */
+  shopAt?: (lx: number, lz: number) => ShopKind | undefined;
   /** Explicit ground-floor bays (left → right seen from the street); otherwise generated. */
   bays?: BayKind[];
   /** Probability that a shop is open (default 0.6). */
@@ -277,7 +279,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
     else S.span(finish === 'brick' ? 'travertine' : 'wood_dark', -ow / 2 - 0.18, lo.y1, -0.035, ow / 2 + 0.18, lo.y1 + 0.24, 0.05, { shadow: false });
     if (finish === 'brick' && !o.arch) archBand(S, 'brick', 0, lo.y1 + 0.24, ow / 2 + 0.05, Math.min(0.32, ow * 0.11), 0.22, 0.03);
     S.span('travertine', -ow / 2 - 0.02, -0.08, -0.14, ow / 2 + 0.02, 0.02, T * 0.6); // threshold with shutter groove
-    const kind = bay.kind as ShopKind;
+    const kind = spec.shopAt?.(cx, zf) ?? (bay.kind as ShopKind);
     const ceiling = lo.y1 + 0.12 - (o.arch ?? 0) * 0;
     // Mezzanine (dark) above the shop ceiling, behind the small window.
     S.span('black', -ow / 2, ceiling + 0.11, T + 0.01, ow / 2, Math.max(ceiling + 0.3, G - bay.yb - 0.2), T + 1.2, { shadow: false });

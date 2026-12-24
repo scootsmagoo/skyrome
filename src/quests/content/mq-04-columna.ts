@@ -679,8 +679,10 @@ function funeralNode(q: QuestContext, dialogueId: string, nodeId: string) {
       if (q.isObjectiveDone('helpis')) q.reveal('back');
       else q.reveal('helpis');
       break;
-    case 'npc-helpis/hgEnd':
     case 'npc-helpis/hgEgg2':
+    case 'npc-helpis/hgEnd':
+      // At the second one she has put an egg down for somebody.
+      if (nodeId.startsWith('hgEgg')) funusFor(q.game).layEgg();
       q.completeObjective('helpis');
       if (q.isObjectiveDone('others')) q.reveal('back');
       break;

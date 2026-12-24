@@ -26,6 +26,7 @@ import { compoundWall } from './enclosure';
 import { planRing, type FrontWall, type Ring } from './ring';
 import { insulaTop } from './tops';
 import { buildPlaza } from './streets';
+import type { ShopKind } from './shops';
 import type { BuildingOutput, Detail, HeightFn, Polygon, Spot, Vec2 } from './types';
 
 export type LotKind = 'insula' | 'domus' | 'horrea' | 'shops';
@@ -156,6 +157,8 @@ export interface LotStyle {
   detail: Detail;
   /** Roof terraces and timber top storeys (tops.ts). */
   tops?: boolean;
+  /** Shops of a given kind (world x, z of the middle of the front). */
+  shopAt?: (x: number, z: number) => ShopKind | undefined;
 }
 
 export interface BuiltLot {
@@ -208,7 +211,8 @@ export function buildLot(p: LotPlan, g: LotGround, st: LotStyle): BuiltLot {
   const court = { left: p.street.left < 0, right: p.street.right < 0, back: p.street.back < 0 };
   const lrng = new Rng(p.seed);
   const { wealth, density, dress, detail } = st;
-  const common = { width: p.width, depth: p.depth, seed: p.seed, groundAt, streetAt, terrainAt, sides, court, openShopChance: OPEN_SHOPS, streetDressing: dress, detail };
+  const shopAt = st.shopAt && ((lx: number, lz: number) => st.shopAt!(...toWorld(lx, lz)));
+  const common = { width: p.width, depth: p.depth, seed: p.seed, groundAt, streetAt, terrainAt, sides, court, openShopChance: OPEN_SHOPS, shopAt, streetDressing: dress, detail };
   let out: BuildingOutput;
   if (p.kind === 'insula') {
     const storeys = Math.min(st.maxStoreys, Math.round(2.6 + density * 2.2 + (1 - wealth) * 1.2 + lrng.range(-0.6, 0.8)));

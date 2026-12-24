@@ -212,6 +212,8 @@ is about to speak, and does nothing when they are too far off; `keepTalk(game, i
 (`'denarius'`/`'as'`), `festus-family-known`. Set for later chapters: `festus-owned-up`, `helpis-told` (`'quick'`/`'truth'`/`'asked'`), `letter-given`,
 `jar-given`, `marii-paid`, `festus-coin-lie`, `festus-purse` (`'returned'`/`'lied'`), `fuscus-told`.
 
+**Tryphon's bookshop** (`tryphon.ts`): a real shop room on the Vicus Tuscus. `taberna-tryphonis` is before its door; Gemellus is staged on the stool behind the table while he hides (mq-03, mq-07).
+
 New events (declared in `director.ts` and `install.ts`): `content:interact` (an examine point was used),
 `content:beat` (a staged beat other modules may act on), `content:missio`, `content:read`, `content:opened`.
 

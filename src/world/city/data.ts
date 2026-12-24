@@ -4,6 +4,7 @@
  * sightlines keep nearby blocks low, and which atlas landmarks are district markers rather than
  * buildings. All coordinates are REAL meters (atlas frame).
  */
+import type { ShopKind } from '../../arch/fabric/shops';
 import type { P2 } from '../terrain/heightmap';
 
 export interface Quarter {
@@ -68,6 +69,19 @@ export const PINNED_OPEN: { id: string; at: P2; r: number }[] = [
   { id: 'taberna-collapsa', at: [-8, 262], r: 8 },
   { id: 'insula-mariorum', at: [-82, 345], r: 8 },
 ];
+
+/**
+ * Shops the story names, in the city's own shop rooms: the open shop whose front's middle is within `r` of the
+ * place is of this kind, whatever the dice say (tests/city-named-shops.test.ts holds the places against the plan).
+ * Game metres. `sit`: where its keeper sits, on the shop's floor, and the way he faces.
+ */
+export const NAMED_SHOPS: { id: string; kind: ShopKind; x: number; z: number; r: number; sit: { x: number; y: number; z: number; heading: number } }[] = [
+  { id: 'taberna-tryphonis', kind: 'bookseller', x: -2.9, z: 100.7, r: 1.5, sit: { x: -4.63, y: 8.07, z: 99.7, heading: 1.15 } },
+];
+
+export function namedShop(x: number, z: number): ShopKind | undefined {
+  return NAMED_SHOPS.find((s) => Math.hypot(s.x - x, s.z - z) < s.r)?.kind;
+}
 
 /**
  * Places of the story set back from their street (a shrine, a bakery's door, a bench of litter-bearers): each has a

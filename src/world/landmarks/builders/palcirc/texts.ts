@@ -104,8 +104,8 @@ export const PALCIRC_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'appia-tomb-6': {
     title: 'Tomb on the Via Appia',
-    latin: 'DIS · MANIBVS · ANTONIAE · HELPIDI · VIX · ANN · XXIV',
-    english: 'To the Spirits of the Dead. To Antonia Helpis, who lived 24 years.',
+    latin: 'DIS · MANIBVS · ANTONIAE · TYCHAE · VIX · ANN · XXIV',
+    english: 'To the Spirits of the Dead. To Antonia Tyche, who lived 24 years.',
     source: '[G] composed in the standard formula.',
   },
   'appia-tomb-8': {

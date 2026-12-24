@@ -12,7 +12,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-iuvenalis',
     name: 'Decimus Iunius Iuvenalis',
-    title: 'Satirist (Juvenal)',
+    title: 'Poet',
     home: 'basilica-julia-gradus',
     schedule: [
       { from: at('h2'), at: 'rostra:front', activity: 'stand' }, // heckles the crier
@@ -45,7 +45,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-apollodorus',
     name: 'Apollodorus of Damascus',
-    title: 'Architect of Trajan’s Forum and Column',
+    title: 'Architect of the Column',
     home: 'forum-trajan',
     // 11 May, the eve of the dedication: at the Column and the carvers' hut all day.
     schedule: [
@@ -94,7 +94,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-vestalis-maxima',
     name: 'Cassia Lucilla',
-    title: 'Virgo Vestalis Maxima',
+    title: 'Chief Vestal',
     home: 'atrium-vestae:front',
     schedule: [
       { from: at('h1'), at: 'temple-vesta:front', activity: 'pray' },

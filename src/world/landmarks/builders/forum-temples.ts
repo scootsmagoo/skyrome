@@ -81,6 +81,9 @@ function strongroomDoor(p: Part, at: THREE.Matrix4) {
   // a worn threshold and the grille leaf standing open, hinged on the left jamb
   b.box('marble_veined', w, 0.03, 0.34, mul(at, T(0, 0.095, -0.2)), { castShadow: false });
   const leaf = mul(at, TRS(-w / 2, 0, -0.1, 0, 1.75, 0));
+  // Nobody at the door is filmed through it.
+  const mid = mul(leaf, T(w / 2, h / 2, 0));
+  if (p.hi) b.collider({ kind: 'box', center: new THREE.Vector3().setFromMatrixPosition(mid), half: new THREE.Vector3(w / 2, h / 2, 0.06), rotation: new THREE.Quaternion().setFromRotationMatrix(mid), view: true });
   if (p.hi) {
     for (let i = 0; i <= 5; i++) b.box('iron', 0.035, h - 0.08, 0.035, mul(leaf, T((i * w) / 5, h / 2, 0)));
     for (const y of [0.3, h * 0.5, h - 0.25]) b.box('iron', w, 0.05, 0.04, mul(leaf, T(w / 2, y, 0)));

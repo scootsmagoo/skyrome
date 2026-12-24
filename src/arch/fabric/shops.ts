@@ -15,6 +15,8 @@ import { flatGround, type LocalGround } from './types';
 
 export const SHOP_KINDS = [
   'thermopolium', 'bakery', 'fullonica', 'cobbler', 'butcher', 'wine', 'smithy', 'barber', 'moneychanger', 'general', 'pottery', 'textile',
+  /** Only where the city names one (city/data.ts NAMED_SHOPS), never picked. */
+  'bookseller',
 ] as const;
 export type ShopKind = (typeof SHOP_KINDS)[number];
 
@@ -27,6 +29,9 @@ export interface ShopRoom {
   t: number;
   wealth: number;
 }
+
+/** The bookseller's table: its middle, this far into the shop from the wall's inner face, and its top (m). He sits `seat` in. */
+export const BOOKSELLER_TABLE = { x: 0, z: 0.75, top: 0.74, seat: 1.32 };
 
 /** Weighted shop kinds by neighbourhood wealth (0 poor … 1 rich). */
 export function pickShopKind(rng: Rng, wealth: number): ShopKind {
@@ -201,6 +206,41 @@ export function shopInterior(d: Draw, kind: ShopKind, room: ShopRoom, rng: Rng) 
       d.span('wood_dark', -hw + 0.1, 0, back - 0.6, -hw + 1.0, 0.65, back - 0.05, { collide: true });
       for (const y of [0.15, 0.5]) d.span('iron', -hw + 0.08, y, back - 0.62, -hw + 1.02, y + 0.06, back - 0.03, { shadow: false });
       lararium();
+      break;
+    }
+    case 'bookseller': {
+      // Pigeonholes of rolls down both sides, and the copyist's table across the middle, facing the street.
+      const rack = (x: number, side: 1 | -1) => {
+        const len = Math.min(2.2, depth - t - 0.8);
+        const a = back - len;
+        const x0 = side < 0 ? x : x - 0.34;
+        for (const y of [0.5, 0.88, 1.26, 1.64, 2.02]) d.span('wood_dark', x0, y, a, x0 + 0.34, y + 0.035, back, { shadow: false });
+        for (let z = a; z <= back + 0.01; z += len / 4) d.span('wood_dark', x0, 0, z - 0.02, x0 + 0.34, 2.05, z + 0.02, { shadow: false });
+        d.solid(x0, 0, a, x0 + 0.34, 2.05, back);
+        for (const y of [0.535, 0.915, 1.295, 1.675])
+          for (let z = a + 0.09; z < back - 0.06; z += 0.095) {
+            if (r.chance(0.22)) continue;
+            const len2 = 0.26 + r.range(0, 0.05);
+            d.cyl(r.chance(0.75) ? 'plaster_cream' : 'plaster_ochre', x0 + 0.17 + side * 0.01, y + 0.036 + (r.chance(0.35) ? 0.066 : 0), z, 0.032, len2, 7, { rz: Math.PI / 2, shadow: false });
+          }
+      };
+      rack(-hw, -1);
+      if (w > 2.4) rack(hw, 1);
+      const { x, z, top } = BOOKSELLER_TABLE;
+      const tz = t + z;
+      d.span('wood', x - 0.6, top - 0.05, tz - 0.28, x + 0.6, top, tz + 0.28);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) d.span('wood_dark', x + sx * 0.54 - 0.03, 0, tz + sz * 0.22 - 0.03, x + sx * 0.54 + 0.03, top - 0.05, tz + sz * 0.22 + 0.03);
+      d.solid(x - 0.6, 0, tz - 0.28, x + 0.6, top, tz + 0.28);
+      // The page he is at, the roll he has it from, ink, a pen, and the lamp.
+      d.span('plaster_cream', x - 0.16, top, tz - 0.08, x + 0.14, top + 0.004, tz + 0.2, { shadow: false });
+      for (let i = 0; i < 6; i++) d.span('black', x - 0.12, top + 0.0042, tz + 0.15 - i * 0.03, x + (i === 5 ? -0.02 : 0.1), top + 0.0052, tz + 0.158 - i * 0.03, { shadow: false });
+      d.span('plaster_ochre', x - 0.5, top, tz - 0.06, x - 0.24, top + 0.004, tz + 0.18, { shadow: false });
+      for (const s of [-1, 1]) d.cyl('plaster_ochre', x - 0.37 + s * 0.14, top + 0.025, tz + 0.06, 0.025, 0.27, 8, { rx: Math.PI / 2, shadow: false });
+      d.cyl('black', x + 0.24, top + 0.025, tz + 0.12, 0.025, 0.05, 8, { shadow: false });
+      d.rod('bronze', { x: x + 0.17, y: top + 0.008, z: tz + 0.16 }, { x: x + 0.2, y: top + 0.008, z: tz }, 0.004, 4, { shadow: false });
+      placeProp(d, 'oil_lamp', x + 0.44, top, tz - 0.02, 0, { collide: false });
+      placeProp(d, 'stool', x, 0, tz + 0.88, 0, { variant: 0, collide: false });
+      placeProp(d, 'basket', hw - 0.55, 0, t + 0.45, 0, { variant: 0, collide: false });
       break;
     }
     case 'pottery':
