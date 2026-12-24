@@ -81,11 +81,23 @@ describe('the guard\'s arrest talk (game/law.ts)', () => {
     expect(outcome()?.jailed?.days).toBe(days);
   });
 
-  it('walking away from the guard is resisting arrest: +50 % and the watch attacks on sight', () => {
+  it('closing the talk (Tab, Esc) is going quietly, not resisting', () => {
     const { crime, talk, outcome } = setup(100);
     crime.commit('vis', { witnessed: true });
     const v = talk();
     v.end();
+    expect(outcome()?.jailed?.days).toBe(1);
+    expect(outcome()?.resisted).toBeUndefined();
+    expect(crime.bounty()).toBe(0);
+    expect(crime.guardResponse()).not.toBe('attack');
+  });
+
+  it('saying no is resisting arrest: +50 % and the watch attacks on sight', () => {
+    const { crime, talk, outcome } = setup(100);
+    crime.commit('vis', { witnessed: true });
+    const v = talk();
+    pick(v, /Resist arrest/);
+    v.advance();
     expect(crime.bounty()).toBe(60);
     expect(crime.guardResponse()).toBe('attack');
     expect(outcome()).toEqual({ resisted: true });
