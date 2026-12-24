@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Actor } from '../src/actors/Actor';
 import { randomAppearance } from '../src/actors/avatar/variants';
-import { initPhysics, Layer, Physics } from '../src/core/Physics';
+import { initPhysics, Layer, groups, Physics } from '../src/core/Physics';
 import { Rng } from '../src/core/Rng';
 import { BarkDirector, barkLines } from '../src/npc/barks';
 import { Npc } from '../src/npc/Npc';
@@ -123,6 +123,31 @@ describe('Npc bodies (GDD §14.7b shoulder-through)', () => {
     expect(soft.npc).toBeCloseTo(-2, 1); // and the NPC isn't bulldozed by the capsule
     const solid = walkInto(true);
     expect(solid.player).toBeGreaterThan(solid.npc + 0.5); // still on its own side
+  });
+
+  it('somebody who has given up, or whose fight is over, does not bar the way (Festus under the arch, a citizen kneeling between the piers)', () => {
+    const physics = new Physics();
+    let fighting = true;
+    const game = { physics, scene: new THREE.Scene(), rng: new Rng(1), combat: { isInCombat: () => fighting, holds: () => true } } as never;
+    const npc = new Npc(game, { id: 'cit', name: 'Citizen', appearance: randomAppearance(new Rng('n'), 'plebeian-man'), position: { x: 0, y: 0, z: 0 }, ambient: true, lod: 'low' });
+    const blocksPlayer = () => !!(npc.body.collider.collisionGroups() & Layer.Player);
+    expect(blocksPlayer()).toBe(false);
+    npc.settleSolid(true);
+    expect(blocksPlayer(), 'fighting').toBe(true);
+    fighting = false;
+    npc.settleSolid(true);
+    expect(blocksPlayer(), 'on its knees').toBe(false);
+    npc.hostile = true;
+    npc.settleSolid(false);
+    expect(blocksPlayer(), 'an enemy who is not fighting yet').toBe(true);
+    npc.hostile = false;
+    npc.settleSolid(false);
+    expect(blocksPlayer(), 'the fight is over').toBe(false);
+    // Knocked out: combat has made the body a thing on the ground, and that stays so.
+    const ghost = groups(Layer.Debris, Layer.World);
+    npc.body.collider.setCollisionGroups(ghost);
+    npc.settleSolid(true);
+    expect(npc.body.collider.collisionGroups() >>> 0).toBe(ghost >>> 0);
   });
 
   it('exposes a Talk interactable labelled with the name and title', () => {

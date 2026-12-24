@@ -189,6 +189,23 @@ describe('palcirc spots on the real terrain', () => {
     const b = local('porta-capena', spotOf('porta-capena', 'capena-grassator-b').position);
     expect(Math.abs(b.x)).toBeLessThan(1.5);
   });
+
+  it('the way back to Festus under the arch is clear: from up the road through the gate, and from either side round the piers', () => {
+    const f = local('porta-capena', spotOf('porta-capena', 'courier-ambush').position);
+    const ways: Record<string, [number, number][]> = {
+      'up the road': [[0, 14], [0, 5], [0, -3], [f.x, f.z]],
+      'the cart': [[-0.9, -15], [-1.4, -8], [f.x, f.z]],
+      'the nook by the tank': [[6.2, -3.2], [6.4, -6.4], [f.x, f.z]], // the bot stuck here, at world (302, 580)
+      'the nook by the tower': [[-6.6, -4], [-6.6, -6.4], [f.x, f.z]],
+      'the verge outside': [[7, -8.5], [f.x, f.z]],
+    };
+    for (const [from, [a, ...legs]] of Object.entries(ways)) {
+      const w = at('porta-capena', a[0], 0, a[1]);
+      const y = local('porta-capena', { x: w.x, y: world.physics.groundHeight(w.x, w.z, w.y + 3, 10)!, z: w.z }).y;
+      const { end } = walkLocal('porta-capena', [a[0], y + 0.05, a[1]], legs, 9);
+      expect(Math.hypot(end.x - f.x, end.z - f.z), from).toBeLessThan(0.6);
+    }
+  });
 });
 
 /** Landmarks built into another's colliders on purpose (nested in the circus's spina and stands). */
