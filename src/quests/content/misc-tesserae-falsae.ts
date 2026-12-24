@@ -307,7 +307,11 @@ function sendHome(q: QuestContext) {
     unstage(g, LUCRIO);
   }
   const n = body(g, LUCRIO);
-  if (n?.humanoid && !n.prop) n.prop = attachProp(n.humanoid, 'torch');
+  if (n?.humanoid && !n.prop) {
+    n.prop = attachProp(n.humanoid, 'torch');
+    // As the crowd's torches are lit (NpcManager.giveProp): what the player follows is the light.
+    n.light ??= g.lights?.request({ position: n.position, intensity: 9, distance: 10, flicker: true, night: true }) ?? null;
+  }
   const mutter = ['Eleven up. Eleven. Twelve, if he pays.', 'Nobody. Good. There’s never anybody.', 'Has anybody been asking for me? No? Good.', '', ''];
   tail = new Tail(g, {
     npcId: LUCRIO,
@@ -344,7 +348,8 @@ function sendHome(q: QuestContext) {
 function dropProp(g: Game) {
   const n = body(g, LUCRIO);
   n?.prop?.dispose();
-  if (n) n.prop = null;
+  n?.light?.remove();
+  if (n) n.prop = n.light = null;
 }
 
 function giveBack(g: Game) {
