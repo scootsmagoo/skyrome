@@ -106,7 +106,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
   for (const c of F.courts) {
     if (Math.hypot(c.x - QUIET[0], c.z - QUIET[1]) < QUIET[2]) continue;
     const rng = new Rng(hash2(Math.round(c.x), Math.round(c.z), 209));
-    const cells = Array.from(c.cells).filter((i) => F.paved[i] && toWay(i) < 15 && Math.hypot(X(i) - QUIET[0], Z(i) - QUIET[1]) > QUIET[2]);
+    const cells = Array.from(c.cells).filter((i) => F.paved[i] && g.cls[i] !== K.PIAZZA && toWay(i) < 15 && Math.hypot(X(i) - QUIET[0], Z(i) - QUIET[1]) > QUIET[2]);
     if (!cells.length) continue;
     // ---- somebody at work before a blind wall
     let trades = 0;

@@ -667,9 +667,10 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     return pts.length >= 2 && inArea(mid[0], mid[1]);
   };
   /** Conform options of the surface registered as `id`: cut where an outranking surface lies. */
+  const stone = (x: number, z: number) => { const i = plan.grid.index(x, z); return i >= 0 && !!plan.forecourts?.paved[i]; };
   const conformOf = (id: number): ConformOpts => {
     const order = pave.order(id);
-    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop };
+    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop, stone };
   };
 
   // ---- junction squares
@@ -1488,7 +1489,8 @@ function roadPieceSpec(road: PlanRoad, ctx: string, pts: Vec2[], capStart: boole
   } else if (road.style === 'paved') {
     Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: 'paving_basalt' });
   } else {
-    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: road.style === 'gravel' ? 'gravel' : 'dirt' });
+    // (between houses a footpath is cobbled like the lanes beside it: a strip of bare earth from wall to wall otherwise)
+    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: road.style === 'gravel' ? 'gravel' : ctx === 'urban' ? 'cobbles' : 'dirt' });
   }
   return spec;
 }

@@ -56,7 +56,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
   const edge = (i: number) => i % nx < 2 || i % nx > nx - 3 || i < 2 * nx || i > N - 2 * nx;
   const ground = (i: number) => {
     const c = g.cls[i];
-    if (c !== K.MARGIN && c !== K.SCRAP && c !== K.AQUEDUCT && c !== K.STEEP) return false;
+    if (c !== K.MARGIN && c !== K.SCRAP && c !== K.AQUEDUCT && c !== K.STEEP && c !== K.PIAZZA) return false; // (a small square's own paving cuts this where it lies)
     if (edge(i) || grade(i) > PAVE_MAX_GRADE) return false;
     return plan.inDetail(X(i), Z(i)) && !(c === K.SCRAP && pointInPoly(X(i), Z(i), SHOP));
   };
@@ -73,7 +73,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
   // Wide level ground nobody's story stands on stays a yard: what a circle YARD_WIDE across can lie on, and a step round it.
   // (The strip at the foot of a bank is not that, however long the bank.)
   const yard = new Uint8Array(N);
-  const flat = (i: number) => ground(i) && g.cls[i] !== K.AQUEDUCT && !kept(i) && !thin?.has(i) && grade(i) < 0.23;
+  const flat = (i: number) => ground(i) && g.cls[i] !== K.AQUEDUCT && g.cls[i] !== K.PIAZZA && !kept(i) && !thin?.has(i) && grade(i) < 0.23;
   for (const cells of components(g, flat).comps) {
     if (cells.length * A < YARD_AREA) continue;
     const r = Math.floor(YARD_WIDE / 2 / cell);
@@ -113,12 +113,12 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
   // Beside a flight of steps the lane is cobbled up to its walls: the way the mules and the water take.
   for (const st of plan.streets) st.steps.forEach((step, k) => {
     if (!step) return;
-    const a = st.points[k], b = st.points[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, r = st.width / 2 + 2.6;
+    const a = st.points[k], b = st.points[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, r = st.width / 2 + 4.6;
     for (let z = Math.min(a[1], b[1]) - r; z <= Math.max(a[1], b[1]) + r; z += cell) for (let x = Math.min(a[0], b[0]) - r; x <= Math.max(a[0], b[0]) + r; x += cell) {
       const i = g.index(x, z);
-      if (i < 0 || edge(i) || (g.cls[i] !== K.STREET && g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP) || paved[i]) continue;
+      if (i < 0 || edge(i) || (g.cls[i] !== K.STREET && g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP && g.cls[i] !== K.FREE) || paved[i]) continue;
       const t = Math.max(0, Math.min(1, ((X(i) - a[0]) * dx + (Z(i) - a[1]) * dz) / L2));
-      if (Math.hypot(a[0] + dx * t - X(i), a[1] + dz * t - Z(i)) < r) paved[i] = 1;
+      if (Math.hypot(a[0] + dx * t - X(i), a[1] + dz * t - Z(i)) < (g.cls[i] === K.FREE ? r : r - 2)) paved[i] = 1;
     }
   });
   // An alley of trodden earth does not cut a paved square in two.
@@ -191,7 +191,7 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
     // 1 at the edge of open ground, gone four metres in; patches everywhere, more at the foot of a wall.
     const n = fbm2(x * 0.17, z * 0.17, 61), fine = fbm2(x * 0.42 + 9, z * 0.42, 62);
     let e = d === 0 ? 1 : d === 1 ? 0.35 + 0.6 * n : d === 2 ? 0.5 * n : 0;
-    e = Math.max(e, Math.min(0.95, Math.max(0, (n - (trod ? 0.4 : 0.47)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
+    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.48 : 0.56)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
     // (Its last edge is all earth, under the wall or the road: where there is no wall after all, a yard's mouth, it fades there.)
     if (!inside) e = 1;
     v = s.v(x, z, d === 0 || !inside ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));

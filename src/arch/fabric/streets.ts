@@ -566,6 +566,8 @@ export interface ConformOpts {
   ground?: GroundGrid | null;
   /** The convex pieces of the surfaces that win this place, near a box: the sheet is cut away inside them. */
   cut?: CutFn | null;
+  /** Is the ground beside paved too? There an apron stays stone to its edge: a strip of earth between two pavings is nobody's. */
+  stone?: ((x: number, z: number) => boolean) | null;
   /** Open edges that get no skirt: seams where the same surface goes on in the next piece or cell. */
   seam?: ((a: SV, b: SV) => boolean) | null;
   /** Skirts under the open edges (default true). */
@@ -761,6 +763,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   const H = sheet.H;
   const tol = o.tol ?? CONFORM_TOL;
   const grid = o.ground ?? null;
+  if (o.stone) for (const v of new Set(sheet.tris.flatMap((t) => [t.a, t.b, t.c]))) if (v.e > 0 && o.stone(v.x, v.z)) v.e *= 0.2;
   // Plan points get small integer ids (exact x, z), and an edge the pair of its ends' ids: no strings.
   const xzIds = new Map<number, Map<number, number>>();
   let nextXz = 0;

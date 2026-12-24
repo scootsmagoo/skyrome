@@ -40,10 +40,10 @@ describe('the ground between the streets and the walls', () => {
   });
 
   it('leaves streets, houses, gardens and the river as they were', () => {
-    for (let i = 0; i < P.length; i++) if (P[i]) expect([K.MARGIN, K.SCRAP, K.AQUEDUCT, K.STEEP, K.STREET]).toContain(g.cls[i]);
-    // (a street it runs over is an alley of trodden earth across a square, or has steps up the middle of it)
+    for (let i = 0; i < P.length; i++) if (P[i]) expect([K.MARGIN, K.SCRAP, K.AQUEDUCT, K.STEEP, K.STREET, K.PIAZZA, K.FREE]).toContain(g.cls[i]);
+    // (a street it runs over is an alley of trodden earth, or has steps up the middle of it; it is under a house only beside such steps)
     const flights = plan.streets.flatMap((s) => s.points.filter((_, k) => s.steps[k] || s.steps[k - 1]));
-    for (let i = 0; i < P.length; i++) if (P[i] && g.cls[i] === K.STREET && plan.streets[g.owner[i]]?.kind !== 'alley') expect(flights.some((p) => Math.hypot(p[0] - X(i), p[1] - Z(i)) < 25)).toBe(true);
+    for (let i = 0; i < P.length; i++) if (P[i] && (g.cls[i] === K.FREE || (g.cls[i] === K.STREET && plan.streets[g.owner[i]]?.kind !== 'alley'))) expect(flights.some((p) => Math.hypot(p[0] - X(i), p[1] - Z(i)) < 25)).toBe(true);
   });
 
   it('is laid by street cells, up to the walls and no more than a hand over the ground', () => {
