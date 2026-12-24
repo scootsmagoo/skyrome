@@ -213,7 +213,7 @@ const cart: Builder = (d, r, variant) => {
   }
   d.span('wood', -bw / 2, bedY, bl / 2 - 0.03, bw / 2, bedY + 0.25, bl / 2 + 0.03);
   // Pole (temo) toward −z, with the yoke lying across it; or up to the yoke on a pair's necks; or shafts to a mule's pad.
-  if (draught === 1) d.rod('wood_dark', V(0, bedY - 0.1, -bl / 2 + 0.3), V(0, 1.38, -4.06), 0.055, 6);
+  if (draught === 1) d.rod('wood_dark', V(0, bedY - 0.1, -bl / 2 + 0.3), V(0, 1.38, -4.21), 0.055, 6);
   else if (draught === 2) {
     for (const sx of [-0.33, 0.33]) d.rod('wood_dark', V(sx * 1.2, bedY - 0.06, -bl / 2 + 0.3), V(sx, 1.09, -3.05), 0.035, 6);
   } else {

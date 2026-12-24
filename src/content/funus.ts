@@ -5,7 +5,7 @@
  *
  * Positions are in the Porta Capena's own frame (landmarks/builders/palcirc-capena.ts): x to the
  * right of somebody walking out, the city at +z, the road out at -z. The night cart's oxen (world/landmarks/livestock.ts)
- * stand with their noses at about z = -6.2, x 0.4 to 1.6, so there is room to pass on the left (-x), which is
+ * stand with their noses at about z = -6, x 0.4 to 1.6, so there is room to pass on the left (-x), which is
  * what Festus' father always said.
  *
  * HOOK (quests lane, carrying): the bier is carried by standing still between two fades. A carry
@@ -83,9 +83,9 @@ export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
   grave: { x: 10.5, z: -41.4, face: -1.5 },
 };
 /** The near ox of Dromo's cart: its head, the side it is seen from, and where it stands (between its feet). */
-export const FUNUS_OX = { x: 0.45, z: -6.5, face: -Math.PI / 2, stands: { x: 0.45, z: -7.75 } };
+export const FUNUS_OX = { x: 0.45, z: -6.4, face: -Math.PI / 2, stands: { x: 0.45, z: -7.6 } };
 /** Where the wreath lies on the bier (its own frame): on his chest; at the gate it has slid down to his feet. */
-const WREATH = { chest: new THREE.Vector3(0, 0.26, 0.42), feet: new THREE.Vector3(0, 0.23, 0.93) };
+const WREATH = { chest: new THREE.Vector3(0, 0.26, 0.42), feet: new THREE.Vector3(0, 0.17, 0.95) };
 
 /**
  * What the camera keeps out of, as balls (physics has only the cart): the backs of the two oxen, and the bier
@@ -369,7 +369,7 @@ export function createFunus(game: Game): Funus {
         offEating?.();
         bier.wreath.visible = who.wreath;
         bier.wreath.position.copy(next === 'arch' ? WREATH.feet : WREATH.chest);
-        bier.wreath.rotation.set(Math.PI / 2 + (next === 'arch' ? 0.6 : 0), 0, 0);
+        bier.wreath.rotation.set(next === 'arch' ? -0.35 : Math.PI / 2, 0, 0); // on his chest; or stood up against his feet
         if (next !== 'arch') {
           if (!stone) game.scene.add((stone = buildStone()));
           const s = FUNUS_STONE[next];

@@ -287,7 +287,7 @@ function capena(ctx: LandmarkContext) {
   const cy = walkAt(cartX, cartZ);
   const cart = d.at(cartX, cy, cartZ, Math.PI);
   placeProp(cart, 'cart', 0, 0, 0, 0, { variant: CART_FOR.pair, ground: groundIn(cart, walkAt) });
-  stock.yoked(cart, 0.55, -3.25, groundIn(cart, walkAt));
+  stock.yoked(cart, 0.55, -3.4, groundIn(cart, walkAt));
   placeProp(d, 'amphora_stack', cartX + 3.2, walkAt(cartX + 3.2, cartZ - 3), cartZ - 3, 0.4, { variant: 1, ground: walkAt });
   placeProp(d, 'sack', cartX + 2.1, walkAt(cartX + 2.1, cartZ - 0.5), cartZ - 0.5, 0.2, { ground: walkAt });
   // The carter's lantern hung on the cart's side.

@@ -49,8 +49,9 @@ export class Herd {
   /** Settled when the far ones stand (or could not be had). */
   readonly ready: Promise<void>;
 
-  constructor(name: string, animals: HerdAnimal[]) {
+  constructor(name: string, readonly animals: HerdAnimal[]) {
     this.group.name = `herd:${name}`;
+    this.group.userData.herd = this;
     const kinds = [...new Set(animals.map((a) => a.kind))];
     this.ready = Promise.all(kinds.map(async (k) => [k, await animalAsset(k)] as const)).then((all) => {
       const assets = new Map(all);

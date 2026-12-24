@@ -90,6 +90,8 @@ const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const TAU = Math.PI * 2;
+/** Turns of the face an animal tries when its mouth does not get somewhere. */
+const FACES = [-0.2, -0.4, -0.6, 0.2, 0.5, 0.8];
 
 export interface PoseWorld {
   /** The animal's world matrix (column-major, uniform scale). */
@@ -427,7 +429,13 @@ export class AnimalPose {
       const [gx, gy, gz] = this.goalLocal;
       const N = this.rig.bones[this.ix.neck1].at;
       const side = Math.atan2(gx, gz - N[2]);
-      const q = this.neckTo(gy, N[2] + Math.hypot(gx, gz - N[2]), gy < N[1] * 0.5 ? 0.4 : -0.2);
+      // The face as it comes, or lifted or dropped as much as it takes.
+      const ahead = N[2] + Math.hypot(gx, gz - N[2]) - this.leanTo(gz);
+      let q = this.neckTo(gy, ahead, gy < N[1] * 0.5 ? 0.4 : 0);
+      for (const face of FACES) if (q[3] > 0.02) {
+        const r = this.neckTo(gy, ahead, face);
+        if (r[3] < q[3] - 0.01) q = r;
+      }
       a1 = lerp(a1, q[0], f);
       a2 = lerp(a2, q[1], f);
       a3 = lerp(a3, q[2], f);
@@ -498,7 +506,7 @@ export class AnimalPose {
     }
     let y = this.lift + (g.lift * 0.12 * s2x - 0.004) * go;
     let z = 0;
-    if (this.goalW > 0) z = ease(this.goalW) * clamp((this.goalLocal[2] - this.rig.mouth[2]) * 0.35, 0, 0.12);
+    if (this.goalW > 0) z = ease(this.goalW) * this.leanTo(this.goalLocal[2]);
     this.body(y, z);
     let drop = 0;
     for (const l of this.legs) {
@@ -512,36 +520,40 @@ export class AnimalPose {
     this.write(breath);
   }
 
-  /** Neck and head turns that bring the mouth to (y, z) with the face turned `face` radians from its rest (down positive). */
-  private neckTo(y: number, z: number, face: number): [number, number, number] {
+  /** How far the whole body goes forward over its feet after something at `z`. */
+  private leanTo(z: number) {
+    const size = this.rig.mouth[2] - this.rig.feet.f[2];
+    return clamp((z - this.rig.mouth[2]) * 0.7, 0, 0.24 * size);
+  }
+
+  /**
+   * Neck and head turns that bring the mouth to (y, z) with the face turned `face` radians from its rest (down positive): two
+   * links to the poll. Out of reach, the neck stretches towards it. The fourth number is how far the mouth falls short.
+   */
+  private neckTo(y: number, z: number, face: number): [number, number, number, number] {
     const b = this.rig.bones;
     const A = b[this.ix.neck1].at, B = b[this.ix.neck2].at, C = b[this.ix.head].at, M = this.rig.mouth;
-    let p = 0.1, q = 0.1;
-    const f = (a1: number, a2: number): [number, number] => {
-      let yy = A[1], zz = A[2];
-      const turn = (dy: number, dz: number, a: number) => {
-        yy += dy * Math.cos(a) - dz * Math.sin(a);
-        zz += dy * Math.sin(a) + dz * Math.cos(a);
-      };
-      turn(B[1] - A[1], B[2] - A[2], a1);
-      turn(C[1] - B[1], C[2] - B[2], a1 + a2);
-      turn(M[1] - C[1], M[2] - C[2], face);
-      return [yy - y, zz - z];
-    };
-    for (let i = 0; i < 14; i++) {
-      const [e, h] = f(p, q);
-      const d = 1e-3;
-      const [e1, h1] = f(p + d, q), [e2, h2] = f(p, q + d);
-      const a = (e1 - e) / d, c = (h1 - h) / d, bb = (e2 - e) / d, dd = (h2 - h) / d;
-      // Damped, so a mouth sent out of reach stretches towards it and stays calm.
-      const k = 0.004;
-      const g1 = a * e + c * h, g2 = bb * e + dd * h;
-      const m11 = a * a + c * c + k, m12 = a * bb + c * dd, m22 = bb * bb + dd * dd + k;
-      const det = m11 * m22 - m12 * m12;
-      p = clamp(p - (m22 * g1 - m12 * g2) / det, -0.7, 1.35);
-      q = clamp(q - (m11 * g2 - m12 * g1) / det, -0.8, 0.9);
+    const hy = M[1] - C[1], hz = M[2] - C[2];
+    // Where the poll has to be, from the root of the neck.
+    const py = y - (hy * Math.cos(face) - hz * Math.sin(face)) - A[1], pz = z - (hy * Math.sin(face) + hz * Math.cos(face)) - A[2];
+    const l1 = Math.hypot(B[1] - A[1], B[2] - A[2]), l2 = Math.hypot(C[1] - B[1], C[2] - B[2]);
+    const r1 = Math.atan2(B[1] - A[1], B[2] - A[2]), r2 = Math.atan2(C[1] - B[1], C[2] - B[2]);
+    const d = clamp(Math.hypot(py, pz), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.995);
+    const to = Math.atan2(py, pz);
+    const in1 = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+    const in2 = Math.acos(clamp((l2 * l2 + d * d - l1 * l1) / (2 * l2 * d), -1, 1));
+    let best: [number, number, number, number] = [0, 0, 0, 9];
+    let cost = 1e9;
+    // Arched up or slung down, whichever is nearer to how it carries itself.
+    for (const s of [1, -1]) {
+      const p = clamp(r1 - (to + s * in1), -0.7, 1.45);
+      const q = clamp(r2 - (to - s * in2) - p, -0.75, 0.95);
+      const e1 = r1 - p, e2 = r2 - p - q;
+      const short = Math.hypot(l1 * Math.sin(e1) + l2 * Math.sin(e2) - py, l1 * Math.cos(e1) + l2 * Math.cos(e2) - pz);
+      const c = short * 8 + Math.abs(p) * 0.3 + Math.abs(q);
+      if (c < cost) ((cost = c), (best = [p, q, face - p - q, short]));
     }
-    return [p, q, face - p - q];
+    return best;
   }
 
   /** Everything but the legs, with the body moved by (y, z). */

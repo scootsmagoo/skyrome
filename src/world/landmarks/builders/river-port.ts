@@ -142,7 +142,7 @@ function forumBoarium(ctx: LandmarkContext) {
     const y = g(cx, cz);
     const t = d.at(cx, y, cz, cr);
     placeProp(t, 'cart', 0, 0, 1.6, 0, { variant: CART_FOR.pair + (cx > 0 ? 0 : 1) });
-    stock.yoked(t, 0.55, -1.65);
+    stock.yoked(t, 0.55, -1.8);
     take(cx, cz, 4);
     const v = t.point(-1.6, 0, -1.2);
     spots.push(spot(`forum-boarium:carter-${cx > 0 ? 'a' : 'b'}`, 'npc', v.x, y, v.z, t.yaw + Math.PI / 2));

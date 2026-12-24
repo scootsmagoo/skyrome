@@ -23,7 +23,7 @@ export class Livestock {
     else if (kind === 'mule') f.solid(-0.26 * k, 0.3, -0.85 * k, 0.26 * k, 1.4 * k, 0.72 * k);
   }
 
-  /** A pair of oxen under one yoke, `half` either side of the pole of the cart whose frame is `d` (variant `CART_FOR.pair`, standing at `z` 3.25 behind them). */
+  /** A pair of oxen under one yoke, `half` either side of the pole of the cart whose frame is `d` (variant `CART_FOR.pair`, whose pole ends over -4.13). */
   yoked(d: Draw, half: number, z: number, ground: (x: number, z: number) => number = () => 0, solid = true) {
     let top = 0;
     for (const s of [-1, 1]) {
