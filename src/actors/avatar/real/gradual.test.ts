@@ -3,7 +3,7 @@
  * (RealBody.updateLod, stepRealBuilds): no one frame pays for a whole person.
  */
 import { readFileSync } from 'node:fs';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -31,6 +31,10 @@ const make = (seed: number, role: string) => {
   const real = (av as unknown as { real: RealBody }).real;
   return { av, real, step: (av as unknown as { updateLod(): void }).updateLod.bind(av), hair: () => !!av.root.getObjectByName('real:hair') };
 };
+
+/** On a busy machine one build counts as a heavy one, and the next waits its turn (BUILD_INTERVAL_MS): let that pass. */
+const turn = () => new Promise((r) => setTimeout(r, 150));
+beforeEach(turn);
 
 it('waits in the coarse body, then has body and head together', () => {
   const dist = vi.spyOn(avatarLod, 'distance').mockReturnValue(30);
@@ -63,13 +67,14 @@ it('is whole at once when the player is near, and stays as cheap as it was when 
   dist.mockRestore();
 });
 
-it('builds a soldier once, not again when his helmet is made', () => {
+it('builds a soldier once, not again when his helmet is made', async () => {
   const dist = vi.spyOn(avatarLod, 'distance').mockReturnValue(30);
   const a = make(14, 'urban-cohort');
   a.step();
   while (stagedBuilds() > 0) stepRealBuilds(50);
   a.step();
   const g = a.av.mesh.geometry;
+  await turn();
   const b = make(14, 'urban-cohort'); // the same body, his own head
   b.step();
   while (stagedBuilds() > 0) stepRealBuilds(50);
