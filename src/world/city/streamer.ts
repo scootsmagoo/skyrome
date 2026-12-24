@@ -33,6 +33,7 @@ import type { Game, System } from '../../core/Game';
 import type { RAPIER } from '../../core/Physics';
 import type { DoorSlot, Spot } from '../../arch/fabric/types';
 import { cityDoorDef } from '../doors/city';
+import { collectSoon } from '../../gfx/collect';
 import { MeshBuilder, type ColliderSpec } from '../../gfx/MeshBuilder';
 import { BatchHandle, type BatchPool, type BatchRef } from './batches';
 import { fillUnits, type FillUnit } from './fill';
@@ -188,7 +189,7 @@ export class CityStreamer implements System {
     const s = this.scale;
     const lim = { full: this.o.nearR * s, mid: this.o.midR * s, low: Math.min(this.o.lowR, 140) * s, cell: Math.min(this.o.cellR, 200) * s, detail: this.o.detailR * s };
     let guard = 0;
-    while (this.step(lim) && guard++ < 20000);
+    while (this.step(lim) && guard++ < 20000) collectSoon();
     this.applyVisibility();
   }
 

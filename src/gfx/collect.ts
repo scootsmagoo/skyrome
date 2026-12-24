@@ -12,7 +12,7 @@ import { lite } from './mobileLite';
 /** Buffers and their size: 256 MB on paper. */
 const COUNT = 4, BYTES = 64 << 20;
 /** Milliseconds from one to the next: a collection takes a tenth of a second or two of a phone's other cores. */
-const APART = 500;
+const APART = 300;
 
 /** Is this WebKit (Safari, and every browser on an iPhone)? Others count and collect in their own way: left alone. */
 export function isWebKit(ua: string, chrome: boolean): boolean {
@@ -34,4 +34,16 @@ export function collectSoon(): boolean {
     /* no room even on paper: the engine has just collected */
   }
   return paper.length > 0;
+}
+
+/**
+ * After a heavy step of the loading: a collection, and a moment of nothing. The engine gives emptied memory back only
+ * while the page is idle, in small slices, and a loading is never idle: what the city's plan had used (400 MB) stayed
+ * until the end. Returns at once anywhere but on an iPhone.
+ */
+export async function clearUp(ms = 400): Promise<void> {
+  if (!on) return;
+  last = -Infinity;
+  collectSoon();
+  await new Promise((r) => setTimeout(r, ms));
 }

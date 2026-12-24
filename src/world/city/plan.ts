@@ -603,7 +603,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   const finals: Comp[] = [];
   for (const cells of components(g, (i) => cls[i] === K.FREE).comps) {
     const id = nextId++;
-    for (const i of cells) lab[i] = id;
+    for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) lab[i] = id;
     queue.push({ id, cells, level: 0 });
   }
   const rng = new Rng(seed);
@@ -613,16 +613,16 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     const c = queue.pop()!;
     const area = c.cells.length * cellArea;
     if (area < 150) {
-      for (const i of c.cells) if (cls[i] === K.FREE) cls[i] = K.SCRAP;
+      for (let q = 0, i = c.cells[0]; q < c.cells.length; i = c.cells[++q]) if (cls[i] === K.FREE) cls[i] = K.SCRAP;
       continue;
     }
     // Shape statistics: centroid and principal axes.
     let sx = 0, sz = 0;
-    for (const i of c.cells) { sx += i % nx; sz += (i / nx) | 0; }
+    for (let q = 0, i = c.cells[0]; q < c.cells.length; i = c.cells[++q]) { sx += i % nx; sz += (i / nx) | 0; }
     const n = c.cells.length;
     const mx = sx / n, mz = sz / n;
     let cxx = 0, czz = 0, cxz = 0;
-    for (const i of c.cells) {
+    for (let q = 0, i = c.cells[0]; q < c.cells.length; i = c.cells[++q]) {
       const dx = (i % nx) - mx, dz = ((i / nx) | 0) - mz;
       cxx += dx * dx; czz += dz * dz; cxz += dx * dz;
     }
@@ -630,7 +630,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     const u: Pt = [Math.cos(ang), Math.sin(ang)], v: Pt = [-u[1], u[0]];
     const ext = (dir: Pt) => {
       let lo = Infinity, hi = -Infinity;
-      for (const i of c.cells) {
+      for (let q = 0, i = c.cells[0]; q < c.cells.length; i = c.cells[++q]) {
         const p = (i % nx) * dir[0] + ((i / nx) | 0) * dir[1];
         if (p < lo) lo = p;
         if (p > hi) hi = p;
@@ -724,7 +724,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     stamp += 2;
     for (const p of pieces) {
       const id = nextId++;
-      for (const i of p) lab[i] = id;
+      for (let q = 0, i = p[0]; q < p.length; i = p[++q]) lab[i] = id;
       queue.push({ id, cells: p, level: level + 1 });
     }
   }
@@ -767,7 +767,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   function cellDepth(cells: Int32Array, id: number) {
     const queue = bfsQueue;
     let tail = 0;
-    for (const i of cells) {
+    for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) {
       const ix = i % nx;
       if (ix === 0 || ix === nx - 1 || lab[i - 1] !== id || lab[i + 1] !== id || lab[i - nx] !== id || lab[i + nx] !== id) {
         depthGrid[i] = 0;
@@ -918,7 +918,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   // Colosseum) belong to the city: blocks like the rest, cut where the roads run through.
   for (const cells of seams()) {
     const id = nextId++;
-    for (const i of cells) { cls[i] = K.FREE; lab[i] = id; }
+    for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) { cls[i] = K.FREE; lab[i] = id; }
     finals.push({ id, cells, level: 9 });
   }
   /** Ground of no region in a gap of at most 56 m between two, along a row or a column of the raster. */
@@ -936,7 +936,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     for (let iz = 0; iz < nz; iz++) line(iz * nx, 1, nx);
     for (let ix = 0; ix < nx; ix++) line(ix, nx, nz);
     const comps = components(g, (i) => mark[i] > 0 && cls[i] === K.OUTSIDE).comps.filter((c) => c.length * cellArea >= 150);
-    for (const c of comps) for (const i of c) region[i] = mark[i] - 1;
+    for (const c of comps) for (let q = 0, i = c[0]; q < c.length; i = c[++q]) region[i] = mark[i] - 1;
     return comps;
   }
 
@@ -1048,19 +1048,19 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     for (const cells of pieces) {
       const area = cells.length * cellArea;
       if (area < 150) {
-        for (const i of cells) cls[i] = K.SCRAP;
+        for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) cls[i] = K.SCRAP;
         continue;
       }
-      for (const i of cells) mark[i] = -7;
+      for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) mark[i] = -7;
       const loops = traceLoops(g, cells, (i) => mark[i] === -7);
-      for (const i of cells) mark[i] = 0;
+      for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) mark[i] = 0;
       const outers = loops.filter((l) => signedArea(l) > 0).sort((a, b) => signedArea(b) - signedArea(a));
       if (!outers.length) continue;
       const outline = vectorOutline(g, outers[0], featureAt);
       const holes = loops.filter((l) => signedArea(l) < 0 && Math.abs(signedArea(l)) > 12).map((h) => cleanRing(simplifyRing(h.slice().reverse(), 0.8), 0.3)).filter((h) => h.length >= 3);
       const oa = signedArea(outline);
       if (outline.length < 3 || oa < 120) {
-        for (const i of cells) cls[i] = K.SCRAP;
+        for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) cls[i] = K.SCRAP;
         continue;
       }
       let perim = 0;
@@ -1069,7 +1069,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         perim += Math.hypot(b[0] - a[0], b[1] - a[1]);
       }
       if ((2 * oa) / perim < 6.5) {
-        for (const i of cells) cls[i] = K.SCRAP;
+        for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) cls[i] = K.SCRAP;
         continue;
       }
       const centroid = polyCentroid(outline);
@@ -1159,7 +1159,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         blk.walled = !steep && open < perim * 0.12;
       }
       blocks.push(blk);
-      for (const i of cells) {
+      for (let q = 0, i = cells[0]; q < cells.length; i = cells[++q]) {
         if (garden) cls[i] = K.GARDEN;
         g.owner[i] = 2_000_000 + index;
       }

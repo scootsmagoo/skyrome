@@ -11,7 +11,7 @@
  *   &extent=city                build every landmark (default: the core)
  *   &menu=1                     show the title even with &at=
  */
-import { collectSoon } from '../gfx/collect';
+import { clearUp, collectSoon } from '../gfx/collect';
 import { compileScene, prewarmArrival } from '../gfx/prewarm';
 import type { Game } from '../core/Game';
 import { whenTexturesLoaded } from '../gfx/materials';
@@ -150,6 +150,7 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   installInteriors(game);
   installLockpick(game);
   await installOptionalModules(game);
+  await clearUp();
   installFaces(game);
   const spawn = flow.spawnPoint(params.quick ? params.at : null);
   player.teleport(spawn.position, spawn.heading);

@@ -101,19 +101,60 @@ garbage is freed only some 10–20 s into play.
 - The next ones are spread thin: the heightmap's per-cell `fn` (0.5 GB), three.js shader string `replace`s
   (0.4 GB), `mergeVertices` (0.4 GB) and geometry sweeps (0.7 GB).
 
+## December 2026: measured again, and cut
+
+`node scripts/phone-memory.mjs --dist a,b --rounds 2 --minutes 3` does the measuring of the chapter above by itself: a
+production build in WebKit told it has 3 GB, the page process split by `/proc/<pid>/smaps` four times a second, while
+loading and then on a fixed walk (Forum, Subura, Quirinal, Esquiline, Colosseum, Forum) at 9 m/s.
+
+**A trap.** A browser that is driven keeps the default settings, so everything measured before this chapter was the phone
+savers at the **High** tier. The script asks for `graphics=low`, which a phone gets by itself.
+
+@@TABLE@@
+
+What the numbers leave out: the graphics memory (`gpu` is counted at the WebGL calls; on an iPhone it belongs to another
+process, but to the same phone); the software renderer's own memory (`driver`); Safari's own share, the pictures of the page
+it keeps for the screen, and how iOS behaves when it runs short. Draw calls are skipped. A phone's own numbers will differ; the
+order of the builds should not. Two runs of one build differ by up to 600 MB at the peak (when a collection happens to come)
+and by some 90 MB on the walk.
+
+**Where it went** (every page of WebKit's allocator copied out of the settled process and sorted by what is in it; V8's heap
+snapshot for the owners):
+- V8 needs 310 MB for the same game: 118 MB of objects, 189 MB of arrays. WebKit's process held 920.
+- 415 MB of it were pages of small objects, of which its own collector calls 110 MB alive. It never moves objects, so a page
+  stays as long as one of them lives, and the page count is set by the worst moment of the loading.
+- The scripts' text was 20 MB (two bytes a letter as soon as one letter of a file is not Latin), and the physics engine was
+  4 MB of letters in the main script, kept twice.
+- The peak is garbage. The engine collects after new memory worth half of what it holds: 400 to 500 MB of it.
+
+**What was done**
+- `collect` (`src/gfx/collect.ts`): a collection is made due at every step of the loading. A page cannot ask for one, but an
+  `ArrayBuffer` nobody writes to counts in full and takes no memory (a WebAssembly memory does not work for this).
+- `sound`: the sounds are made after the loading, not at its peak, and their worker goes when it is done.
+- What waits for a first draw (levels of detail and far stand-ins of places never visited: 50 MB of arrays) goes to the GPU
+  at the end of the loading; the upload draws with a plain stand-in material, which saved compiling 40 programs twice.
+- Body maps at 1024 px and on the GPU at once; at most 20 body shapes kept (17 MB of maps, some of shapes).
+- Built scripts in plain ASCII, the physics engine as a `.wasm` file (`vite.config.ts`).
+- Building houses while walking makes a third less garbage (`bendGeometry`, `timberBox`, `MeshBuilder.append`).
+
+**Not worth doing**
+- Pooling the scratch arrays of a body build (item 1 of the play-time list below): bodies are now 45 MB of the 12 GB a minute of
+  fast walking allocates.
+- Fewer or smaller city cells on phones: all city batches together hold 19 MB on the Low tier.
+- The 18 landmarks at the edge: `area` already leaves them out on phones.
+
 ## If phones still die
 While loading (ranked by expected win):
 1. **Upload each landmark batch as it is built, then free its arrays.** Done (`flush`, then `gens`: batches
    capped at 500k vertices are uploaded as they fill).
-2. **Index the landmark batches.** Not done. `landmarkBatch.ts` `prep()` builds them non-indexed. Expected:
-   about 180 MB less GPU memory and about the same less on the CPU.
+2. **Index the landmark batches.** Done (December): about 100 MB less GPU memory on phones.
 3. **Pre-size the landmark batch capacity.** Done (presize, clamped to the generation cap).
 4. **Start `loadRealBodies` after the city on phones.** Not done; bodies are about 65 MB live, and the
    measured peak difference was within noise.
 5. **Load the priority-2 landmarks at low detail.** Done (`detail`).
 
 At play time (the current crash), the next levers are:
-1. **Pool or reuse the scratch typed arrays of a body build** (morph, paint, assemble), or raise the morph LRU from 12
+1. (Not worth it any more, see December.) **Pool or reuse the scratch typed arrays of a body build** (morph, paint, assemble), or raise the morph LRU from 12
    entries (about 70 looks are live). JavaScriptCore probably doesn't free that garbage in time.
 2. **Spread the street-sheet and polygon work** (`emitSheet`, `pointInPolygon`, about 100 MB a minute) over frames.
 3. **Rapier's `computeColliderMovement` wrapper** allocates about 125 MB a minute.
@@ -121,6 +162,8 @@ At play time (the current crash), the next levers are:
    `?lite=proc,ktx,atlas,ground,flush,gens,detail` against `?lite=1`.
 
 ## Checklist on a real iPhone
+The short one for December is `phone-check-2026-12.md`; `?diag=1` now says how the last visit ended.
+
 1. `?scene=sandbox` (about 150 MB): if this fails, the cause is WebGL or an API, not memory.
 2. `?scene=city` (close to the full game, with no player or UI): if this dies, the city content is the
    limit.
