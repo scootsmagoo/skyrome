@@ -512,6 +512,11 @@ were placed on it (75 more draws there, 1.5 ms: `perf-budget` showed it).
 are 7.6 M, and the GPU's vertex buffers go from 406 to 294 MB at the Forum, 531 to 388 MB in the Subura (on a phone 317
 to 224 and 434 to 317). The picture, the draws and the triangles are the same.
 
+**Quiet-machine numbers** (`--alone`, production build, two runs each, before the merge with the houses and the paving):
+loading 22.2 and 22.3 s to 18.2 and 18.3 s; worst frame of a turn in the Forum 67 and 65 ms to 33 and 37 ms, mean CPU the
+same (14.3 ms). Emulated phone (4x CPU throttle, `graphics=low`): loading 59.6 and 58.4 s to 46.6 and 46.9 s, mean CPU 46.8
+and 40.5 ms to 42.3 and 39.8 ms: no real change.
+
 **Tried and dropped:** `simplifyByGrid` on number tables (10 % of 0.5 s); drawing people behind the camera once so their
 meshes are on the GPU before you turn (nothing to gain once the programs were there).
 
