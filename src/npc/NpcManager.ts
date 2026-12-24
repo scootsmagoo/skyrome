@@ -1135,7 +1135,9 @@ export class NpcManager implements System {
    */
   namedSpawnPoint(loc: { x: number; z: number; radius: number }): { x: number; z: number } | null {
     const g = this.grid;
-    if (!g.ready(loc.x, loc.z)) return null;
+    // (and not before the flood has been through the walls as they stand: a room not reached yet sent Pudens to the
+    // nearest ground that was, behind his office's back wall, where he stayed: it is within his place's radius)
+    if (!g.ready(loc.x, loc.z) || !g.settled(loc.x, loc.z, 6)) return null;
     const hm = this.game.heightmap;
     // Several people share a spot (the Ludus regulars all drill at the arena centre): spread them.
     const jitter = Math.max(2.5, Math.min(4, loc.radius));
