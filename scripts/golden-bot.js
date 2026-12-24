@@ -155,7 +155,9 @@
     const floor = (c) => Math.abs(c.position.y - p.position.y) < (cell ? 2 : 8);
     // A foe the player spared is on the player's side again (CombatCore.decideYielded: team 'spared:<id>'): no swings at him.
     const spared = (c) => String(c.team ?? '').startsWith('spared');
-    return core.list.filter((c) => c !== pc && c.status === 'active' && !spared(c) && (c.target === pc || core.hostile(c, pc) || questFoe(c)) && dist(c.position) < 25 && floor(c));
+    // One who runs is let go (he is gone after 30 m or 15 s), unless he runs past.
+    const runs = (c) => c.brain?.state === 'flee' && dist(c.position) > 2.6;
+    return core.list.filter((c) => c !== pc && c.status === 'active' && !spared(c) && !runs(c) && (c.target === pc || core.hostile(c, pc) || questFoe(c)) && dist(c.position) < 25 && floor(c));
   }
   let swingT = 0;
   /** The closest the fight has come to its foe, and when (a foe behind a wall that never comes round is a jam too). */
@@ -538,12 +540,12 @@
       }
       // The watch's "Stop right there!" (game/law.ts, ArrestView): settle it as a player would. Closing it is resisting arrest.
       const arrest = top?.id === 'dialogue' && top.view?.choices ? top.view : null;
-      if (arrest && (arrest.choices.some((c) => /come quietly/i.test(c.text)) || L.arrest === arrest)) {
+      if (arrest && (arrest.choices.some((c) => /come quietly|I[’']ll come/i.test(c.text)) || L.arrest === arrest)) {
         hold('KeyW', false);
         if (L.arrest !== arrest) (L.arrest = arrest), log('arrest', arrest.npcName);
         if (!arrest.choices.length) return void arrest.advance();
         const pay = arrest.choices.findIndex((c) => /pay the fine/i.test(c.text) && !c.disabled);
-        arrest.choose(pay >= 0 ? pay : arrest.choices.findIndex((c) => /come quietly/i.test(c.text)));
+        arrest.choose(pay >= 0 ? pay : arrest.choices.findIndex((c) => /come quietly|I[’']ll come/i.test(c.text)));
         return;
       }
       // Close any menu a notice or a level-up opened.
