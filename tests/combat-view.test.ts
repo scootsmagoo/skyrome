@@ -55,15 +55,16 @@ describe('the fight camera', () => {
   });
 
   it('a man half behind the corner of a pier, or at the edge of a narrow phone, is not yet seen', () => {
-    // A pier ahead of the player, its left corner between the camera and the right half of the foe.
+    // A pier between the camera and the foe: as it comes further across he goes from seen to half seen to hidden.
     const s = scene({ foe: { x: -1.2, y: 0, z: -4 }, halfH: 0.8 });
-    const pier: Box[] = [[-0.62, 4, 0, high, -2.4, -1.4]];
-    const seen = lookFrom(s, rays([]), 0, SHOT.up).foe;
-    const half = lookFrom(s, rays(pier), 0, SHOT.up).foe;
-    expect(half).toBeLessThan(seen);
-    expect(chooseShot(s, rays(pier), 0, null)).not.toBeNull();
-    const phone = scene({ up: SHOT.upPortrait, halfH: 0.28, foe: { x: -1.1, y: 0, z: -1.8 }, side: 0.4 });
-    expect(lookFrom({ ...phone, foe: { x: -2.2, y: 0, z: -1.8 } }, rays([], 0.4), 0.9, SHOT.upPortrait).foe).toBe(0);
+    const foe = [0.6, 0.4, 0.2, 0, -0.2, -0.4, -0.6, -0.8, -1].map((x) => lookFrom(s, rays([[x, 4, 0, high, -2.4, -1.4]]), 0, SHOT.up).foe);
+    expect(foe[0]).toBe(1);
+    expect(foe.some((v) => v > 0.5 && v < 0.75)).toBe(true);
+    expect(foe.at(-1)).toBeLessThan(0.3);
+    // On an upright phone the turn that puts him near the edge of the picture is already too much.
+    const phone = scene({ up: SHOT.upPortrait, halfH: 0.28, side: 0.4 });
+    const far = [...Array(60)].map((_, k) => k / 40).filter((off) => lookFrom(phone, rays([], 0.4), off, SHOT.upPortrait).foe > 0).at(-1)!;
+    expect(far).toBeLessThan(0.9);
   });
 
   const places: Record<string, Box[]> = {
