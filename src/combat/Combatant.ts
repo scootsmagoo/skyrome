@@ -92,6 +92,8 @@ export interface Action {
   hyperArmor?: boolean;
   /** A big man's wound-up swing: light blows don't stop it, a heavy one or a bash does. */
   shrugs?: boolean;
+  /** The swing has been heard. */
+  swished?: boolean;
   /** Feints stop here. */
   cancelAt?: number;
   /** A weapon other than the main one (Nereus' practice dagger). */

@@ -80,7 +80,7 @@ export class BloodFx {
     geo.setDrawRange(0, 0);
     this.points = new THREE.Points(
       geo,
-      new THREE.PointsMaterial({ color: 0x5c0505, size: 0.045, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false }),
+      new THREE.PointsMaterial({ color: 0x8c0b08, size: 0.05, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false }),
     );
     this.points.frustumCulled = false;
     this.points.name = 'blood:drops';

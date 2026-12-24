@@ -16,6 +16,7 @@ import { Layer, RAPIER, groups } from '../../core/Physics';
 import type { Combatant } from '../Combatant';
 import type { CombatCore } from '../CombatCore';
 import { BloodFx } from './blood';
+import { SparkFx } from './sparks';
 import { sever, type SeveredPiece } from './dismember';
 import { chooseParts, dropletsFor, type GoreLevel, type Part } from './limbs';
 
@@ -44,6 +45,9 @@ export class GoreSystem implements System {
   /** After combat (20): blows of this step are in. */
   readonly priority = 22;
   readonly blood: BloodFx;
+  private readonly sparks: SparkFx;
+  /** Real time of the last update (blood and sparks don't wait for the hit-stop). */
+  private realAt = 0;
   private readonly pieces: Piece[] = [];
   private readonly severed = new Map<string, Set<Part>>();
   private readonly pooled = new Set<string>();
@@ -59,13 +63,15 @@ export class GoreSystem implements System {
     // The city's paving is drawn up to 10 cm above the terrain collider (world/city/roads.ts LIFT).
     const city = () => (game as unknown as { city?: { coversGround?(x: number, z: number): boolean } }).city;
     this.blood = new BloodFx(game.physics, rng, (x, z) => (city()?.coversGround?.(x, z) ? 0.105 : 0));
-    game.scene.add(this.blood.group);
+    this.sparks = new SparkFx(rng);
+    game.scene.add(this.blood.group, this.sparks.points);
     const ev = game.events;
     this.offs.push(
       ev.on('combat:hit', (e) => this.onHit(e)),
       ev.on('actor:killed', (e) => {
         if (e.tags?.includes('dead')) this.schedulePool(e.victimId, 0.9);
       }),
+      ev.on('combat:parry', (e) => this.onStopped(e.attackerId, e.defenderId, 34)),
       ev.on('combat:swing', (e) => this.onSwing(e)),
       ev.on('save:loaded', () => this.clear()),
     );
@@ -75,7 +81,23 @@ export class GoreSystem implements System {
     return this.game.settings.data.gore ?? 'ultra';
   }
 
+  /** Steel on steel, or on the rim of a shield: sparks where the weapons meet, halfway between the two. */
+  private onStopped(attackerId: string, defenderId: string, n: number) {
+    const att = this.core.get(attackerId);
+    const def = this.core.get(defenderId);
+    if (!def || !att || dir.subVectors(att.position as THREE.Vector3, def.position as THREE.Vector3).lengthSq() < 1e-6) return;
+    dir.y = 0;
+    const d = dir.length();
+    dir.divideScalar(d || 1);
+    const wood = (w: { class: string; practice?: boolean }) => w.class === 'blunt' || w.class === 'unarmed' || !!w.practice;
+    const steel = !wood(att.weapon) && (!!def.shield || !wood(def.weapon));
+    const k = Math.min(0.62, d * 0.45);
+    tmp.set(def.position.x + dir.x * k, def.position.y + 1.32 * (def.body.height / 1.8), def.position.z + dir.z * k);
+    this.sparks.burst(tmp, dir.x, dir.z, n, steel, steel ? 4.2 : 2.2);
+  }
+
   private onHit(e: { attackerId: string; targetId: string; damage: number; blocked: boolean; parried: boolean; power: boolean; kind?: string }) {
+    if (e.blocked && !e.parried) this.onStopped(e.attackerId, e.targetId, e.power ? 22 : 12);
     const level = this.level;
     if (level === 'off' || e.blocked || e.parried || !(e.damage > 0)) return;
     const def = this.core.get(e.targetId);
@@ -92,7 +114,16 @@ export class GoreSystem implements System {
     dir.y = 0.35;
     const n = dropletsFor(e.damage, blunt, level);
     const ground = this.blood.groundBelow(def.position.x, def.position.y + 0.5, def.position.z);
-    this.blood.burst(tmp, dir, n, e.power ? 4.4 : 3.2, 0.5, level === 'ultra' ? 0.3 : 0.18, ground.y);
+    const splat = level === 'ultra' ? 0.3 : 0.18;
+    // Some of it comes off this side, across the line of the blow, where the eye is…
+    const near = Math.round(n * 0.4);
+    const r = def.body.radius * 0.85;
+    const side = this.rng() < 0.5 ? 1 : -1;
+    const sx = -dir.z * side;
+    const sz = dir.x * side;
+    this.blood.burst({ x: tmp.x - dir.x * r, y: tmp.y + 0.08, z: tmp.z - dir.z * r }, { x: sx * 0.9 - dir.x * 0.25, y: 0.55, z: sz * 0.9 - dir.z * 0.25 }, near, e.power ? 3.2 : 2.4, 0.45, splat, ground.y);
+    // …the rest goes out behind.
+    this.blood.burst({ x: tmp.x + dir.x * r, y: tmp.y, z: tmp.z + dir.z * r }, dir, n - near, e.power ? 4.4 : 3.2, 0.5, splat, ground.y);
     // A splat or two on the ground behind the victim.
     const splats = level === 'ultra' ? (e.power ? 3 : 2) : 1;
     for (let i = 0; i < splats; i++) {
@@ -250,7 +281,12 @@ export class GoreSystem implements System {
       pc.piece.group.position.set(t.x, t.y, t.z);
       pc.piece.group.quaternion.set(r.x, r.y, r.z, r.w);
     }
-    this.blood.update(dt);
+    // Blood and sparks fly while the hit-stop holds the fighters: that is when the blow is looked at.
+    const now = this.game.elapsed;
+    const real = Math.min(0.05, Math.max(0, now - this.realAt));
+    this.realAt = now;
+    this.blood.update(this.game.paused ? 0 : Math.max(dt, real * 0.7));
+    this.sparks.update(real);
   }
 
   private remove(pc: Piece) {
@@ -274,6 +310,7 @@ export class GoreSystem implements System {
   clear() {
     while (this.pieces.length) this.remove(this.pieces[0]);
     this.blood.clear();
+    this.sparks.clear();
     this.severed.clear();
     this.pooled.clear();
     this.pendingPools.length = 0;
@@ -283,6 +320,7 @@ export class GoreSystem implements System {
     this.clear();
     for (const off of this.offs) off();
     this.blood.dispose();
+    this.sparks.dispose();
   }
 }
 

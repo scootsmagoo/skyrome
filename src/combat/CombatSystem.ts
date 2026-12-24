@@ -58,13 +58,16 @@ import { adoptProfile, resolveSpawn, type NpcLike } from './spawnSpec';
 import { Combatant, type CombatView } from './Combatant';
 import { CombatCore, type Blow, type CombatEnv, type Projectile } from './CombatCore';
 import { BODY, HEIGHT, angleTo, dist2D, dy } from './geometry';
-import { CombatHud, type CombatHudState } from './hud/CombatHud';
+import { CombatHud, type CombatHudState, type SwingTell } from './hud/CombatHud';
 import { PlayerCombat, type PlayerCombatHost } from './PlayerCombat';
 import { combatSettings, type CombatSettings } from './settings';
 import { TIMING } from './timing';
 
 const BODY_HAND = BODY.handDist;
 /** Aim assist: how far beyond reach (m) and how far off the facing it looks for whom to hit. */
+/** The fight camera: turned off the line to the foe by `off` / distance (rad), at most `maxOff`. */
+const FRAME = { off: 0.62, maxOff: 0.4, pitch: -0.2, shoulder: 0.16, near: 7, handsOff: 1.1, ease: 0.45 } as const;
+
 const ASSIST = { extra: 1.9, cone: 55 * DEG };
 import './events';
 
@@ -1069,8 +1072,9 @@ export class CombatSystem implements System, PlayerCombatHost {
     const p = this.game.player;
     const t = this.playerC?.lockTarget;
     const rig = (this.rig ??= this.game.getSystem<CameraRig>('cameraRig') ?? null);
+    if (rig) this.fightShoulder(rig, dt, t ?? null);
     if (!t) {
-      if (rig) rig.framingDistance = 0;
+      this.frameLoose(rig, dt);
       return;
     }
     const dx = t.position.x - p.position.x;
@@ -1086,11 +1090,68 @@ export class CombatSystem implements System, PlayerCombatHost {
     } else {
       // Third person frames both: the yaw turns a little off the line to the foe so the camera
       // orbits beside the player instead of hiding the foe behind it; pull back to 3.5–5 m.
-      const off = this.lockOrbit * clamp(0.5 / d, 0.12, 0.3);
+      const off = this.lockOrbit * (rig?.shoulderSide ?? 1) * clamp(FRAME.off / d, 0.12, FRAME.maxOff);
       p.yaw += wrapAngle(Math.atan2(-dx, -dz) + off - p.yaw) * k;
-      p.pitch += (-0.24 - p.pitch) * k * 0.5;
-      if (rig) rig.framingDistance = clamp(3.5 + d * 0.3, 3.5, 5);
+      p.pitch += (FRAME.pitch - p.pitch) * k * 0.5;
+      if (rig) rig.framingDistance = clamp(3.1 + d * 0.3, 3.1, 5);
     }
+  }
+
+  /** When a hand last turned the camera (game.elapsed). */
+  private lookedAt = -Infinity;
+
+  /**
+   * In a fight with no lock, hands off the camera: it comes round so that the nearest foe stands
+   * beside the player's back instead of hidden behind it, or outside the view. A look by hand has
+   * the last word: the camera is left alone for a while after one.
+   */
+  private frameLoose(rig: CameraRig | null, dt: number) {
+    const p = this.game.player;
+    const pc = this.playerC;
+    if (rig) rig.framingDistance = 0;
+    if (!pc?.drawn || !pc.active || p.viewMode !== 'third' || !this.core.playerInCombat) {
+      return;
+    }
+    const now = this.game.elapsed;
+    if (this.game.input.lookActive) this.lookedAt = now;
+    if (now - this.lookedAt < FRAME.handsOff) return;
+    let t: Combatant | null = null;
+    let bd: number = FRAME.near;
+    for (const c of this.core.list) {
+      if (!c.active || c.target !== pc || c.brain?.state === 'flee') continue;
+      // The one just struck, or striking, a little before one who only stands nearer.
+      const d = dist2D(c.position, pc.position) - (this.lastStruck?.c === c && now - this.lastStruck.at < 2 ? 1.5 : 0) - (c.attacking() ? 0.7 : 0);
+      if (d < bd) {
+        t = c;
+        bd = d;
+      }
+    }
+    if (!t) return;
+    const dx = t.position.x - p.position.x;
+    const dz = t.position.z - p.position.z;
+    const d = Math.hypot(dx, dz) || 1;
+    // How far the view is turned off the line to him; inside the band nothing moves.
+    const off = wrapAngle(p.yaw - Math.atan2(-dx, -dz));
+    const least = clamp(FRAME.off / d, 0.1, FRAME.maxOff) * 0.8;
+    const most = Math.max(0.5, least + 0.15);
+    const side = Math.abs(off) > 0.05 && Math.abs(off) < 1.2 ? Math.sign(off) : this.lockOrbit * (rig?.shoulderSide ?? 1);
+    const want = Math.abs(off) < least ? side * least : Math.abs(off) > most ? Math.sign(off) * most : off;
+    p.yaw += wrapAngle(want - off) * damp(1 / FRAME.ease, dt);
+    if (p.pitch < -0.42 || p.pitch > 0.02) p.pitch += (FRAME.pitch - p.pitch) * damp(1.5, dt);
+    if (rig) rig.framingDistance = clamp(3.1 + d * 0.3, 3.1, 4.6);
+  }
+
+  /** The camera stands further out over the shoulder while blades are out, on the side the foe is on. */
+  private fightShoulder(rig: CameraRig, dt: number, lock: Combatant | null) {
+    const pc = this.playerC;
+    const fight = !!pc?.drawn && pc.active && (!!lock || this.core.playerInCombat) && !this.game.meleeSuspended;
+    if (this.game.meleeSuspended) return;
+    const want = fight ? FRAME.shoulder : 0;
+    if (Math.abs(rig.shoulderExtra - want) < 0.002) {
+      if (rig.shoulderExtra !== want) rig.shoulderExtra = want;
+      return;
+    }
+    rig.shoulderExtra += (want - rig.shoulderExtra) * damp(4, dt);
   }
 
   // ------------------------------------------------------------------ yields, bodies, the arena
@@ -1122,6 +1183,7 @@ export class CombatSystem implements System, PlayerCombatHost {
         }
       }
     });
+    ev.on('combat:hit', (e) => this.guardHint(e));
     ev.on('combat:started', () => {
       this.game.audio?.music?.setOverride('combat', 'combat', 10);
       // The first few fights: name the lock-on keys (live bindings).
@@ -1175,6 +1237,22 @@ export class CombatSystem implements System, PlayerCombatHost {
       const c = this.core.get(e.actorId);
       if (c?.boss) this.game.events.emit('ui:subtitle', { text: e.phase === 2 ? 'Now you dance, tiro!' : 'No more games.', speaker: c.name, duration: 3 });
     });
+  }
+
+  private bounced = 0;
+
+  /** Two cuts in a row sprung back off the same man's guard: say, the first times, what opens it. */
+  private guardHint(e: GameEvents['combat:hit']) {
+    if (e.attackerId !== this.playerC?.id) return;
+    this.bounced = e.blocked && e.kind === 'light' ? this.bounced + 1 : 0;
+    const st = this.game.settings;
+    const n = st.data.combatGuardHints ?? 0;
+    if (this.bounced < 2 || n >= 2) return;
+    this.bounced = 0;
+    st.set('combatGuardHints', n + 1);
+    const attack = controlName(this.game, 'attack');
+    const block = controlName(this.game, 'block');
+    this.game.events.emit('ui:notify', { text: `He has his guard up. Hold ${attack} to beat it down, or press ${attack} while holding ${block} to shove it aside.`, kind: 'info' });
   }
 
   /** The player's avatar was rebuilt: point the combatant's view at it and restore the stance. */
@@ -1685,6 +1763,54 @@ export class CombatSystem implements System, PlayerCombatHost {
     return out;
   }
 
+  private readonly tellPool: SwingTell[] = [0, 1, 2].map(() => ({ x: 0, y: 0, k: 0, heavy: false, now: false, off: false }));
+  private readonly tellList: SwingTell[] = [];
+
+  /**
+   * The swings wound up at the player, soonest first, for the HUD: on the harder difficulties you
+   * read the man instead, except for one behind you.
+   */
+  private swingTells(): readonly SwingTell[] {
+    const out = this.tellList;
+    out.length = 0;
+    const pc = this.playerC;
+    if (!pc?.active) return out;
+    const now = this.core.now;
+    const hard = this.cached.difficulty === 'difficilis' || this.cached.difficulty === 'herculea';
+    const parry = this.core.parryWindow(pc);
+    const w = this.game.canvas.clientWidth || window.innerWidth;
+    const h = this.game.canvas.clientHeight || window.innerHeight;
+    for (const c of this.core.list) {
+      const a = c.action;
+      if (out.length === this.tellPool.length) break;
+      if (!c.active || c.target !== pc || !a?.phases || a.hitAt === undefined || a.resolved || a.kind === 'feint' || !c.inWindup(now)) continue;
+      if (a.unblockable || dist2D(c.position, pc.position) > 5) continue;
+      tmp.set(c.position.x, c.position.y + c.body.height + 0.22, c.position.z).project(this.game.camera);
+      const off = tmp.z > 1 || Math.abs(tmp.x) > 0.96 || Math.abs(tmp.y) > 0.92;
+      if (hard && !off) continue;
+      const t = this.tellPool[out.length];
+      if (off) {
+        // From outside the view: at the edge, on the side it comes from.
+        const p = this.game.player;
+        const dx = c.position.x - p.position.x;
+        const dz = c.position.z - p.position.z;
+        const right = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw);
+        t.x = right > 0 ? w * 0.93 : w * 0.07;
+        t.y = h * 0.52;
+      } else {
+        t.x = (tmp.x * 0.5 + 0.5) * w;
+        t.y = Math.max(h * 0.06, (-tmp.y * 0.5 + 0.5) * h);
+      }
+      const left = a.hitAt - now;
+      t.k = clamp(1 - left / Math.max(0.1, a.phases.windup), 0, 1);
+      t.heavy = a.kind === 'power';
+      t.now = left <= parry;
+      t.off = off;
+      out.push(t);
+    }
+    return out;
+  }
+
   private hudState(): CombatHudState {
     const pc = this.playerC;
     const now = this.core.now;
@@ -1702,6 +1828,7 @@ export class CombatSystem implements System, PlayerCombatHost {
         s.lock = this.hsLock;
       }
     }
+    s.tells = this.swingTells();
     const b = this.core.bout;
     s.favor = null;
     if (b && (!b.over || b.chant)) {

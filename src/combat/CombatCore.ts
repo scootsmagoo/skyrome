@@ -345,6 +345,7 @@ export class CombatCore {
       c.view?.holdAction?.(true);
       return;
     }
+    if (!a.swished && a.hitAt !== undefined && !a.resolved && now >= a.hitAt - TIMING.swishLead) this.swish(c, a);
     if (!a.resolved && a.hitAt !== undefined && now >= a.hitAt + (a.viewed ? VIEW_GRACE : 0)) this.resolve(c, a);
     if (now >= a.end) {
       if (a.kind === 'light' || a.kind === 'riposte' || a.kind === 'sprint') c.lastLightEnd = now;
@@ -647,6 +648,14 @@ export class CombatCore {
 
   // ------------------------------------------------------------------ hits
 
+  /** The sound of the swing itself, just ahead of the blow. */
+  private swish(c: Combatant, a: Action) {
+    a.swished = true;
+    if (a.kind === 'net' || a.kind === 'sandKick' || a.kind === 'feint' || a.kind === 'shoot') return;
+    const speed = (a.weapon ?? c.weapon).speed * (a.shrugs ? 0.8 : 1);
+    this.env.sfx(speed >= 1.2 ? 'swing.fast' : speed >= 0.95 ? 'swing.medium' : 'swing.slow', this.chest(c), c.isPlayer ? 1.1 : 1);
+  }
+
   private viewHit(c: Combatant, a: Action) {
     if (c.action === a && !a.resolved && a.hitAt !== undefined && this.now >= a.hitAt - 0.12) this.resolve(c, a);
   }
@@ -658,7 +667,7 @@ export class CombatCore {
     if (a.kind === 'sandKick') return this.sandKick(c);
     if (a.kind === 'feint') return;
     const weapon = a.weapon ?? c.weapon;
-    this.env.sfx(weapon.speed >= 1.2 ? 'swing.fast' : weapon.speed >= 0.95 ? 'swing.medium' : 'swing.slow', this.chest(c), c.isPlayer ? 1.1 : 0.8);
+    if (!a.swished) this.swish(c, a);
     const targets = this.sweepTargets(c, a, weapon);
     const missed = targets.every((t) => this.now < t.iframesUntil);
     for (const t of targets) this.applyHit(c, t, a, weapon);

@@ -13,6 +13,8 @@ export const TIMING = {
    * long before it would land, until the key comes up (the cut) or the hold makes it a power attack.
    */
   strikeLead: 0.075,
+  /** The blade is heard this long before it lands: the swish, then the blow. */
+  swishLead: 0.08,
   /** A dodge or a guard still calls the player's own swing off this long before it lands… */
   bailOut: 0.06,
   /** …and again once this share of its recovery is over. */
