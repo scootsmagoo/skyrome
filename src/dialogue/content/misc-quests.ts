@@ -7,7 +7,7 @@
  * plus Antiochus and Moschus at the Column (v0.1-Could). Quests react to node ids:
  *
  *   npc-rixa     sideScutarii, sideParmularii, peace, cupThrown, walked
- *   npc-fabae    lie, persuade, truth (Thallusa), florusLie, florusPersuaded, florusTold (Florus), offer (Florus)
+ *   npc-fabae    accept, florusLie, florusPork, florusPersuaded, florusTold (Florus); the rite (r0 …) and Thallusa's throw (g0 …) are begun by the quest
  *   npc-prima    offer
  *   npc-callistus confronted, bribed
  *   npc-dento    ordered
@@ -109,7 +109,20 @@ const rixaLaw = defineDialogue({
 
 // ------------------------------------------------------------------ Black Beans
 
+/*
+ * Florus quarrels with his father as if he were in the next room, and wants you to take his side.
+ * Thallusa gives orders: she has kept house for fifty years, and you are in the way of it. Nebris, her
+ * daughter, says as little as she can. The girl counts, up to nine; the boy asks.
+ */
 const florus = (c: DialogueContext) => c.npcId === 'npc-florus';
+const metAsGhost = (c: DialogueContext) => !!questVar(c, FABAE, 'met');
+const beansKept = (c: DialogueContext) => Number(questVar(c, FABAE, 'beans') ?? 0);
+const father = (c: DialogueContext) => !!c.flag('fabae-father');
+
+const decide = (what: string) => (c: DialogueContext) => {
+  c.setFlag('fabae', what);
+  c.setFlag('fabae-decided', true);
+};
 
 const fabae = defineDialogue({
   id: 'npc-fabae',
@@ -118,62 +131,184 @@ const fabae = defineDialogue({
   start: (c) => {
     const s = stage(c, FABAE);
     if (florus(c)) {
+      if (s === 'start' && questVar(c, FABAE, 'rite')) return 'r0';
       if (s === 'choice' && c.flag('fabae-decided')) return 'f0';
       if (s === 'start' || s === 'watch' || s === 'choice') return 'waiting';
       if (outcome(c, FABAE)) return 'florusAfter';
       return 'offer';
     }
-    if (s === 'choice') return 't0';
+    if (s === 'watch' && metAsGhost(c)) return 'g0';
+    if (s === 'choice') return c.flag('fabae-decided') ? 'told' : 't0';
     return outcome(c, FABAE) ? 'thallusaAfter' : 'thallusaIdle';
   },
   nodes: {
     // ---- Florus offers the job
     offer: {
-      text: '(A stocky man with a cooper’s adze at his belt and the look of someone who has been robbed by the dead.) Every Lemuria, the same. I throw the beans, nine handfuls, over the shoulder, no looking back, and by dawn: gone. The ghosts have an appetite.',
+      text: 'Mind that one, it’s only just glued! You’re not from this street, are you? Good. Then you tell me. I throw out nine handfuls of beans for my father, every year, like you’re supposed to. And every year, in the morning, there’s not a bean. Not one! What’s he do with them?',
       choices: [
-        { text: 'Maybe it’s not ghosts.', goto: 'offer2' },
-        { text: 'Beans for the dead. How very pious.', goto: 'offer2' },
-        { text: 'Vale.', end: true },
+        { text: 'Maybe it isn’t him.', goto: 'notHim' },
+        { text: 'Was he a big man?', goto: 'big' },
+        { text: 'I couldn’t say.', end: true },
       ],
     },
+    notHim: { text: 'That’s what my wife used to say. Rats, she said! But a rat leaves you something. You know when you’ve had a rat.', next: 'offer2' },
+    big: { text: 'He came up to about there on me! And he ate for three, and he never once said it was nice. My mother used to stand there with the spoon.', next: 'offer2' },
     offer2: {
-      text: 'Gods! You think I don’t know? My wife says the dead are hungry. I want to know how hungry. Keep watch in my stairwell tonight after the midnight rite. I’ll pay you what a widow pays a priest.',
+      text: 'Stand at my door tonight, would you? After midnight, when I throw them. I can’t look round, you’re not allowed to look round, or I’d have done it years ago. I’ll give you something for it.',
       choices: [
-        { text: 'I’ll watch your stairwell.', goto: 'accept' },
+        { text: 'All right. I’ll look for you.', goto: 'accept' },
+        { text: 'And if it is him?', goto: 'ifHim' },
         { text: 'Not tonight.', end: true },
       ],
     },
-    accept: { text: 'Then bless you. Come to my door before midnight. Bring your own bread; I’ve none to spare. The dead eat everything.', end: true },
-    waiting: { text: (c) => (stage(c, FABAE) === 'start' ? 'After the rite, citizen. Midnight. Nine handfuls, and then you watch.' : 'Well? Did you see?'), end: true },
-    // ---- Thallusa at the lean-to (dlg-fabae)
+    ifHim: { text: 'Then don’t tell him I sold the hammer.', choices: [{ text: 'I won’t mention the hammer. I’ll be there.', goto: 'accept' }, { text: 'I’d sooner not meet him.', end: true }] },
+    accept: { text: 'After midnight, then. It’s the door with the barrels. And bring something to eat, because I’ve only got the beans, and they’re his.', end: true },
+    waiting: {
+      text: (c) =>
+        stage(c, FABAE) === 'start' ? 'After midnight! I throw, and you look. Come and stand by the door.' : stage(c, FABAE) === 'watch' ? 'They’ve gone again! Every one! Did you see him? …Well, go back and look!' : 'Have you found out? No, don’t tell me half of it. Come back when you know.',
+      end: true,
+    },
+
+    // ---- midnight: he has thrown the beans, and he mustn't look round
+    r0: {
+      speaker: 'narrator',
+      text: 'He doesn’t turn round. Most of the last handful hit you in the face.',
+      choices: [
+        { text: 'Ow.', goto: 'rOw' },
+        { text: 'It’s only me, Florus.', goto: 'rMe' },
+        { text: '(Say nothing.)', goto: 'rNothing' },
+      ],
+    },
+    rOw: {
+      text: '…Father?',
+      choices: [
+        { text: 'Yes.', goto: 'rYes' },
+        { text: 'No.', goto: 'rNo' },
+        { text: '(Say nothing.)', goto: 'rNothing' },
+      ],
+    },
+    rYes: {
+      text: 'You sound better. You had that chest. …Father, listen, I’ve sold the hammer.',
+      effects: (c) => c.setFlag('fabae-father', true),
+      choices: [
+        { text: 'The good hammer?', goto: 'rHammer' },
+        { text: 'I forgive you.', goto: 'rForgive' },
+        { text: 'Speak up.', goto: 'rSpeakUp' },
+      ],
+    },
+    rHammer: { text: 'I knew you’d say that! Eleven years, and it’s the first thing you say! It was a good price, and I’ve got another hammer, and I’m going to bed!', end: true },
+    rForgive: { text: 'What? …Who’s that? My father never forgave anybody. Who is that, stood there in the dark? No! Don’t tell me! I’m going in!', effects: (c) => c.setFlag('fabae-father', false), end: true },
+    rSpeakUp: { text: 'I SAID I’VE SOLD THE HAMMER! …Oh, now I’ve woken the Syrians.', end: true },
+    rNo: { text: 'He’d say that, too. He’d stand there and say “no”. Well, I’ve thrown them, and that’s that, and I’m going in.', end: true },
+    rMe: { text: 'Well, don’t stand there! That’s where he stands! …Did I get you? I’m sorry. Shout if you see him. No, don’t shout.', end: true },
+    rNothing: { text: 'No. He never had anything to say to me before, either. Good night, Father. There’s plenty there.', end: true },
+
+    // ---- Thallusa has thrown an apronful of beans at a ghost
+    g0: {
+      text: 'You’re not dead.',
+      choices: [
+        { text: 'No.', goto: 'gStanding' },
+        { text: 'I’m not sure. That one got me in the eye.', goto: 'gEye' },
+        { text: 'I’m going to tell Florus about this.', goto: 'gTell' },
+      ],
+    },
+    gStanding: {
+      text: 'Then don’t stand there! That’s four people’s dinner you’re standing on. Lift your foot. The other one.',
+      choices: [
+        { text: 'I’ll pick them up.', goto: 'gPick' },
+        { text: 'Whose dinner?', goto: 'gWhose' },
+      ],
+    },
+    gEye: { text: 'Let me look. …You’ll live. Now lift your foot up, you’re on them. The other one.', choices: [{ text: 'I’ll pick them up.', goto: 'gPick' }, { text: 'Whose dinner is it?', goto: 'gWhose' }] },
+    gTell: { text: 'You tell him, then. He’s asleep, and he’ll be asleep till it’s light, and these have to be there before that, so mind out of my way.', next: 'gCome' },
+    gPick: { text: 'Not that one, that’s a stone. Haven’t you ever picked up a bean?', next: 'gCome' },
+    gWhose: { text: 'If I stop and tell you, it’ll be breakfast.', next: 'gCome' },
+    gCome: { text: 'If you’re coming, come on. You can hold the lantern side. There’s a hole in this apron, and I’ve no more thread till the Ides.', end: true },
+
+    // ---- at the lean-to
     t0: {
-      speaker: 'npc',
-      text: 'Don’t tell the master. He’ll sell me, and they’ll starve before the Kalends. The dead don’t eat beans, citizen. The living do.',
+      text: (c) => (metAsGhost(c) ? 'That’s them. That’s my girl, and those two are hers. Say good evening. …They’ve never had anybody to say it to.' : 'Where did you come from? You never followed me all that way! I looked, I kept looking. Sit down, you’re frightening them.'),
+      next: 't1',
+    },
+    t1: {
+      text: 'She belonged to a man on the Caelian, and he let her go in March, and he was so pleased with himself. He gave a dinner. And then the children were hungry, and it was nobody’s business. Are you going to tell Florus?',
       choices: [
-        { text: 'Your secret is safe.', goto: 'lie' },
-        { text: 'I’ll tell him the truth, but I’ll make him listen.', goto: 'persuade' },
-        { text: 'He’s your master. He has a right to know.', goto: 'truth' },
-        { text: '(Give her 5 denarii.)', enabled: (c) => c.denarii() >= 5, goto: 'gift', effects: (c) => { if (c.pay(5)) c.game.devotion?.gainPietas(5); } },
+        { text: 'You dropped these on the way.', if: (c) => beansKept(c) > 0, once: true, goto: 'tBeans' },
+        { text: 'Have some bread.', if: (c) => c.hasItem('panis'), once: true, goto: 'tBread', effects: (c) => void c.takeItem('panis') },
+        { text: '(Give her 5 denarii.)', if: (c) => c.denarii() >= 5, once: true, goto: 'gift', effects: (c) => { if (c.pay(5)) c.game.devotion?.gainPietas(5); } },
+        { text: 'I’ll tell him it was his father.', goto: 'lie' },
+        { text: 'What if he cooked them first?', goto: 'cooked' },
+        { text: 'Let me talk to him. He might just give them to you.', goto: 'persuade' },
+        { text: 'He asked me who it was. I’ll have to say.', goto: 'truth' },
       ],
     },
-    gift: { text: '…For the children. Thank you. I’ll pray for you at every crossroads.', next: 't0' },
-    lie: { text: 'The gods see you.', effects: (c) => (c.setFlag('fabae', 'lie'), c.setFlag('fabae-decided', true)), end: true },
-    persuade: { text: 'Then may Mercury lend you his tongue.', effects: (c) => (c.setFlag('fabae', 'persuade'), c.setFlag('fabae-decided', true)), end: true },
-    truth: { speaker: 'player', text: '(She says nothing. She picks up the smallest child.)', effects: (c) => (c.setFlag('fabae', 'truth'), c.setFlag('fabae-decided', true)), end: true },
-    thallusaIdle: { text: (c) => rotate(c, 'thallusaIdle', ['Yes, master. No, master. The ghosts, master.', 'Little ones, eat slowly. Slowly, I said.']), end: true },
-    thallusaAfter: { text: 'The gods keep you. Come to the compitum, if you ever want to see a child eat bread.', end: true },
-    // ---- Florus, afterwards (the three endings)
+    tBeans: { text: (c) => (beansKept(c) > 4 ? 'All those? You came along behind me in the dark, picking them up? …Here, put them in the pot. Not that one, that’s the clean one.' : 'Oh, I thought there were more. It’s this hole. Put them in the pot, would you?'), next: 'tAnd' },
+    tBread: { text: 'Break it. No, in four, she’ll say she’s had some and she won’t have. …Four! Look at me when I’m counting.', next: 'tAnd' },
+    gift: { text: 'That’s a month. What do you want for it? …Well, I’m not going to argue. Nebris, look, put that in your shoe.', next: 'tAnd' },
+    tAnd: { text: 'And what about Florus?', next: 't1b' },
+    t1b: {
+      speaker: 'narrator',
+      text: 'She has gone back to the beans. She turns them over with a finger and takes out the bad ones.',
+      choices: [
+        { text: 'I’ll tell him it was his father.', goto: 'lie' },
+        { text: 'What if he cooked them first?', goto: 'cooked' },
+        { text: 'Let me talk to him. He might just give them to you.', goto: 'persuade' },
+        { text: 'He asked me who it was. I’ll have to say.', goto: 'truth' },
+      ],
+    },
+    lie: { text: 'He’ll like that. He’ll be on at him all day. And then he’ll throw me twelve handfuls, and I’ll have to have a bigger apron.', effects: decide('lie'), end: true },
+    cooked: {
+      text: 'Florus? He’s never cooked a thing in his life, he can’t find the pot. …You mean, tell him the old man wants them hot?',
+      choices: [
+        { text: 'With a bit of pork.', goto: 'cooked2' },
+        { text: 'No, it’s a silly idea. I’ll just say it was his father.', goto: 'lie' },
+      ],
+    },
+    cooked2: { text: 'He did like pork! He did, the old man, he cried once over a ham! …You’ll never do it with a straight face. Do it when he’s got his head in a barrel.', effects: decide('cooked'), end: true },
+    persuade: { text: 'Talk to him! I’ve been talking to him since he was four. All right, you do it. Do it after he’s eaten.', effects: decide('persuade'), end: true },
+    truth: { text: 'Then say it nicely. Say it was me, and don’t say where they are. …He won’t sell me. Who’d find him his shoes?', effects: decide('truth'), end: true },
+    told: { text: 'Have you seen him yet? No, don’t tell me. Tell me after I’ve done the floor.', end: true },
+    thallusaIdle: { text: (c) => rotate(c, 'thallusaIdle', ['Not on the wet bit. Go round.', 'If it’s barrels, he’s in there. If it’s money, he’s out.', 'I’ve got the fire to do, and the water, and him.']), end: true },
+    thallusaAfter: {
+      text: (c) => {
+        if (c.flag('florus-feeds-family') && c.flag('fabae') === 'persuade') return 'He came in with a ham, and he put it down on the table, and he went out again. He never said a word. Now I don’t know if I’m to cook it or send it.';
+        if (c.flag('florus-feeds-family')) return 'He stood there and stirred it himself! He put it out on the step with a spoon in it. For the ghost! I had to go round the corner.';
+        if (c.flag('fabae') === 'lie') return 'Twelve handfuls, he threw. I’m seventy-one, I can’t be bending down like that. But they had it for three days.';
+        return 'He hasn’t said anything, and I haven’t. He asked me where his shoes were. I think that means it’s all right.';
+      },
+      end: true,
+    },
+
+    // ---- Florus, afterwards
     f0: {
-      text: 'Well? Ghosts or thieves?',
+      text: (c) => (father(c) ? 'He was here! He talked to me, he stood just there, and he had a go at me about the hammer! …But was it him that took them? Did you see him?' : 'Well? They’ve all gone again, look! Was it him? What did he look like?'),
       choices: [
-        { text: 'Ghosts. Hungry ones. Throw more beans next year.', if: (c) => c.flag('fabae') === 'lie', goto: 'florusLie' },
-        { text: 'Your beans feed your slave’s grandchildren. Feed them on purpose, and the dead will thank you twice.', if: (c) => c.flag('fabae') === 'persuade', check: { skill: 'rhetoric', difficulty: 40, pass: 'florusPersuaded', fail: 'florusTold' } },
-        { text: 'Thallusa takes them for her grandchildren.', if: (c) => c.flag('fabae') === 'truth', goto: 'florusTold' },
+        { text: 'It was your father. He was hungry.', if: (c) => c.flag('fabae') === 'lie', goto: 'florusLie' },
+        { text: 'It was him. He says they’re hard. He wants them cooked.', if: (c) => c.flag('fabae') === 'cooked', goto: 'fCooked' },
+        { text: 'It isn’t your father who’s eating them, Florus. It’s two children. Let them have it.', if: (c) => c.flag('fabae') === 'persuade', check: { skill: 'rhetoric', difficulty: 40, pass: 'florusPersuaded', fail: 'florusTold' } },
+        { text: 'It was Thallusa. They’re for her grandchildren.', if: (c) => c.flag('fabae') === 'truth', goto: 'florusTold' },
       ],
     },
-    florusLie: { text: 'Gods! I knew it. Nine handfuls next year.', effects: (c) => (c.receive(5), c.game.devotion?.gainPietas(5)), end: true },
+    florusLie: { text: 'Still? After nine handfuls? Right! Twelve, then! He can have twelve, and we’ll see who gives up first! …Here, that’s for your trouble.', effects: (c) => (c.receive(5), c.game.devotion?.gainPietas(5)), end: true },
+    fCooked: {
+      text: 'Cooked! He never… no, that’s true, he hadn’t the teeth. He hadn’t any on this side at all. Cooked with what?',
+      choices: [
+        { text: 'Pork.', goto: 'florusPork' },
+        { text: 'He didn’t say. He just looked at me.', goto: 'florusPork2' },
+      ],
+    },
+    florusPork2: { text: 'He would! That’s the look. That’s the pork look, I had that every feast day till I was thirty!', next: 'florusPork' },
+    florusPork: {
+      text: 'Pork, on my money! And he’s dead! …All right. I’ll put it out on the step for him in the big bowl. But he can bring the bowl back.',
+      effects: (c) => {
+        c.receive(5);
+        c.game.devotion?.gainPietas(5);
+        c.setFlag('florus-feeds-family', true);
+      },
+      end: true,
+    },
     florusPersuaded: {
-      text: '…Pious, you mean? Feeding the living for the dead’s sake. My father would have liked that. He never fed anyone.',
+      text: 'Whose children? …Thallusa’s? I didn’t know she had any. Fifty years she’s been in this house, and all she’s ever said to me is “mind the floor”. How old are they? Would they eat ham?',
       effects: (c) => {
         c.receive(15);
         c.game.devotion?.gainPietas(10);
@@ -183,14 +318,61 @@ const fabae = defineDialogue({
       end: true,
     },
     florusTold: {
-      text: 'My beans! For the dead! She’ll be on the auction block by the Nones— (He stops.) …No. Not in Lemuria. Not with my father listening.',
+      text: 'Out of my father’s mouth! I’ll sell her! I’ll have her down at the dealer’s tomorrow, and I’ll get… What did she say? Did she say anything about me? …No. I can’t do it this week. He’d hear.',
       effects: (c) => {
         c.receive(10);
         if (c.flag('fabae') === 'truth') c.game.standing?.addFame('dist-velabrum-boarium', -5);
       },
       end: true,
     },
-    florusAfter: { text: (c) => rotate(c, 'florusAfter', ['Oak for wine, chestnut for oil, pine for fools.', 'My father haunts me. He haunted me alive, too.', 'Every Lemuria, the same. But this year I threw an extra handful.']), end: true },
+    florusAfter: {
+      text: (c) => {
+        const how = c.flag('fabae');
+        const fed = !!c.flag('florus-feeds-family');
+        if (fed && how === 'persuade') return rotate(c, 'florusAfter', ['There’s a little girl of Thallusa’s comes in here now and counts the staves for me. She gets to nine and starts again. I’m making them all in nines.', 'Do you know what children eat? I thought it was less!']);
+        if (fed) return rotate(c, 'florusAfter', ['He had the lot! Pork and all, and he brought the bowl back, and it was washed! He never washed a bowl in his life! I sat down on the step.', 'He’s been much better, my father, since I’ve been cooking for him.']);
+        if (how === 'lie') return rotate(c, 'florusAfter', ['Twelve handfuls, and he’s had those, too! My arm hurts. Where’s he putting it?', 'Fuscus, up the road, only throws nine, and his are still there in the morning. So whose father is it that’s hungry? Mine!']);
+        return rotate(c, 'florusAfter', ['I haven’t said anything to her. She hasn’t said anything to me. I leave the beans in a bowl on the shelf now, and there’s always some gone, and nobody’s said anything.', 'Where are my shoes?']);
+      },
+      end: true,
+    },
+  },
+});
+
+/** The three under the sheet by the crossroads shrine. */
+const leanTo = defineDialogue({
+  id: 'npc-fabae-compitum',
+  npcs: ['npc-nebris', 'npc-nebris-puella', 'npc-nebris-puer'],
+  priority: 85,
+  start: (c) => (c.npcId === 'npc-nebris' ? 'm0' : c.npcId === 'npc-nebris-puella' ? 'g0' : 'b0'),
+  nodes: {
+    m0: {
+      text: (c) => (c.flag('florus-feeds-family') ? 'We had meat. All of us.' : running(c, FABAE) || outcome(c, FABAE) ? 'She shouldn’t be out at night. I tell her.' : 'We’re not doing any harm here.'),
+      choices: [
+        { text: 'Are you ill?', once: true, goto: 'mIll' },
+        { text: 'I’ll let you be.', end: true },
+      ],
+    },
+    mIll: { text: 'It’s only the cough. It’s better when it’s dry.', end: true },
+    g0: {
+      text: 'Six, seven, eight, nine. One, two, three…',
+      choices: [
+        { text: 'What comes after nine?', goto: 'gTen' },
+        { text: 'What are you counting?', goto: 'gWhat' },
+        { text: 'Carry on.', end: true },
+      ],
+    },
+    gTen: { text: 'One.', end: true },
+    gWhat: { text: 'Beans. When we’ve got them. When we haven’t, I do it anyway, so I don’t forget.', end: true },
+    b0: {
+      text: (c) => (questVar(c, FABAE, 'met') ? 'Are you the ghost? Nonna said she got you in the eye.' : 'Are you a ghost? Nonna says there’s one at the cooper’s.'),
+      choices: [
+        { text: 'Yes.', goto: 'bYes' },
+        { text: 'No.', goto: 'bNo' },
+      ],
+    },
+    bYes: { text: 'You’ve got boots on.', end: true },
+    bNo: { text: 'That’s all right. You can still sit here.', end: true },
   },
 });
 
@@ -417,4 +599,4 @@ const moschus = person({
 });
 
 
-export default [rixa, rixaLaw, fabae, prima, callistus, dento, tenants, ianuarius, rex, antiochus, moschus];
+export default [rixa, rixaLaw, fabae, leanTo, prima, callistus, dento, tenants, ianuarius, rex, antiochus, moschus];

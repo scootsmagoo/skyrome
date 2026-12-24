@@ -9,6 +9,10 @@
  *   onArrived   he is at the end of his way and the player was not far behind
  * If he wonders (35), he stops where he is and looks round: that is the player's warning.
  *
+ * Two things keep a dozen metres from being safe all the way: `glance`, he slows for a moment, stops
+ * and looks behind him whenever he likes; and `doubleBack`, once he turns round and comes back
+ * towards whoever is there, before he goes on.
+ *
  * To save one in the middle, keep `leg` (onLeg) and start again `from` it.
  */
 import type { IdleLoop } from '../../actors/Actor';
@@ -44,6 +48,12 @@ export interface TailSpec {
    * other way in a street all day. When he stands and looks round, or the player runs, it is all of it.
    */
   passing?: number;
+  /** He looks behind him now and then on the way: the seconds between two looks, least and most. */
+  glance?: readonly [number, number];
+  /** After this leg he comes back some of the way he came, once, and looks at who is in the street. */
+  doubleBack?: number;
+  /** He turns round to come back. */
+  onDoubleBack?: () => void;
   onLeg?: (i: number) => void;
   /** He stops and looks round because something bothers him. */
   onWonders?: () => void;
@@ -53,6 +63,12 @@ export interface TailSpec {
 }
 
 const WONDER_S = 2.4;
+/** A glance: he slows down first (the player's warning), then stands and looks. */
+const SLOW_S = 0.9;
+const GLANCE_S = 1.9;
+/** How far he comes back (m), and how much of the watching he does on the way (nearly everybody he meets). */
+const BACK_M = 15;
+const BACK_SCALE = 0.4;
 
 export class Tail implements Ticked {
   private leg: number;
@@ -63,32 +79,60 @@ export class Tail implements Ticked {
   private walker: Walker;
   private off: (() => void)[] = [];
   private from: Point | null = null;
+  /** Where this leg began (`from` moves when he stops on the way). */
+  private came: Point | null = null;
+  private backTo: Point | null = null;
+  private toGlance = Infinity;
+  /** Seconds left of slowing down before he looks. */
+  private slow = 0;
+  /** Coming back: null before, true on the way, false when it is behind him. */
+  private back: boolean | null = null;
   active = true;
 
   constructor(
     private readonly game: Game,
     private readonly spec: TailSpec,
   ) {
+    if (spec.doubleBack === undefined || (spec.from ?? 0) > spec.doubleBack) this.back = false;
+    this.again();
     this.leg = Math.max(0, Math.min(spec.legs.length - 1, spec.from ?? 0));
     this.walker = new Walker(game, spec.npcId);
     this.off.push(
       stealthOf(game).watch({
         npcId: spec.npcId,
         street: true,
-        scale: () => (spec.scale ?? 1) * (this.passing() ? (spec.passing ?? 0.08) : 1),
+        scale: () => (spec.scale ?? 1) * (this.back && this.wonder <= 0 ? BACK_SCALE : this.passing() ? (spec.passing ?? 0.08) : 1),
         onSuspicious: () => {
           if (this.wait >= 0) return;
-          this.wonder = WONDER_S;
-          const n = this.walker.npc;
-          const p = game.player?.position;
-          if (n && p) this.walker.stand('stand', Math.atan2(p.x - n.position.x, p.z - n.position.z));
-          spec.onWonders?.();
+          this.wonders();
         },
         onNoticed: () => this.end(spec.onNoticed),
       }),
     );
     this.off.push(stageTicker(game).add(this));
     this.go();
+  }
+
+  /** Something bothers him: he stops and looks at where the player is. */
+  private wonders() {
+    this.wonder = WONDER_S;
+    this.slow = 0;
+    const n = this.walker.npc;
+    const p = this.game.player?.position;
+    if (n && p) this.walker.stand('stand', Math.atan2(p.x - n.position.x, p.z - n.position.z));
+    this.spec.onWonders?.();
+  }
+
+  /** A noise behind him (something trodden on): he stops and looks, and is so much the wiser. */
+  startle(points = 25) {
+    if (!this.active || this.wonder > 0) return;
+    stealthOf(this.game).add(this.spec.npcId, points);
+    if (this.active && this.wonder <= 0 && this.wait < 0) this.wonders();
+  }
+
+  private again() {
+    const g = this.spec.glance;
+    this.toGlance = g ? g[0] + (this.game.rng?.next() ?? Math.random()) * (g[1] - g[0]) : Infinity;
   }
 
   /** He is walking, and the player isn't going his way (standing, or coming the other way), nor running. */
@@ -117,7 +161,7 @@ export class Tail implements Ticked {
   private go() {
     const n = this.walker.npc;
     if (n) this.from = { x: n.position.x, z: n.position.z };
-    if (this.walker.go(this.spec.legs[this.leg], this.spec.speed ?? 1.9)) this.idle = 0;
+    if (this.walker.go(this.back && this.backTo ? this.backTo : this.spec.legs[this.leg], this.spec.speed ?? 1.9)) this.idle = 0;
   }
 
   update(dt: number) {
@@ -147,6 +191,16 @@ export class Tail implements Ticked {
       if (this.wait < 0) this.next();
       return;
     }
+    if ((this.toGlance -= dt) <= 0 && !this.walker.there) {
+      // Slower for a moment, then a look over his shoulder.
+      this.walker.pace((this.spec.speed ?? 1.9) * 0.5);
+      if ((this.slow += dt) < SLOW_S) return;
+      this.slow = 0;
+      this.again();
+      this.wonder = GLANCE_S;
+      this.walker.stand('stand', n.heading + Math.PI);
+      return;
+    }
     if (!n.mover?.active && !this.walker.there) {
       // Talked to, shoved or stood still: on he goes.
       this.idle += dt;
@@ -154,6 +208,11 @@ export class Tail implements Ticked {
       return;
     }
     if (!this.walker.there) return;
+    if (this.back) {
+      // That is far enough: on to where he was going.
+      this.back = false;
+      return this.next();
+    }
     leg.then?.();
     if (!this.active) return;
     if (leg.wait) {
@@ -165,8 +224,24 @@ export class Tail implements Ticked {
     this.next();
   }
 
+  /** Back towards where he came from, as far as `BACK_M` or the last corner. */
+  private comeBack(): boolean {
+    const n = this.walker.npc;
+    const f = this.came;
+    if (!n || !f) return false;
+    const d = Math.hypot(f.x - n.position.x, f.z - n.position.z);
+    if (d < 6) return false;
+    const k = Math.min(1, BACK_M / d);
+    this.backTo = { x: n.position.x + (f.x - n.position.x) * k, z: n.position.z + (f.z - n.position.z) * k };
+    this.back = true;
+    this.spec.onDoubleBack?.();
+    this.go();
+    return true;
+  }
+
   private next() {
     this.wait = -1;
+    if (this.back === null && this.leg === this.spec.doubleBack && this.comeBack()) return;
     if (this.leg >= this.spec.legs.length - 1) {
       const n = this.walker.npc;
       const p = this.game.player?.position;
@@ -174,6 +249,8 @@ export class Tail implements Ticked {
       this.end(near ? this.spec.onArrived : this.spec.onLost);
       return;
     }
+    const at = this.walker.npc;
+    if (at) this.came = { x: at.position.x, z: at.position.z };
     this.leg++;
     this.spec.onLeg?.(this.leg);
     this.go();

@@ -61,6 +61,7 @@ export interface QuestState {
 export interface ObjectiveView {
   id: string;
   text: string;
+  short?: string;
   count: number;
   needed: number;
   done: boolean;
@@ -504,7 +505,7 @@ export class QuestSystem {
     for (const o of ordered) {
       const os = st.objectives[o.id];
       if (!os?.revealed) continue;
-      out.push({ id: o.id, text: o.text, count: os.count, needed: o.count ?? 1, done: os.done, optional: !!o.optional, active: os.active && st.status === 'running', target: o.target });
+      out.push({ id: o.id, text: o.text, short: o.short, count: os.count, needed: o.count ?? 1, done: os.done, optional: !!o.optional, active: os.active && st.status === 'running', target: o.target });
     }
     return out;
   }

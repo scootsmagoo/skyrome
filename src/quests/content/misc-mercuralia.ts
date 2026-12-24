@@ -147,7 +147,7 @@ export default defineQuest({
     },
     clerk: {
       journal: 'Lucius Septimius, the oil-dealer of the Forum Boarium, was praying to wash away “the short measure”, and he meant it. The aediles keep the true measures with their clerk beside the album at the Temple of Ceres.',
-      objectives: [{ id: 'measure', text: 'Borrow the aediles’ standard measure from their clerk (Temple of Ceres)', target: { kind: 'npc', id: CLERK } }],
+      objectives: [{ id: 'measure', text: 'Borrow the aediles’ standard measure from their clerk (Temple of Ceres)', short: 'Borrow the aediles’ standard measure', target: { kind: 'npc', id: CLERK } }],
       next: 'test',
     },
     test: {

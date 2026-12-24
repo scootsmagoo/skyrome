@@ -17,7 +17,9 @@ import { BossBar, ResourceBar, TargetBar } from './Bars';
 import { Compass, type CompassItem } from './Compass';
 import { bearingOfDir, bearingTo, relativeBearing } from './compassMath';
 import { Banners, HitIndicator, Notifications, Subtitles } from './Feed';
-import { QUEST_GUIDE_CSS, QuestGuide, type GuideTarget } from './QuestGuide';
+import { feedTurn } from './feedTurn';
+import { objectiveParts } from './objectiveText';
+import { QUEST_GUIDE_CSS, QuestGuide, type GuideTarget, type GuideText } from './QuestGuide';
 import { MINIMAP_CSS, Minimap } from './minimap/Minimap';
 import './hud.css';
 
@@ -44,8 +46,10 @@ export class Hud {
   readonly minimap: Minimap;
   /** The tracked quest's next required objective (refreshed with the compass markers). */
   private guideTarget: GuideTarget | null = null;
+  /** What the tracker says about it (also for an objective with nowhere to point). */
+  private guideText: GuideText | null = null;
   /** The door on the way, when the objective is in another place (reused). */
-  private readonly doorTarget: GuideTarget = { questTitle: '', text: '', x: 0, y: 0, z: 0, npc: false };
+  private readonly doorTarget: GuideTarget = { x: 0, y: 0, z: 0, npc: false };
 
   private crosshair: HTMLElement;
   private prompt: HTMLElement;
@@ -130,9 +134,6 @@ export class Hud {
     const k = (leg.line.n - 1) * 3;
     const d = this.doorTarget;
     d.key = gt.key;
-    d.questTitle = gt.questTitle;
-    d.text = gt.text;
-    d.progress = gt.progress;
     d.target = gt.target;
     d.x = leg.line.pts[k];
     d.z = leg.line.pts[k + 2];
@@ -144,6 +145,11 @@ export class Hud {
   /** The tracked quest's next required objective (live position for a person), or null. */
   get objective(): Readonly<GuideTarget> | null {
     return this.guideTarget;
+  }
+
+  /** What the tracker says about it. */
+  get step(): Readonly<GuideText> | null {
+    return this.guideText;
   }
 
   setVisible(v: boolean) {
@@ -217,7 +223,10 @@ export class Hud {
     setClass(this.el, 'has-minimap', this.minimap.enabled);
     this.minimap.update(dt, heading, p.x, p.y, p.z, shown, this.items, this.visible);
     const canvas = game.renderer.domElement;
-    this.guide.update(dt, shown, cam, canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, p, game.settings.data.objectiveTracker !== false);
+    this.guide.update(dt, shown, cam, canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, p);
+    // While a banner speaks, the tracker is quiet; it comes back with the same words in the corner.
+    this.guide.track(game.settings.data.objectiveTracker === false || this.banners.quest ? null : this.guideText);
+    setClass(this.el, 'has-banner', !!this.banners.up);
 
     // ---- resource bars
     const vitals = sources.vitals?.() ?? null;
@@ -284,8 +293,10 @@ export class Hud {
     // ---- feed: frozen while a menu or conversation hides the HUD, so nothing that happens there
     // (a quest started from dialogue, a skill raised by a book) expires unseen.
     if (this.visible) {
-      this.notes.update(dt);
-      this.banners.update(dt);
+      const turn = feedTurn({ bannerUp: !!this.banners.up, bannerWaiting: this.banners.waiting, notesUp: this.notes.up, warning: this.notes.warning });
+      if (turn.cutBanner) this.banners.cut();
+      this.notes.update(dt, turn.startNotes, turn.hurryNotes);
+      this.banners.update(dt, turn.startBanner);
       this.subtitles.update(dt);
       this.hits.update(dt, (x, z) => relativeBearing(heading, bearingTo(p.x, p.z, x, z)));
     }
@@ -306,12 +317,20 @@ export class Hud {
     let locations: MapLocation[] | null = null;
     const locs = () => (locations ??= map?.locations() ?? []);
     this.guideTarget = null;
+    this.guideText = null;
     if (log) {
       for (const q of log.quests()) {
         if (!q.tracked || q.state !== 'active') continue;
+        const steps = q.objectives.filter((o) => !o.done);
+        const step = steps.find((o) => !o.optional) ?? steps[0];
         // The next step: the first required objective still open (else the first open one).
         const open = q.objectives.filter((o) => !o.done && o.target);
         const main = open.find((o) => !o.optional) ?? open[0];
+        const says = main ?? step;
+        if (says && !this.guideText) {
+          const parts = objectiveParts(says.text, says.short);
+          this.guideText = { questTitle: q.title, text: parts.short, hint: parts.hint, progress: says.count && says.count > 1 ? `${says.progress ?? 0} / ${says.count}` : undefined };
+        }
         for (const o of open) {
           const t = o.target!;
           let pos: { x: number; y?: number; z: number } | null = s.resolveTarget?.(t) ?? null;
@@ -328,8 +347,7 @@ export class Hud {
           out.push({ key: `q:${q.id}:${o.id}:${primary ? 'p' : 'm'}`, kind: 'quest', x: pos.x, y: pos.y, z: pos.z, primary });
           if (primary && !this.guideTarget) {
             const y = pos.y ?? this.game.heightmap?.heightAt(pos.x, pos.z) ?? 0;
-            const progress = o.count && o.count > 1 ? `${o.progress ?? 0} / ${o.count}` : undefined;
-            this.guideTarget = { key: `q:${q.id}:${o.id}`, questTitle: q.title, text: o.text, progress, x: pos.x, y, z: pos.z, npc: t.kind === 'npc', actorId: t.kind === 'npc' ? t.id : undefined, target: t };
+            this.guideTarget = { key: `q:${q.id}:${o.id}`, x: pos.x, y, z: pos.z, npc: t.kind === 'npc', actorId: t.kind === 'npc' ? t.id : undefined, target: t };
           }
         }
       }

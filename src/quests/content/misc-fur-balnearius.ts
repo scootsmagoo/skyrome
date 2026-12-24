@@ -333,6 +333,9 @@ function sendBoy(q: QuestContext) {
   tail = new Tail(g, {
     npcId: BOY,
     speed: 2.3,
+    glance: [9, 15],
+    doubleBack: 2,
+    onDoubleBack: () => say(g, 'The bath boy', 'Did I shut the door? I shut the door.', 3),
     from: leg,
     legs: way.map((p, i) => ({
       ...p,
@@ -616,7 +619,7 @@ export default defineQuest({
     },
     lost: {
       journal: 'I lost him. He was making for the top of the Argiletum, where the doorways are. Somebody up there takes in cloaks.',
-      objectives: [{ id: 'doorway', text: 'Find out who takes in cloaks at the top of the Argiletum (afternoon to night)', target: { kind: 'location', id: 'argiletum-doorways' } }],
+      objectives: [{ id: 'doorway', text: 'Find out who takes in cloaks at the top of the Argiletum (afternoon to night)', short: 'Find out who takes in cloaks', target: { kind: 'location', id: 'argiletum-doorways' } }],
       onEnter: attend,
       next: 'choose',
     },

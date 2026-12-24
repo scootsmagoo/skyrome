@@ -37,29 +37,45 @@ const LABELS: Record<BannerKind, string> = {
   generic: '',
 };
 
-const MAX_NOTES = 5;
+const MAX_NOTES = 3;
 const NOTE_TIME = 4.2;
+/** A note that something is waiting for has been up long enough after this. */
+const NOTE_READ = 1.8;
+/** A banner cut short before this comes back. */
+const BANNER_SEEN = 1.6;
 /** Seconds a note or banner stays up after a menu that covered it closes. */
 const RESUME_TIME = 2.2;
 
 export class Notifications {
   readonly el = h('div', { class: 'hud-notes' });
   private queue: { text: string; kind: NotifyKind }[] = [];
-  private live: { el: HTMLElement; t: number }[] = [];
+  private live: { el: HTMLElement; t: number; warning: boolean }[] = [];
 
   push(text: string, kind: NotifyKind = 'info') {
     // Collapse exact duplicates arriving together ('Panis added' ×3).
     const last = this.queue[this.queue.length - 1];
     if (last && last.text === text) return;
-    this.queue.push({ text, kind });
+    // A warning goes ahead of what was picked up on the way.
+    if (kind === 'warning') this.queue.unshift({ text, kind });
+    else this.queue.push({ text, kind });
   }
 
-  update(dt: number) {
-    while (this.queue.length && this.live.length < MAX_NOTES) {
+  get up() {
+    return this.live.length > 0;
+  }
+
+  get warning() {
+    return this.queue.some((n) => n.kind === 'warning') || this.live.some((n) => n.warning);
+  }
+
+  /** `start`: new notes may come up; `hurry`: those on screen go once they have been read (feedTurn.ts). */
+  update(dt: number, start = true, hurry = false) {
+    if (hurry) for (const n of this.live) if (n.t > NOTE_READ) n.t = Math.max(n.t, NOTE_TIME);
+    while (start && this.queue.length && this.live.length < MAX_NOTES) {
       const n = this.queue.shift()!;
       const el = h('div', { class: `hud-note ${n.kind}` }, h('i', { class: 'bullet' }), h('span', null, n.text));
       this.el.appendChild(el);
-      this.live.push({ el, t: 0 });
+      this.live.push({ el, t: 0, warning: n.kind === 'warning' });
     }
     for (const n of this.live) {
       n.t += dt;
@@ -109,10 +125,33 @@ export class Banners {
     this.queue.push(opts);
   }
 
-  update(dt: number) {
+  /** What is on screen now. */
+  get up(): BannerKind | null {
+    return this.current ? (this.current.opts.kind ?? 'generic') : null;
+  }
+
+  /** News of a quest is on screen. */
+  get quest() {
+    return !!this.current && QUEST_KINDS.includes(this.current.opts.kind);
+  }
+
+  get waiting() {
+    while (this.queue.length && this.queue[0].stale?.()) this.queue.shift();
+    return this.queue.length > 0;
+  }
+
+  /** Make way for something urgent; a banner that was hardly seen comes back afterwards. */
+  cut() {
+    const c = this.current;
+    if (!c || c.el.classList.contains('is-leaving')) return;
+    if (c.t < BANNER_SEEN) this.queue.unshift(c.opts);
+    c.t = Math.max(c.t, bannerDuration(c.opts) + 0.001);
+  }
+
+  /** `start`: a waiting banner may come up (feedTurn.ts). */
+  update(dt: number, start = true) {
     this.places.tick(dt);
-    while (!this.current && this.queue.length && this.queue[0].stale?.()) this.queue.shift();
-    if (!this.current && this.queue.length) {
+    if (start && !this.current && this.waiting) {
       const opts = this.queue.shift()!;
       const kind = opts.kind ?? 'generic';
       const label = opts.label ?? LABELS[kind];

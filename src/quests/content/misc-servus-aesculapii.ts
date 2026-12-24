@@ -131,7 +131,7 @@ export default defineQuest({
     bridge: {
       journal: 'I had two witnesses’ word. At the third hour the steward would be on the Fabrician Bridge with two men to collect Daos.',
       objectives: [
-        { id: 'face', text: 'Face the steward on the Fabrician Bridge at the third hour (about 07:15 to 09:30)', target: { kind: 'location', id: 'pons-fabricius' } },
+        { id: 'face', text: 'Face the steward on the Fabrician Bridge at the third hour (about 07:15 to 09:30)', short: 'Face the steward on the Fabrician Bridge', target: { kind: 'location', id: 'pons-fabricius' } },
         { id: 'more', text: 'A third witness would make him easier to persuade', optional: true, target: { kind: 'location', id: 'island-patients' } },
       ],
       onEnter: (q) => {

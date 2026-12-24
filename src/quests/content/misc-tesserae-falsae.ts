@@ -336,6 +336,9 @@ function sendHome(q: QuestContext) {
     speed: 1.7,
     // It is dark, he has a torch and a bad conscience: he does look at whoever he meets.
     passing: 0.3,
+    glance: [11, 18],
+    doubleBack: 2,
+    onDoubleBack: () => say(g, 'Pothinus', 'My purse. Where’s my purse? …No, it’s here.', 3),
     from: leg,
     legs: way.map((p, i) => ({
       ...p,
@@ -597,7 +600,7 @@ export default defineQuest({
     },
     curator: {
       journal: 'Eutychus paid six denarii for his token to a man called Pothinus, who dices in the Subura. It looks all right to me. The curator says that it’s false and won’t say why.',
-      objectives: [{ id: 'curator', text: 'Ask the curator of the dole what is wrong with the token (mornings, at the Porticus Minucia)', target: { kind: 'npc', id: CURATOR } }],
+      objectives: [{ id: 'curator', text: 'Ask the curator of the dole what is wrong with the token (mornings, at the Porticus Minucia)', short: 'Ask the curator about the token', target: { kind: 'npc', id: CURATOR } }],
       next: 'lucrio',
     },
     lucrio: {

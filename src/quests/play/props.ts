@@ -112,3 +112,42 @@ export function makeLeadYard(kind: 'pipes' | 'weights' | 'pigs'): THREE.Mesh {
   }
   return solid(parts);
 }
+
+/** Beans thrown on the paving: `n` of them over a hand's or an arm's breadth, black, among pale husks (the husks are what one sees by night). */
+export function makeBeans(n: number, spread: number, seed = 1): THREE.Mesh {
+  let s = seed * 7919 + 13;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r()) * spread;
+    const husk = i % 3 === 0;
+    const g = husk ? new THREE.PlaneGeometry(0.075, 0.035).rotateX(-Math.PI / 2 + 0.25) : new THREE.SphereGeometry(0.021, 6, 4).scale(1.35, 0.8, 1);
+    parts.push(part(g, husk ? 0xc9b98c : 0x1d1613, Math.cos(a) * d, 0.065, Math.sin(a) * d, r() * 6));
+  }
+  return solid(parts);
+}
+
+/** A lean-to: a patched sheet from a pole at the back to the ground in front of nobody, straw under it, a pot. */
+export function makeLeanTo(): THREE.Mesh {
+  const wood = 0x5f452c;
+  const sheet = new THREE.PlaneGeometry(2.5, 2.1, 5, 4);
+  const p = sheet.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const v = (p.getY(i) + 1.05) / 2.1; // 0 at the ground, 1 at the ridge
+    // It hangs in the middle and is held out by a stone at each corner.
+    p.setXYZ(i, x, v * 1.45 - 0.16 * Math.sin(v * Math.PI) * Math.cos(x * 1.25), -0.75 + v * 1.35);
+  }
+  return solid([
+    part(sheet, 0x9a8a6c),
+    part(new THREE.PlaneGeometry(0.5, 0.42).rotateX(-0.82), 0x7c3a2c, 0.5, 0.62, -0.2),
+    part(new THREE.CylinderGeometry(0.035, 0.04, 1.5, 6), wood, -1.2, 0.75, 0.6),
+    part(new THREE.CylinderGeometry(0.035, 0.04, 1.5, 6), wood, 1.2, 0.75, 0.6),
+    part(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6).rotateZ(Math.PI / 2), wood, 0, 1.46, 0.6),
+    part(new THREE.BoxGeometry(2.1, 0.09, 1.0), 0xb59a5a, 0, 0.09, 0.05, 0.03),
+    part(new THREE.DodecahedronGeometry(0.13), 0x7d776c, -1.15, 0.12, -0.8),
+    part(new THREE.DodecahedronGeometry(0.13), 0x7d776c, 1.15, 0.12, -0.8),
+    part(new THREE.SphereGeometry(0.13, 9, 6).scale(1, 0.9, 1), 0x3a2f28, 1.45, 0.16, 0.7),
+  ]);
+}

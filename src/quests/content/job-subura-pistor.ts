@@ -44,7 +44,7 @@ export default defineJob(
     steps: [
       {
         id: 'popina',
-        text: 'Leave a basket on the counter of the popina on the Argiletum',
+        text: 'Leave a basket on the counter of the popina on the Argiletum', short: 'Leave a basket at the Argiletum cook-shop',
         target: stationTarget('st-subura-thermopolium', { dressing: 0 }),
         done: { use: 'act.subura.popina-panis' },
         give: [{ item: BASKET, count: 3 }],
@@ -59,7 +59,7 @@ export default defineJob(
       },
       {
         id: 'dama',
-        text: 'Bring the last basket to Dama at the Inn at the Starting Gates',
+        text: 'Bring the last basket to Dama at the Inn at the Starting Gates', short: 'Bring the last basket to Dama at the inn',
         target: { kind: 'npc', id: 'npc-dama' },
         done: { deliver: { item: BASKET, count: 1, to: 'npc-dama' } },
         journal: 'Chreste took her basket and counted the loaves twice. The last was for Dama, at his inn by the starting gates of the Circus.',

@@ -22,7 +22,7 @@ export const LETTER = 'quest-epistula-patroni';
  * The day's recipient, and what the walk is worth (asses, by distance from the Velia). `hail` and
  * `thanks` are said where the recipient's own talk has no life lines (src/life/jobs/handover.ts).
  */
-const ROUTES: { id: string; npc: string; who: string; text: string; journal: string; pay: number; hail: string; thanks: string }[] = [
+const ROUTES: { id: string; npc: string; who: string; text: string; short?: string; journal: string; pay: number; hail: string; thanks: string }[] = [
   {
     id: 'philetus',
     npc: 'npc-philetus',
@@ -49,7 +49,7 @@ const ROUTES: { id: string; npc: string; who: string; text: string; journal: str
     who: 'Dama, at the Inn at the Starting Gates by the Circus',
     hail: '(Dama wipes his hands on his apron before he will touch it.) A letter? For me? From a senator’s house? Either I’m in luck or I’m in trouble.',
     thanks: '(He holds it at arm’s length, unopened, and counts some asses into your hand.) For the walk. I’ll read it sitting down. Whatever it says, it says it to me.',
-    text: 'Carry the letter to Dama at the Inn at the Starting Gates',
+    text: 'Carry the letter to Dama at the Inn at the Starting Gates', short: 'Carry the letter to Dama at the inn',
     journal: 'The letter was for Lucius Novius Dama, who keeps the inn by the starting gates of the Circus. A long walk for a short letter.',
     pay: 8,
   },
@@ -59,6 +59,7 @@ const variants: JobStep[][] = ROUTES.map((r) => [
   {
     id: r.id,
     text: r.text,
+    short: r.short,
     target: { kind: 'npc', id: r.npc },
     done: { deliver: { item: LETTER, count: 1, to: r.npc } },
     give: [{ item: LETTER, count: 1 }],

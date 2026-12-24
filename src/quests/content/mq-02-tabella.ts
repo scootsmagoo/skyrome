@@ -171,7 +171,7 @@ export default defineQuest({
     start: {
       journal: 'I’ve looked in the bag, and it isn’t mine. It has a spare shirt in it, a letter and a jar of wine. Festus had changed them over. Mine had Rufa’s list and nine denarii of Rufa’s money, and the man in the hood has it. I’ve still got the tablet for Gratus, at the strongrooms under the Temple of Castor, in the Forum. That’s up the valley past the Circus, and along the Vicus Tuscus.',
       objectives: [
-        { id: 'castor', text: 'Ask for Gratus at the strongrooms under the Temple of Castor, in the Forum', target: { kind: 'npc', id: 'npc-chrysippus' } },
+        { id: 'castor', text: 'Ask for Gratus at the strongrooms under the Temple of Castor, in the Forum', short: 'Ask for Gratus at the Temple of Castor', target: { kind: 'npc', id: 'npc-chrysippus' } },
         { id: 'search', text: 'Search Festus’ body', optional: true, target: { kind: 'location', id: 'courier-ambush' } },
       ],
       onEnter: (q) => {

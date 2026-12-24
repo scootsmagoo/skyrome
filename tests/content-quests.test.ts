@@ -1396,8 +1396,8 @@ describe('misc-lemuria-fabae: Black Beans', () => {
     w.rpg.dialogue.rng = { next: () => 0.01 };
     const v = talk(w, 'npc-florus');
     expect(v!.nodeId).toBe('offer');
-    pick(w, 'Maybe it’s not ghosts.');
-    pick(w, 'I’ll watch your stairwell.');
+    pick(w, 'Maybe it isn’t him.');
+    pick(w, 'All right. I’ll look for you.');
     close(w);
     expect(status(w, 'misc-lemuria-fabae')).toMatchObject({ running: true, stage: 'start' });
     return w;
@@ -1419,10 +1419,10 @@ describe('misc-lemuria-fabae: Black Beans', () => {
     followed(w);
     const before = w.rpg.inventory.denarii;
     const pietas = w.rpg.sheet.vitals.get('pietas').current;
-    talk(w, 'npc-thallusa', 'I’ll tell him the truth, but I’ll make him listen.');
+    talk(w, 'npc-thallusa', 'Let me talk to him.');
     close(w);
     expect(flag(w, 'fabae')).toBe('persuade');
-    talk(w, 'npc-florus', 'Your beans feed your slave’s grandchildren');
+    talk(w, 'npc-florus', 'It isn’t your father who’s eating them');
     close(w);
     expect(status(w, 'misc-lemuria-fabae')).toMatchObject({ completed: true, stage: 'done' });
     expect(w.rpg.inventory.denarii).toBe(before + 15);
@@ -1438,19 +1438,19 @@ describe('misc-lemuria-fabae: Black Beans', () => {
     followed(w);
     talk(w, 'npc-thallusa', '(Give her 5 denarii.)');
     expect(w.rpg.dialogue.view!.nodeId).toBe('gift');
-    pick(w, 'Your secret is safe.');
+    pick(w, 'I’ll tell him it was his father.');
     close(w);
     const before = w.rpg.inventory.denarii;
-    talk(w, 'npc-florus', 'Hungry ones');
+    talk(w, 'npc-florus', 'It was your father. He was hungry.');
     close(w);
     expect(status(w, 'misc-lemuria-fabae')!.completed).toBe(true);
     expect(w.rpg.inventory.denarii).toBe(before + 5);
 
     const w2 = accepted();
     followed(w2);
-    talk(w2, 'npc-thallusa', 'He’s your master.');
+    talk(w2, 'npc-thallusa', 'I’ll have to say.');
     close(w2);
-    talk(w2, 'npc-florus', 'Thallusa takes them');
+    talk(w2, 'npc-florus', 'It was Thallusa.');
     close(w2);
     expect(status(w2, 'misc-lemuria-fabae')!.completed).toBe(true);
     expect(w2.rpg.standing.fame('dist-velabrum-boarium')).toBe(-5);

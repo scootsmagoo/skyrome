@@ -12,6 +12,7 @@ import type { UIManager } from '../UIManager';
 import { h, keycap, richText, setChildren, setText } from '../dom';
 import { smartQuotes } from '../format';
 import { NavList } from '../nav';
+import { byDevice } from '../prompts';
 import type { DialogueChoiceView, DialogueView } from '../types';
 import './dialogue.css';
 
@@ -37,7 +38,7 @@ export class DialoguePanel extends BaseModal {
 
   constructor(readonly view: DialogueView) {
     super('dialogue-panel');
-    this.continueEl = h('div', { class: 'dlg-continue', on: { click: (e: MouseEvent) => { e.stopPropagation(); this.advance(); } } }, 'Continue', keycap('Space', 'sr-key-sm'));
+    this.continueEl = h('div', { class: 'dlg-continue', on: { click: (e: MouseEvent) => { e.stopPropagation(); this.advance(); } } }, h('span', { class: 'dlg-go' }), keycap('Space', 'sr-key-sm'));
     this.lineEl.append(this.shownEl, this.hiddenEl);
     this.el.append(
       h('div', { class: 'dlg-shade' }),
@@ -61,6 +62,8 @@ export class DialoguePanel extends BaseModal {
   override onOpen(ui: UIManager) {
     super.onOpen(ui);
     const b = ui.game.input.bindings;
+    // The words for a finger; the keys beside them go by CSS (html.by-touch).
+    setText(this.continueEl.firstElementChild as HTMLElement, byDevice(ui.game, { keyboard: 'Continue', gamepad: 'Continue', touch: 'Tap to go on' }));
     setChildren(
       this.hintsEl,
       h('span', { class: 'sr-hint', on: { click: (e: MouseEvent) => { e.stopPropagation(); this.leave(); } } }, keycap(codeLabel(b.menu[0] ?? 'Tab'), 'sr-key-sm'), 'Leave'),

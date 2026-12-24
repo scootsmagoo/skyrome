@@ -79,7 +79,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7a6248' }, { kind: 'apron', color: '#5a4632' }],
       footwear: 'barefoot', weapon: 'axe',
     },
-    barks: ['Every Lemuria, the same. I throw the beans, and by dawn: gone. The ghosts have an appetite.', 'Oak for wine, chestnut for oil, pine for fools.', 'My father haunts me. He haunted me alive, too.'],
+    barks: ['Not that one! It’s only just glued!', 'He’d have done it the other way. Well, he’s dead!', 'Thallusa! Where’s my other shoe?'],
     tags: ['plebs', 'pious', 'dignitas:civis'],
   },
   {
@@ -101,8 +101,67 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#7a6248' }],
       footwear: 'barefoot',
     },
-    barks: ['Yes, master. No, master. The ghosts, master.', 'Little ones, eat slowly. Slowly, I said.'],
+    barks: ['It’s on your foot!', 'Not on the wet bit!'],
     tags: ['servus', 'pious'],
+  },
+  // Her daughter and the daughter's two, under a sheet by the crossroads shrine from the evening to the morning.
+  {
+    id: 'npc-nebris',
+    name: 'Nebris',
+    title: 'Freed in March',
+    home: 'compitum-velabri',
+    schedule: [
+      { from: at('h2'), at: 'compitum-velabri', activity: 'sleep' },
+      { from: at('h11'), at: 'compitum-velabri', activity: 'sitGround' },
+    ],
+    dialogue: 'npc-fabae-compitum',
+    disposition: 'friendly',
+    appearance: {
+      sex: 'female', age: 'young', build: 'slight', height: 1.52, skin: '#8e5e3e',
+      hair: { style: 'long-tied', color: '#2c2019' },
+      garments: [{ kind: 'tunica-long', color: '#6d6152' }],
+      footwear: 'barefoot',
+    },
+    barks: ['Come away from the road.'],
+    tags: ['libertus', 'plebs'],
+  },
+  {
+    id: 'npc-nebris-puella',
+    name: 'Nebris’s girl',
+    home: 'compitum-velabri',
+    schedule: [
+      { from: at('h2'), at: 'compitum-velabri', activity: 'sleep' },
+      { from: at('h11'), at: 'compitum-velabri', activity: 'sitGround' },
+    ],
+    dialogue: 'npc-fabae-compitum',
+    disposition: 'friendly',
+    appearance: {
+      sex: 'female', age: 'child', build: 'slight', height: 1.1, skin: '#94643f',
+      hair: { style: 'long-tied', color: '#2c2019' },
+      garments: [{ kind: 'tunica', color: '#8a7a5c' }],
+      footwear: 'barefoot',
+    },
+    barks: ['Seven, eight, nine. One, two…'],
+    tags: ['puer', 'plebs'],
+  },
+  {
+    id: 'npc-nebris-puer',
+    name: 'Nebris’s boy',
+    home: 'compitum-velabri',
+    schedule: [
+      { from: at('h2'), at: 'compitum-velabri', activity: 'sleep' },
+      { from: at('h11'), at: 'compitum-velabri', activity: 'sitGround' },
+    ],
+    dialogue: 'npc-fabae-compitum',
+    disposition: 'friendly',
+    appearance: {
+      sex: 'male', age: 'child', build: 'slight', height: 1.0, skin: '#94643f',
+      hair: { style: 'cropped', color: '#2c2019' }, beard: 'none',
+      garments: [{ kind: 'tunica', color: '#7c3a2c' }],
+      footwear: 'barefoot',
+    },
+    barks: ['Is it dinner?'],
+    tags: ['puer', 'plebs'],
   },
   // ---------------------------------------------------------------- misc-insula-nutans
   {

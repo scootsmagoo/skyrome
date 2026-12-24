@@ -111,7 +111,13 @@
   .touch-on .hud-minimap { display: none; }
   /* The HUD around the controls: notes and the quest tracker below the compass, half the width each
      (beside it there is no room); the bars in one short column above the stick, the subtitles above them. */
-  .touch-on .hud-notes, .touch-on .hud-tracker { top: 5.4rem; max-width: 44vw; }
+  .touch-on .hud-notes, .touch-on .hud-tracker { top: 5.4rem; max-width: 46vw; }
+  .touch-on .hud-notes { left: 0.9rem; max-width: 42vw; }
+  /* A banner has the whole width here, so what stands under it waits (the notes wait by themselves: hud/feedTurn.ts). */
+  .touch-on .hud-banner-card { max-width: 100vw; padding: 0.5rem 1.2rem 0.3rem; background: linear-gradient(180deg, transparent, rgba(10, 7, 5, 0.62) 18%, rgba(10, 7, 5, 0.62) 82%, transparent); }
+  .touch-on .hud-banner-card .title, .touch-on .hud-banner-card.location .title { font-size: 1.5rem; letter-spacing: 0.05em; }
+  .touch-on .hud-banner-card.objective .title { font-size: 1.32rem; }
+  .touch-on .has-banner .hud-tracker { opacity: 0; }
   .touch-on .hud-res, .touch-on .hud-res.health, .touch-on .hud-res.pietas, .touch-on .hud-res.stamina,
   .touch-on .sr-hud-root.has-minimap .hud-res.pietas { width: 34vw; }
   .touch-on .hud-res.health { bottom: 200px; }
