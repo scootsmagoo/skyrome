@@ -47,6 +47,13 @@ describe('noticing in a street', () => {
     expect(visualRate({ ...street, gait: 'walk', above: 6 })).toBeCloseTo(seen * 0.2, 5);
     expect(visualRate({ ...street, gait: 'walk', conspicuous: true })).toBeCloseTo(seen * 1.5, 5);
   });
+  it('beside a man who looks at the street one may wait, and has some three seconds for his peg', () => {
+    const beside: NoticeInput = { ...street, angle: 2, crowd: false };
+    expect(noticeRate({ ...beside, distance: 5.5, gait: 'still' })).toBeLessThan(0);
+    const reach = noticeRate({ ...beside, distance: 2.3, gait: 'walk', sneaking: true }) * 0.8;
+    expect(reach * 3).toBeLessThan(35);
+    expect(noticeRate({ ...beside, distance: 2.3, gait: 'walk', sneaking: true, angle: 0 }) * 0.8).toBeGreaterThan(30);
+  });
   it('asleep he only hears', () => {
     expect(visualRate({ ...street, asleep: true })).toBe(0);
     expect(hearingRate({ ...street, distance: 3, gait: 'run', asleep: true })).toBeGreaterThan(0);
