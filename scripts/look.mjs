@@ -5,6 +5,9 @@
  *   node scripts/look.mjs [--group ground,houses,monuments,bodies,clothes] [--only name,name]
  *                         [--out .shots/look] [--query 'graphics=low'] [--size 1280x720] [--list]
  *                         [--hour 22] [--weather rain]   (instead of the views' own)
+ *   node scripts/look.mjs --spots "subura:271,-165;capena:318,588" [--roof 45]
+ *                         (a survey instead of the views: at each x,z eye level north, east, south
+ *                         and west, and one from --roof metres up looking down)
  *
  * One boot per page the groups need (Rome, or the avatar plaza), then every view in turn, each with
  * its hour. Nobody walks through the ground and building views (people are hidden there). Prints
@@ -52,6 +55,17 @@ const VIEWS = [
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1] === undefined || all[i + 1].startsWith('--') ? true : all[i + 1]]] : a), []));
+if (args.spots) {
+  VIEWS.length = 0;
+  for (const spot of String(args.spots).split(';').filter(Boolean)) {
+    const [name, xz] = spot.split(':');
+    const at = xz.split(',').map(Number);
+    const v = { group: 'spots', at, hour: 10 };
+    for (const [d, x, z] of [['n', 0, -10], ['e', 10, 0], ['s', 0, 10], ['w', -10, 0]]) VIEWS.push({ ...v, name: `${name}-${d}`, cam: [0, 1.7, 0], look: [x, 1, z] });
+    const up = Number(args.roof ?? 45);
+    VIEWS.push({ ...v, name: `${name}-up`, cam: [0, up, up * 0.55], look: [0, 0, 0] });
+  }
+}
 const groups = args.group ? String(args.group).split(',') : null;
 const only = args.only ? String(args.only).split(',') : null;
 const views = VIEWS.filter((v) => (!groups || groups.includes(v.group)) && (!only || only.includes(v.name)));
