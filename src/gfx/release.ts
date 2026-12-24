@@ -140,3 +140,13 @@ export function releaseTextureAfterUpload<T extends THREE.Texture>(t: T, also?: 
   };
   return t;
 }
+
+/** Drop a compressed texture's largest mip level: the next one becomes level 0 (the data of the dropped one is freed). */
+export function dropTopMip(t: THREE.Texture) {
+  const c = t as THREE.CompressedTexture;
+  if (!c.isCompressedTexture || c.mipmaps.length < 4) return;
+  c.mipmaps.shift();
+  const m = c.mipmaps[0];
+  c.image.width = m.width;
+  c.image.height = m.height;
+}

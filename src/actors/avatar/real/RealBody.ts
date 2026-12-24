@@ -54,7 +54,7 @@ import { headCloth } from './garments/headCloth';
 import { loadBakedGarments } from './garments/baked';
 import { buildHead, type RealHead } from './head/index';
 import { lite } from '../../../gfx/mobileLite';
-import { releaseCompressedAfterUpload } from '../../../gfx/release';
+import { dropTopMip, releaseCompressedAfterUpload } from '../../../gfx/release';
 import { packSkinned } from './pack';
 import { addCorrectives, updateCorrectives } from './corrective';
 import type { RealContext } from './types';
@@ -150,7 +150,13 @@ export function loadRealBodies(renderer: THREE.WebGLRenderer): Promise<void> {
           t.colorSpace = THREE.NoColorSpace;
           // Shared by every skin material of the sex and LOD, never cloned: the transcoded levels
           // can go once uploaded (gfx/release; ~13 MB).
-          return releaseCompressedAfterUpload(t as THREE.Texture);
+          releaseCompressedAfterUpload(t as THREE.Texture);
+          // Phones: at 1024 px at most, and sent up now: a level nobody wears yet kept 17 MB of pixels for the whole play.
+          if (lite.bodies) {
+            if (t.image.width > 1024) dropTopMip(t);
+            renderer.initTexture(t);
+          }
+          return t as THREE.Texture;
         };
         const normalMaps: THREE.Texture[] = [];
         const aoMaps: THREE.Texture[] = [];
