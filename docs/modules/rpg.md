@@ -188,7 +188,7 @@ that `installRpg` registers. A quest has `stages` (journal text, objectives with
 `hidden`, `optional`, marker targets, `onEnter`, `end`, auto-`next`), `triggers` (handlers that may
 start it), `on` (handlers while it runs; any GameEvent), `rewards` (denarii, items, XP, skill XP,
 `skillXp` levels, reputation, `rank`), `autoStart`, `listenBeforeStart`, `repeatable`. Handlers get a
-`QuestContext` (`start`, `setStage`, `progress`, `completeObjective`, `reveal`, `complete`, `fail`,
+`QuestContext` (`start`, `setStage`, `progress`, `completeObjective`, `reveal`, `hide` (a hidden objective, off the list again), `complete`, `fail`,
 `giveReward`, `vars`, flags, other quests' state). `game.quests` exposes `status`, `objectives`,
 `markers()` (with `registerResolver(kind, fn)` for NPC positions), `track`, `list()` for the journal,
 and save/restore. `src/quests/content/_example.ts` is a complete example ("The Scribe's Letter").

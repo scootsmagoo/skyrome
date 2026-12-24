@@ -237,6 +237,7 @@ quest-staged person out of it. A cast row with `fetch` brings somebody in from t
 
 **The street doors' margin.** `FrontSpec.margin` (default 0.35) is how much plain wall the door finder asks for either side of the door and its
 jambs: the system takes a door down when the wall's ends are only just beyond it, so a door on a narrow wall flickers; the chapter 7 doors ask 0.65.
+`FrontSpec.shift` hangs it so far along the wall from where the search puts it (+ right, seen from the street): the lamp shop's, 0.55 m clear of a street shrine.
 
 **The Basilica Paulli.** `shops.ts`: the Basilica Aemilia's tabernae are real walk-in shops, so there is no cell; `ctn-arca-aemiliae`
 is set at the iron-banded box the builder draws in the money-changer's shop nearest `tabernae-aemiliae` (`<place>:interior` is that
