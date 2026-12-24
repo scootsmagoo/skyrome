@@ -332,3 +332,35 @@ export function markTownGrid(b: Uint8Array | Uint8ClampedArray, nx: number, nz: 
     }
   }
 }
+
+/** A paved road as the city laid it (GAME m): the centreline and half the width of its paving. */
+export interface PavedLine {
+  points: readonly (readonly [number, number])[];
+  half: number;
+}
+
+/**
+ * Paint the basalt again where the city's plan has its roads (channel B of the RGBA map `a`): the atlas
+ * centrelines run through buildings that the plan bends its roads round, and the old lines stayed on the
+ * ground as strips of basalt from nowhere to nowhere.
+ */
+export function stampRoads(a: Uint8Array | Uint8ClampedArray, grid: { nx: number; nz: number; spacing: number; minX: number; minZ: number }, roads: readonly PavedLine[]) {
+  const { nx, nz, spacing: sp, minX, minZ } = grid;
+  const R = SDF_RANGE;
+  const far = encodeSdf(R);
+  for (let k = 2; k < a.length; k += 4) a[k] = far;
+  for (const r of roads) {
+    const m = r.half + R;
+    for (let s = 0; s + 1 < r.points.length; s++) {
+      const [ax, az] = r.points[s], [bx, bz] = r.points[s + 1];
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - m - minX) / sp)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + m - minX) / sp));
+      const j0 = Math.max(0, Math.floor((Math.min(az, bz) - m - minZ) / sp)), j1 = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + m - minZ) / sp));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const v = encodeSdf(segD(minX + i * sp, minZ + j * sp, ax, az, bx, bz) - r.half), k = (j * nx + i) * 4 + 2;
+          if (v < a[k]) a[k] = v;
+        }
+      }
+    }
+  }
+}

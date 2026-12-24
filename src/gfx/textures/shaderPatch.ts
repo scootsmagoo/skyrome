@@ -30,10 +30,10 @@
  *   a little per "stone", so a wall of one scan no longer carries the same stone colour everywhere.
  * - SK_WEAR: horizontal surfaces (paving) get worn patches in streaks along both ground axes:
  *   lighter, smoother (traffic polish) in the patch and a touch of dirt between them.
- * - SK_EDGE: street paving meets the ground. The shader knows how high the paving stands over the terrain
- *   (the streets' edges run down to it in an apron), and the lower it is the more earth lies on it: first in
- *   the joints, then over the stones, with a ragged line. A darker gutter where the carriageway meets the
- *   kerb. The earth is the terrain's own texture at the same place, so street and ground join unseen.
+ * - SK_EDGE: street paving meets the ground. The street builder says per vertex how much earth lies on the
+ *   paving (vSkEarth: 1 where it runs out to bare ground, 0 on the kept middle; shelterPatch.ts), and the
+ *   earth takes the joints first, then the stones, with a ragged line; dust thins out beyond it. 2: the earth
+ *   is the terrain's own photo at the same place, so street and ground join unseen; 1 (Low): its flat colour.
  * - SK_GRAIN: fine world-space grain bump (derivative bump mapping, no tangents needed, gone past ~9 m).
  *
  * - SK_ASHLAR, SK_VEIN, SK_METAL: cut-stone blocks, coloured veins and metal's reflections (stonePatch.ts).
@@ -68,7 +68,7 @@ float skWearK = 0.0;
 #ifdef SK_WEATHER
 uniform float skWeather;
 #endif
-#if defined( SK_WEATHER ) || defined( SK_EDGE )
+#ifdef SK_WEATHER
 uniform highp sampler2D skGround;
 uniform vec4 skGroundGrid; // minX, minZ, spacing, 1 when set
 uniform vec2 skGroundN;
@@ -81,10 +81,6 @@ float skGroundAt( vec2 xz ) {
   float b = texelFetch( skGround, ivec2( i1.x, i0.y ), 0 ).r;
   float c = texelFetch( skGround, ivec2( i0.x, i1.y ), 0 ).r;
   float d = texelFetch( skGround, i1, 0 ).r;
-  #ifdef SK_EDGE
-    // On the drawn triangles (split b-c, terrain profile v2), not bilinear: centimetres count here.
-    return t.x + t.y <= 1.0 ? a + ( b - a ) * t.x + ( c - a ) * t.y : d + ( c - d ) * ( 1.0 - t.x ) + ( b - d ) * ( 1.0 - t.y );
-  #endif
   return mix( mix( a, b, t.x ), mix( c, d, t.x ), t.y );
 }
 #endif
@@ -181,28 +177,27 @@ ${STONE_COLOR}
 #endif
 #ifdef SK_EDGE
 {
-  float skEh = skGroundGrid.w > 0.0 ? vSkWorld.y - skGroundAt( vSkWorld.xz ) : 1.0;
-  vec3 skEn = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
-  float skEu = smoothstep( 0.7, 0.9, skEn.y ) * skEdge * step( -0.3, skEh );
-  float skN1 = skNoise2( vSkWorld.xz * 0.55 + 3.0 ), skN2 = skNoise2( vSkWorld.xz * 2.7 + 19.0 );
-  float skNe = skN1 * 0.6 + skN2 * 0.4;
+  float skN1 = skNoise2( vSkWorld.xz * 0.55 + 3.0 );
+  #if SK_EDGE == 2
+    float skN2 = skNoise2( vSkWorld.xz * 2.7 + 19.0 );
+    vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w ).rgb * skEarthK.rgb * ( 0.88 + 0.24 * skN1 );
+  #else
+    float skN2 = skN1;
+    vec3 skEc = skEarthK.rgb;
+  #endif
   // Joints are dark in the paving's own picture and hollow in its occlusion: together they tell a joint from a dark stone.
   float skTop = 0.5;
   #ifdef USE_MAP
     skTop = clamp( dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / max( dot( skMean, vec3( 0.3, 0.59, 0.11 ) ), 1e-3 ) * 0.5, 0.0, 1.0 );
   #endif
-  #ifdef USE_AOMAP
+  #if defined( USE_AOMAP ) && SK_EDGE == 2
     skTop = mix( skTop, smoothstep( 0.35, 0.95, texture2D( aoMap, vAoMapUv ).r ), 0.6 );
   #endif
-  // 1 on the ground, 0 below the 5 cm most street paving lies at (a whole street must not hang half buried);
-  // and dust everywhere, in drifts.
-  float skLow = 1.0 - smoothstep( 0.014, 0.043, skEh + ( skNe - 0.5 ) * 0.044 );
-  float skDrift = smoothstep( 0.45, 0.8, skN1 * 0.7 + skN2 * 0.3 ) * 0.42;
-  float skE = max( skLow * 1.35, skDrift );
-  // A hard line: a stone is under the earth or it is not.
-  skEdgeK = smoothstep( 0.08, 0.22, skE - skTop * 0.72 + 0.12 * ( skN2 - 0.5 ) ) * skEu;
-  vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w ).rgb * skEarthK.rgb;
-  diffuseColor.rgb = mix( diffuseColor.rgb, skEc * ( 0.88 + 0.24 * skN1 ), skEdgeK ) * ( 1.0 - 0.9 * skEdgeK * ( 1.0 - skEdgeK ) );
+  // A hard line: a stone is under the earth or it is not. (Nothing at 0, all of it at 1, whatever the noise.)
+  float skE = vSkEarth + ( skN1 * 0.62 + skN2 * 0.38 - 0.5 ) * 0.9 * smoothstep( 0.0, 0.3, vSkEarth ) - ( skTop - 0.5 ) * 0.42;
+  skEdgeK = max( smoothstep( 0.5, 0.62, skE ), smoothstep( 0.86, 0.98, vSkEarth ) ) * skEdge;
+  float skDust = smoothstep( 0.02, 0.7, vSkEarth + ( skN1 - 0.5 ) * 0.3 ) * 0.4 * skEdge;
+  diffuseColor.rgb = mix( diffuseColor.rgb, skEc, max( skEdgeK, skDust ) ) * ( 1.0 - 0.7 * skEdgeK * ( 1.0 - skEdgeK ) );
 }
 #endif
 #ifdef SK_WEATHER
@@ -371,8 +366,8 @@ function flatEarth(): THREE.DataTexture {
 }
 
 /** The ground's earth photo, its tint (linear) and its repeat in metres. */
-export function setEdgeEarth(tex: THREE.Texture, tint: readonly number[], metres: number) {
-  EARTH.tex.value = tex;
+export function setEdgeEarth(tex: THREE.Texture | null, tint: readonly number[], metres: number) {
+  if (tex) EARTH.tex.value = tex;
   EARTH.k.value.set(tint[0], tint[1], tint[2], 1 / metres);
 }
 
@@ -400,7 +395,7 @@ export function applyShaderPatch(
   const mottle = opts.mottle ?? 0;
   const wear = opts.wear ?? 0;
   const grain = nearDetail ? opts.grain ?? 0 : 0;
-  const edge = nearDetail ? opts.edge ?? 0 : 0;
+  const edge = opts.edge ?? 0;
   const puddle = NO_PUDDLE ? 0 : opts.puddle ?? 0;
   // SK_DETILE and SK_CONTRAST only act inside USE_MAP, so they are safe before the map loads.
   const detile = !!opts.detile;
@@ -444,7 +439,7 @@ export function applyShaderPatch(
   material.userData.skMacro = uniform;
   material.userData.skWeather = weatherU;
   // The city's street batches switch SK_EDGE on in their copies (city/batches.ts), nobody else.
-  material.userData.skEdge = edge > 0;
+  material.userData.skEdge = edge > 0 ? (nearDetail ? 2 : 1) : 0;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.skNoiseTex = { value: skNoiseTexture() };
     shader.uniforms.skMacro = uniform;
@@ -479,5 +474,5 @@ export function applyShaderPatch(
       .replace('#include <lights_fragment_end>', METAL_ENV + SHELTER_FILL + '#include <lights_fragment_end>')
       .replace('#include <normal_fragment_maps>', normalFragmentMaps());
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v11';
+  material.customProgramCacheKey = () => 'skyrome-macro-v12';
 }

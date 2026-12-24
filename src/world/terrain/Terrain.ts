@@ -25,8 +25,8 @@ import { flatGroundTextures, loadGroundTextures, type GroundTextures } from './g
 import { PATCH_STRIDE, TerrainQuadtree, type QuadtreeOptions } from './quadtree';
 import { romeTerrainInputs } from './romeInputs';
 import { addWorldEdgeWalls, SafetyNet } from './safety';
-import { LAYER_COUNT, SPLAT_LAYERS, splatWeights, type SplatInput } from './splat';
-import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, WATER_OFFSET_RANGE, type TerrainData, type TerrainDataInputs } from './terrainData';
+import { L, LAYER_COUNT, SPLAT_LAYERS, splatWeights, type SplatInput } from './splat';
+import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, stampRoads, WATER_OFFSET_RANGE, type PavedLine, type TerrainData, type TerrainDataInputs } from './terrainData';
 import { createTerrainMaterial, defaultLayerUniforms, MAX_LOD_LEVELS, type TerrainUniforms } from './terrainMaterial';
 import { MATERIAL_RECIPES } from '../../gfx/textures/catalog';
 import { setWeatherGround } from '../../gfx/textures/shaderPatch';
@@ -394,6 +394,23 @@ export class Terrain implements System {
     markTownGrid(this.data.b, nx, nz, (i, j) => at(minX + i * spacing, minZ + j * spacing));
     this.uniforms.tDataB.value.needsUpdate = true;
   }
+
+  /** The paved roads as the city laid them (GAME m), once it has; dress.ts sets its kerbstones along them. */
+  roads: readonly PavedLine[] | null = null;
+
+  /** Paint the basalt along the city's own roads instead of the atlas centrelines. Call before the first frame is drawn. */
+  markRoads(roads: readonly PavedLine[]) {
+    this.roads = roads;
+    stampRoads(this.data.a, this.hm, roads);
+    this.uniforms.tDataA.value.needsUpdate = true;
+  }
+
+  /** How much of the ground at (x, z) is drawn as grass (0..1). */
+  grassAt(x: number, z: number): number {
+    const w = this.weightsAt(x, z, this.grassW);
+    return w[L.grass] + w[L.dry];
+  }
+  private readonly grassW = new Float32Array(LAYER_COUNT);
 
   heightAt(x: number, z: number): number {
     return this.hm.heightAt(x, z);

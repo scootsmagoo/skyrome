@@ -9,15 +9,16 @@ import type * as THREE from 'three';
 import { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { MaterialId } from '../../gfx/materialIds';
 import { obbCorners } from '../../arch/fabric/polygon';
+import { EARTH_K } from '../../arch/fabric/streets';
 import type { Heightmap } from '../terrain/heightmap';
 import { romeTerrainInputs } from '../terrain/romeInputs';
 import { L, LAYER_COUNT, splatWeights } from '../terrain/splat';
-import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, WATER_OFFSET_RANGE, type TerrainData } from '../terrain/terrainData';
+import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, stampRoads, WATER_OFFSET_RANGE, type TerrainData } from '../terrain/terrainData';
 import { fillUnits } from './fill';
 import { layoutBlock } from './massing';
 import type { Bounds, CityPlan } from './plan';
 import { K, type Pt } from './raster';
-import { townGround, type StreetWork } from './roads';
+import { pavedLines, townGround, type StreetWork } from './roads';
 
 /** The surfaces a map tells apart. */
 export const SURF = {
@@ -48,6 +49,11 @@ export interface GroundMap {
   surf: Uint8Array;
   /** Height of a laid surface over the ground (m; 0 on the terrain). */
   up: Float32Array;
+  /**
+   * How gradual the surface is there (0..1): on laid paving the earth over it (streets.ts EARTH_K), on the
+   * terrain how much its strongest layer gives way to the next (1 = half and half).
+   */
+  soft: Float32Array;
 }
 
 /** The terrain's data maps as the game has them once the city is planned. */
@@ -55,6 +61,7 @@ export function townTerrain(hm: Heightmap, plan: CityPlan): TerrainData {
   const data = buildTerrainData(hm, romeTerrainInputs());
   const at = townGround(plan);
   markTownGrid(data.b, hm.nx, hm.nz, (i, j) => at(hm.minX + i * hm.spacing, hm.minZ + j * hm.spacing));
+  stampRoads(data.a, hm, pavedLines(plan));
   return data;
 }
 
@@ -63,6 +70,7 @@ export function groundMap(hm: Heightmap, plan: CityPlan, work: StreetWork, data:
   const x0 = rect.minX, z0 = rect.minZ;
   const surf = new Uint8Array(nx * nz);
   const up = new Float32Array(nx * nz);
+  const soft = new Float32Array(nx * nz);
   const H = (x: number, z: number) => hm.heightAt(x, z);
   const inRect = (b: Bounds, m = 0) => b.maxX > x0 - m && b.minX < x0 + nx * s + m && b.maxZ > z0 - m && b.minZ < z0 + nz * s + m;
 
@@ -95,12 +103,16 @@ export function groundMap(hm: Heightmap, plan: CityPlan, work: StreetWork, data:
       let best = 0;
       for (let q = 1; q < LAYER_COUNT; q++) if (w[q] > w[best]) best = q;
       surf[k] = OF_LAYER[best];
+      let next = 0;
+      for (let q = 0; q < LAYER_COUNT; q++) if (q !== best && w[q] > next) next = w[q];
+      soft[k] = next / Math.max(w[best], 1e-6);
     }
   }
 
   // ---- what is laid on it
   const lay = (geo: THREE.BufferGeometry, id: number) => {
-    const a = geo.getAttribute('position');
+    const a = geo.getAttribute('position'), nm = geo.getAttribute('normal');
+    const worn = (i: number) => Math.min(1, Math.max(0, (1 - Math.hypot(nm.getX(i), nm.getY(i), nm.getZ(i))) / EARTH_K));
     const idx = geo.index;
     const n = idx ? idx.count : a.count;
     for (let t = 0; t + 2 < n; t += 3) {
@@ -121,6 +133,7 @@ export function groundMap(hm: Heightmap, plan: CityPlan, work: StreetWork, data:
           if (h < -0.12 || (surf[k] >= 20 && h <= up[k])) continue;
           surf[k] = id;
           up[k] = h;
+          soft[k] = u * worn(p) + v * worn(q) + o * worn(r);
         }
       }
     }
@@ -162,5 +175,5 @@ export function groundMap(hm: Heightmap, plan: CityPlan, work: StreetWork, data:
     for (const p of layout.lots) if (p.kind === 'piazza') poly(obbCorners(p.obb), SURF.cobbles);
     for (const m of layout.masses) poly(obbCorners(m.obb), SURF.house);
   }
-  return { x0, z0, s, nx, nz, surf, up };
+  return { x0, z0, s, nx, nz, surf, up, soft };
 }

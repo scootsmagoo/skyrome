@@ -3,6 +3,7 @@
  * A map of what the city's ground is made of (src/world/city/groundMap.ts), offline: one PPM picture
  * per place.
  *   node scripts/audit/ground-map.mjs --at "tuscus:15,130;subura:271,-165" [--r 60] [--s 0.25] [--px 2] [--out .shots/ground]
+ *   node scripts/audit/ground-map.mjs --audit      (counts the bad meetings over the whole detail area: groundAudit.ts)
  */
 import { createServer } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -25,7 +26,22 @@ try {
   const work = streetWork(plan, (x, z) => hm.heightAt(x, z), rects, 128);
   const data = M.townTerrain(hm, plan);
   const r = Number(args.r ?? 60), s = Number(args.s ?? 0.25), px = Number(args.px ?? 1);
-  for (const spot of String(args.at).split(';').filter(Boolean)) {
+  if (args.audit) {
+    const { auditGround } = await server.ssrLoadModule('/src/world/city/groundAudit.ts');
+    const T = 192, sum = { edge: 0, cut: 0, lawn: 0, mats: 0, matsArea: 0, stray: 0 }, worst = [], done = new Set();
+    for (const b of plan.detailRects)
+      for (let ix = Math.floor(b.minX / T); ix * T < b.maxX; ix++)
+        for (let iz = Math.floor(b.minZ / T); iz * T < b.maxZ; iz++) {
+          if (done.has(`${ix},${iz}`)) continue;
+          done.add(`${ix},${iz}`);
+          const a = auditGround(M.groundMap(hm, plan, work, data, { minX: ix * T, maxX: (ix + 1) * T, minZ: iz * T, maxZ: (iz + 1) * T }, 0.5));
+          for (const k of Object.keys(sum)) sum[k] += a[k];
+          worst.push(...a.worst);
+        }
+    console.log(`${done.size} tiles`, Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, Math.round(v)])));
+    console.log(worst.sort((a, b) => b.m - a.m).slice(0, 25).map((w) => `${w.x},${w.z}: ${Math.round(w.m)} m`).join('\n'));
+  }
+  for (const spot of String(args.at ?? '').split(';').filter(Boolean)) {
     const [name, xz] = spot.split(':');
     const [x, z] = xz.split(',').map(Number);
     const m = M.groundMap(hm, plan, work, data, { minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r }, s);

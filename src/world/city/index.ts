@@ -31,7 +31,7 @@ import { buildMonuments } from './monuments';
 import { buildStreetGraph, type StreetGraph } from './network';
 import { inRects, planCity, rectsBounds, scaleBounds, type CityPlan } from './plan';
 import { K } from './raster';
-import { cellAdder, cellKey, streetWork, townGround } from './roads';
+import { cellAdder, cellKey, pavedLines, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
 import { lifeWork, torchFlames, torchLamp } from './life';
 import { CityStreamer, addColliders, type BlockRec, type CellRec } from './streamer';
@@ -105,6 +105,7 @@ export async function buildCity(
   const inDetail = (x: number, z: number) => inRects(areaRects, x, z);
   // Trodden earth wherever the town stands: the terrain paints the ground between streets and houses.
   game.terrain?.markTown(townGround(plan));
+  game.terrain?.markRoads(pavedLines(plan));
   stats.planMs = performance.now() - T;
   report(0.2, 'Laying out the vici');
   await tick();
@@ -155,6 +156,7 @@ export async function buildCity(
   const size = STREET_CELL;
   const ribbons = new Map<string, FlatSoup>();
   for (const st of plan.streets) {
+    if (st.kind === 'alley') continue; // trodden earth: the terrain itself
     const mid = st.points[Math.floor(st.points.length / 2)];
     const key = cellKey(mid[0], mid[1], size);
     let s = ribbons.get(key);
@@ -217,7 +219,9 @@ export async function buildCity(
       if (!inDetail(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
-      return c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
+      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
+      // Thinning out with the grass the terrain draws.
+      return grassy && (!game.terrain || game.terrain.grassAt(x, z) > 0.25 + 0.5 * Math.abs(Math.sin(x * 12.9898 + z * 78.233)));
     },
     density: 1.0,
     flowers: 0.2,

@@ -455,7 +455,7 @@ function refreshCopy(m: THREE.Material, src: THREE.Material, offset: boolean, st
   m.customProgramCacheKey = src.customProgramCacheKey;
   m.userData = src.userData;
   // Street paving runs out into the earth (shaderPatch SK_EDGE); a landmark's courts, a few centimetres up, stay clean.
-  if (streetEdge && offset && src.userData.skEdge) Object.assign((m as THREE.MeshStandardMaterial).defines ??= {}, { SK_EDGE: '' });
+  if (streetEdge && offset && src.userData.skEdge) Object.assign((m as THREE.MeshStandardMaterial).defines ??= {}, { SK_EDGE: src.userData.skEdge });
   // Ground-hugging batches draw a little toward the camera, so they never fight the terrain.
   m.polygonOffset = offset;
   m.polygonOffsetFactor = offset ? -1 : 0;

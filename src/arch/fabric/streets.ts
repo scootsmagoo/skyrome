@@ -64,7 +64,7 @@ export interface StreetResult {
 }
 
 type Expect = 'up' | 'in' | 'out';
-interface ProfilePt { off: number; y: number }
+interface ProfilePt { off: number; y: number; earth: number }
 interface Strip { mat: MaterialId; expect: Expect }
 
 /** Width (m) of the walkable apron where a paved street's sidewalk meets the ground, and where a lane does. */
@@ -72,6 +72,19 @@ export const APRON = 0.9;
 export const LANE_APRON = 0.6;
 /** An apron ends this far (m) above the ground, not under it or flush: ground within 2 cm of the paving is a flaw the crawl counts (a lip of 2 cm rides over). */
 export const APRON_FLUSH = 0.022;
+/** An end in the open runs out further than a side (m): a street that stops leads somewhere, so it thins out under the earth. */
+export const END_APRON = 1.8;
+
+/**
+ * How much earth lies on street paving, per vertex: 1 at an edge that meets the bare ground, 0 on the kept
+ * middle. It is carried in the length of the normal (1 − EARTH_K × earth), as the shelter of a landmark's
+ * vertices is, and drawn by SK_EDGE (gfx/textures/shaderPatch.ts) in the city's street batches.
+ */
+export const EARTH_K = 0.6;
+/** The paving that wears so (the recipes with an `edge`); any other stone keeps a built edge. */
+export const EARTH_MATS: ReadonlySet<MaterialId> = new Set<MaterialId>(['paving_basalt', 'cobbles', 'gravel']);
+/** Earth at a lane's edge line, at a sidewalk's outer edge, at a square's rim, and in the gutter. */
+const EARTH_LANE = 0.6, EARTH_WALK = 0.38, EARTH_RIM = 0.45, EARTH_GUTTER = 0.16;
 
 /** Builds a street into `b` (world coordinates). */
 export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn): StreetResult {
@@ -88,9 +101,9 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
   // Cross-section profile, left (negative offset) to right.
   const prof: ProfilePt[] = [];
   const strips: Strip[] = [];
-  const push = (off: number, y: number, mat?: MaterialId, expect?: Expect) => {
+  const push = (off: number, y: number, earth: number, mat?: MaterialId, expect?: Expect) => {
     if (prof.length && mat) strips.push({ mat, expect: expect! });
-    prof.push({ off, y });
+    prof.push({ off, y, earth });
   };
   if (paved) {
     const cw = 0.32;
@@ -100,28 +113,28 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
     // A city street's apron is the sidewalk's paving running down (a band of its own, under a metre
     // wide, read as patchwork: the surface census's slivers and seams).
     const apronMat: MaterialId = spec.conform ? sideMat : 'concrete';
-    push(-hw - sw - APRON, -lift + APRON_FLUSH);
-    push(-hw - sw, ch, apronMat, 'up');
-    push(-hw - cw, ch, sideMat, 'up');
-    push(-hw, ch, curbMat, 'up');
-    push(-hw, 0, curbMat, 'in');
+    push(-hw - sw - APRON, -lift + APRON_FLUSH, 1);
+    push(-hw - sw, ch, EARTH_WALK, apronMat, 'up');
+    push(-hw - cw, ch, 0, sideMat, 'up');
+    push(-hw, ch, 0, curbMat, 'up');
+    push(-hw, 0, EARTH_GUTTER, curbMat, 'in');
     // The crown (a conformed street keeps its two halves plane: 1 cm less at the quarter points).
-    if (!spec.conform) push(-hw * 0.5, 0.045, roadMat, 'up');
-    push(0, 0.07, roadMat, 'up');
-    if (!spec.conform) push(hw * 0.5, 0.045, roadMat, 'up');
-    push(hw, 0, roadMat, 'up');
-    push(hw, ch, curbMat, 'in');
-    push(hw + cw, ch, curbMat, 'up');
-    push(hw + sw, ch, sideMat, 'up');
-    push(hw + sw + APRON, -lift + APRON_FLUSH, apronMat, 'up');
+    if (!spec.conform) push(-hw * 0.5, 0.045, 0, roadMat, 'up');
+    push(0, 0.07, 0, roadMat, 'up');
+    if (!spec.conform) push(hw * 0.5, 0.045, 0, roadMat, 'up');
+    push(hw, 0, EARTH_GUTTER, roadMat, 'up');
+    push(hw, ch, 0, curbMat, 'in');
+    push(hw + cw, ch, 0, curbMat, 'up');
+    push(hw + sw, ch, EARTH_WALK, sideMat, 'up');
+    push(hw + sw + APRON, -lift + APRON_FLUSH, 1, apronMat, 'up');
   } else {
     // A lane's edges run out to the ground in a walkable apron too (the old 5 cm edge was a step of the lane's lift).
     const apronMat = spec.apronMaterial ?? roadMat;
-    push(-hw - LANE_APRON, -lift + APRON_FLUSH);
-    push(-hw, 0.0, apronMat, 'up');
-    push(0, 0.05, roadMat, 'up');
-    push(hw, 0.0, roadMat, 'up');
-    push(hw + LANE_APRON, -lift + APRON_FLUSH, apronMat, 'up');
+    push(-hw - LANE_APRON, -lift + APRON_FLUSH, 1);
+    push(-hw, 0.0, EARTH_LANE, apronMat, 'up');
+    push(0, 0.05, 0, roadMat, 'up');
+    push(hw, 0.0, EARTH_LANE, roadMat, 'up');
+    push(hw + LANE_APRON, -lift + APRON_FLUSH, 1, apronMat, 'up');
   }
 
   // A conformed street is split where the ground folds anyway: it needs cross-sections only every
@@ -164,11 +177,13 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
     // walls between their two strips, and the end caps give way to the skirts of the open edges.
     const sheet = new Sheet(heightAt);
     const V: SV[][] = [];
+    // (An end in the open is as buried as the sides; the next cross-section, up to CONFORM_STEP on, is not.)
+    const openEnd = (i: number) => (i === 0 && (spec.capStart ?? true) && spec.apronStart) || (i === n - 1 && (spec.capEnd ?? true) && spec.apronEnd);
     for (let i = 0; i < n; i++) {
       V.push(prof.map((p) => {
         const x = pts[i][0] + nor[i][0] * p.off * miter[i], z = pts[i][1] + nor[i][1] * p.off * miter[i];
         const y = paved && p.y === ch ? ch * raise(i, p.off) : p.y;
-        return sheet.v(x, z, lift + y);
+        return sheet.v(x, z, lift + y, openEnd(i) ? Math.max(p.earth, EARTH_LANE) : p.earth);
       }));
     }
     for (let i = 0; i < n - 1; i++) {
@@ -189,9 +204,9 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
     // A capped end over bare ground slopes down to it as the sides do (the end cross-section's
     // kerbs have ramped to the carriageway already).
     const endApron = (i: number, sgn: number) => {
-      const reach = paved ? APRON : LANE_APRON;
+      const reach = END_APRON;
       const tx = nor[i][1] * sgn, tz = -nor[i][0] * sgn;
-      const W = V[i].map((v) => sheet.v(v.x + tx * reach, v.z + tz * reach, APRON_FLUSH));
+      const W = V[i].map((v) => sheet.v(v.x + tx * reach, v.z + tz * reach, APRON_FLUSH, 1));
       for (let k = 0; k + 1 < prof.length; k++) {
         const mat = strips[k].expect === 'up' ? strips[k].mat : null;
         if (!mat) continue;
@@ -325,7 +340,7 @@ export function streetFootprint(spec: StreetSpec, core = false): Vec2[][] {
   const side = (i: number, s: number): Vec2 => [pts[i][0] + nor[i][0] * s * reach * miter[i], pts[i][1] + nor[i][1] * s * reach * miter[i]];
   const out: Vec2[][] = [];
   const end = (i: number, sgn: number) => {
-    const a = paved ? APRON : LANE_APRON, tx = nor[i][1] * sgn * a, tz = -nor[i][0] * sgn * a;
+    const a = END_APRON, tx = nor[i][1] * sgn * a, tz = -nor[i][0] * sgn * a;
     const l = side(i, -1), r = side(i, 1);
     out.push([l, r, [r[0] + tx, r[1] + tz], [l[0] + tx, l[1] + tz]]);
   };
@@ -405,11 +420,18 @@ export function pointAt(pts: Vec2[], s: number): { p: Vec2; t: Vec2 } {
   return { p: pts[0], t: [1, 0] };
 }
 
-function addTris(b: MeshBuilder, mat: MaterialId, arr: number[]) {
+function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[]) {
   if (!arr.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
   g.computeVertexNormals();
+  if (earth) {
+    const n = g.getAttribute('normal');
+    for (let i = 0; i < n.count; i++) {
+      const k = 1 - EARTH_K * earth[i];
+      if (k < 1) n.setXYZ(i, n.getX(i) * k, n.getY(i) * k, n.getZ(i) * k);
+    }
+  }
   b.add(g, mat, undefined, { castShadow: castsShadow(mat) });
 }
 
@@ -554,12 +576,13 @@ export interface ConformOpts {
   collide?: boolean;
 }
 
-/** A sheet vertex: plan position, height above the ground (`off`), and the ground there (`h`). */
+/** A sheet vertex: plan position, height above the ground (`off`), the ground there (`h`), and how much earth lies on it (EARTH_K). */
 export interface SV {
   x: number;
   z: number;
   off: number;
   h: number;
+  e: number;
 }
 
 interface STri {
@@ -591,8 +614,8 @@ export class Sheet {
   readonly tris: STri[] = [];
   readonly walls: SWall[] = [];
   constructor(readonly H: HeightFn) {}
-  v(x: number, z: number, off: number): SV {
-    return { x, z, off, h: this.H(x, z) };
+  v(x: number, z: number, off: number, e = 0): SV {
+    return { x, z, off, h: this.H(x, z), e };
   }
   tri(a: SV, b: SV, c: SV, mat: MaterialId, collide = true) {
     this.tris.push({ a, b, c, mat, col: collide });
@@ -623,7 +646,7 @@ function crossings(w0: number, dw: number, f: (t: number) => void) {
 }
 
 /** A point on u → v at s, everything linear (inside one planar triangle of the sheet). */
-const lerpSV = (u: SV, v: SV, s: number): SV => ({ x: u.x + (v.x - u.x) * s, z: u.z + (v.z - u.z) * s, off: u.off + (v.off - u.off) * s, h: u.h + (v.h - u.h) * s });
+const lerpSV = (u: SV, v: SV, s: number): SV => ({ x: u.x + (v.x - u.x) * s, z: u.z + (v.z - u.z) * s, off: u.off + (v.off - u.off) * s, h: u.h + (v.h - u.h) * s, e: u.e + (v.e - u.e) * s });
 
 /** Splits a convex polygon by the line n·p = d into the part outside (n·p > d) and the part inside; points on the line go to both. */
 function splitByLine(P: SV[], nx: number, nz: number, d: number): [SV[], SV[]] {
@@ -809,7 +832,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
           const d = Math.abs(h - (l1 * a.h + l2 * bb.h + l3 * c.h));
           if (d > worst) {
             worst = d;
-            best = { x, z, off: l1 * a.off + l2 * bb.off + l3 * c.off, h };
+            best = { x, z, off: l1 * a.off + l2 * bb.off + l3 * c.off, h, e: l1 * a.e + l2 * bb.e + l3 * c.e };
           }
         }
       }
@@ -820,7 +843,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     const cx = (a.x + bb.x + c.x) / 3, cz = (a.z + bb.z + c.z) / 3;
     const hc = H(cx, cz);
     if (Math.abs(hc - (a.h + bb.h + c.h) / 3) <= tol) return null;
-    return { x: cx, z: cz, off: (a.off + bb.off + c.off) / 3, h: hc };
+    return { x: cx, z: cz, off: (a.off + bb.off + c.off) / 3, h: hc, e: (a.e + bb.e + c.e) / 3 };
   };
 
   // ---- 1. refine
@@ -1098,7 +1121,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
         healedTris.push(t);
         continue;
       }
-      const g: SV = { x: (t.a.x + t.b.x + t.c.x) / 3, z: (t.a.z + t.b.z + t.c.z) / 3, off: (t.a.off + t.b.off + t.c.off) / 3, h: (t.a.h + t.b.h + t.c.h) / 3 };
+      const g: SV = { x: (t.a.x + t.b.x + t.c.x) / 3, z: (t.a.z + t.b.z + t.c.z) / 3, off: (t.a.off + t.b.off + t.c.off) / 3, h: (t.a.h + t.b.h + t.c.h) / 3, e: (t.a.e + t.b.e + t.c.e) / 3 };
       for (let k = 0; k < ring.length; k++) healedTris.push({ a: g, b: ring[k], c: ring[(k + 1) % ring.length], mat: t.mat, col: t.col });
     }
     if (vgrid.size) kept = healedTris;
@@ -1158,6 +1181,13 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     if (!a) byMat.set(m, (a = []));
     return a;
   };
+  /** How much earth lies on each of those vertices. */
+  const earthOf = new Map<MaterialId, number[]>();
+  const earth = (m: MaterialId) => {
+    let a = earthOf.get(m);
+    if (!a) earthOf.set(m, (a = []));
+    return a;
+  };
   // Open edges that meet the ground meet it as drawn: the rim (ground cover), or an edge laid at most
   // APRON_FLUSH over the ground lowered by the drawn terrain's drop there.
   const rim = o.rim ?? null;
@@ -1198,6 +1228,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     const [p1, p2] = ny >= 0 ? [t.b, t.c] : [t.c, t.b];
     const y1 = ny >= 0 ? yb : yc, y2 = ny >= 0 ? yc : yb;
     arr(t.mat).push(t.a.x, ya, t.a.z, p1.x, y1, p1.z, p2.x, y2, p2.z);
+    earth(t.mat).push(t.a.e, p1.e, p2.e);
     tris++;
     if (collide && t.col) colTri(cv(t.a.x, ya, t.a.z), cv(p1.x, y1, p1.z), cv(p2.x, y2, p2.z));
     const cx = (t.a.x + t.b.x + t.c.x) / 3, cz = (t.a.z + t.b.z + t.c.z) / 3;
@@ -1226,12 +1257,14 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       const g = Math.min(hu, hv, hm) - SKIRT_DEPTH;
       if (yu <= g && yv <= g) continue;
       quadFacing(arr(e.mat), u.x, u.z, v.x, v.z, g, g, yu, yv, e.nx, e.nz);
+      earth(e.mat).push(0, 0, 0, 0, 0, 0);
       skirts += 2;
     }
   }
   for (const w of keptWalls) {
     const yp = Y(w.p), yq = Y(w.q), tp = w.p.h + w.tp, tq = w.q.h + w.tq;
     quadFacing(arr(w.mat), w.p.x, w.p.z, w.q.x, w.q.z, yp, yq, tp, tq, w.nx, w.nz);
+    earth(w.mat).push(0, 0, 0, 0, 0, 0);
     tris += 2;
     if (collide && w.col) {
       const a = cv(w.p.x, yp, w.p.z), bq = cv(w.q.x, yq, w.q.z), c = cv(w.q.x, tq, w.q.z), dd = cv(w.p.x, tp, w.p.z);
@@ -1239,7 +1272,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       colTri(a, c, dd);
     }
   }
-  for (const [mat, a] of byMat) addTris(b, mat, a);
+  for (const [mat, a] of byMat) addTris(b, mat, a, EARTH_MATS.has(mat) ? earthOf.get(mat) : undefined);
   if (colIdx.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(colVerts, 3));
@@ -1330,13 +1363,15 @@ export function buildConformPlaza(b: MeshBuilder, poly: Polygon, heightAt: Heigh
     }
   }
   const N = ring.length;
+  // (The rim is worn where the ground lies beyond it on both sides, clean where paving goes on.)
+  for (let k = 0; k < N; k++) if (bevelled[k] && bevelled[(k + N - 1) % N]) ring[k].e = EARTH_RIM;
   for (let k = 0; k < N; k++) sheet.tri(c, ring[k], ring[(k + 1) % N], mat);
   const col = o.bevelCollide ?? true;
   const outerOf = new Map<string, SV>();
   const outer = (k: number, i: number) => {
     const key = `${k % N}:${i}`;
     let v = outerOf.get(key);
-    if (!v) outerOf.set(key, (v = sheet.v(ring[k % N].x + nrm[i][0] * w, ring[k % N].z + nrm[i][1] * w, APRON_FLUSH)));
+    if (!v) outerOf.set(key, (v = sheet.v(ring[k % N].x + nrm[i][0] * w, ring[k % N].z + nrm[i][1] * w, APRON_FLUSH, 1)));
     return v;
   };
   for (let k = 0; k < N; k++) {
