@@ -248,8 +248,7 @@ const npcs: NpcDef[] = [
     title: 'Rent collector',
     home: 'insula-nutans',
     schedule: [
-      { from: at('h2'), at: 'insula-nutans', activity: 'work' }, // collects
-      { from: at('h5'), at: 'tabernae-aemiliae', activity: 'talk' },
+      { from: at('h2'), at: 'insula-nutans', activity: 'talk' }, // collects, from over the road (Prima: “He’s always across the road”)
       { from: at('h8'), at: 'popina-vici-tusci', activity: 'drunk' },
       { from: at('v1'), at: 'popina-vici-tusci', activity: 'sleep' },
     ],
