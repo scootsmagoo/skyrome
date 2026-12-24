@@ -65,13 +65,13 @@ shopping list and the room over the shop both start here, and most of the story 
 
 | Old | New |
 |---|---|
-| **Dromo:** Last cart before dawn, and they give me marble for the Forum of Trajan! My axle sings like a Greek, Mehercle. (He jerks his chin at the courier.) That one rode with me from Bovillae and kept looking back the whole way. I don't like a passenger who watches the road. | **Dromo:** Have you got your things off the cart? That's forty jars for the Velabrum, and I've to be back outside the walls by sunup. |
+| **Dromo:** Last cart before dawn, and they give me marble for the Forum of Trajan! My axle sings like a Greek, Mehercle. (He jerks his chin at the courier.) That one rode with me from Bovillae and kept looking back the whole way. I don't like a passenger who watches the road. | **Dromo:** Have you got your things off the cart? Only that's forty jars for the Velabrum, and I've to be back outside the walls by sunup, and the near one's got a stone in his foot, and there's the gate yet. |
 | **You:** Why do the carts only come at night? | **You:** What happens at sunup? |
-| **Dromo:** Law. No wheels in the city by day, except for temple carts and builders' wagons for the emperor's works. So we come at night and wake the whole city instead. The aediles call that order. | **Dromo:** No wheels in the streets by day, unless it's stone for Caesar. This is wine. They fine my master, and then he sees to me. |
+| **Dromo:** Law. No wheels in the city by day, except for temple carts and builders' wagons for the emperor's works. So we come at night and wake the whole city instead. The aediles call that order. | **Dromo:** No wheels in the streets by day, unless it's stone for Caesar, and this is wine. So they fine my master, and then he sees to me, and I say to him, it's the gate, it's always the gate. |
 | **You:** Why is everything so wet? | **You:** Why is it so wet here? |
-| **Dromo:** The aqueduct, friend. The water runs right over the gate and leaks on everybody, emperor or carter. Madida Capena, the poets call it: the dripping gate. The poets don't drive under it. | **Dromo:** It's the aqueduct. They were going to mend it the year I was bought. |
+| **Dromo:** The aqueduct, friend. The water runs right over the gate and leaks on everybody, emperor or carter. Madida Capena, the poets call it: the dripping gate. The poets don't drive under it. | **Dromo:** It's the aqueduct, it goes over the top. They were going to mend it the year I was bought. There was a man came and looked at it, with a stick. |
 | | **You:** Do you know him, the other passenger? |
-| | **Dromo:** He said he'd pay me at the gate. Two denarii. We're at the gate. |
+| | **Dromo:** Him? No. He said he'd pay me at the gate, two denarii, and that's the gate, and he's not said a word about it since the last milestone. You might mention it to him. |
 
 ---
 
@@ -82,8 +82,8 @@ shopping list and the room over the shop both start here, and most of the story 
 | Hooded man | Got the bag! Finish it! | I've got his bag! Do the other one! |
 | Man with a cudgel | The tablet's not in the bag! Kill the stranger, then search the soldier! | He said look in the belt! Get that one out of the way and look in his belt! |
 | Festus, if you turn to him | (Festus is down in the road, a hand pressed to his side.) "Behind you!" | Behind you! Look behind you! |
-| Dromo, if you turn to him | (The carter is under his cart with his arms over his head.) I see nothing! I see nothing! | Go away! Don't stand there, they'll see me! |
-| **You:** (Get under the cart.) | | There's no room! It's only the one cart! |
+| Dromo, if you turn to him | (The carter is under his cart with his arms over his head.) I see nothing! I see nothing! | Go away! Don't stand there, they'll see me! Go and stand by somebody else! |
+| **You:** (Get under the cart.) | | There's no room! It's only the one cart! There's me, and there's the bucket! |
 | **You:** (Get under it anyway.) | | That's my hand! …They can see your legs. They're looking at your legs. |
 | When the two give up | The knife-men run into the dark. | The two men run off into the dark. |
 
@@ -128,7 +128,7 @@ death. The tracker does that a second later.
 
 | Old | New |
 |---|---|
-| **Dromo:** Gods below, they cut him like a ham. I was under the cart, and I'm not ashamed of it. | **Dromo:** Is he dead? I was under the cart. I'm telling you now, I was under the cart the whole time. |
+| **Dromo:** Gods below, they cut him like a ham. I was under the cart, and I'm not ashamed of it. | **Dromo:** Is he dead? I was under the cart. I'm telling you now, I was under the cart the whole time, and I had my eyes shut. |
 | | **You:** He's still breathing. Help me lift him. *(only while Festus is alive)* |
 | | **Dromo:** I can't. If he dies on the cart, it's my cart he died on. |
 | **You:** Did you see who did it? | **You:** Did you see who did it? |
@@ -136,10 +136,10 @@ death. The tracker does that a second later.
 | | **You:** (Give him the two denarii Festus owed him.) |
 | | **Dromo:** That's what he owed me. He never even told me his name. All right. |
 | | **You:** *(or, for nothing)* I won't say it came from you. |
-| **Dromo:** Three of them, waiting under the arch like they knew the hour. The one who did the knifing wore a hood and walked like a fighter, up on his toes. He took the soldier's bag and ran up the valley, toward the Circus. | **Dromo:** Three of them, already waiting. They never asked him who he was. The one with the hood did it, up on his toes, like they do in the arena. Then off up the valley with the bag. |
-| **Dromo:** (He wipes his hands on his tunic.) That's all I know. All of it. I swear by Mercury and by my mules. | **Dromo:** That's all of it. You never had a ride off me. |
+| **Dromo:** Three of them, waiting under the arch like they knew the hour. The one who did the knifing wore a hood and walked like a fighter, up on his toes. He took the soldier's bag and ran up the valley, toward the Circus. | **Dromo:** Three of them, and they were there already, when we came round the bend. They never asked him who he was. It was the one with the hood did it, up on his toes, like they do in the arena. |
+| **Dromo:** (He wipes his hands on his tunic.) That's all I know. All of it. I swear by Mercury and by my mules. | **Dromo:** Then off up the valley, with the bag. And that's all of it, that's all I saw, and I didn't see it, and you never had a ride off me. |
 | **You:** Which way is the Forum? | **You:** Which way is the Forum? |
-| **Dromo:** Up the valley, under the palace, with the Circus on your left. At the far end the Vicus Tuscus takes you straight into the Forum. You can't miss it: it's where all the shouting is. | **Dromo:** Up the valley, with the Circus on your left. At the end go right, up the Vicus Tuscus. If you can smell cows you've gone too far. |
+| **Dromo:** Up the valley, under the palace, with the Circus on your left. At the far end the Vicus Tuscus takes you straight into the Forum. You can't miss it: it's where all the shouting is. | **Dromo:** Up the valley, with the Circus on your left, and then at the end it's left. No, right, it's right, up the Vicus Tuscus. If you can smell cows you've gone too far, that's my cousin's. |
 | *Later that day:* (He's drinking, and telling it for the fourth time.) …and the hooded one walked like a fighter! A fighter, I tell you! | *Later that day:* …so there's five of them, and I took the whip, and I said, you leave that man be! Oh. It's you. …It was dark. It might have been five. *If you hid under his cart:* …and this one was with me! You tell them. We both went for them, didn't we? |
 
 ### What the journal and the tracker say in Chapter 1
@@ -236,7 +236,7 @@ son's name.*
 
 | Old | New |
 |---|---|
-| **Fuscus:** (An old man with a soldier's back and lamp-black on his fingers.) My wife will talk to you. I make lamps. I don't make conversation. | **Fuscus:** Talk to my wife. *(before she has told him)* |
+| **Fuscus:** (An old man with a soldier's back and lamp-black on his fingers.) My wife will talk to you. I make lamps. I don't make conversation. | **Fuscus:** Talk to my wife! In there! *(before she has told him)* |
 | | **Fuscus:** You were with him. Had he still got his boots on? |
 | | **You:** Yes. |
 | | **Fuscus:** They take the boots, mostly. Had he a coin? In his mouth? |
@@ -269,7 +269,7 @@ Then he asks about the pay.
 | **Fuscus** | Was it a good bag? |
 | **You** | No. |
 | **Fuscus** | He was minding it for you, then. |
-| **Fuscus** | I've these to sort. It's to be black ones, and she's put them in with the cooking beans again. |
+| **Fuscus** | I've these to sort! Black ones! It's to be black ones, and she's put them in with the cooking beans again! |
 
 What he had bought was the Falernian. If the player gave Helpis the jar, they know that, and he doesn't.
 
@@ -315,9 +315,9 @@ Everybody knows about the lamps but the man who makes them.
 |---|---|
 | **You** | (Show him your lamp. There's oil all down it.) |
 | | *Behind him, Helpis shakes her head at you.* |
-| **Fuscus** | That's one of mine. What about it? |
+| **Fuscus** | That's one of mine! What about it? |
 | **You** | Is it meant to be wet? |
-| **Fuscus** | That's how you can tell there's oil in it. |
+| **Fuscus** | Of course it's wet! That's how you can tell there's oil in it! |
 
 ---
 

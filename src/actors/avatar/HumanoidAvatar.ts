@@ -341,6 +341,7 @@ export class HumanoidAvatar implements CombatAvatar {
     if (this.real) {
       // 'low' avatars (arena crowds) never use the two detailed meshes.
       this.real.updateLod(d, this.lodMode === 'low' ? 2 : this.lodMode === 'auto' && lite.bodies ? 1 : 0);
+      this.real.setCastShadow(this.mesh.castShadow);
       return;
     }
     if (this.lodMode !== 'auto') return;

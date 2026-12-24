@@ -10,8 +10,8 @@ import type { PadKind, TerrainDataInputs } from './terrainData';
 
 /** Landmark categories whose open ground is paved in travertine. */
 const TRAVERTINE = new Set(['forum', 'market', 'temple', 'basilica', 'arch', 'column', 'monument', 'curia', 'library', 'portico', 'fountain', 'shrine', 'palace', 'theatre', 'odeum', 'amphitheatre', 'baths', 'gate', 'tomb']);
-/** Categories with gravel / sand yards. */
-const GRAVEL = new Set(['camp', 'circus', 'stadium', 'warehouse', 'harbor']);
+/** Categories with gravel / sand yards. (Warehouses and landings stand on the town's trodden earth.) */
+const GRAVEL = new Set(['camp', 'circus', 'stadium']);
 
 export function padKindFor(category: string): PadKind {
   if (TRAVERTINE.has(category)) return 'travertine';

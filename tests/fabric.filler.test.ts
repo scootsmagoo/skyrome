@@ -1,8 +1,14 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { fillBlock, planLots } from '../src/arch/fabric/blockFiller';
+import { fillBlock, planLots, yardDressing } from '../src/arch/fabric/blockFiller';
+import { Rng } from '../src/core/Rng';
+import { MeshBuilder } from '../src/gfx/MeshBuilder';
+import type { Spot } from '../src/arch/fabric/types';
+import { Draw } from '../src/arch/fabric/draw';
+import { SHOP_KINDS, shopFrontage } from '../src/arch/fabric/shops';
 import { MAX_BUILDING_HEIGHT } from '../src/arch/fabric/insula';
-import { distToPolygonEdge, obbCorners, obbOverlap, pointInPolygon, polygonContainsOBB } from '../src/arch/fabric/polygon';
+import { distToPolygonEdge, pointInPolygon } from '../src/arch/fabric/polygon';
+import { convexOverlap, lotPoly, polygonContains } from '../src/arch/fabric/quad';
 import type { Polygon } from '../src/arch/fabric/types';
 
 const block: Polygon = [[0, 0], [70, 0], [70, 45], [0, 45]];
@@ -21,10 +27,10 @@ describe('planLots', () => {
   it('keeps lots inside the block and apart from each other', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       for (const wealth of [0.1, 0.5, 0.9]) {
-        const lots = planLots(block, { seed, wealth, density: 0.8, allowHorrea: true }).filter((l) => l.kind !== 'alley');
-        for (const l of lots) expect(polygonContainsOBB(block, l.obb)).toBe(true);
+        const lots = planLots(block, { seed, wealth, density: 0.8, allowHorrea: true });
+        for (const l of lots) expect(polygonContains(block, lotPoly(l), 0.01)).toBe(true);
         for (let i = 0; i < lots.length; i++)
-          for (let j = i + 1; j < lots.length; j++) expect(obbOverlap(lots[i].obb, lots[j].obb, 0.05)).toBe(false);
+          for (let j = i + 1; j < lots.length; j++) expect(convexOverlap(lotPoly(lots[i]), lotPoly(lots[j]), 0.05)).toBe(false);
       }
     }
   });
@@ -32,10 +38,10 @@ describe('planLots', () => {
   it('only fronts the requested edges, also for clockwise input', () => {
     const cw: Polygon = [...block].reverse(); // edges now: (0,45)->(70,45) is index 0 … caller's order
     // Caller's edge 2 of the clockwise polygon runs (70,0) -> (0,0): the z = 0 side.
-    const lots = planLots(cw, { seed: 2, frontEdges: [2] }).filter((l) => l.kind !== 'alley');
+    const lots = planLots(cw, { seed: 2, frontEdges: [2] });
     expect(lots.length).toBeGreaterThan(1);
     for (const l of lots) {
-      const zs = obbCorners(l.obb).map((p) => p[1]);
+      const zs = lotPoly(l).map((p) => p[1]);
       expect(Math.min(...zs)).toBeCloseTo(0, 5);
     }
   });
@@ -43,7 +49,7 @@ describe('planLots', () => {
   it('respects avoid polygons', () => {
     const avoid: Polygon = [[20, -1], [50, -1], [50, 20], [20, 20]];
     const lots = planLots(block, { seed: 7, avoid: [avoid], density: 1 });
-    for (const l of lots) for (const p of obbCorners(l.obb)) expect(pointInPolygon(p, avoid) && l.kind !== 'alley').toBe(false);
+    for (const l of lots) for (const p of lotPoly(l)) expect(pointInPolygon(p, avoid)).toBe(false);
   });
 
   it('marks party walls between adjacent lots', () => {
@@ -57,8 +63,7 @@ describe('fillBlock on sloping ground', () => {
 
   it('puts every floor at or above the sidewalk along its frontage', () => {
     for (const l of r.lots) {
-      if (l.kind === 'alley' || l.kind === 'piazza') continue;
-      const [a, b] = [obbCorners(l.obb)[0], obbCorners(l.obb)[1]]; // front corners (−v side)
+      const [a, b] = lotPoly(l); // front corners (−v side)
       for (let t = 0; t <= 1; t += 0.25) {
         const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
         // The filler samples 0.4 m outside the lot; allow for the terrain gradient over that distance.
@@ -131,5 +136,40 @@ describe('fillBlock with avoid polygons', () => {
     const bb = dirt.geometry.boundingBox!;
     expect(bb.min.x).toBeLessThan(1);
     expect(bb.max.x).toBeGreaterThan(69);
+  });
+});
+
+describe('the well of a court', () => {
+  it('is a place to go only where the gate stands open', () => {
+    const court: Polygon = [[0, 0], [60, 0], [60, 60], [0, 60]];
+    const wells = (open: boolean) => {
+      let n = 0;
+      for (let seed = 0; seed < 8; seed++) {
+        const spots: Spot[] = [];
+        yardDressing(new MeshBuilder(), court, [], [{ a: [28, 0.2], b: [31, 0.2], gate: true, open, seed: 1, run: 1 }], [], () => 0, new Rng(seed), spots, '');
+        n += spots.filter((s) => s.kind === 'well').length;
+      }
+      return n;
+    };
+    expect(wells(true)).toBeGreaterThan(3);
+    expect(wells(false)).toBe(0);
+  });
+});
+
+describe("a shop's goods on the sidewalk", () => {
+  it("stay before the house's own front, not round its corner in the side street", () => {
+    // A shop 3 m wide whose left end is 0.5 m from the corner of the house.
+    const xs = (front?: [number, number]) => {
+      const out: number[] = [];
+      for (const kind of SHOP_KINDS) for (let seed = 0; seed < 12; seed++) {
+        const b = new MeshBuilder();
+        shopFrontage(new Draw(b), kind, 3, new Rng(seed), undefined, front);
+        for (const c of b.colliders) if (c.kind !== 'trimesh') out.push(c.center.x);
+      }
+      return out;
+    };
+    expect(Math.min(...xs())).toBeLessThan(-2.1);
+    expect(xs([-2, 6]).length).toBeGreaterThan(5);
+    expect(Math.min(...xs([-2, 6]))).toBeGreaterThan(-2);
   });
 });

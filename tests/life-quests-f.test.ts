@@ -343,33 +343,44 @@ describe('The Bronze Pot', () => {
 });
 
 describe('The Bath Thief', () => {
-  async function stolen(w: World, hour = 14.5) {
+  const NICANOR = 'npc-sabinus-capsarius';
+  const BOY = 'npc-servus-balnei';
+  const OPTIO = 'npc-optio-vigilum';
+  const steal = (w: World) => w.events.emit('life:option', { owner: 'keeper-example', option: 'bathe', detail: { stolen: 'paenula' } });
+
+  /** The cloak goes; Nicanor is asked; the side door is watched at the bathing hour; the boy sets off. */
+  async function following(w: World) {
     // A cloak taken from the peg (the baths' option emits this); before mq-02 is done nothing starts.
-    w.events.emit('life:option', { owner: 'keeper-example', option: 'bathe', detail: { stolen: 'paenula' } });
+    steal(w);
     expect(status(w, BATH)?.running).toBeFalsy();
     w.rpg.quests.complete('mq-02-tabella');
     w.rpg.quests.start('mq-03-lemuria');
-    expect(w.rpg.quests.tracked).toBe('mq-03-lemuria');
-    w.events.emit('life:option', { owner: 'keeper-example', option: 'bathe', detail: { stolen: 'paenula' } });
+    steal(w);
     expect(status(w, BATH)?.stage).toBe('start');
     expect(w.rpg.quests.tracked).toBe('mq-03-lemuria');
-    // Nicanor shrugs; at the bathing hour the slave comes out; Crispina names the sender.
-    talk(w, 'npc-sabinus-capsarius', 'Cloaks go missing');
+    talk(w, NICANOR, 'My cloak’s gone', 'That one', 'It isn’t mine');
     close(w);
     expect(status(w, BATH)?.stage).toBe('watch');
-    waitUntil(w, hour);
+    waitUntil(w, 14.5);
     goTo(w, 'baths-titus:front');
     waitUntil(w, 15);
     expect(status(w, BATH)?.stage).toBe('follow');
-    w.game.time.advanceHours(0);
-    talk(w, CRISPINA, 'brought you a bundle');
+  }
+
+  /** Lost him, and found the doorway by asking. */
+  async function known(w: World) {
+    await following(w);
+    w.rpg.quests.setStage(BATH, 'lost');
+    talk(w, CRISPINA, 'A boy came by', 'from the Titus');
     close(w);
     expect(status(w, BATH)?.stage).toBe('choose');
   }
 
+  const bundle = (w: World) => w.rpg.inventory.count('fascis-palliorum');
+
   it('does not start on a theft before the opening nights are over', async () => {
     const w = await world(14);
-    w.events.emit('life:option', { owner: 'keeper-example', option: 'bathe', detail: { stolen: 'paenula' } });
+    steal(w);
     expect(status(w, BATH)?.running).toBeFalsy();
     w.events.emit('life:option', { owner: 'keeper-example', option: 'bathe', detail: {} });
     expect(status(w, BATH)?.running).toBeFalsy();
@@ -377,14 +388,13 @@ describe('The Bath Thief', () => {
 
   it('(a) confront him: Rhetoric DC 40, the cloak and 5 den.', async () => {
     const w = await world(14);
-    await stolen(w);
+    await known(w);
     w.rpg.sheet.setSkill('rhetoric', 99);
     const before = money(w);
-    talk(w, 'npc-sabinus-capsarius', 'doorway off the Argiletum', 'Tell me, and I’ll hear you');
-    close(w);
-    if (status(w, BATH)?.stage === 'choose') {
-      w.game.time.advanceHours(24);
-      talk(w, 'npc-sabinus-capsarius', 'doorway off the Argiletum', 'Tell me, and I’ll hear you');
+    for (let day = 0; day < 6 && status(w, BATH)?.stage === 'choose'; day++) {
+      if (day) w.game.time.advanceHours(24);
+      talk(w, NICANOR, 'doorway off the Argiletum', 'That one. Shall I ask him');
+      if (w.rpg.dialogue.view?.nodeId === 'sabConfesses') (pick(w, 'Where’s mine'), pick(w, 'Get it back'), pick(w, 'Yes.'));
       close(w);
     }
     expect(status(w, BATH)?.stage).toBe('done-confront');
@@ -394,43 +404,149 @@ describe('The Bath Thief', () => {
     expect(w.rpg.quests.tracked).toBe('mq-03-lemuria');
   });
 
+  it('the day after a report the boy is at the pegs for whoever comes by, and Nicanor is not', async () => {
+    const w = await world(20);
+    const staged = new Set<string>();
+    const held = new Set<string>();
+    w.game.population = {
+      get: () => undefined,
+      stage: (id: string) => !!staged.add(id),
+      unstage: (id: string) => void staged.delete(id),
+      holdNamed: (id: string) => (held.add(id), () => void held.delete(id)),
+    } as unknown as Game['population'];
+    (w.game.player!.position as Vector3).set(-60, 0, 180);
+    w.rpg.quests.start(BATH);
+    w.rpg.quests.setStage(BATH, 'done-report');
+    w.step(90);
+    expect(staged.has(BOY)).toBe(false);
+    waitUntil(w, 14.5);
+    w.step(90);
+    expect(staged.has(BOY)).toBe(false);
+    // Coming up the street, some way short of the door.
+    const d = w.rpg.locations.get('baths-titus:front')!.position;
+    (w.game.player!.position as Vector3).set(d.x - 30, 0, d.z - 40);
+    w.step(90);
+    expect(staged.has(BOY)).toBe(true);
+    expect(held.has(NICANOR)).toBe(true);
+    waitUntil(w, 19);
+    w.step(90);
+    expect(staged.has(BOY)).toBe(false);
+  });
+
   it('(a) or a fistfight: yielding returns the cloak, a killing fails it', async () => {
     const w = await world(14);
-    await stolen(w);
-    talk(w, 'npc-sabinus-capsarius', 'doorway off the Argiletum', 'not by asking');
+    await known(w);
+    talk(w, NICANOR, 'I’m not asking');
     close(w);
     expect(status(w, BATH)?.stage).toBe('fight');
-    w.events.emit('actor:yielded', { actorId: 'npc-sabinus-capsarius', byId: 'player' });
+    w.events.emit('actor:yielded', { actorId: NICANOR, byId: 'player' });
     expect(status(w, BATH)?.stage).toBe('done-confront');
     expect(w.rpg.inventory.count('paenula')).toBe(1);
 
     const w2 = await world(14);
-    await stolen(w2);
-    talk(w2, 'npc-sabinus-capsarius', 'doorway off the Argiletum', 'not by asking');
+    await known(w2);
+    talk(w2, NICANOR, 'I’m not asking');
     close(w2);
-    w2.events.emit('actor:killed', { victimId: 'npc-sabinus-capsarius', killerId: 'player', tags: ['dead'] });
+    w2.events.emit('actor:killed', { victimId: NICANOR, killerId: 'player', tags: ['dead'] });
     expect(status(w2, BATH)?.failed).toBe(true);
   });
 
-  it('(b) report him to the vigiles: the cloak and 8 den.', async () => {
+  it('caught, the boy hands over the bundle; in a tunic the player is the new bath boy, and six denarii are proof', async () => {
     const w = await world(14);
-    await stolen(w);
+    await following(w);
+    w.rpg.quests.state(BATH)!.vars.caught = true;
+    talk(w, BOY, 'Who sent you', 'I’ll take the bundle');
+    close(w);
+    expect(bundle(w)).toBe(1);
+    expect(status(w, BATH)?.stage).toBe('choose');
+    // Somebody in a cloak does not carry washing.
+    w.rpg.inventory.add('sagum-peg-xiv', 1);
+    w.rpg.inventory.equip('sagum-peg-xiv');
+    const no = talk(w, CRISPINA)!;
+    expect(no.text).toMatch(/good cloak/);
+    pick(w, 'Take it away again');
+    close(w);
+    expect(bundle(w)).toBe(1);
+    // Back in a tunic: his master, then.
+    for (const slot of ['cloak', 'head', 'mainHand', 'offHand'] as const) w.rpg.inventory.unequip(slot);
     const before = money(w);
-    talk(w, 'npc-optio-vigilum', 'capsarius at the Baths of Titus');
+    talk(w, CRISPINA, 'That was my master', 'Who had the last one');
+    close(w);
+    expect(bundle(w)).toBe(0);
+    expect(money(w)).toBeCloseTo(before + 6, 5);
+    expect(status(w, BATH)?.stage).toBe('choose');
+    // Nicanor counts his six by hand every day: no check.
+    talk(w, NICANOR, 'six denarii', 'no more with holes', 'Where’s mine', 'Get it back', 'Yes.');
+    close(w);
+    expect(status(w, BATH)?.stage).toBe('done-confront');
+    expect(money(w)).toBeCloseTo(before + 5, 5);
+  });
+
+  it('the bundle on his table needs no check either, and goes back to the baths', async () => {
+    const w = await world(14);
+    await following(w);
+    w.rpg.inventory.add('fascis-palliorum', 1);
+    expect(status(w, BATH)?.stage).toBe('choose');
+    talk(w, NICANOR, 'Put the bundle', 'Where’s mine', 'Get it back', 'Yes.');
+    close(w);
+    expect(status(w, BATH)?.stage).toBe('done-confront');
+    expect(bundle(w)).toBe(0);
+  });
+
+  it('Nicanor’s own cloak, sold where he sells them: the next day the boy has the pegs', async () => {
+    const w = await world(14);
+    await known(w);
+    w.rpg.inventory.add('paenula-nicanoris', 1);
+    const before = money(w);
+    talk(w, CRISPINA, 'Peg one');
+    close(w);
+    expect(status(w, BATH)?.stage).toBe('own');
+    expect(money(w)).toBeCloseTo(before + 9, 5);
+    w.game.time.advanceHours(24);
+    talk(w, BOY, 'Where’s Nicanor', 'What did he say');
+    close(w);
+    expect(status(w, BATH)?.stage).toBe('done-own');
+    expect(w.rpg.inventory.count('paenula')).toBe(1);
+    expect(told(w, 'rum.quests-f.bath-boy')).toBe(true);
+    expect(talk(w, BOY)!.nodeId).toBe('bDesk');
+  });
+
+  it('(b) report him to the optio, who is wearing the cloak: the cloak and 8 den.', async () => {
+    const w = await world(14);
+    await known(w);
+    const before = money(w);
+    const look = () => (w.game.npcs!.get(OPTIO) as { appearance: { garments: { kind: string }[] } }).appearance.garments.map((g) => g.kind);
+    expect(look()).toContain('paenula');
+    talk(w, OPTIO, 'Theft', 'Baths of Titus', 'Describe what he has on', 'Thirty-one', 'What did she say', 'Which baths', 'Nicanor');
     close(w);
     expect(status(w, BATH)?.stage).toBe('done-report');
     expect(money(w)).toBeCloseTo(before + 8, 5);
     expect(w.rpg.inventory.count('paenula')).toBe(1);
+    // He goes on watch without one.
+    expect(look()).toEqual(['tunica']);
+    // Nothing starts it a second time.
+    steal(w);
+    expect(status(w, BATH)?.stage).toBe('done-report');
+  });
+
+  it('(b) in the cloak from peg fourteen: it is his', async () => {
+    const w = await world(14);
+    await known(w);
+    w.rpg.inventory.add('sagum-peg-xiv', 1);
+    talk(w, OPTIO, 'That’s my cloak', 'Thirty-one', 'nine', 'Peg fourteen', 'Nicanor');
+    close(w);
+    expect(w.rpg.inventory.count('sagum-peg-xiv')).toBe(0);
+    expect((w.game.npcs!.get(OPTIO) as { appearance: { garments: { kind: string }[] } }).appearance.garments.map((g) => g.kind)).toEqual(['tunica', 'sagum']);
   });
 
   it('(c) the curse: a tablet from Onesimus, the libation pipe, three days, a fever, the cloak on its peg', async () => {
     const w = await world(14);
-    await stolen(w);
+    await known(w);
     expect(w.rpg.inventory.count('paenula')).toBe(0);
     expect(told(w, 'rum.quests-f.bath-fever')).toBe(false);
     w.rpg.inventory.addDenarii(2);
     const before = money(w);
-    talk(w, 'keeper-capena-plumbarius', 'curse tablet written');
+    talk(w, 'keeper-capena-plumbarius', 'somebody cursed', 'I know his name');
     close(w);
     expect(money(w)).toBeCloseTo(before - 1, 5);
     expect(w.rpg.inventory.count('defixio-furtum')).toBe(1);
@@ -444,22 +560,68 @@ describe('The Bath Thief', () => {
     expect(status(w, BATH)?.stage).toBe('done-curse');
     expect(status(w, BATH)?.completed).toBe(true);
     expect(w.rpg.inventory.count('paenula')).toBe(1);
-    expect(lastJournal(w, BATH)).toMatch(/Nobody said why/);
-    // Nobody says why, but the fever is the talk of the Titus.
+    // Whoever has it: the man who bought it as well. The fever is the talk of the Titus.
+    expect(lastJournal(w, BATH)).toMatch(/So has an optio/);
     expect(told(w, 'rum.quests-f.bath-fever')).toBe(true);
-    const v = talk(w, 'npc-sabinus-capsarius', 'You look unwell')!;
-    expect(v.text).toMatch(/fever/);
+    expect(talk(w, NICANOR)!.text).toMatch(/fever/);
   });
 
   it('without a theft a notice still brings the quest, and the reward cloak is a spare', async () => {
     const w = await world(14);
     w.rpg.quests.complete('mq-02-tabella');
     w.rpg.quests.start(BATH);
-    expect(status(w, BATH)?.stage).toBe('start');
+    talk(w, NICANOR, 'I read a notice', 'Where does the one go');
+    close(w);
+    expect(status(w, BATH)?.stage).toBe('watch');
     w.rpg.quests.setStage(BATH, 'choose');
-    talk(w, 'npc-optio-vigilum', 'capsarius at the Baths of Titus');
+    talk(w, OPTIO, 'Theft', 'Baths of Titus', 'Thirty-one', 'What did she say', 'Which baths', 'Nicanor');
     close(w);
     expect(status(w, BATH)?.stage).toBe('done-report');
     expect(w.rpg.inventory.count('paenula')).toBe(1);
+  });
+
+  it('another game started in the same page: everybody has their own clothes on again', async () => {
+    const w = await world(14);
+    await known(w);
+    w.rpg.quests.state(BATH)!.vars.pegOne = 'worn';
+    const look = (id: string) => (w.game.npcs!.get(id) as { appearance: { garments: { kind: string }[] } }).appearance.garments.map((g) => g.kind);
+    w.events.emit('save:loaded', { slot: 'test' } as never);
+    expect(look(NICANOR)).toEqual(['tunica', 'paenula']);
+    expect(look(OPTIO)).toEqual(['tunica', 'paenula']);
+    w.rpg.quests.restore({});
+    w.events.emit('game:started', { kind: 'new' });
+    expect(look(NICANOR)).toEqual(['tunica']);
+    expect(look(OPTIO)).toEqual(['tunica', 'sagum']);
+  });
+
+  it('the optio, Nicanor and Crispina still have their other business while it runs', async () => {
+    const w = await world(14);
+    await known(w);
+    talk(w, OPTIO, 'It can wait');
+    close(w);
+    expect(talk(w, OPTIO)!.dialogueId).toBe('npc-optio-vigilum');
+    close(w);
+  });
+
+  it('a game saved half-way loads: the first version’s "follow" (a marker on Crispina) becomes finding the doorway', async () => {
+    const w = await world(14);
+    await following(w);
+    const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
+    // As the first version wrote it: the stage, and no leg of the way.
+    const old = saved.states[BATH];
+    old.vars = {};
+    old.stage = 'follow';
+    const w2 = await world(14);
+    w2.rpg.quests.restore(saved);
+    w2.events.emit('save:loaded', { slot: 'test' } as never);
+    expect(status(w2, BATH)?.stage).toBe('lost');
+    // Caught, bundle in hand, or the handover already heard: nothing is asked twice.
+    for (const vars of [{ leg: 2, caught: true }, { leg: 4, heard: true }]) {
+      const w3 = await world(14);
+      old.vars = vars;
+      w3.rpg.quests.restore(saved);
+      w3.events.emit('save:loaded', { slot: 'test' } as never);
+      expect(status(w3, BATH)?.stage).toBe('choose');
+    }
   });
 });

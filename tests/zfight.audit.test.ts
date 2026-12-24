@@ -6,7 +6,7 @@
  * with a world position to look at, and fails if any overlap exceeds the area budget.
  */
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, it } from 'vitest';
 import { LANDMARKS } from '../src/data/atlas';
 import { Rng } from '../src/core/Rng';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
@@ -117,31 +117,33 @@ export function audit(tris: Tri[], eps = 0.004) {
   return [...pairs.entries()].map(([pair, e]) => ({ pair, area: +e.area.toFixed(2), at: e.at.toArray().map((v) => +v.toFixed(1)), n: e.n.toArray().map((v) => +v.toFixed(1)) })).sort((x, y) => y.area - x.area);
 }
 
+// One test per landmark, so the time limit is each landmark's own (all of them in one test took longer than
+// the limit on the CI runners, which stopped the deploy).
 describe.skipIf(!RUN)('z-fighting audit', () => {
-  it('finds no large coplanar overlaps of different materials', () => {
-    const report: { id: string; total: number; worst: ReturnType<typeof audit> }[] = [];
-    for (const lm of LANDMARKS) {
-      if (ONLY && !ONLY.includes(lm.id)) continue;
-      const b = builderFor(lm as unknown as LandmarkData);
-      if (!b) continue;
-      let r;
-      try {
-        r = b.build({ game: STUB_GAME, lm: lm as unknown as LandmarkData, S: 0.6, rng: new Rng(`landmark:${lm.id}`), detail: 'high', builder: () => new MeshBuilder(), groundAt: () => 0 });
-      } catch (e) {
-        console.log(`${lm.id}: build failed: ${String(e).slice(0, 120)}`);
-        continue;
-      }
-      const obj = (r as { object?: THREE.Object3D }).object;
-      if (!obj) continue;
-      const tris = trianglesOf(obj);
-      const res = audit(tris);
-      if (ONLY) console.log(`${lm.id}: ${tris.length} triangles`);
-      const total = res.reduce((s, x) => s + x.area, 0);
-      if (total > 0.05) report.push({ id: lm.id, total: +total.toFixed(2), worst: res.slice(0, 4) });
+  const report: { id: string; total: number; worst: ReturnType<typeof audit> }[] = [];
+  const landmarks = LANDMARKS.filter((lm) => (!ONLY || ONLY.includes(lm.id)) && builderFor(lm as unknown as LandmarkData));
+
+  it.each(landmarks.map((lm) => [lm.id, lm] as const))('%s: coplanar overlaps of different materials', (_id, lm) => {
+    const b = builderFor(lm as unknown as LandmarkData)!;
+    let r;
+    try {
+      r = b.build({ game: STUB_GAME, lm: lm as unknown as LandmarkData, S: 0.6, rng: new Rng(`landmark:${lm.id}`), detail: 'high', builder: () => new MeshBuilder(), groundAt: () => 0 });
+    } catch (e) {
+      console.log(`${lm.id}: build failed: ${String(e).slice(0, 120)}`);
+      return;
     }
+    const obj = (r as { object?: THREE.Object3D }).object;
+    if (!obj) return;
+    const tris = trianglesOf(obj);
+    const res = audit(tris);
+    if (ONLY) console.log(`${lm.id}: ${tris.length} triangles`);
+    const total = res.reduce((s, x) => s + x.area, 0);
+    if (total > 0.05) report.push({ id: lm.id, total: +total.toFixed(2), worst: res.slice(0, 4) });
+  });
+
+  afterAll(() => {
     report.sort((a, b) => b.total - a.total);
     for (const r of report.slice(0, 60)) console.log(`${r.id.padEnd(30)} ${String(r.total).padStart(7)} m²  ${r.worst.map((w) => `${w.pair} ${w.area} @${w.at} n${w.n}`).join(' | ')}`);
     console.log(`${report.length} landmarks with coplanar overlaps`);
-    expect(report.length).toBeGreaterThanOrEqual(0);
   });
 });

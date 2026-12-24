@@ -490,12 +490,12 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
     const line = (t: number, who: string, text: string, seconds: number) => out.push([t, () => !shotSet && say(game, who, text, seconds)]);
     line(0, '', 'Trumpets, behind the basilica. The talking stops.', 4);
     line(4.5, 'Herald', 'Silence, please, for the gods.', 3.5);
-    line(8.5, 'Similis', 'Who’s that by the door?', 3);
+    line(8.5, 'Similis', 'You! Who’s that by the door?', 3);
     line(12, 'Gratus', 'That’s the door.', 3);
     line(15.5, 'Herald', READING_1, 6);
     line(22, 'Herald', READING_2, 6);
     line(28.5, 'Plotina', 'Is there much more of it?', 3);
-    line(32, 'Similis', 'That’s only who he is, lady. They haven’t got to the Column.', 4.5);
+    line(32, 'Similis', 'That’s only who he is, lady! They haven’t got to the Column!', 4.5);
     line(37, 'Herald', READING_3, 4.5);
     out.push([SEAL_EARLIEST, () => {
       if (sealKnown) callShot('What is it? What have you found?');

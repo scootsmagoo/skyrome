@@ -28,6 +28,11 @@ describe('talkSpot', () => {
     expect(talkSpot(feet, face, 1, wallBehind)!.z).toBeLessThan(0.8);
     expect(talkSpot(feet, face, 1, () => false)).toBeNull();
   });
+  it('goes to the other shoulder when somebody stands in the picture, and makes do when they are everywhere', () => {
+    const onTheRight = (a: { x: number }) => a.x > 0;
+    expect(talkSpot(feet, face, 1, () => true, onTheRight)!.x).toBeLessThan(0);
+    expect(talkSpot(feet, face, 1, () => true, () => true)).toEqual(talkSpot(feet, face, 1, () => true));
+  });
 });
 
 describe('TalkCamera', () => {
@@ -40,7 +45,7 @@ describe('TalkCamera', () => {
       physics: { raycast: () => null },
       getSystem: () => undefined,
     };
-    const player = { position: new THREE.Vector3(), root: new THREE.Object3D(), viewMode, eyeHeight: 1.6, avatar: null };
+    const player = { position: new THREE.Vector3(), root: new THREE.Object3D(), viewMode, eyeHeight: 1.6, avatar: null, heading: 0, turnToward(h: number, rate: number, dt: number) { this.heading += Math.sign(h - this.heading) * Math.min(Math.abs(h - this.heading), rate * dt); } };
     const talk = new TalkCamera(game as never, player as never);
     const frames = (n: number) => {
       for (let i = 0; i < n; i++) {
@@ -52,7 +57,7 @@ describe('TalkCamera', () => {
       camera.updateMatrixWorld();
     };
     const seen = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(camera);
-    return { camera, game, frames, seen };
+    return { camera, game, player, frames, seen };
   }
   it('puts the face in the upper half, near the middle, and gives the view back afterwards', () => {
     const w = world();
@@ -66,6 +71,21 @@ describe('TalkCamera', () => {
     w.frames(60);
     expect(w.camera.position.z).toBeCloseTo(3.5);
     expect(w.camera.rotation.y).toBeCloseTo(0);
+  });
+  it('keeps a bystander out of the picture, turns the player round, and lights the speaker only while they talk', () => {
+    const w = world();
+    const by = { id: 'by', position: new THREE.Vector3(0.7, 0, 0.5) };
+    const lit: boolean[] = [];
+    Object.assign(w.game.actors, { all: () => [{ id: 'npc', position: new THREE.Vector3(0, 0, -2) }, by] });
+    Object.assign(w.game, { lights: { request: () => ({ setPosition() {}, setEnabled: (on: boolean) => lit.push(on) }) } });
+    w.game.dialogue.view = { npcId: 'npc', speaker: 'npc' };
+    w.frames(90);
+    expect(w.camera.position.x).toBeLessThan(-0.2);
+    expect(Math.abs(w.player.root.rotation.y)).toBeCloseTo(Math.PI);
+    expect(lit.at(-1)).toBe(true);
+    w.game.dialogue.view = null;
+    w.frames(2);
+    expect(lit.at(-1)).toBe(false);
   });
   it('leaves the eye where it is in first person, and leaves a far voice alone', () => {
     const w = world('first');

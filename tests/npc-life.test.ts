@@ -43,10 +43,10 @@ describe('barks', () => {
   it('named NPCs speak their own lines; districts and phases add flavour', () => {
     expect(barkLines({ kind: 'greet', table: 'citizen', own: ['Bread!'] })).toEqual(['Bread!']);
     const forumDay = barkLines({ kind: 'ambient', table: 'citizen', district: 'dist-forum-romanum', phase: 'morning' });
-    expect(forumDay.some((l) => /Basilica Julia/.test(l))).toBe(true);
+    expect(forumDay.some((l) => /Is it our case/.test(l))).toBe(true);
     const night = barkLines({ kind: 'ambient', table: 'citizen', district: 'dist-forum-romanum', phase: 'night' });
-    expect(night.some((l) => /will before you go out to dinner/.test(l))).toBe(true);
-    expect(night.some((l) => /Basilica Julia/.test(l))).toBe(false);
+    expect(night.some((l) => /Have you got a light/.test(l))).toBe(true);
+    expect(night.some((l) => /Is it our case/.test(l))).toBe(false);
     // The Lemuria lines only on the Lemuria, at night (docs/CONTENT.md §8.1).
     expect(night.some((l) => /Black beans/.test(l))).toBe(false);
     expect(barkLines({ kind: 'ambient', table: 'citizen', phase: 'night', lemuria: true }).some((l) => /Black beans/.test(l))).toBe(true);

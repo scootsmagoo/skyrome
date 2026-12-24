@@ -20,13 +20,13 @@ export default defineLife({
       member: 0,
       name: 'Aulus Cluvius Pansa',
       title: 'Curator of the dole',
-      barks: ['Tokens in hand! Lists in order! One citizen at a time!', 'Five modii. Not six. Not four and a promise.'],
+      barks: ['Name, number, token.', 'Five modii. It’s always five. It was five last month.', 'Next!'],
       talk: {
-        greet: '(A careful man at a table, a wax list in front of him and a bronze scale at his elbow.) Name, number of the ostium, token. In that order. And do not breathe on the list.',
+        greet: 'Name, number, token. If you’re not on the list, you’re in the wrong queue. There isn’t another queue.',
         topics: [
-          { ask: 'How does the dole work?', say: 'Every citizen on the list has a token for the month: lead, with a number and a mark, from the aediles’ own moulds. He brings it to his door in this portico, hands it over, and takes away five modii of grain. Two hundred thousand citizens. Do the sums, and then do not tell me what they come to.' },
-          { ask: 'Is it only for citizens?', say: 'Only for citizens on the list, and only for the head of a house. Freedmen with the right papers are on it. Slaves and foreigners are not, however loudly they argue.' },
-          { ask: 'Is the grain good?', say: 'It is grain. Alexandrian, mostly, and a few weeks off the ship. If it is not good, speak to the praefectus annonae. I am a curator, not a miracle.' },
+          { ask: 'How does the dole work?', say: 'You’re on the list, so you have a token. You bring it to the door with your number on it and you take away five modii of grain. There are two hundred thousand of you, and I have a bench.' },
+          { ask: 'Is it only for citizens?', say: 'Citizens on the list. Freedmen, if they’ve got the papers. Slaves and foreigners aren’t. People tell me that they’re hungry, and I say, are you on the list?' },
+          { ask: 'Is the grain good?', say: 'It’s from Egypt. It was good when it left.' },
         ],
         news: 'Any word at the dole?',
       },

@@ -3,8 +3,10 @@
  * node ids (the first line is the dialogue id, then the nodes):
  *
  *   dlg-tess-eutychus   eAccept                                   (misc-tesserae-falsae)
- *   dlg-tess-curator    cAccept, cGive                            the curator of the dole (a keeper)
+ *   dlg-tess-curator    cAccept, cGive, cFurPaid, cRufusPaid      the curator of the dole (a keeper)
  *   dlg-tess-lucrio     lPersuaded, lStakeWin, lFollow
+ *   dlg-tess-caught     kSack, kTold                              Pothinus, caught
+ *   dlg-tess-yard       yTake, yFur, yRuf                         the heap of lead (nobody speaks)
  *   dlg-tess-crispina   sSell                                     the fence (the QUESTS I crew's keeper, if she exists)
  *   dlg-merc-clerk      mAccept, mTold, mGive, mReport            (misc-mercuralia)
  *   dlg-merc-lucius     lShort, lSqueezed, lWarned                Lucius Septimius (a keeper)
@@ -29,6 +31,7 @@ const OPENING = 'mq-01-madida-capena';
 const CURATOR = 'keeper-minucia-curator';
 const LUCRIO = 'npc-lucrio-plumbarius';
 const EUTYCHUS = 'npc-eutychus-libertus';
+const RUFUS = 'npc-rufus-pistor';
 const CRISPINA = 'keeper-subura-receptatrix';
 const CLERK = 'npc-clericus-aedilium';
 const LUCIUS = 'keeper-boarium-olearius';
@@ -56,33 +59,36 @@ const eutychus = defineDialogue({
   start: (c) => {
     const s = stage(c, TESS);
     if (s === 'start') return 'e0';
+    if (s === 'minted' && questVar(c, TESS, 'read')) return 'eRead';
+    if (s === 'rufus') return 'eRufus';
     if (s) return 'eWait';
     const o = outcome(c, TESS);
-    if (o === 'done-curator') return 'eThanks';
+    if (o === 'done-curator') return 'eNew';
     if (o === 'done-sold') return 'eSold';
+    if (o === 'done-fur') return 'eRead';
+    if (o === 'done-rufus') return 'eAfterRufus';
     return opened(c) ? 'e0' : 'eIdle';
   },
   nodes: {
     e0: {
-      text: '(A freedman in a worn cloak, turning a grey lead token over and over in his fingers.) Six denarii! Six! Do you know what six denarii is, citizen? It is a month of oil and a month of bread, and the curator held it to the light like something the cat brought in.',
+      text: 'He said it was false. I said, what’s wrong with it? He said, nothing. So I said, give me the grain, then.',
       choices: [
         { text: 'Show me the token.', goto: 'eToken' },
         { text: 'Who sold it to you?', goto: 'eWho' },
         { text: 'I’ll find out who is making these.', goto: 'eAccept' },
-        { text: 'Vale.', end: true },
+        { text: 'I can’t help you.', end: true },
       ],
     },
     eToken: {
-      text: 'Soft. See, you can mark it with a nail. The curator’s stamp is there, but it has run, like a bad seal. A real one is hard and sharp. Mine is… well. Mine is a lead button.',
+      text: 'Look at it. It’s got a little ear of wheat on it. It says FRVMENTVM. My neighbour’s looks like something off a drain, and he’s gone home with five modii.',
       next: 'e0',
     },
     eWho: {
-      text: 'A man at the dice in the Subura, by the popina on the Argiletum, after dark. A thumb as grey as a lead pipe. They call him Pothinus. He said he had a cousin on the list who could not collect, a good price for a quick sale. I am a fool.',
+      text: 'Pothinus. He dices in the Subura after dark, down from the cookshop. He’s got a grey thumb. He said it was the last one he had, and then he took it off a string of them.',
       next: 'e0',
     },
     eAccept: {
-      speaker: 'npc',
-      text: 'You? (He stops turning the token.) The curator will not listen to me. A freedman with a bad token is a freedman with a bad conscience, in his eyes. But he might talk to someone who asks quietly. He sits at the dole in the mornings. Take this: it is the only proof I have.',
+      text: 'Would you? Then take it, I can’t look at it any more. Ask that man at the table what’s wrong with it. He won’t tell me.',
       effects: (c) => {
         if (!c.memory._given && !c.hasItem('tessera-falsa')) c.giveItem('tessera-falsa');
         c.memory._given = true;
@@ -90,22 +96,22 @@ const eutychus = defineDialogue({
       end: true,
     },
     eWait: {
-      text: (c) =>
-        stage(c, TESS) === 'curator'
-          ? 'Have you spoken to the curator? He sits at the dole in the morning. Talk low.'
-          : 'Pothinus, at the dice, in the Subura. After dark. May the gods keep your purse closed.',
+      text: (c) => (stage(c, TESS) === 'curator' ? 'Has he told you what’s wrong with it?' : 'Six denarii. I could have bought the grain.'),
       end: true,
     },
-    eThanks: {
-      text: 'The curator sent for me, gave me four denarii and a new token, and had the false ones broken on the step. Four of the six. I will take it. May Mercury remember your face.',
+    eNew: {
+      text: 'I’m the only man on the list with a good one now. It’s the same one. He gave it back to me. There are four hundred people behind me who want to know what’s wrong with theirs.',
       end: true,
     },
     eSold: {
-      text: (c) => rotate(c, 'eSold', ['They say the lead tokens are still about. Does it surprise you? It surprises me. I thought you were going to the curator.', 'Another lead token at the dole today. A woman, this time. The curator held it to the light.']),
+      text: (c) => rotate(c, 'eSold', ['He’s stopped looking at them. He just asks if there’s an N in it. People have started saying no.', 'My wife has bought one now. She got it for four.']),
       end: true,
     },
+    eRead: { text: 'Mine doesn’t say it. I bought mine before. I went all round the edge twice with my thumb.', end: true },
+    eRufus: { text: 'They’ve got the man who did it. He’s a baker. You’d think he had enough to do.', end: true },
+    eAfterRufus: { text: 'They let that baker go. He signed them! With his own name!', end: true },
     eIdle: {
-      text: (c) => rotate(c, 'eIdle', ['Five modii a month and a lead button in my pocket. Do not ask.', 'I have a token the curator says is false. I paid six denarii for it. Go away, citizen, I am composing a speech.']),
+      text: (c) => rotate(c, 'eIdle', ['I’m just sitting here. He can’t say that I can’t sit here.', 'Six denarii.']),
       end: true,
     },
   },
@@ -122,44 +128,109 @@ const curator = defineDialogue({
     if (s === 'curator') return 'c0';
     if (s === 'choose') return 'cChoose';
     if (s === 'start') return 'cEutychus';
-    if (s === 'lucrio' || s === 'follow' || s === 'yard') return 'cWait';
+    if (s === 'minted' && questVar(c, TESS, 'read')) return 'cFur';
+    if (s === 'rufus') return 'cRufus';
+    if (s) return 'cWait';
     const o = outcome(c, TESS);
     if (o === 'done-curator') return 'cAfter';
     if (o === 'done-sold') return 'cAfterSold';
+    if (o === 'done-fur') return 'cAfterFur';
+    if (o === 'done-rufus') return 'cAfterRufus';
     return '';
   },
   nodes: {
-    cEutychus: {
-      text: '(The curator does not look up from the list.) If it is about the freedman and his token, speak to him first. I cannot be seen to listen. He is on the step.',
-      end: true,
-    },
+    cEutychus: { text: 'If it’s about the man on the step, talk to the man on the step. I’ve got four hundred people behind you.', end: true },
     c0: {
-      text: '(He lays his stylus down and speaks without moving his lips.) Eutychus. A lead token with my mark half gone. It is the third this month. Somebody has a mould, and it is not mine. If I take this to the aediles they will ask how three bad tokens crossed my table. Find the mould for me, quietly. Twenty denarii, and nobody on this porch ever hears your name.',
+      text: 'Name, number, token.',
       choices: [
-        { text: 'I’ll find the mould.', goto: 'cAccept' },
-        { text: 'Why not send the aediles after him?', goto: 'cWhy' },
-        { text: 'Not my business.', end: true },
+        { text: '(Put Eutychus’ token on the table.) What’s wrong with it?', goto: 'cToken' },
+        { text: 'Never mind.', end: true },
       ],
     },
-    cWhy: { text: 'Because the aediles also ask where my own accounts are kept. A man in my office has to be above question. Find me the mould, and I can be above it.', next: 'c0' },
-    cAccept: {
-      text: 'Pothinus, they say. A lead-worker who dices in the Subura after dark. Do not frighten him; a frightened man melts his moulds. Bring them to me and I will break them where he can hear it.',
-      end: true,
-    },
-    cWait: { text: 'The mould, citizen. Pothinus, in the Subura, at night. Do not come here with anything else.', end: true },
-    cChoose: {
-      text: '(He looks at your hands.) Well?',
+    cToken: { speaker: 'narrator', text: 'He covers it with his hand. He looks at who is behind you, and who is behind them.', next: 'cRight' },
+    cRight: {
+      text: 'It’s spelled right.',
       choices: [
-        { text: 'Here are the moulds. Twenty denarii.', if: (c) => c.hasItem(MOULDS), goto: 'cGive' },
+        { text: 'And the real ones?', goto: 'cReal' },
+        { text: 'Then why is it false?', goto: 'cReal' },
+      ],
+    },
+    cReal: { text: 'Ours say FRVMETVM. There’s an N left out. Two hundred thousand had gone out before anybody read one.', choices: [{ text: 'Who left it out?', goto: 'cWho' }, { text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
+    cWho: { text: 'It was a very hot week.', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
+    cWhy: { text: 'And they’ll say, how can you tell?', next: 'cAsk' },
+    cAsk: {
+      text: 'There’s a man in the Subura with a mould who can spell. I want it. I’ll give you twenty denarii, and you needn’t say what it’s for.',
+      choices: [
+        { text: 'I’ll get you the mould.', goto: 'cAccept' },
+        { text: 'You could put the N in.', goto: 'cPutIn', once: true },
+        { text: 'It’s not my business.', end: true },
+      ],
+    },
+    cPutIn: { text: 'Then two hundred thousand people have a false one. I’ve thought about it. I’ve thought about it at night.', next: 'cAsk' },
+    cAccept: { text: 'He’s called Pothinus. Don’t say anything to him about an N. Next!', end: true },
+    cWait: { text: 'Have you got it? Then don’t stand there. People will think there’s something wrong.', end: true },
+    cChoose: {
+      text: 'Name, number, token.',
+      choices: [
+        { text: '(Put the moulds on the table.)', if: (c) => c.hasItem(MOULDS), goto: 'cLooks' },
         { text: 'Not yet.', end: true },
       ],
     },
-    cGive: {
-      text: '(He turns the grey halves over, sets one on the step and breaks it with his heel, then the other. He counts out twenty denarii into your palm.) The dole will be clean for a month. Pothinus will not be at the dice tonight, nor any night. You were never here.',
-      end: true,
+    cLooks: { speaker: 'narrator', text: 'He fits the two halves together, and opens them, and looks inside for some time.', next: 'cWheat' },
+    cWheat: { text: 'He’s done every whisker on it.', choices: [{ text: 'Weren’t you going to break it?', goto: 'cBreak' }, { text: 'Twenty denarii.', goto: 'cBreak' }] },
+    cBreak: { speaker: 'narrator', text: 'He says yes. He puts it in the box with his seals, and moves the seals over to make room.', next: 'cBreak2' },
+    cBreak2: { text: 'From next month, these are the real ones.', choices: [{ text: 'And everybody who has the old ones?', goto: 'cGive' }] },
+    cGive: { text: 'Well, theirs will be false. Here’s your twenty.', end: true },
+    // FVR on every token.
+    cFur: {
+      text: 'I’ve had eleven of them on this table this morning, and they all say thief.',
+      choices: [
+        { text: 'I wrote it in his mould.', goto: 'cFur2' },
+        { text: 'Then you can tell people what’s wrong with them.', goto: 'cFur2' },
+      ],
     },
-    cAfter: { text: (c) => rotate(c, 'cAfter', ['The tokens are hard and sharp again. Good.', 'You were never here. Quite right.']), end: true },
-    cAfterSold: { text: 'There is a lead token in my hand this morning, with my mark half gone. Do you know anything about that? No. Of course not.', end: true },
+    cFur2: { speaker: 'narrator', text: 'He turns one round to face the woman at the front of the queue, and puts his finger under the word. She takes it off him and throws it across the portico.', next: 'cFur3' },
+    cFur3: { text: 'Nobody’s asked me about the N.', choices: [{ text: 'You said twenty for the mould.', goto: 'cFurPaid' }, { text: 'What N?', goto: 'cFurPaid' }] },
+    cFurPaid: { text: 'Twenty. Take it. I slept last night, and I didn’t even know yet.', end: true },
+    // RVF on every token.
+    cRufus: {
+      text: 'We’ve got him. He signed them.',
+      choices: [
+        { text: 'He’s a baker.', goto: 'cBaker' },
+        { text: 'I wrote it. It prints backwards.', goto: 'cBack' },
+        { text: '(Leave him to it.)', end: true },
+      ],
+    },
+    cBaker: { text: 'Of course he is. Who else would want the grain?', next: 'cRufus' },
+    cBack: { text: 'You wrote Ruf?', choices: [{ text: 'I wrote fur.', goto: 'cBack2' }] },
+    cBack2: { speaker: 'narrator', text: 'He turns the token over. He says it under his breath one way, and then the other way.', next: 'cBack3' },
+    cBack3: { text: 'It’s easily done.', next: 'cRufusPaid' },
+    cRufusPaid: { text: 'I’ll let him go, then. Here’s ten. Would you mind not helping me again?', end: true },
+    cAfter: { text: (c) => rotate(c, 'cAfter', ['No, that’s an old one. It’s false. I know I gave it to you.', 'There’s an N in it now. Look for the N. If there’s no N, it’s one of ours.']), end: true },
+    cAfterSold: { text: 'Don’t show it to me. Is there an N in it? Just tell me.', end: true },
+    cAfterFur: { text: 'I had a man this morning with one that says thief on it. He said that it was his name. I gave him the grain. I hadn’t the heart.', end: true },
+    cAfterRufus: { text: 'If they say RVF, they’re false. People ask me what’s wrong with it and I say, it’s one of the Rufuses.', end: true },
+  },
+});
+
+// ------------------------------------------------------------------ Forged Tokens: Rufus, who said yes
+
+const rufus = defineDialogue({
+  id: 'dlg-tess-rufus',
+  npcs: [RUFUS],
+  start: (c) => (stage(c, TESS) === 'rufus' ? 'r0' : 'rIdle'),
+  nodes: {
+    r0: {
+      text: 'I only said yes. She said Rufus, and I said yes.',
+      choices: [
+        { text: 'What do they want with you?', goto: 'rWant' },
+        { text: 'I’ll talk to him.', goto: 'rTalk' },
+      ],
+    },
+    rWant: { text: 'They want to know how I did it. A man over there has asked me what I’d charge for ten.', choices: [{ text: 'What did you say?', goto: 'rSaid' }, { text: 'I’ll talk to him.', goto: 'rTalk' }] },
+    rSaid: { text: 'I said I’d have to ask my wife. I’ve got loaves in!', next: 'r0' },
+    rTalk: { text: 'Tell him there are three of us called Rufus in our street alone.', end: true },
+    rIdle: { text: 'I don’t answer to it now. I wait and see who wants me.', end: true },
   },
 });
 
@@ -171,21 +242,25 @@ const lucrio = defineDialogue({
   priority: 80,
   start: (c) => {
     const s = stage(c, TESS);
+    // By day he is on his back beside his lead.
+    if ((s === 'lucrio' || s === 'yard') && !between(hourNow(c), 'v1', 'v3')) return 'lAsleep';
     if (s === 'lucrio') return 'l0';
-    if (s === 'follow' || s === 'yard' || s === 'choose') return 'lWatch';
-    if (outcome(c, TESS) === 'done-sold') return 'lAfter';
+    if (s) return 'lWatch';
+    const o = outcome(c, TESS);
+    if (o === 'done-sold') return 'lAfter';
+    if (o === 'done-rufus') return 'lRufus';
     return 'lIdle';
   },
   nodes: {
     l0: {
-      text: '(A man with a thumb grey to the knuckle, shaking knucklebones in a cup.) Dogs and senios! You in, or just looking? Looking costs the same as playing, friend, it just takes longer.',
+      text: 'Two in, two out. Are you playing? You’re in the light.',
       choices: [
         {
-          text: 'Eutychus bought a token from you. The curator is looking for the mould. Give it to me and nobody breaks your thumbs.',
-          check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'lPersuaded', fail: 'lRefuse' },
+          text: 'The curator has one of your tokens on his table. He can’t find anything wrong with it.',
+          check: { skill: 'rhetoric', difficulty: 40, kind: 'persuade', label: 'Praise', pass: 'lPraise', fail: 'lRefuse' },
         },
         {
-          text: 'Deal me in. (Stake 2 denarii for a throw: if I win, you talk.)',
+          text: 'I’m playing. (2 denarii. If I win, you talk.)',
           if: (c) => lostToday(c) < 2,
           enabled: (c) => c.denarii() >= 2,
           goto: 'lThrow',
@@ -199,41 +274,88 @@ const lucrio = defineDialogue({
             }
           },
         },
-        { text: '(Say nothing. Sit, throw a few, and watch where he goes when he gets up.)', goto: 'lFollow' },
-        { text: 'Vale.', end: true },
+        { text: '(Sit against the wall and wait for him to go home.)', goto: 'lFollow' },
+        { text: '(Leave him to his game.)', end: true },
       ],
     },
+    lPraise: { text: 'Nothing? Did he say that? Did he see the wheat?', choices: [{ text: 'He’d like to see the mould.', goto: 'lPersuaded' }] },
+    lPersuaded: { text: 'He would, wouldn’t he? Up the street, the lead-workers’ yards, the one with the heap of pigs. It’s underneath. Tell him I did the whiskers with a pin.', end: true },
     lThrow: {
-      text: (c) =>
-        c.memory._win
-          ? '(Four bones in the lamp: a one, a three, a four, a six. Venus! Pothinus stares at the cup, then at you, and for a moment nobody at the table breathes.)'
-          : '(Dogs. Two of them. Pothinus rakes the pot with a grin.) The gods love a loser, friend. Another?',
+      speaker: 'narrator',
+      text: (c) => (c.memory._win ? 'A one, a three, a four and a six. Nobody at the table says anything. Pothinus counts them again.' : 'Four ones. Pothinus has your two denarii in his hand before the last bone has stopped.'),
       choices: [
         { text: 'You owe me a word.', if: (c) => !!c.memory._win, goto: 'lStakeWin' },
-        { text: 'Another time.', if: (c) => !c.memory._win, end: true },
         { text: 'Another throw.', if: (c) => !c.memory._win && lostToday(c) < 2 && c.denarii() >= 2, goto: 'l0' },
+        { text: 'I’m done.', if: (c) => !c.memory._win, end: true },
       ],
     },
-    lStakeWin: {
-      text: '(He swears by every god in the lead trade and then, because a man who has lost to Venus talks, he talks.) Behind the lead-workers’ row, a yard with a heap of pigs by the wall. The moulds are in a sack under the heap. Take them and be damned. I only made forty.',
-      end: true,
-    },
-    lPersuaded: {
-      text: '(He looks at the bones, at you, at the lamp, and drops his voice.) The yard behind the lead-workers’ row. A heap of pigs by the wall, and the sack is under it. You did not hear it from me, and you did not see my thumb.',
-      end: true,
-    },
-    lRefuse: { text: 'I make pipes, friend. Pipes. You want a pipe? Come in the morning.', end: true },
-    lFollow: {
-      speaker: 'player',
-      text: '(You sit with your back to the wall, lose a few as, and say nothing. When the lamp burns low he gathers the bones, pockets the pot and goes, and you get up and go after him.)',
-      end: true,
-    },
-    lWatch: { text: 'What? I make pipes. Go away.', end: true },
-    lAfter: { text: 'Somebody was in my yard. Somebody took my moulds. If I find him I will melt his feet.', end: true },
+    lStakeWin: { text: 'I haven’t got any money. I’ve got eleven tokens. All right, all right. They’re under the pigs in my yard, up with the lead-workers. Don’t drop them. They’re only clay.', end: true },
+    lRefuse: { text: 'What token? I make pipes. Who’s been saying there’s something wrong with it?', end: true },
+    lFollow: { text: 'Sit there, then. I don’t care. I’m only going home.', end: true },
+    lAsleep: { speaker: 'narrator', text: 'He is asleep on his back, with one hand on the heap.', end: true },
+    lWatch: { text: 'I make pipes.', end: true },
+    lAfter: { text: 'Somebody’s been under my pigs. I’ll have to cut the whole thing again, and I can’t remember how I did the whiskers.', end: true },
+    lRufus: { text: 'There’s a man called Rufus going about saying he made mine.', end: true },
     lIdle: {
-      text: (c) => rotate(c, 'lIdle', ['Dogs and senios, and a Venus for the man who pays!', 'Four tali, four faces, one Venus. Augustus wrote the rules himself.', 'The watch? There is no watch. There is only the dark.']),
+      text: (c) => rotate(c, 'lIdle', ['You’re in the light.', 'It’s only lead. It comes off if you leave it.', 'I’m two down. I was four down.']),
       end: true,
     },
+  },
+});
+
+/** Caught: with the sack, in the street on his way to it, or outside the dole. */
+const caught = defineDialogue({
+  id: 'dlg-tess-caught',
+  npcs: [LUCRIO],
+  priority: 85,
+  start: (c) => {
+    const s = stage(c, TESS);
+    if (s === 'follow') return questVar(c, TESS, 'ran') ? 'k0' : 't0';
+    return s === 'minted' && questVar(c, TESS, 'read') ? 'f0' : '';
+  },
+  nodes: {
+    k0: { speaker: 'narrator', text: 'He lets go of the sack. It lands on his foot. It is some time before he can talk.', next: 'k1' },
+    k1: {
+      text: 'You weren’t even running!',
+      choices: [
+        { text: 'The moulds.', goto: 'kSack' },
+        { text: 'Do you want a hand with that?', goto: 'kHand' },
+      ],
+    },
+    kHand: { text: 'Would you? Take that end. Not that end, that’s got the...', next: 'kSack' },
+    kSack: { text: 'Mind the wheat! That took me a whole night!', end: true },
+    t0: { text: 'I make pipes.', choices: [{ text: 'You make tokens.', goto: 't1' }] },
+    t1: { text: 'And what’s wrong with them?', choices: [{ text: 'Nothing. He says there’s nothing wrong with them.', goto: 'kTold' }, { text: 'They’re spelled right.', goto: 't2' }] },
+    t2: { text: 'Well, I should hope so! I asked a schoolmaster!', next: 'kTold' },
+    kTold: { text: 'They’re under the pigs in my yard, just up there. Are you going to show him the mould? Show him the wheat.', end: true },
+    f0: { text: 'What does it say? I can’t read it that way round. What does it say?', choices: [{ text: 'Thief.', goto: 'f1' }] },
+    f1: { text: 'On all of them?', choices: [{ text: 'On all of them.', goto: 'f2' }] },
+    f2: { speaker: 'narrator', text: 'He takes the string of tokens off his neck and hangs it on you. Then he goes on, toward the river, at a walk.', end: true },
+  },
+});
+
+/** Under the heap of lead: nobody is talking. */
+const yard = defineDialogue({
+  id: 'dlg-tess-yard',
+  npcs: [LUCRIO],
+  priority: 0,
+  // Opened by the heap only (never by talking to him).
+  start: (c) => (stage(c, TESS) === 'yard' || stage(c, TESS) === 'lucrio' ? 'y0' : ''),
+  nodes: {
+    y0: { speaker: 'narrator', text: 'Under the last of the pigs there is a sack, and in the sack are two halves of a clay mould. An ear of wheat. Round it, backwards, MVTNEMVRF.', next: 'y1' },
+    y1: {
+      speaker: 'narrator',
+      text: 'There is a nail on the bench. There is room on the edge for three letters.',
+      choices: [
+        { text: '(Take the moulds.)', goto: 'yTake' },
+        { text: '(Scratch FVR in the mould, for thief, and put it back.)', goto: 'yRuf' },
+        { text: '(Scratch RVF in the mould, and put it back.)', goto: 'yFur' },
+        { text: '(Put it all back as it was.)', end: true },
+      ],
+    },
+    yTake: { speaker: 'narrator', text: 'They are heavier than they look, and your hands are grey.', end: true },
+    yRuf: { speaker: 'narrator', text: 'FVR. The clay takes it well. You put the pigs back in the order they came off.', end: true },
+    yFur: { speaker: 'narrator', text: 'RVF. The clay takes it well. You put the pigs back in the order they came off.', end: true },
   },
 });
 
@@ -242,16 +364,25 @@ export const crispina = defineDialogue({
   id: 'dlg-tess-crispina',
   npcs: [CRISPINA],
   priority: 60,
-  start: (c) => (stage(c, TESS) === 'choose' && c.hasItem(MOULDS) ? 'sOffer' : ''),
+  start: (c) => (stage(c, TESS) === 'choose' && c.hasItem(MOULDS) && !(Number(c.memory._tessLater ?? -1) > c.game.time.totalHours) ? 'sOffer' : ''),
   nodes: {
     sOffer: {
-      text: '(Crispina takes the grey halves and turns them in the doorway’s lamp.) Moulds for the dole. The curator’s own mark, half cut. I can use those. Thirty denarii, and I never saw them, and you never saw me.',
+      text: 'What’s that? Is it for biscuits?',
       choices: [
-        { text: 'Thirty. Done.', goto: 'sSell' },
-        { text: 'I’ll think about it.', end: true },
+        { text: 'It’s for grain tokens.', goto: 'sGood' },
+        {
+          text: 'It’s nothing. I came about something else.',
+          end: true,
+          effects: (c) => {
+            c.memory._tessLater = c.game.time.totalHours + 0.5;
+          },
+        },
       ],
     },
-    sSell: { text: '(The coins are counted into your hand without a word. The moulds go into a sack, and the sack goes into the dark.)', end: true },
+    sGood: { text: 'Are they any good?', choices: [{ text: 'There’s nothing wrong with them.', goto: 'sThirty' }, { text: 'They’re spelled right.', goto: 'sSpell' }] },
+    sSpell: { text: 'I wouldn’t know. Does it matter?', next: 'sThirty' },
+    sThirty: { text: 'Thirty.', choices: [{ text: 'Thirty.', goto: 'sSell' }, { text: 'I’ll think about it.', end: true }] },
+    sSell: { text: 'If anybody asks you, it was for biscuits.', end: true },
   },
 });
 
@@ -578,4 +709,4 @@ const steward = defineDialogue({
 // so her line is part of the content only when she is in the life data.
 const hasCrispina = LIFE.keepers.some((k) => k.id === CRISPINA);
 
-export default [eutychus, curator, lucrio, ...(hasCrispina ? [crispina] : []), clerk, merchants, lucius, daos, witnesses, steward];
+export default [eutychus, curator, rufus, lucrio, caught, yard, ...(hasCrispina ? [crispina] : []), clerk, merchants, lucius, daos, witnesses, steward];

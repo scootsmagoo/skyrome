@@ -56,6 +56,14 @@ Dev switches: `?scene=rome&quick=1` (no menus), `&hour=5.5`, `&at=<landmark id>`
 | In the world | `src/content/install.ts` (`installContent`), `ground.ts` (where things may stand: out of buildings, at street level, walls), `standins.ts` (the visible things), `containers.ts`, `shrines.ts`, `lamps.ts`, `services.ts` |
 | Items and loot | `src/rpg/data/items/content.ts`, `quest.ts`, `loot.ts` (the bible's §4 and §6) |
 
+**Street people (`content/people.ts`, 24 Dec 2026).** Everybody's voice, threads and best scenes: `docs/design/story-street-2026-12.md`.
+`person({ flow: true })` keeps the questions on the table: every answer carries the choices itself, with no greeting in between, and the shop comes first.
+Also there: `again` may be a function, `newsSay`, `haggleSay` (`pass`/`fail`/`done`), and `sees()` for a line the narrator says.
+`content/ringname.ts` holds what Asiaticus shouts for the player (`ludus-name`). The two racing fans are now `npc-lucrio` and
+`npc-sabellus` (was `npc-factio-fans`). Threads between neighbours are plain flags, all optional and all safe when missing in an old save:
+`cow-known`/`cow-told`, `goat-ill`/`goat-vinegar`, `aufidia-fees`, `latinus-shoe`, `fig-leaf`, `nine-swords`, `cake-thumb`,
+`toga-known`/`toga-sat`, `baker-loaf`, `pusio-ear`, `pullus-oven`, `chair-capito`, `cornix-wheel`, `trophimus-ask`, `ludus-send-to`, `cloak-returned`.
+
 `installContent(game)` is found and run by `src/game/optional.ts` (a two-line edit there: one `import.meta.glob`
 and one call), after the atlas locations are registered. It places everything below and answers
 `'dialogue:service'`. `game.content` reports what it placed.
@@ -131,6 +139,22 @@ signedGuest, signedOath · `npc-successus` issueScutum, issueParmula, issueOwn �
 lawFine, lawClear · `npc-fabae` accept, florusLie, florusPersuaded, florusTold · `npc-prima` offerAccept, p-evacuate ·
 `npc-callistus` confronted, bribed · `npc-dento` ordered · `npc-nutans-tenants` warned · `npc-ianuarius` accept, d0.
 `tests/content.test.ts` checks that every node a quest file names exists in the dialogue it names.
+
+### Hands: what a quest can ask the player to do (`src/quests/play/`, why: `docs/design/quests-2026-12.md`)
+
+| | Use | Save it by |
+|---|---|---|
+| `stealthOf(game).watch({npcId, street, asleep, onSuspicious, onNoticed})` | somebody who may notice the player; returns the undo. `seen(id)` gives level (0..100), distance, sight. This is `game.stealth`; the HUD eye reads it | putting the watcher back on `save:loaded` |
+| `new Tail(game, {npcId, legs, onNoticed, onLost, onArrived})` | somebody walks a way with stops and looks back; the player keeps behind (whoever only comes the other way is hardly looked at: `passing`) | `onLeg` → `q.vars.leg`, then `from` |
+| `new Chase(game, {npcId, route, pace, grab \| prompt, beats, onCaught, onAway, onEnd})` | somebody runs; `pace(t)` may start under a walk; caught by nearness, a blow or a prompt | what he dropped and where |
+| `placeThing` / `removeThing`, `props.ts` | an object in the street with one prompt | placing it again |
+| `remarks(game, {when, lines})` | passers-by say things about what the player carries (item tags `carry:sack`, `conspicuous`, `heavy`) | – |
+| `plain(game)`, `givesAway(game)` | is the player dressed as nobody; if not, which slot gives them away | – |
+
+Rules: drive them from the quest's own handlers, keep the live objects in module variables, stop them in every stage that
+ends them and on `save:loaded`, and keep the ticker per game (tests make many games). Without a population (tests) the
+quest must still pass by way of places and conversations. The worked examples are `misc-fur-balnearius.ts` and
+`misc-tesserae-falsae.ts`; both keep the stage ids of their first version, and say what an old save becomes.
 
 ## People and conversation
 

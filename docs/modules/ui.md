@@ -22,7 +22,7 @@ ui.provide({                            // every source is optional
   currentLocation: () => locations.current()?.name ?? null,
   target: () => combat.targetView(),    // enemy bar
   boss: () => combat.bossView(),
-  detection: () => stealth.detection(), // 0..1 for the sneak eye
+  detection: () => stealth.detection(), // 0..1 for the eye; null when nobody is watching (it then shows only while sneaking)
   inCombat: () => combat.active,
   compassMarkers: () => combat.hostiles().map(...),
   fastTravel: (locationId) => travel.to(locationId),
@@ -89,6 +89,8 @@ The UI **emits** `ui:modal {open, id}`.
 at the face of the person talked to, above the dialogue panel, for as long as a conversation lasts; the player's own yaw, zoom
 and view are untouched and come back afterwards. In first person the eye stays and only turns. A third speaker who stands near
 the line gets a glance. Walls: the other shoulder, then closer, then the player's own eye. Nobody over 9 m away is framed.
+A spot with a bystander in the picture is only taken when there is no other. The player's figure turns to the speaker, and from dusk to
+dawn a small pool light (no flame) falls on the speaker's face: `TALK_CAMERA.lamp`.
 `tests/talk-camera.test.ts`.
 
 ## Title and loading

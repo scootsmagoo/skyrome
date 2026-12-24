@@ -22,6 +22,8 @@ import { buildHeightmap, type Heightmap } from '../src/world/terrain/heightmap';
 import { landmarkPads } from '../src/world/rome/buildRome';
 import type { LandmarkBuild, LandmarkBuilder, LandmarkContext, LandmarkData, Spot } from '../src/world/landmarks/types';
 import { builders as circusBuilders } from '../src/world/landmarks/builders/palcirc-circus';
+import { pointInPoly } from '../src/world/city/raster';
+import { gameFixture } from './city.fixture';
 import { FUNUS_BIER, FUNUS_PLACES, FUNUS_PLAYER, FUNUS_STONE, gatePoint } from '../src/content/funus';
 import { builders as capenaBuilders } from '../src/world/landmarks/builders/palcirc-capena';
 import { builders as palaceBuilders, AUG } from '../src/world/landmarks/builders/palcirc-palace';
@@ -338,6 +340,15 @@ describe('walking the palcirc landmarks on the real terrain', () => {
     for (const [part, b] of Object.entries(FUNUS_STONE)) check(`${part}/stone`, b.x, b.z);
     for (const [part, b] of Object.entries(FUNUS_PLAYER)) check(`${part}/player`, b.x, b.z);
     expect(bad).toEqual([]);
+    // Nor in a house: outside every block of the city's plan (they once stood on somebody's furniture).
+    const { plan } = gameFixture();
+    const housed = [...Object.entries(FUNUS_PLACES).flatMap(([part, who]) => Object.entries(who).map(([id, pl]) => [`${part}/${id}`, pl] as const)), ['grave/player', FUNUS_PLAYER.grave] as const, ['grave/bier', FUNUS_BIER.grave] as const, ['grave/stone', FUNUS_STONE.grave] as const]
+      .filter(([, pl]) => {
+        const p = gatePoint(game, pl.x, pl.z)!;
+        return plan.blocks.some((b) => pointInPoly(p.x, p.z, b.outline) && !b.holes.some((h) => pointInPoly(p.x, p.z, h)));
+      })
+      .map(([name]) => name);
+    expect(housed).toEqual([]);
     // Out through the gate past the oxen, keeping left (the cart is on the right).
     const start = local('porta-capena', gatePoint(game, -1.0, 4)!);
     const r = walkLocal('porta-capena', [start.x, start.y + 0.1, start.z], [[-1.2, -2], [-1.6, -8], [-1.6, -15]], 9);

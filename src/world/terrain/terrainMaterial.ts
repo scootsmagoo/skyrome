@@ -306,7 +306,7 @@ export function createTerrainMaterial(u: TerrainUniforms): THREE.MeshStandardMat
         }`,
       );
   };
-  m.customProgramCacheKey = () => 'skyrome-terrain-v4';
+  m.customProgramCacheKey = () => 'skyrome-terrain-v5';
   return m;
 }
 

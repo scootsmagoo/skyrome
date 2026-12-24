@@ -482,7 +482,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
 
     v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('day0');
-    pick(w, 'In my belt.');
+    pick(w, 'in my belt');
     pick(w, 'He’s dead.');
     pick(w, 'three of them, under the arch');
     pick(w, 'a bent knife');
@@ -1055,7 +1055,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       const n = said.length;
       vi.advanceTimersByTime(30_000);
       expect(said.length).toBe(n);
-      expect(talk(w, 'npc-gemellus')!.text).toContain('the one with the pot');
+      expect(talk(w, 'npc-gemellus')!.text).toContain('the person with the pot');
       close(w);
     } finally {
       vi.useRealTimers();
@@ -1134,7 +1134,9 @@ describe('lud-01-sacramentum: The Oath', () => {
     talk(w, 'npc-asiaticus', 'Ready.');
     close(w);
     expect(w.spawned.at(-1)).toMatchObject({ archetype: 'thraex', opts: { id: 'npc-auctus', practice: true, profile: { weapon: 'sica-lusoria' } } });
+    w.rpg.quests.flags.set('ludus-send-to', 'pig');
     yieldTo(w, 'player');
+    expect(flag(w, 'ludus-boy-sent')).toBe(true); // Celer's boy is off to say you are dead
     expect(status(w, 'lud-01-sacramentum')!.stage).toBe('bout2');
     expect(w.rpg.sheet.hasCondition('injured')).toBe(true); // a lusio injury lasts one game hour, not a day
     w.game.time.advanceHours(1.2);
@@ -1193,7 +1195,7 @@ describe('lud-01-sacramentum: The Oath', () => {
   it('swearing the oath costs Infamia +20 and makes a tiro; a spared player is paid half and the quest ends', () => {
     const w = ludusWorld();
     w.rpg.quests.start('lud-01-sacramentum');
-    talk(w, 'npc-glaucus', 'To fight on your sand.', 'I’ll swear the oath.', 'Uri, vinciri');
+    talk(w, 'npc-glaucus', 'To fight on your sand.', 'I’ll swear the oath.', 'To be burned, bound');
     close(w);
     expect(flag(w, 'ludus-status')).toBe('auctoratus');
     expect(w.rpg.standing.infamia).toBeGreaterThanOrEqual(20);

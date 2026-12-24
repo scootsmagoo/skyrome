@@ -23,6 +23,7 @@
  */
 import { beat, hint, moveActor, fight, say } from '../../content/director';
 import { AUCTUS_PROFILE, NEREUS_PROFILE, PULLUS_PROFILE } from '../../content/profiles';
+import { ringCall, ringName } from '../../content/ringname';
 import { addFoe, beatFoe, giveItem, hasItem, isPlayer, takeItem } from '../../content/questkit';
 import { LUSIO_CURE } from '../../life/jobs/runtime';
 import { arenaPurse, missioChance, startingFavor } from '../../rpg/arena';
@@ -71,7 +72,7 @@ function stashKit(q: QuestContext) {
   for (const id of held) takeItem(q, id);
   q.vars.stash = held.join(',');
   rearmOwn(q);
-  q.notify('At the gate the armory slave takes back the practice arms, and you take up your own again. Successus will have his ready when you return.');
+  q.notify('At the gate they take the practice arms off you and make you sign. You have your own again. Successus will have his ready when you come back.');
 }
 
 /**
@@ -95,7 +96,7 @@ function unstashKit(q: QuestContext) {
   if (!stash) return;
   for (const id of stash.split(',')) giveItem(q, id);
   q.vars.stash = '';
-  q.notify('Successus hands you back your practice arms.');
+  q.notify('Successus gives you the practice arms back. You sign for them.');
 }
 
 // ------------------------------------------------------------------ the bouts
@@ -120,13 +121,13 @@ function startBout(q: QuestContext, n: number) {
   const actor = fight(q.game, b.npc, b.archetype, 'ludus-arena-center', { practice: true, quest: QUEST_ID, tags: [QUEST_ID, 'lusio', `lud01-${b.name.toLowerCase()}`], name: b.name, boss: b.boss, profile: b.profile }, { z: -6 });
   if (!actor) {
     // No combat module in this build: the referee calls the bout on points.
-    q.notify(`Asiaticus watches you spar with ${b.name} and calls it for you.`);
+    q.notify(`Asiaticus watches you and ${b.name} go round, and gives it to you.`);
     winBout(q, b, false);
     return;
   }
   addFoe(q, b.stage, actor);
   beat(q.game, QUEST_ID, 'bout-start', { actors: [b.npc], at: 'ludus-arena-center' });
-  say(q.game, 'Asiaticus', n === 3 ? 'Nereus! Retiarius! Victor of thirty-one! Begin!' : `${b.name}! Practice arms! Begin!`);
+  say(q.game, 'Asiaticus', ringCall(n, b.name, q.flag('ludus-name')));
   if (n === 1) hint(q.game, 'Press X to lock on. Q just before his blow lands parries; strike at once to riposte. Space (or Option) with a direction dodges.');
   if (n === 3) hint(q.game, 'Watch the net: when Nereus twirls it, step aside. If it catches you, keep your shield up and press E or F to struggle free.');
 }
@@ -135,6 +136,7 @@ function winBout(q: QuestContext, b: Bout, ko: boolean) {
   q.vars.bout = 0;
   if (b.stage === 'bout3') {
     q.vars.nereusKO = ko;
+    say(q.game, 'Asiaticus', q.flag('ludus-name') === 'nobody' ? 'Nobody’s beaten Nereus! …No, listen! Nobody has!' : `It’s ${ringName(q.flag('ludus-name'))}! It is! Look at him, he’s down!`);
     q.completeObjective(b.objective);
     return;
   }
@@ -149,6 +151,8 @@ function loseBout(q: QuestContext) {
   if (!n) return;
   q.vars.bout = 0;
   const b = BOUTS[n - 1];
+  // Celer's boy goes at the first groan (npc-celer: where to send word).
+  if (q.flag('ludus-send-to')) q.setFlag('ludus-boy-sent', true);
   beat(q.game, QUEST_ID, 'bout-stopped', { actors: [b.npc], at: 'ludus-arena-center' });
   const inSaniarium = () => {
     moveActor(q.game, 'player', 'ludus-saniarium');
@@ -159,7 +163,7 @@ function loseBout(q: QuestContext) {
   };
   if (n !== 3) {
     inSaniarium();
-    q.notify('Asiaticus stops the bout. You wake in the Saniarium, injured. “Again, when you can stand.”');
+    q.notify('Asiaticus puts the stick in. You wake up on Hermippus’s table in the Saniarium, injured. You can try again when you can stand.');
     return;
   }
   // Nereus: the crowd decides (§6.10).
@@ -170,12 +174,12 @@ function loseBout(q: QuestContext) {
   inSaniarium();
   if (spared) {
     q.vars.halfPurse = true;
-    q.notify('You raise a finger first, and the benches let you live. You wake in the Saniarium, injured.');
+    q.notify('You put a finger up. The benches think about it, and let you off. You wake up in the Saniarium, injured.');
     q.setStage('done');
   } else {
     q.vars.losses = (Number(q.vars.losses) || 0) + 1;
     q.vars.retryAfter = hoursNow(q) + 1;
-    q.notify('“The doctor stops the bout.” You wake in the Saniarium, injured. Asiaticus will not start another for an hour.');
+    q.notify('You put a finger up, and the benches say no. It’s only wood today, so it’s only the doctor who comes. You wake up in the Saniarium, injured. Asiaticus won’t start another for an hour.');
   }
 }
 
@@ -194,39 +198,39 @@ export default defineQuest({
   category: 'faction',
   faction: 'ludus-magnus',
   giver: 'npc-glaucus',
-  summary: 'Sign on at the Ludus Magnus and fight three practice bouts, the last against Nereus the retiarius.',
+  summary: 'Sign on at the gladiators’ school and fight three bouts with wooden swords. The last is against Nereus, who has a net.',
   stages: {
     start: {
-      journal: 'The Ludus Magnus trains Caesar’s gladiators beside the amphitheatre. Its doctor, a scarred Thracian called Glaucus, said any free person may fight on its sand: as a paid guest, or for good under the gladiator’s oath.',
+      journal: 'They’ll let anybody fight at the Ludus Magnus: for money, as a guest, or for good, if you swear. I said I wanted to. Glaucus looked at my feet.',
       objectives: [{ id: 'sign', text: 'Sign on with Glaucus', target: { kind: 'npc', id: 'npc-glaucus' } }],
       next: 'kit',
     },
     kit: {
-      journal: 'Successus, who keeps the armory, made me sign for a wooden sword and a shield as if they were his own children.',
+      journal: 'I’m on the roll. Successus has the swords, wooden ones, and a shield. He wants a signature for each.',
       objectives: [{ id: 'draw', text: 'Draw a practice sword and a shield from the armory', target: { kind: 'npc', id: 'npc-successus' } }],
       onEnter: (q) => {
-        if (q.flag('ludus-status') === 'auctoratus') q.notify('You are a tiro of the Ludus now.');
+        if (q.flag('ludus-status') === 'auctoratus') q.notify('You belong to the school now. You have a hook.');
       },
       next: 'bout1',
     },
     bout1: {
-      journal: 'My first opponent was Pullus, a boy from Capua who had sold himself to the sand. Asiaticus, the referee, shouted the lessons at both of us.',
-      objectives: [{ id: 'win1', text: 'Defeat Pullus in a practice bout (tell Asiaticus you are ready)', target: { kind: 'npc', id: 'npc-asiaticus' } }],
+      journal: 'The first is a boy called Pullus. He’s sorry about it already. Asiaticus shouts when to begin, and after that it’s only us.',
+      objectives: [{ id: 'win1', text: 'Beat Pullus (tell Asiaticus you are ready)', target: { kind: 'npc', id: 'npc-asiaticus' } }],
       next: 'bout2',
     },
     bout2: {
-      journal: 'Then Auctus, a thraex with eighteen wins, who fights low and hooks round your shield.',
-      objectives: [{ id: 'win2', text: 'Defeat Auctus in a practice bout', target: { kind: 'npc', id: 'npc-asiaticus' } }],
+      journal: 'I’m still standing up. Next is Auctus, who’s won eighteen of these. A shield doesn’t bother him, he comes in round the side.',
+      objectives: [{ id: 'win2', text: 'Beat Auctus (tell Asiaticus you are ready)', target: { kind: 'npc', id: 'npc-asiaticus' } }],
       next: 'bout3',
     },
     bout3: {
-      journal: 'Glaucus saved Nereus for last: a retiarius, victor of thirty-one, with a net that seemed to have no edges. The benches had filled.',
-      objectives: [{ id: 'nereus', text: 'Face Nereus the retiarius', target: { kind: 'npc', id: 'npc-asiaticus' } }],
+      journal: 'It’s Nereus now. Thirty-one wins. The benches have filled up, and people have stopped being funny to me.',
+      objectives: [{ id: 'nereus', text: 'Fight Nereus (tell Asiaticus you are ready)', target: { kind: 'npc', id: 'npc-asiaticus' } }],
       next: 'missio',
     },
     missio: {
-      journal: 'Nereus went down on one knee and raised a finger, ad digitum, the way gladiators ask for mercy. On the benches they were shouting. In a lusio nobody dies, and the decision was mine.',
-      objectives: [{ id: 'missio', text: 'Decide Nereus’ missio', target: { kind: 'npc', id: 'npc-nereus' } }],
+      journal: 'Nereus went down on one knee and put a finger up. That’s how they ask. It’s wood, so he can’t die of it, but they all looked at me to see what I’d do.',
+      objectives: [{ id: 'missio', text: 'Spare Nereus, or don’t', target: { kind: 'npc', id: 'npc-nereus' } }],
       onEnter: (q) => {
         // A knocked-out Nereus can't ask for missio: there is nothing to decide.
         if (q.vars.nereusKO) q.completeObjective('missio');
@@ -234,13 +238,13 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'Nereus raised one finger to the benches, and then he laughed and raised mine. Glaucus paid me in front of everyone. “Come back,” he said, “when you can do that twice.” The doctor, Hermippus, looked me over and told me to rest until the lamps were lit.',
+      journal: 'That’s the three. Glaucus paid me in front of everybody, and then he told me about my back foot. Hermippus wants me lying down till the lamps are lit.',
       onEnter: (q) => {
         stashKit(q);
         q.giveReward({ denarii: lusioPurse(q) });
         q.setFlag('lud01-done', true);
         if (typeof q.flag('lud01-favor') !== 'number') q.setFlag('lud01-favor', Math.round(typeof q.flag('arena.favor') === 'number' ? (q.flag('arena.favor') as number) : startingFavor(q.game.factions?.reputation('plebs') ?? 0)));
-        hint(q.game, 'Hermippus patches you up in the Saniarium. Then press T to wait until the lamps are lit.');
+        hint(q.game, 'Hermippus will patch you up in the Saniarium. Then press T to wait until the lamps are lit.');
       },
       end: 'complete',
     },

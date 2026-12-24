@@ -16,8 +16,8 @@ const isGuard = (n: Npc) => !!n.role?.guard;
 
 // ---------------------------------------------------------------- scuffle (Juvenal 3.278–301)
 
-const INSULTS_A = ['Where are you from? Whose sour wine and beans are you full of?', 'You stepped on my foot, furcifer!', 'That\'s my place in the line, asine!', 'Say that about the Greens again. Go on.'];
-const INSULTS_B = ['Abi in malam crucem! Go hang yourself!', 'Who are you calling a donkey, caudex?', 'Vappa! You flat-wine nobody!', 'Di te perdant! I\'ll knock your teeth in!'];
+const INSULTS_A = ['That was my foot. That’s twice.', 'I was in front of you! Ask anybody!', 'Say that again about the Greens. Go on.', 'You still owe me for that door!'];
+const INSULTS_B = ['You? You couldn’t lift it!', 'Get your finger out of my face!', 'It was like that when I borrowed it!', 'Come here and say that! …Not that close!'];
 
 export const scuffle: VignetteDef = {
   id: 'scuffle',
@@ -62,18 +62,18 @@ export const scuffle: VignetteDef = {
     const guard = ctx.free(plan.x, plan.z, 45, isGuard)[0];
     if (guard) {
       ctx.cast(guard);
-      ctx.say(guard, 'Halt! Break it up, in the name of the Prefect!');
+      ctx.say(guard, 'Break it up! Break it up, the pair of you!');
       yield* walk(ctx, guard, plan.x + sx * 3, plan.z + sz * 3, 3.6, 12);
       stand(guard, 'guard', faceTo(guard, plan.x, plan.z));
       ctx.say(a, 'He started it!');
       yield 1.8;
-      ctx.say(guard, 'Move along, the both of you. Now.');
+      ctx.say(guard, 'I don’t care who started it. You go that way. You go that way.');
       yield 1.2;
     } else {
       a.humanoid.play('attackLight3');
       yield 0.4;
       b.humanoid.play('knockdown');
-      ctx.say(watchers[1] ?? a, 'Habet! Down he goes!');
+      ctx.say(watchers[1] ?? a, 'He’s down! …Is he all right?');
       yield 3.2;
     }
     // Part ways.
@@ -121,16 +121,16 @@ export const dogSausage: VignetteDef = {
     dog.mouth.add(sausage);
     sausage.position.set(0, 0, 0);
     seller.humanoid.play('hitFront');
-    ctx.say(seller, 'Hey! Stop that dog! My sausage!');
+    ctx.say(seller, 'Hey! Stop that dog!');
     const away = { x: dog.root.position.x + (dog.root.position.x - seller.position.x) * 8, z: dog.root.position.z + (dog.root.position.z - seller.position.z) * 8 };
     const flee = ctx.snap(away.x, away.z, 6) ?? away;
     seller.brain?.scriptGo(flee.x, flee.z, 3.4);
     const bystander = ctx.free(plan.x, plan.z, 15, (n) => !!n.role?.gawks)[0];
     yield* runDog(ctx, dog, () => flee, 6.5, 6);
-    if (bystander) ctx.say(bystander, 'Ha! That dog eats better than I do.');
+    if (bystander) ctx.say(bystander, 'It’s got the whole string!');
     seller.brain?.scriptStand('talk', null);
     yield 1;
-    ctx.say(seller, 'Di te perdant, cur! Every day the same dog!');
+    ctx.say(seller, 'Every day! It’s the same dog! Every day!');
     yield* runDog(ctx, dog, () => ({ x: flee.x + (flee.x - plan.x), z: flee.z + (flee.z - plan.z) }), 6.5, 5);
     yield 2;
   },
@@ -204,7 +204,7 @@ export const fallingPot: VignetteDef = {
     pot.position.set(d.wx, d.top, d.wz);
     ctx.addObject(pot);
     const ground = ctx.floorY(plan.x, plan.z) ?? ctx.player.y;
-    ctx.say('A voice from above', ctx.rng.pick(['Cave! Below!', 'Out of the way down there!', '…']));
+    ctx.say('A voice from above', ctx.rng.pick(['Look out below!', 'Mind out, down there!', '…']));
     let vy = 0;
     const vx = (plan.x - d.wx) / 1.25;
     const vz = (plan.z - d.wz) / 1.25;
@@ -250,7 +250,7 @@ export const fallingPot: VignetteDef = {
       yield 0;
     }
     const shouter = near[0] ?? ctx.free(plan.x, plan.z, 14)[0];
-    if (shouter) ctx.say(shouter, ctx.rng.pick(['Make your will before you go out to dinner, friend!', 'Di immortales! You nearly killed us!', 'Vae tibi! Woe to you up there!']));
+    if (shouter) ctx.say(shouter, ctx.rng.pick(['There’s people down here!', 'That could have killed somebody!', 'What was in that? What was in it?']));
     else ctx.say('A voice from above', 'Sorry!');
     yield 12;
   },
@@ -321,7 +321,7 @@ export const thief: VignetteDef = {
     const d = Math.hypot(dx, dz) || 1;
     const far = ctx.snap(plan.x + (dx / d) * 40 + (-dz / d) * 10, plan.z + (dz / d) * 40 + (dx / d) * 10, 8) ?? { x: plan.x + (dx / d) * 40, z: plan.z + (dz / d) * 40 };
     fur.brain?.scriptGo(far.x, far.z, 5.2);
-    ctx.say(victim, 'Fur! Fur! Stop, thief! My purse!');
+    ctx.say(victim, 'Stop, thief! He’s got my purse!');
     victim.humanoid.play('hitFront');
     // From the first stride he can be caught (after the opening): grabbed, or a swing at him (a
     // swing before he stole anything doesn't count).
@@ -334,7 +334,7 @@ export const thief: VignetteDef = {
       victim.brain?.scriptGo(far.x, far.z, 3.2);
       if (guard) {
         ctx.cast(guard);
-        ctx.say(guard, 'Hold there! You!');
+        ctx.say(guard, 'You! Stand still!');
         guard.brain?.scriptGo(far.x, far.z, 4.6);
       }
     } else if (guard) ctx.cast(guard);
@@ -357,7 +357,7 @@ export const thief: VignetteDef = {
   },
 };
 
-const GONE = ['Gone. Gods curse him, gone.', 'Homo trium litterarum! A man of three letters — F, U, R!'];
+const GONE = ['Gone. That was the rent.', 'Did nobody see which way? Nobody?'];
 
 /** The thief is caught: he gives up the purse, and the player gives it back or keeps it. */
 function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | undefined): Generator<Cue, void, unknown> {
@@ -366,7 +366,7 @@ function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | un
   const toPlayer = (n: Npc) => faceTo(n, ctx.player.x, ctx.player.z);
   stand(fur, null, toPlayer(fur));
   fur.humanoid.play('yield');
-  ctx.say(fur, ctx.rng.pick(['Mercy! Take it, take it, it’s all there!', 'Don’t hit me! Here! Here’s the purse!', 'All right! All right! I only found it!']));
+  ctx.say(fur, ctx.rng.pick(['Take it! Take it, it’s all there!', 'Don’t hit me! Here! Here it is!', 'All right! All right, I found it! It was on him!']));
   if (guard) guard.brain?.scriptGo(fur.position.x + 1.4, fur.position.z, 4.6);
   victim.brain?.scriptGo(fur.position.x - 1.6, fur.position.z + 0.6, 3.2);
   // E on the kneeling thief: take back the purse.
@@ -391,7 +391,7 @@ function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | un
   const away = ctx.snap(fur.position.x + (fur.position.x - ctx.player.x) * 6, fur.position.z + (fur.position.z - ctx.player.z) * 6, 8) ?? { x: fur.position.x + 20, z: fur.position.z };
   fur.humanoid.play('interact');
   if (guard) {
-    ctx.say(guard, 'I’ll take him. To the vigiles with you, furcifer!');
+    ctx.say(guard, 'I’ll have him, thank you. Come on, you.');
     fur.brain?.scriptGo(away.x, away.z, 1.5);
     guard.brain?.scriptGo(away.x + 0.8, away.z, 1.5);
   } else {
@@ -399,7 +399,7 @@ function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | un
   }
   if (!taken) {
     victim.brain?.scriptStand('talk', null);
-    ctx.say(victim, 'You had him! And you let him go with my purse!');
+    ctx.say(victim, 'You had him! You had hold of him!');
     yield 5;
     return;
   }
@@ -411,7 +411,7 @@ function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | un
   const tv = ctx.now;
   yield () => !!victim.brain?.arrived || ctx.now - tv > 12;
   stand(victim, 'talk', toPlayer(victim));
-  ctx.say(victim, 'My purse! You caught him! Is it… may I have it?');
+  ctx.say(victim, 'You got him! Is that… could I have it?');
   // E on the victim: give it back. Walking away with it is keeping it; dithering, the owner takes it
   // back. A scene torn down (a load, a teleport, the owner gone) settles nothing: no coins, no crime.
   let returned = false;
@@ -439,7 +439,7 @@ function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | un
   }
   if (!returned) {
     victim.humanoid.play('interact');
-    ctx.say(victim, ctx.rng.pick(['Well? It’s mine. Give it here!', 'That’s my purse you’re weighing. Thank you!']));
+    ctx.say(victim, ctx.rng.pick(['It’s the brown one. In your hand.', 'It is mine. You can ask me what’s in it.']));
     g.events.emit('rpg:notify', { text: `${victim.name} took the purse back out of your hand.`, kind: 'info' });
     yield 3;
     return;
@@ -449,7 +449,7 @@ function* purseBack(ctx: VignetteContext, fur: Npc, victim: Npc, guard: Npc | un
   g.player?.inventory?.addDenarii(as / 16);
   g.factions?.addReputation('plebs', 1);
   victim.humanoid.play('interact');
-  ctx.say(victim, ctx.rng.pick(['Gratias! The gods see an honest man, and so do I. Here, for your trouble.', 'All of it, every as! Here, take something for your legs.']));
+  ctx.say(victim, ctx.rng.pick(['It’s all here. I didn’t think… Here. No, take it.', 'Thank you. That’s the rent, that was. Here, have something for running.']));
   ctx.sfx('coin.clink', victim.position);
   g.events.emit('rpg:notify', { text: `${victim.name} gave you ${as} asses for your trouble. (Fama with the plebs +1)`, kind: 'item' });
   yield 4;
@@ -467,7 +467,7 @@ function keepPurse(ctx: VignetteContext, victim: Npc, purse: number) {
   const seen = p ? (g.population?.witnesses(p, 22) ?? []) : [];
   if (seen.length) {
     g.crime?.commit('furtum', { witnessed: seen, victimId: victim.id, value: purse, district: g.locations?.current()?.id });
-    ctx.say(victim, 'Thief! He’s kept my purse! He’s no better than the other one!');
+    ctx.say(victim, 'That’s my purse! There’s two of them! They’re in it together!');
   }
   g.events.emit('rpg:notify', { text: `You kept the purse: ${Math.round(purse * 16)} asses.${seen.length ? ' Someone saw.' : ''}`, kind: seen.length ? 'warning' : 'item' });
 }
@@ -478,7 +478,7 @@ function keepPurse(ctx: VignetteContext, victim: Npc, purse: number) {
 const WARES = [
   { item: 'libum', label: 'Honey cakes', cry: 'Honey cakes! Still warm, an as apiece!' },
   { item: 'lupini', label: 'Lupins', cry: 'Lupins! Hot salted lupins, an as a handful!' },
-  { item: 'cicer', label: 'Hot chickpeas', cry: 'Hot chickpeas! Lupins! An as a cone!' },
+  { item: 'cicer', label: 'Hot chickpeas', cry: 'Hot chickpeas! Lupins! An as a scoop!' },
 ] as const;
 
 /**
@@ -528,7 +528,7 @@ export const hawker: VignetteDef = {
         inv.add(ware.item, 1, { source: 'barter' });
         v.humanoid.play('interact');
         ctx.sfx('coin.clink', v.position);
-        ctx.say(v, ctx.rng.pick(['Gratias! Eat it hot.', 'One for you, and the gods bless your belly.', 'An as well spent, friend.']));
+        ctx.say(v, ctx.rng.pick(['There you are. Mind, it’s hot.', 'Mind your front with it.', 'Thank you. Next!']));
       },
     };
     g.interactions?.add(tray);
@@ -541,7 +541,7 @@ export const hawker: VignetteDef = {
       stand(b, 'stand', faceTo(b, v.position.x, v.position.z));
       b.humanoid.play('interact');
     }
-    if (buyers[0]) ctx.say(buyers[0], ctx.rng.pick(['Two handfuls. And don\'t give me the burnt ones.', 'An as? Robbery. Here.']));
+    if (buyers[0]) ctx.say(buyers[0], ctx.rng.pick(['Not a burnt one, please.', 'An as? It was three for two last week.']));
     yield 3;
     v.humanoid.play('interact');
     ctx.sfx('coin.clink', v.position);
@@ -551,7 +551,7 @@ export const hawker: VignetteDef = {
     const t0 = ctx.now;
     yield () => !near(ctx, v, 9) || ctx.now - t0 > 40;
     g.interactions?.remove(tray);
-    ctx.say(v, 'Gratias! Come back tomorrow!');
+    ctx.say(v, 'I’m here tomorrow, same place!');
     yield 3;
   },
 };
