@@ -117,7 +117,10 @@ MB of the page process, each build twice, three minutes of walking (middle of ea
 | `760de9f` (October) | 2622, 2028 | 1128, 1186 | 1004 / 997 / 969, 1097 / 1091 / 1059 | 984, 1068 | 665, 672 | 180 |
 | `15035c6` (live) | 1959, 2126 | 1074, 1291 | 1068 / 1061 / 1028, 1069 / 1075 / 1044 | 1050, 1054 | 665, 661 | 203 |
 | `d17416a` (the whole city, before this) | 1938, 2023 | 1033, 974 | 967 / 962 / 958, 969 / 993 / 977 | 960, 973 | 557, 558 | 136 |
-| now | 1576, 1639 | 843, 934 | 876 / 905 / 883, 912 / 899 / 923 | 879, 949 | 584, 583 | 110 |
+| now | 1612, 1669 | 914, 888 | 888 / 891 / 894, 916 / 919 / 931 | 928, 899 | 586, 585 | 112 |
+
+The highest single moment of the walk has not moved (October 1054 and 1141, now 1077 and 1199): it is garbage waiting for a
+collection, and stays 400 MB under the loading's peak. Asking for collections in play could cost frames, so it was left.
 
 What the numbers leave out: the graphics memory (`gpu` is counted at the WebGL calls; on an iPhone it belongs to another
 process, but to the same phone); the software renderer's own memory (`driver`); Safari's own share, the pictures of the page
