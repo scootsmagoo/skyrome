@@ -330,7 +330,7 @@ export class NpcManager implements System {
     this.loads = new LooseLoads(game, () => this.rng.next());
     // No subtitles over the title, the creation screen or a loading fade.
     this.barks = new BarkDirector((text, speaker) => {
-      if (!this.quiet()) game.events.emit('ui:subtitle', { text, speaker });
+      if (!this.quiet() && this.clock >= this.hushed) game.events.emit('ui:subtitle', { text, speaker });
     });
     this.sun = sunTimes(game.time.date());
     this.budget = crowdBudget(game.time.hour, this.sun, 1, this.density);
@@ -1151,6 +1151,8 @@ export class NpcManager implements System {
   }
 
   bark(npc: Npc, kind: BarkKind, urgent = false): boolean {
+    // Somebody in a scene has their own lines (and may be asleep).
+    if (kind === 'shoved' && npc.scripted) return false;
     const ctx = { kind, table: npc.barkTable, district: this.district.id, phase: this.phase, own: kind === 'greet' || kind === 'ambient' ? npc.def?.barks : undefined, lemuria: this.isLemuria() };
     return !!this.barks.bark(this.rng, npc.id, npc.name, ctx, urgent);
   }
@@ -1193,6 +1195,13 @@ export class NpcManager implements System {
   isFree(x: number, y: number, z: number): boolean {
     const hit = this.game.physics.world.intersectionWithShape({ x, y: y + 0.85, z }, { x: 0, y: 0, z: 0, w: 1 }, this.freeShape, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(ALL_LAYERS, Layer.World));
     return !hit;
+  }
+
+  private hushed = 0;
+
+  /** Somebody in a scene has something to say: the crowd's small talk waits this long (s). */
+  hush(seconds: number) {
+    this.hushed = Math.max(this.hushed, this.clock + seconds);
   }
 
   /** The game flow is somewhere other than play (title, creation, spawning): no barks or scenes. */
