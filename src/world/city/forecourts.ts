@@ -110,6 +110,11 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     const st = g.cls[i] === K.STREET ? plan.streets[g.owner[i]] : undefined;
     if (st?.kind === 'alley' && st.density >= TOWN && !edge(i) && !paved[i] && grade(i) < 0.36 && plan.inDetail(X(i), Z(i))) paved[i] = 1;
   }
+  // So is a footpath of the atlas where it runs between houses.
+  for (let i = 2 * nx; i < N - 2 * nx; i++) {
+    const style = g.cls[i] === K.ROAD ? plan.roads[g.owner[i] - 1_000_000]?.style : undefined;
+    if ((style === 'path' || style === 'dirt') && !edge(i) && grade(i) < 0.36 && plan.inDetail(X(i), Z(i)) && [3, -3, 3 * nx, -3 * nx].some((k) => g.cls[i + k] === K.FREE)) paved[i] = 1;
+  }
   // Beside a flight of steps the lane is cobbled up to its walls: the way the mules and the water take.
   for (const st of plan.streets) st.steps.forEach((step, k) => {
     if (!step) return;

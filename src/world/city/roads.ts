@@ -759,6 +759,8 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           const dips = (mouths.get(ri) ?? []).filter((m) => m.s > p0 - m.w && m.s < p1 + m.w).map((m) => ({ s: m.s - p0, side: m.side, w: m.w }));
           // Registered by what it draws (the same cross-sections), so what it outranks is cut round it exactly.
           const spec = roadPieceSpec(road, c, pts, capStart, capEnd, dips, {}, c === 'open' && besideSquare(plan, pts, (road.carriage + road.sidewalk) / 2 + LANE_APRON + 0.6));
+          // (between houses a footpath is cobbled with the ground beside it, forecourts.ts)
+          if (spec.roadMaterial === 'dirt' && pts.filter((p) => stone(p[0], p[1])).length * 2 > pts.length) spec.roadMaterial = 'cobbles';
           const id = inArea(mid[0], mid[1]) ? pave.addPieces(RANK.road, streetFootprint(spec), streetFootprint(spec, true)) : -1;
           if (id >= 0) capped.push({ id, spec });
           add(mid[0], mid[1], T(`road:${road.id}:${c}`, (bld) => buildStreet(bld, { ...spec, conform: conformOf(id) }, H)));
@@ -1489,8 +1491,7 @@ function roadPieceSpec(road: PlanRoad, ctx: string, pts: Vec2[], capStart: boole
   } else if (road.style === 'paved') {
     Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: 'paving_basalt' });
   } else {
-    // (between houses a footpath is cobbled like the lanes beside it: a strip of bare earth from wall to wall otherwise)
-    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: road.style === 'gravel' ? 'gravel' : ctx === 'urban' ? 'cobbles' : 'dirt' });
+    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: road.style === 'gravel' ? 'gravel' : 'dirt' });
   }
   return spec;
 }
