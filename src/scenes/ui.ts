@@ -322,7 +322,7 @@ const scene: SceneDef = {
       inCombat: () => !!target || !!boss,
       target: () => target,
       boss: () => boss,
-      detection: () => detection,
+      detection: () => (player.sneaking ? detection : null),
       compassMarkers: () => (target ? [{ id: 'thug', kind: 'enemy', x: thug.position.x, z: thug.position.z }] : []),
       fastTravel: (id) => {
         const l = map.locations().find((x) => x.id === id);
