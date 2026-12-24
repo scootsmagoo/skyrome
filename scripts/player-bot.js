@@ -165,7 +165,7 @@
   let goal = null;
   const Route = game.questRoute.constructor;
   const route = new Route(game, () => goal);
-  let jam = { x: 0, z: 0, t: now() };
+  let jam = { x: 1e6, z: 0, t: now(), n: 0, cell: null, px: 0, pz: 0 };
   let dodgeSide = 1;
   let unstuckUntil = 0;
   let lastPos = p.position.clone();
@@ -213,27 +213,32 @@
     const left = flat(goal);
     if (far.key !== key || left < far.best - 2) far = { key, best: left, t: now() };
     else if (now() - far.t > 30000) (far.t = now()), unclear('no nearer', `${key}, ${left.toFixed(0)} m to go (${route.status})`);
-    if (now() > unstuckUntil) {
-      look({ x: next.x, z: next.z });
-      const off = Math.abs(wrap(Math.atan2(-(next.x - p.position.x), -(next.z - p.position.z)) - p.yaw));
-      go(off < 1.1 ? 1 : 0);
-      hold('ShiftLeft', !opts.slow && off < 0.4 && !cell() && flat(goal) > 14);
+    if (Math.hypot(p.position.x - jam.x, p.position.z - jam.z) > 5 || jam.cell !== cell()) jam = { x: p.position.x, z: p.position.z, t: now(), n: 0, cell: cell(), px: p.position.x, pz: p.position.z };
+    if (now() < unstuckUntil) {
+      // Round it: off to one side of the way, then the other, a little further each time.
+      const a = Math.atan2(next.x - p.position.x, next.z - p.position.z) + dodgeSide * Math.min(2.4, 1.2 + jam.n * 0.15);
+      look({ x: p.position.x + Math.sin(a) * 4, z: p.position.z + Math.cos(a) * 4 });
+      go(1);
+      jam.t = now();
+      return false;
     }
-    if (Math.hypot(p.position.x - jam.x, p.position.z - jam.z) > 1.2) jam = { x: p.position.x, z: p.position.z, t: now() };
-    else if (now() - jam.t > 3500) {
-      // What anybody does: a step back and to one side. Three times, and it is a snag.
-      jam.n = (jam.n ?? 0) + 1;
+    look({ x: next.x, z: next.z });
+    const off = Math.abs(wrap(Math.atan2(-(next.x - p.position.x), -(next.z - p.position.z)) - p.yaw));
+    go(off < 1.1 ? 1 : 0);
+    hold('ShiftLeft', !opts.slow && off < 0.4 && !cell() && flat(goal) > 14);
+    if (Math.hypot(p.position.x - jam.px, p.position.z - jam.pz) > 0.8) (jam.px = p.position.x), (jam.pz = p.position.z), (jam.t = now());
+    else if (now() - jam.t > 2200) {
+      jam.n++;
       dodgeSide = -dodgeSide;
-      go(jam.n % 2 ? 0 : -1, dodgeSide);
-      unstuckUntil = now() + 900;
-      jam.t = now() - 1500;
-      if (jam.n === 4) unclear('jammed', `${key}, next ${next.x.toFixed(1)},${next.z.toFixed(1)}, ${flat(goal).toFixed(0)} m to go`);
-      if (jam.n > 9) {
+      unstuckUntil = now() + 700 + 250 * jam.n;
+      jam.t = now();
+      if (jam.n === 3) unclear('jammed', `${key}, next ${next.x.toFixed(1)},${next.z.toFixed(1)}, ${flat(goal).toFixed(0)} m to go`);
+      if (jam.n > 10) {
         const g = cell() ? next : (game.population?.nav?.snap?.(next.x, next.z, 8) ?? next);
         log('teleport', key);
         L.teleports = (L.teleports ?? 0) + 1;
         p.teleport({ x: g.x, y: (cell() ? p.position.y : (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y)) + 0.4, z: g.z });
-        jam = { x: g.x, z: g.z, t: now() };
+        jam.x = 1e6;
       }
     }
     return false;
@@ -664,7 +669,7 @@
         stepT = now();
         log('step', step[0], `HUD: ${hud()}`);
         if (!hud()) unclear('the HUD says nothing', '');
-        jam = { x: p.position.x, z: p.position.z, t: now() };
+        jam.x = 1e6;
       }
       if (now() - stepT > 240000) (stepT = now()), unclear('four minutes at it', '');
       step[2]();
