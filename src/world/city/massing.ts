@@ -17,6 +17,7 @@ import type { Polygon } from '../../arch/fabric/types';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
 import { FLOOR_LIFT, floorSidewalk, SIDEWALK } from './datum';
 import type { PlanBlock } from './plan';
+import { throughWalls } from './ramps';
 import { pointInPoly, polyBounds, type Pt } from './raster';
 import { blockTorches, type Torch } from './life';
 
@@ -323,7 +324,8 @@ export interface BlockLayout {
 /** Lot plan, back buildings, massing and yard trees of a built block. */
 export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
   if (blk.kind === 'garden') return gardenLayout(blk, H);
-  const { lots, walls } = planBlockRing(blk.outline as Polygon, blockFillOptions(blk, H));
+  const { lots, walls: ring } = planBlockRing(blk.outline as Polygon, blockFillOptions(blk, H));
+  const walls = throughWalls(ring);
   const masses: LotMass[] = lots.map((p) => lotMass(p, blk, H));
   hideParty(lots, masses);
   const back = backLots(blk, lots, walls, H);
@@ -341,7 +343,7 @@ export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
 function gardenLayout(blk: PlanBlock, H: HeightFn): BlockLayout {
   const opts = { ...blockFillOptions(blk, H), yard: null };
   const front = blk.outline.map((_, i) => blk.frontEdges.includes(i));
-  const walls = blk.walled ? gardenWalls(blk.outline as Polygon, { density: 0, wealth: blk.wealth, seed: blk.seed, front, avoid: opts.avoid }) : [];
+  const walls = blk.walled ? throughWalls(gardenWalls(blk.outline as Polygon, { density: 0, wealth: blk.wealth, seed: blk.seed, front, avoid: opts.avoid })) : [];
   return { opts, lots: [], walls, back: [], masses: walls.map((w) => wallMass(w, H, blk.seed)), trees: [], torches: [] };
 }
 
