@@ -149,15 +149,15 @@ const curator = defineDialogue({
     },
     cToken: { speaker: 'narrator', text: 'He covers it with his hand. He looks at who is behind you, and who is behind them.', next: 'cRight' },
     cRight: {
-      text: 'It’s spelled right.',
+      text: 'Keep your voice down. It’s spelled right!',
       choices: [
         { text: 'And the real ones?', goto: 'cReal' },
         { text: 'Then why is it false?', goto: 'cReal' },
       ],
     },
     cReal: { text: 'Ours say FRVMETVM. There’s an N left out. Two hundred thousand had gone out before anybody read one.', choices: [{ text: 'Who left it out?', goto: 'cWho' }, { text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
-    cWho: { text: 'It was a very hot week.', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
-    cWhy: { text: 'And they’ll say, how can you tell?', next: 'cAsk' },
+    cWho: { text: 'My sister’s boy. He’d cut eleven that morning, and it was hot, and I’d told him to hurry! I had told him to hurry!', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
+    cWhy: { text: 'And they’ll say, how can you tell? And I’ll have to stand there and tell them!', next: 'cAsk' },
     cAsk: {
       text: 'There’s a man in the Subura with a mould who can spell. I want it. I’ll give you twenty denarii, and you needn’t say what it’s for.',
       choices: [
@@ -177,7 +177,7 @@ const curator = defineDialogue({
       ],
     },
     cLooks: { speaker: 'narrator', text: 'He fits the two halves together, and opens them, and looks inside for some time.', next: 'cWheat' },
-    cWheat: { text: 'He’s done every whisker on it.', choices: [{ text: 'Weren’t you going to break it?', goto: 'cBreak' }, { text: 'Twenty denarii.', goto: 'cBreak' }] },
+    cWheat: { text: 'Look at that. He’s done every whisker! Ours looks like a fish.', choices: [{ text: 'Weren’t you going to break it?', goto: 'cBreak' }, { text: 'Twenty denarii.', goto: 'cBreak' }] },
     cBreak: { speaker: 'narrator', text: 'He says yes. He puts it in the box with his seals, and moves the seals over to make room.', next: 'cBreak2' },
     cBreak2: { text: 'From next month, these are the real ones.', choices: [{ text: 'And everybody who has the old ones?', goto: 'cGive' }] },
     cGive: { text: 'Well, theirs will be false. Here’s your twenty.', end: true },
@@ -204,7 +204,7 @@ const curator = defineDialogue({
     cBaker: { text: 'Of course he is. Who else would want the grain?', next: 'cRufus' },
     cBack: { text: 'You wrote Ruf?', choices: [{ text: 'I wrote fur.', goto: 'cBack2' }] },
     cBack2: { speaker: 'narrator', text: 'He turns the token over. He says it under his breath one way, and then the other way.', next: 'cBack3' },
-    cBack3: { text: 'It’s easily done.', next: 'cRufusPaid' },
+    cBack3: { text: 'I did that once. On a wedding present!', next: 'cRufusPaid' },
     cRufusPaid: { text: 'I’ll let him go, then. Here’s ten. Would you mind not helping me again?', end: true },
     cAfter: { text: (c) => rotate(c, 'cAfter', ['No, that’s an old one. It’s false. I know I gave it to you.', 'There’s an N in it now. Look for the N. If there’s no N, it’s one of ours.']), end: true },
     cAfterSold: { text: 'Don’t show it to me. Is there an N in it? Just tell me.', end: true },

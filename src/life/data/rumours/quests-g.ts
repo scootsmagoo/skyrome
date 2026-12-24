@@ -115,7 +115,7 @@ export default defineLife({
       districts: ['dist-forum-holitorium', 'dist-velabrum-boarium'],
       hook: 'misc-servus-aesculapii',
       gate: { questDone: 'mq-03-lemuria' },
-      text: 'There’s a cook on the Island who was left there to die, and he’s got better. Now the house wants him back. My cousin’s in there with his chest. He says the man never stops talking about the porridge.',
+      text: 'There’s a cook on the Island who was left there to die, and he’s got better. Now the house wants him back. My brother’s in there with his chest. He says the man never stops talking about the porridge.',
       period: 'Claudius’ edict on slaves abandoned at the temple of Aesculapius (Suet. Claud. 25.2) [A]; the case is invented [G]',
     },
     {
