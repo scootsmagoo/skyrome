@@ -12,7 +12,7 @@ import type { Game } from '../core/Game';
 import { CAMERA, shoulderOut, type CameraRig } from '../player/CameraRig';
 import type { Combatant } from './Combatant';
 import type { CombatCore } from './CombatCore';
-import { chooseShot, lineTo, lookFrom, SHOT, viewDown, type P3, type ShotRays, type ShotScene } from './fightView';
+import { chooseShot, lineTo, lookFrom, SHOT, viewDown, type Held, type P3, type ShotRays, type ShotScene } from './fightView';
 import { dist2D } from './geometry';
 import { PeopleFade } from './PeopleFade';
 
@@ -37,8 +37,10 @@ export const FRAME = {
   /** The view's lag behind a foe locked on (s): he hops about, the picture need not. */
   lag: 0.2,
   rise: 1.5,
-  /** Height (rad) when a wall leaves no room behind the player. */
-  over: 0.8,
+  /** Height (rad) when a wall leaves no room behind the player, until the view has come round. */
+  over: 0.6,
+  /** The body turns to the foe while the view stands no further off the line to him than this (rad). */
+  stance: 1.25,
   /** The walls are looked at this often (s). */
   every: 0.2,
 } as const;
@@ -50,7 +52,7 @@ export class FightCamera {
   enabled = true;
   readonly fade = new PeopleFade();
   /** The shot in use when the ordinary one won't do. */
-  shot: { off: number; up: number } | null = null;
+  shot: Held | null = null;
   private lookedAtWalls = -Infinity;
   private lookedAt = -Infinity;
   private foe: Combatant | null = null;
@@ -72,15 +74,24 @@ export class FightCamera {
   /** Every frame before the camera is placed. `lock`: the foe locked on, if any. */
   update(dt: number, rig: CameraRig | null, pc: Combatant | null, lock: Combatant | null) {
     const p = this.game.player;
+    const turned = this.frame(dt, rig, pc, lock);
+    // The view stands to one side of the fight; the body, its guard and its blows still face the foe.
+    p.stanceTurn += clamp((turned - p.stanceTurn) * damp(9, dt), -FRAME.follow * 2 * dt, FRAME.follow * 2 * dt);
+    if (Math.abs(p.stanceTurn) < 0.002) p.stanceTurn = 0;
+  }
+
+  /** Turns the view; returns how far the body should face off it. */
+  private frame(dt: number, rig: CameraRig | null, pc: Combatant | null, lock: Combatant | null): number {
+    const p = this.game.player;
     const third = p.viewMode === 'third';
     if (rig) this.shoulder(rig, dt, pc, lock);
     const t = lock ?? this.nearest(pc);
     this.foe = t;
     if (!t || !this.enabled) {
-      if (rig) rig.framingDistance = 0;
+      if (rig) rig.framingDistance = rig.shoulderLent = 0;
       this.shot = null;
       this.settle(rig, dt);
-      return;
+      return 0;
     }
     const dx = t.position.x - p.position.x;
     const dz = t.position.z - p.position.z;
@@ -102,7 +113,7 @@ export class FightCamera {
       }
       if (rig) rig.framingDistance = 0;
       this.settle(rig, dt);
-      return;
+      return 0;
     }
     if (rig) rig.framingDistance = clamp(3.3 + d * 0.3, 3.4, 5);
     const now = this.game.elapsed;
@@ -135,6 +146,8 @@ export class FightCamera {
       }
     }
     this.raise(rig, dt, scene);
+    const beside = wrapAngle(p.yaw - line);
+    return (lock || this.shot) && Math.abs(beside) < FRAME.stance ? -beside : 0;
   }
 
   /** After the camera has been placed: who stands in the way. */
@@ -151,7 +164,8 @@ export class FightCamera {
     if (now - this.lookedAtWalls > 2) this.shot = null;
     this.lookedAtWalls = now;
     const got = rig ? chooseShot(s, this.rays, want, this.shot) : null;
-    this.shot = got ? { off: got.off, up: got.up } : null;
+    this.shot = got ? { off: got.off, up: got.up, side: got.side } : null;
+    if (rig) rig.shoulderLent = this.shot && this.shot.side !== rig.shoulderSide ? this.shot.side : 0;
   }
 
   private readonly at: ShotScene = { player: { x: 0, y: 0, z: 0 }, foe: { x: 0, y: 0, z: 0 }, side: 0, pivot: CAMERA.pivotHeight, dist: 4, halfV: 0.5, halfH: 0.7, up: SHOT.up };
@@ -171,9 +185,8 @@ export class FightCamera {
 
   /** As CameraRig places the camera: over the shoulder (this side of a wall), then straight back from the view. */
   private readonly rays: ShotRays = {
-    shoulder: (yaw, up) => {
+    shoulder: (yaw, up, k) => {
       const s = this.at;
-      const k = Math.sign(s.side) || 1;
       const w = Math.abs(s.side) * shoulderOut(up + FRAME.pitch);
       const hit = this.game.physics.raycast({ x: s.player.x, y: s.player.y + s.pivot, z: s.player.z }, { x: Math.cos(yaw) * k, y: 0, z: -Math.sin(yaw) * k }, w + CAMERA.collisionPadding, WALLS);
       return hit ? k * clamp(hit.distance - CAMERA.collisionPadding, 0, w) : k * w;
@@ -192,7 +205,7 @@ export class FightCamera {
   };
 
   /** No walls: is the foe clear of the player's own back? */
-  private readonly open: ShotRays = { shoulder: (_yaw, up) => this.at.side * shoulderOut(up + FRAME.pitch), free: (_a, _b, max) => max, clear: () => true };
+  private readonly open: ShotRays = { shoulder: (_yaw, up, k) => k * Math.abs(this.at.side) * shoulderOut(up + FRAME.pitch), free: (_a, _b, max) => max, clear: () => true };
 
   /** Height and downward look, eased; the look follows from where the camera really stands. */
   private raise(rig: CameraRig | null, dt: number, s: ShotScene) {

@@ -128,6 +128,9 @@ export const FALLBACK_BOW: WeaponStats = { class: 'bow', skill: 'archery', damag
 export const PRACTICE_DAGGER: WeaponStats = { class: 'blade', skill: 'blades', damage: 6, damageType: 'blunt', speed: 1.3, reach: 0.55, stagger: 6, practice: true };
 
 const ZERO = { x: 0, z: 0 };
+/** On Normalis, this many on one man come at him one at a time; the next joins in only when somebody's turn has lasted `JOIN` s. */
+const CROWD = 4;
+const JOIN = 3.5;
 /** An NPC with an aggro radius notices a hostile this close without seeing it (it hears it). */
 export const HEAR = 5;
 /** An engaged NPC keeps track of its foe this close, round a corner or behind a cart. */
@@ -176,7 +179,7 @@ export class CombatCore {
   private perceptions = new Map<Combatant, Perception>();
 
   constructor(public env: CombatEnv = nullEnv) {
-    this.tokens = new AttackTokens((targetId) => (targetId === this.player?.id ? DIFFICULTY[this.difficulty].tokens : 2));
+    this.tokens = new AttackTokens((targetId) => (targetId === this.player?.id ? this.turns() : 2));
   }
 
   // ------------------------------------------------------------------ registry
@@ -225,6 +228,15 @@ export class CombatCore {
     if (a.target === b || b.target === a) return true;
     if (a.team === b.team) return false;
     return this.hostileTeams.has(`${a.team}|${b.team}`);
+  }
+
+  /** How many may go for the player at once. */
+  private turns(): number {
+    const n = DIFFICULTY[this.difficulty].tokens;
+    if (this.difficulty !== 'normalis') return n;
+    let on = 0;
+    for (const c of this.list) if (c.active && !c.isPlayer && c.target === this.player && c.brain?.state !== 'flee') on++;
+    return on >= CROWD && this.tokens.longest(this.player!.id, this.now) < JOIN ? n - 1 : n;
   }
 
   /** `a` fights `b` (and an idle `b` fights back). */
@@ -1243,6 +1255,7 @@ export class CombatCore {
     const essential = def.essential && !def.isPlayer;
     const foes = def.isPlayer ? this.list.filter((o) => o.target === def).map((o) => o.id) : undefined;
     def.status = 'ko';
+    def.beaten = true;
     def.koUntil = this.now + (essential ? 3 : seconds);
     this.downed(def);
     def.view?.setDead(true);
@@ -1489,7 +1502,7 @@ export class CombatCore {
     }
     const m = this.motionFor(c);
     // Round walls, carts and stalls toward where the brain is heading (and never stuck, AC-22).
-    if (!m && this.env.nav) this.follower(c).steer({ now, x: c.position.x, y: c.position.y, z: c.position.z, radius: c.body.radius, goal: I.goal, wish: I.move, free: !c.action && !c.stunned(now) });
+    if (!m && this.env.nav) this.follower(c).steer({ now, x: c.position.x, y: c.position.y, z: c.position.z, radius: c.body.radius, goal: I.goal, round: I.round, wish: I.move, free: !c.action && !c.stunned(now) });
     c.body.move(m ?? I.move, dt, m?.accel);
     // The fight is over for an NPC another module owns: hand the body back.
     if (!c.keepDriven && !c.target && b.state === 'idle' && !c.action && !c.motion) {
@@ -1497,15 +1510,21 @@ export class CombatCore {
       return;
     }
     if (b.state === 'flee') {
-      // Away from whoever it runs from (the last to hit it, else its foe); gone at 30 m, or after 15 s.
+      // Away from whoever it runs from (the last to hit it, else its foe); gone at 30 m, out of sight for a moment, or after 15 s.
       const from = (c.lastHitBy ? this.get(c.lastHitBy) : null) ?? c.target ?? this.player;
       c.fleeSince ??= now;
-      if (!from || dist2D(from.position, c.position) > 30 || now - c.fleeSince > 15) {
+      const d = from ? dist2D(from.position, c.position) : Infinity;
+      if (from && (d > TIMING.away.near || dy(from.position, c.position) > HEIGHT.aware) && !this.sight(from, c)) c.unseenSince ??= now;
+      else c.unseenSince = null;
+      if (d > TIMING.away.far || now - c.fleeSince > TIMING.away.after || (c.unseenSince !== null && now - c.unseenSince > TIMING.away.unseen)) {
         c.status = 'fled';
         c.target = null;
         c.driven = false;
-        this.env.emit('combat:fled', { actorId: c.id });
-        this.env.emit('actor:killed', { victimId: c.id, killerId: from?.id, tags: this.outcomeTags(c, 'fled') });
+        // Somebody knocked out was beaten then; coming round minutes later and slinking off is no news.
+        if (!c.beaten) {
+          this.env.emit('combat:fled', { actorId: c.id });
+          this.env.emit('actor:killed', { victimId: c.id, killerId: from?.id, tags: this.outcomeTags(c, 'fled') });
+        }
         if (this.bout?.foes.has(c.id)) this.foeDown(c);
       }
     }
@@ -1625,6 +1644,7 @@ export class CombatCore {
     p.night = this.env.night();
     const self = p.self;
     self.x = c.position.x;
+    self.y = c.position.y;
     self.z = c.position.z;
     self.heading = c.heading;
     self.health = c.healthFrac();
@@ -1653,6 +1673,7 @@ export class CombatCore {
       // another floor, though: nobody chases a foe through the floor.
       tp.visible = Math.abs(tp.dy) <= HEIGHT.aware && (d <= Math.max(TRACK, this.hearing.get(c.id) ?? 0) || this.sight(c, t));
       // An archer with arrows shoots at whatever it can see, above or below.
+      tp.barred = this.barred(c, t, d);
       tp.los = c.brain?.profile.shoot && c.ammo > 0 ? this.sight(c, t) : undefined;
       tp.reach = meleeRange(t.weapon.reach, c.body.radius);
       tp.attacking = t.attacking();
@@ -1691,6 +1712,12 @@ export class CombatCore {
     }
     allies.length = n;
     return p;
+  }
+
+  /** In reach in plan (`d`), but no blow of either gets to the other: something solid between them, or a height no blade covers. */
+  private barred(a: Combatant, b: Combatant, d: number): boolean {
+    if (d > meleeRange(Math.max(a.weapon.reach, b.weapon.reach)) + HEIGHT.barredBeyond) return false;
+    return dy(a.position, b.position) > HEIGHT.blade || !this.sight(a, b);
   }
 
   private readonly partners = new WeakMap<Combatant, { x: number; z: number }>();
@@ -2158,7 +2185,8 @@ export class CombatCore {
   standUp(c: Combatant) {
     c.status = 'active';
     c.koUntil = Infinity;
-    c.fleeSince = null;
+    c.fleeSince = c.unseenSince = null;
+    c.beaten = false;
     c.target = null;
     c.lockTarget = null;
     c.view?.setDead(false);

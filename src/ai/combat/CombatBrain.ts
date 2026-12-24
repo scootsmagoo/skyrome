@@ -122,8 +122,8 @@ export class CombatBrain {
   private turnAttacks = 0;
   private tokenCooldownUntil = 0;
   private lastSeen = -Infinity;
-  private lastKnown = { x: 0, z: 0 };
-  private goalPt = { x: 0, z: 0 };
+  private lastKnown = { x: 0, y: 0, z: 0 };
+  private goalPt = { x: 0, y: 0, z: 0 };
   private foeId = '';
   private searchUntil = 0;
   private shoutedStart = false;
@@ -242,7 +242,8 @@ export class CombatBrain {
       return;
     }
     if (this.state === 'flee') return;
-    if (P.prefersFlee && p.self.friendDown && this.losesHeart(hp)) {
+    // (never a man whose profile says that he neither yields nor runs)
+    if (P.prefersFlee && (P.fleeAt > 0 || P.yieldAt > 0) && p.self.friendDown && this.losesHeart(hp)) {
       this.setState('flee');
       I.flee = true;
       svc.releaseToken();
@@ -265,12 +266,14 @@ export class CombatBrain {
       this.gaveUp = false;
       this.lastKnown.x = t.x;
       this.lastKnown.z = t.z;
+      this.lastKnown.y = (p.self.y ?? 0) + (t.dy ?? 0);
       if (!t.visible) this.lastSeen = Math.max(this.lastSeen, now - 2.01);
     }
     if (t.visible) {
       this.lastSeen = now;
       this.lastKnown.x = t.x;
       this.lastKnown.z = t.z;
+      this.lastKnown.y = (p.self.y ?? 0) + (t.dy ?? 0);
     } else if (now - this.lastSeen > 2) {
       svc.releaseToken();
       if (this.gaveUp) this.state = 'idle';
@@ -333,7 +336,7 @@ export class CombatBrain {
       this.tokenCooldownUntil = now + 0.8 + this.rng() * 1.2;
     }
     // A shield man answers the blows that bounce off his shield, whoever's turn it is.
-    if (P.style === 'shield' && !this.answer && this.answersNow(p.self.caught ?? 0, STYLE.shield.answerAfter[p.level ?? 'normalis']) && p.self.canAct && d <= p.self.reach && svc.requestToken(P.tokensCost)) {
+    if (P.style === 'shield' && !this.answer && this.answersNow(p.self.caught ?? 0, STYLE.shield.answerAfter[p.level ?? 'normalis']) && p.self.canAct && d <= p.self.reach && !t.barred && svc.requestToken(P.tokensCost)) {
       this.answer = true;
       this.nextAttackAt = now;
       this.waitForOpening = false;
@@ -359,8 +362,9 @@ export class CombatBrain {
     // Attack — a skilled fighter (chance blockSkill) doesn't swing into the target's wind-up: it
     // keeps its guard and strikes in the target's recovery instead (at most 1.5 s late).
     const chaining = this.chainLeft > 0;
+    // (nobody swings at a post, or at boots three feet over his head)
     const opening = chaining || !(t.attacking && t.impactIn < Infinity) || !this.waitForOpening || now > this.nextAttackAt + 1.5;
-    if (this.state === 'engage' && p.self.canAct && now >= this.nextAttackAt && d <= p.self.reach - 0.05 && opening) {
+    if (this.state === 'engage' && p.self.canAct && now >= this.nextAttackAt && d <= p.self.reach - 0.05 && opening && !t.barred) {
       let kind: 'light' | 'power' | 'feint' | 'bash' = this.rng() < P.powerChance ? 'power' : 'light';
       if (P.canFeint && this.rng() < 0.25 * P.aggression) kind = 'feint';
       // Against a target who keeps swinging, a shield fighter answers with the umbo [design]: the
@@ -593,7 +597,7 @@ export class CombatBrain {
     const P = this.profile;
     const I = this.intent;
     const level = p.level ?? 'normalis';
-    if (!t || level === 'tiro' || P.beast || P.tier === 'boss' || P.tier === 'civilian' || P.style === 'drunk') return;
+    if (!t || t.barred || level === 'tiro' || P.beast || P.tier === 'boss' || P.tier === 'civilian' || P.style === 'drunk') return;
     if (this.state !== 'engage' && this.state !== 'circle') return;
     const d = Math.hypot(t.x - p.self.x, t.z - p.self.z);
     const go = (kind: 'light' | 'power' | 'shove' | 'bash') => {
@@ -644,7 +648,7 @@ export class CombatBrain {
   private knifework(p: Perception) {
     const t = p.target;
     const I = this.intent;
-    if (!t || (this.state !== 'engage' && this.state !== 'circle')) return;
+    if (!t || t.barred || (this.state !== 'engage' && this.state !== 'circle')) return;
     const dx = p.self.x - t.x;
     const dz = p.self.z - t.z;
     const d = Math.hypot(dx, dz) || 1e-3;
@@ -692,6 +696,7 @@ export class CombatBrain {
     const m = I.move;
     m.x = m.z = 0;
     I.goal = null;
+    I.round = false;
     const s = p.self;
     const t = p.target;
     const speed = P.speedMult;
@@ -710,6 +715,8 @@ export class CombatBrain {
           m.z = (dz / d) * AI_SPEEDS.walk * speed;
           I.face = headingFromDir(dx, dz);
           I.goal = this.lastKnown;
+          // Up or down a winding stair after him, not at the wall under his feet.
+          I.round = d < 3 && s.y !== undefined && Math.abs(this.lastKnown.y - s.y) > 1;
         }
         return;
       }
@@ -738,6 +745,16 @@ export class CombatBrain {
     if (this.state === 'shoot') return;
     this.goalPt.x = t.x;
     this.goalPt.z = t.z;
+    this.goalPt.y = p.self.y !== undefined ? p.self.y + (t.dy ?? 0) : 0;
+    // Round the post to him, up or down: whoever's turn it is, and nobody waits for his turn where he can't be got at.
+    if (t.barred && this.state !== 'retreat') {
+      const v = AI_SPEEDS.walk * 1.4 * speed;
+      m.x = ux * v;
+      m.z = uz * v;
+      I.goal = this.goalPt;
+      I.round = true;
+      return;
+    }
     switch (this.state) {
       case 'approach': {
         const stop = s.reach + 0.3;

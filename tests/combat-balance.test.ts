@@ -32,6 +32,15 @@ describe('a single foe on Normalis', () => {
     });
 });
 
+describe('four muggers on Normalis', () => {
+  it('playing wins nearly always, mashing now and then', () => {
+    expect(many('four-muggers', 'good').won).toBeGreaterThan(0.9);
+    const m = many('four-muggers', 'masher').won;
+    expect(m).toBeGreaterThan(0.1);
+    expect(m).toBeLessThan(0.4);
+  });
+});
+
 describe('Tiro', () => {
   for (const foe of ['opening', 'mugging', 'grassator', 'collegium-bruiser', 'miles-urbanus', 'thraex'])
     it(`${foe}: anybody wins, however they play`, () => {

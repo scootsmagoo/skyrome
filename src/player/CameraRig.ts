@@ -63,6 +63,8 @@ export class CameraRig implements System {
   framingDistance = 0;
   /** +1 over the right shoulder (default), −1 over the left. H swaps (GDD §4.4). */
   shoulderSide: 1 | -1 = 1;
+  /** The other shoulder for as long as a fight's view needs it (src/combat/FightCamera.ts); 0 = the player's choice. */
+  shoulderLent: 1 | -1 | 0 = 0;
   /** Extra sideways offset of the over-the-shoulder camera (m): a gun in hand wants the body out of the way. */
   shoulderExtra = 0;
   /** In a fight (combat/FightCamera.ts): the camera stands this much higher round the shoulder than the view's own
@@ -122,7 +124,7 @@ export class CameraRig implements System {
     const target = p.viewMode === 'third' ? 1 : 0;
     this.blend += (target - this.blend) * damp(10, dt);
     if (Math.abs(this.blend - target) < 0.002) this.blend = target;
-    const side = this.shoulderSide;
+    const side = this.shoulderLent || this.shoulderSide;
     this.shoulderBlend += clamp(side - this.shoulderBlend, -dt / (CAMERA.shoulderTime / 2), dt / (CAMERA.shoulderTime / 2));
 
     // Camera orientation straight from yaw/pitch.

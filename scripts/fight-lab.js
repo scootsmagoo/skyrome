@@ -78,7 +78,9 @@
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
-    const g = c.getContext('2d');
+    // No alpha: the frame's alpha is its brightness (FXAA wants it), and with it kept a PNG or JPEG divides by it:
+    // yellow and washed out. Over opaque black the pixels are the frame's own.
+    const g = c.getContext('2d', { alpha: false });
     const sw = src.width / zoom;
     const sh = Math.min(src.height / zoom, (sw * h) / w);
     g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h);
@@ -96,10 +98,10 @@
     const c = document.createElement('canvas');
     c.width = cols * w;
     c.height = Math.ceil(n / cols) * h;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { alpha: false });
     lab.cells.forEach((k, i) => g.drawImage(k, (i % cols) * w, Math.floor(i / cols) * h));
     lab.cells.length = 0;
-    return c.toDataURL('image/jpeg', 0.88);
+    return c.toDataURL('image/png');
   };
   /** Film `n` frames, a picture every `every`. */
   lab.film = (n, every = 2, o = {}) => {

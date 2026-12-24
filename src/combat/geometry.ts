@@ -32,6 +32,10 @@ export const BODY = {
 export const HEIGHT = {
   /** A target more than this far above or below is out of melee reach (sweeps, blows, the aim assist, lock-on). */
   melee: 1.6,
+  /** …and the most one blade's sweep still covers downward: further than this, fighters on a stair close up first. */
+  blade: 1.2,
+  /** How far beyond reach (m) a foe behind a post is gone round to. */
+  barredBeyond: 0.8,
   /** Acquired (aggro) and perceived for melee only within this vertically. */
   aware: 2.5,
 };

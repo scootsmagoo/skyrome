@@ -23,8 +23,6 @@ import { arrowGeometry } from '../actors/equipment/weapons';
 import { randomAppearance } from '../actors/avatar/variants';
 import { CombatBrain } from '../ai/combat/CombatBrain';
 import { NereusScript } from '../ai/combat/nereus';
-import type { NavPoint, NavProbe } from '../ai/combat/pathing';
-import { climbs, type Feeler } from '../ai/combat/treads';
 import { brainProfileFrom, type BrainProfile } from '../ai/combat/types';
 import type { Surface } from '../audio/FootstepDriver';
 import type { GameEvents } from '../core/Events';
@@ -53,6 +51,7 @@ import type { BoutOptions } from './ArenaBout';
 import { visualsFor, type EnemyOptions, type Opener } from './archetypes';
 import { Bodies } from './bodies';
 import { StreetDanger } from './danger';
+import { lineOfSight, navProbe } from './navProbe';
 import { FightHints, hintText } from './hints';
 import { StreetRing } from './ring';
 import { RagdollSystem } from '../physics/ragdoll/RagdollSystem';
@@ -331,7 +330,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     const game = this.game;
     return {
       emit: (type, payload) => game.events.emit(type, payload),
-      lineOfSight: (a, b) => this.lineOfSight(a, b),
+      lineOfSight: (a, b) => lineOfSight(game, a, b),
       sfx: (id, position, volume) => game.events.emit('sfx', { id, position, volume }),
       feedback: (kind, blow) => this.feedback(kind, blow),
       cue: (kind, c) => this.cue(kind, c),
@@ -344,7 +343,7 @@ export class CombatSystem implements System, PlayerCombatHost {
       projectileVisual: (p, on) => this.projectileVisual(p, on),
       adoptNear: (c, r, o) => this.adoptNear(c, r, o.power),
       assistTarget: (c, w) => this.assistTarget(c, w.reach),
-      nav: this.navProbe(),
+      nav: navProbe(game),
       worldHit: (ax, ay, az, bx, by, bz) => this.worldHit(ax, ay, az, bx, by, bz),
     };
   }
@@ -358,63 +357,6 @@ export class CombatSystem implements System, PlayerCombatHost {
     tmp2.set(ax, ay, az);
     const hit = this.game.physics.raycast(tmp2, rayDir, L, Layer.World);
     return hit ? Math.min(1, hit.distance / L) : null;
-  }
-
-  /**
-   * The world for the NPCs' steering: rays against the world at knee and chest height (and at the
-   * shoulders) for "is the way blocked", and the NPC crew's paths (`game.population.nav`, read
-   * structurally: built in parallel) when they exist.
-   */
-  private navProbe(): NavProbe {
-    const g = this.game;
-    const o = new THREE.Vector3();
-    const d = new THREE.Vector3();
-    const ray = (x: number, y: number, z: number, len: number) => {
-      o.set(x, y, z);
-      return !!g.physics.raycast(o, d, len, Layer.World);
-    };
-    const inCell = () => !!(g as { interiors?: { current?(): string | null } }).interiors?.current?.();
-    const feeler: Feeler = {
-      ahead: (x, y, z, dx, dz, len) => {
-        d.set(dx, 0, dz);
-        return ray(x, y, z, len);
-      },
-      below: (x, y, z, len) => g.physics.raycast(o.set(x, y, z), d.set(0, -1, 0), len, Layer.World)?.point.y ?? null,
-    };
-    return {
-      blocked: (ax, az, bx, bz, y, r) => {
-        let dx = bx - ax;
-        let dz = bz - az;
-        const L = Math.hypot(dx, dz);
-        if (L < 0.05) return false;
-        dx /= L;
-        dz /= L;
-        // Follow the lie of the land so a slope isn't a wall.
-        const hm = (g as { heightmap?: { heightAt(x: number, z: number): number } }).heightmap;
-        const rise = hm ? hm.heightAt(bx, bz) - hm.heightAt(ax, az) : 0;
-        const k = Math.hypot(L, rise);
-        d.set((dx * L) / k, rise / k, (dz * L) / k);
-        const sx = -dz * r * 0.9;
-        const sz = dx * r * 0.9;
-        const flat = ray(ax, y + 0.55, az, k) || ray(ax, y + 1.25, az, k) || ray(ax + sx, y + 0.9, az + sz, k) || ray(ax - sx, y + 0.9, az - sz, k);
-        // Indoors the ground doesn't say where the stairs are: feel the way, a tread at a time.
-        return flat && !(inCell() && climbs(feeler, ax, az, dx, dz, L, y));
-      },
-      findPath: (ax, az, bx, bz) => {
-        // (the streets above are no way across a room)
-        if (inCell()) return null;
-        const nav = (g as unknown as { population?: { nav?: { findPath?(ax: number, az: number, bx: number, bz: number): NavPoint[] | null | 'busy' } } }).population?.nav;
-        if (!nav?.findPath) return null;
-        try {
-          const p = nav.findPath(ax, az, bx, bz);
-          // A lone point at the goal is the service's "unknown ground, go straight": no help here.
-          if (p && p !== 'busy' && p.length === 1 && Math.hypot(p[0].x - bx, p[0].z - bz) < 0.5) return null;
-          return p;
-        } catch {
-          return null;
-        }
-      },
-    };
   }
 
   /**
@@ -479,7 +421,7 @@ export class CombatSystem implements System, PlayerCombatHost {
       if (fighting && !(o.target === c || this.core.hostile(c, o))) continue;
       const bias = o.status === 'yielded' ? 0.8 : this.core.hostile(c, o) || o.target === c ? -0.4 : 0;
       const s = score(o.position.x, o.position.z, o.body.radius, bias);
-      if (s < bestScore && this.lineOfSight(c, o)) {
+      if (s < bestScore && lineOfSight(this.game, c, o)) {
         best = o;
         bestScore = s;
       }
@@ -498,19 +440,6 @@ export class CombatSystem implements System, PlayerCombatHost {
 
   /** Actors adopted from other modules, and when (combat clock): idle ones are let go again. */
   private adopted = new Map<string, number>();
-
-  private lineOfSight(a: Combatant, b: Combatant): boolean {
-    const pa = a.position;
-    const pb = b.position;
-    tmp.set(pa.x, pa.y + a.body.height * 0.8, pa.z);
-    tmp2.set(pb.x, pb.y + b.body.height * 0.8, pb.z);
-    rayDir.subVectors(tmp2, tmp);
-    const d = rayDir.length();
-    if (d < 0.5) return true;
-    rayDir.multiplyScalar(1 / d);
-    const hit = this.game.physics.raycast(tmp, rayDir, d, Layer.World);
-    return !hit || hit.distance > d - 0.35;
-  }
 
   /**
    * The feel of a blow involving the player: hit-stop (the world nearly stops for a beat), a kill's

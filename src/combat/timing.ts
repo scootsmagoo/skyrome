@@ -92,6 +92,8 @@ export const TIMING = {
   knockout: 180,
   /** The player comes to sooner [design]: the screen goes dark for this long (robbed in the street). */
   playerKnockout: 6,
+  /** A man who runs has got away `far` m off, `after` s on, or `near` m off and `unseen` s out of sight [design]. */
+  away: { far: 30, after: 15, near: 10, unseen: 2.5 },
   /** inCombat: a hostile aware of the player within 40 m at any moment in the last 8 s (§6). */
   inCombat: { radius: 40, memory: 8 },
   /**

@@ -92,6 +92,13 @@ export class AttackTokens {
     return n;
   }
 
+  /** How long the one whose turn against `target` has lasted longest has had it (s). */
+  longest(target: string, now: number): number {
+    let s = 0;
+    for (const h of this.held.values()) if (h.target === target) s = Math.max(s, now - h.since);
+    return s;
+  }
+
   /** Ids holding tokens against a target. */
   holders(target: string): string[] {
     const out: string[] = [];

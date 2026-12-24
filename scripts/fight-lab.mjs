@@ -22,7 +22,7 @@ const port = await new Promise((res) => { const s = createNetServer(); s.listen(
 const server = await createServer({ root, logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1', hmr: false } });
 await server.listen();
 const { chromium } = await import('playwright');
-const browser = await chromium.launch({ headless: true, args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ headless: true, args: ['--use-angle=vulkan', '--enable-features=Vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--force-color-profile=srgb'] });
 const [w, h] = String(args.size ?? (args.touch ? '844x390' : '1280x800')).split('x').map(Number);
 const job = await import(args.run ? pathToFileURL(resolve(args.run)).href : pathToFileURL(resolve(root, 'scripts/fight-timing.mjs')).href);
 let code = 0;
@@ -41,7 +41,7 @@ try {
     const sheet = async (name, cols = 5) => {
       const url = await page.evaluate((c) => window.__lab.sheet(c), cols);
       if (!url) return;
-      const file = join(out, `${name}.jpg`);
+      const file = join(out, `${name}.png`);
       writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
       console.log(`sheet ${file}`);
     };

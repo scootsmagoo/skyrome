@@ -90,6 +90,8 @@ export function brainProfileFrom(p: CombatProfile, extra: Partial<BrainProfile> 
 
 export interface SelfPerception {
   x: number;
+  /** Height of the feet. */
+  y?: number;
   z: number;
   heading: number;
   /** Health and stamina as fractions 0..1. */
@@ -131,6 +133,8 @@ export interface TargetPerception {
   dy?: number;
   /** A clear line of sight whatever the height (archers only; absent for the rest). */
   los?: boolean;
+  /** Near enough in plan, but no blow gets there: the post of a winding stair between them, or too far up or down it. */
+  barred?: boolean;
   /** Centre-to-centre distance at which the target's weapon reaches this NPC. */
   reach: number;
   /** Winding up or striking. */
@@ -187,7 +191,9 @@ export interface Intent {
    * without a destination (circling, retreating, fleeing). The system routes `move` around
    * obstacles toward it (src/ai/combat/pathing.ts).
    */
-  goal: { x: number; z: number } | null;
+  goal: { x: number; y?: number; z: number } | null;
+  /** The goal is close, with something solid between: go round it. */
+  round: boolean;
   guard: boolean;
   /** Try a timed parry now (elites, champions, bosses). */
   parry: boolean;
@@ -211,5 +217,5 @@ export interface Intent {
 }
 
 export function emptyIntent(): Intent {
-  return { move: { x: 0, z: 0 }, face: null, goal: null, guard: false, parry: false, attack: null, steady: false, hop: null, special: null, shout: false, yield: false, flee: false };
+  return { move: { x: 0, z: 0 }, face: null, goal: null, round: false, guard: false, parry: false, attack: null, steady: false, hop: null, special: null, shout: false, yield: false, flee: false };
 }
