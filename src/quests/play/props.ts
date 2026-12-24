@@ -205,3 +205,66 @@ export function makeBurntCorner(down: boolean): THREE.Mesh {
   else parts.push(part(beam.translate(0, 1.33, 0).rotateX(-0.3), char, 0.75, 0, 0.3));
   return solid(parts);
 }
+
+const OAK = 0x6b4d30;
+
+/** A beam `length` long from its own origin along +x, squared with an adze: no two ends alike. */
+export function makeBeam(length: number): THREE.Mesh {
+  return solid([
+    part(new THREE.BoxGeometry(length, 0.17, 0.15), OAK, length / 2, 0, 0),
+    part(new THREE.BoxGeometry(0.3, 0.19, 0.165), 0x5a3f28, length - 0.16, 0, 0),
+    part(new THREE.BoxGeometry(0.1, 0.19, 0.17), 0x4a3526, length * 0.4, 0, 0),
+    part(new THREE.BoxGeometry(0.26, 0.05, 0.16), 0xd8d2c2, length * 0.62, 0.02, 0),
+  ]);
+}
+
+/** A street door taken off its pins: three boards, two battens, a ring. Upright, its middle at the origin. */
+export function makeDoor(): THREE.Mesh {
+  return solid([
+    ...[-0.25, 0, 0.25].map((x, i) => part(new THREE.BoxGeometry(0.245, 1.75, 0.05), [0x5f452c, 0x6b4d30, 0x634a32][i], x, 0, 0)),
+    ...[-0.6, 0.6].map((y) => part(new THREE.BoxGeometry(0.72, 0.11, 0.04), 0x4a3526, 0, y, -0.045)),
+    part(new THREE.TorusGeometry(0.055, 0.012, 5, 12), 0x3a332c, 0.27, 0.05, 0.045),
+  ]);
+}
+
+/** A flat basket with `n` left shoes in it. */
+export function makeShoes(n: number): THREE.Mesh {
+  const parts = [part(new THREE.CylinderGeometry(0.27, 0.2, 0.17, 12, 1, true), 0xa8864f, 0, 0.085, 0), part(new THREE.CircleGeometry(0.21, 12).rotateX(-Math.PI / 2), 0x7a5c34, 0, 0.03, 0)];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4;
+    const d = 0.05 + 0.13 * ((i * 0.37) % 1);
+    parts.push(part(new THREE.SphereGeometry(0.05, 7, 5).scale(0.85, 0.7, 2.1), [0x5a3a26, 0x7c4a2c, 0x3e2a1e][i % 3], Math.cos(a) * d, 0.13 + (i % 4) * 0.035, Math.sin(a) * d, a * 1.3));
+  }
+  return solid(parts);
+}
+
+/** Dough on a board, under half a cloth. */
+export function makeDough(): THREE.Mesh {
+  return solid([
+    part(new THREE.BoxGeometry(0.62, 0.025, 0.36), 0x9a7a4e),
+    ...[-0.19, 0, 0.19].map((x) => part(new THREE.SphereGeometry(0.095, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1), 0xe2d3b0, x, 0.012, 0.02)),
+    part(new THREE.BoxGeometry(0.3, 0.012, 0.37), 0xcbbd9c, -0.17, 0.085, 0),
+  ]);
+}
+
+/** The stair as it is now: plaster, laths and stones pushed out of a doorway. Open side +z; goes into the ground a little. */
+export function makeRubble(): THREE.Mesh {
+  let s = 97;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 46; i++) {
+    // A heap against the wall, highest in the door.
+    const x = (r() * 2 - 1) * 1.15;
+    const z = r() * r() * 1.5;
+    const top = Math.max(0.05, (1.15 - Math.abs(x) * 0.5) * (1 - z / 1.5));
+    const y = top * (0.35 + r() * 0.65);
+    const k = 0.1 + r() * 0.19;
+    const c = [0xb9a98e, 0xc9bda4, 0x8d7f6c, 0x9c6b4e, 0x7d766b][i % 5];
+    parts.push(part(i % 3 ? new THREE.DodecahedronGeometry(k) : new THREE.BoxGeometry(k * 2.6, k * 0.5, k * 1.7), c, x, y, z, r() * 6, (r() - 0.5) * 1.2));
+  }
+  parts.push(part(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.35, 0.95, 1.05), 0xa89a82, 0, -0.08, 0));
+  // Two treads of the stair and the laths of a ceiling, on top of it all.
+  for (const [x, y, z, a, b] of [[-0.35, 0.95, 0.35, 0.5, 0.5], [0.45, 0.75, 0.6, -0.7, -0.35]]) parts.push(part(new THREE.BoxGeometry(0.95, 0.06, 0.24), OAK, x, y, z, a, b));
+  for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 4).rotateZ(1.2), 0x6e5a3c, (r() - 0.5) * 1.6, 0.6 + r() * 0.4, 0.3 + r() * 0.6, r() * 3, r() - 0.5));
+  return solid(parts);
+}

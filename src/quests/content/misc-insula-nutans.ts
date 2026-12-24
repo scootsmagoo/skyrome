@@ -8,8 +8,9 @@
  *   start     find proof the building is failing: three of the five signs (examine points)     → callistus
  *   callistus confront Callistus: he offers ten denarii to forget it                           → aedile | bribed (fail)
  *   aedile    report to the aediles' man, Dento, at the Rostra (Persuade, or Fabrica)         → evacuate
- *   evacuate  warn four households before the first watch                                      → done
- *   done      the back of the insula came down in the first watch and nobody was under it
+ *   evacuate  warn four households before the first watch; they go in for their things, the beam over the
+ *             stair door slips, and the player holds it up while they come out (content/nutans-beam.ts) → done
+ *   done      the back of the insula came down and nobody was under it
  *
  * The signs, each an "Examine" point in the insula: the bulging ground-floor wall behind the taberna
  * (a Fabrica 25 reading counts double), the bowed oak prop on the stair, the crack on the top floor
@@ -20,6 +21,7 @@
  * the tenants go without a check.
  */
 import { beat, placeExamine, removeExamine } from '../../content/director';
+import { attendBeam, beamBusy, beamStage, goIn, leaveBeam, stillIn } from '../../content/nutans-beam';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-insula-nutans';
@@ -79,8 +81,43 @@ function warnOnce(q: QuestContext, npcId: string) {
   q.progress('warn');
 }
 
+const TENANTS = ['npc-prima', 'npc-sutor-nutans', 'npc-senes-nutans', 'npc-syri-nutans'];
+
+/** Whoever has been told is indoors, packing. */
+function tenantsIn(q: QuestContext, now = false) {
+  if (q.stage !== 'evacuate' || !beamStage(q.game)) return;
+  const told = String(q.vars.warnedList ?? '').split(',');
+  const left = stillIn(Number(q.vars.out ?? 0));
+  for (const id of TENANTS) if (told.includes(id) && left.includes(id)) goIn(q.game, id, now);
+}
+
+/** All four told: the beam goes, and somebody has to stand under it. */
+function theBeam(q: QuestContext) {
+  if (q.stage !== 'evacuate' || !q.isObjectiveDone('warn')) return;
+  attendBeam(q.game, Number(q.vars.out ?? 0), {
+    slipped: () => q.reveal('hold'),
+    taken: () => {},
+    out: (n) => (q.vars.out = n),
+    free: () => {
+      q.completeObjective('hold');
+      q.reveal('away');
+    },
+    fallen: () => {
+      q.completeObjective('away');
+      fall(q);
+    },
+  });
+}
+
 /** The first watch: the rear wall and stair fall. */
 function collapse(q: QuestContext) {
+  // (it waits for whoever is standing under it)
+  if (q.stage !== 'evacuate' || beamBusy(q.game)) return;
+  leaveBeam();
+  fall(q);
+}
+
+function fall(q: QuestContext) {
   if (q.stage !== 'evacuate') return;
   q.setFlag('nutans-collapsed', true);
   beat(q.game, QUEST_ID, 'insula-collapses', { at: 'insula-nutans' });
@@ -116,13 +153,15 @@ export default defineQuest({
       journal: 'I’ve got an order from Dento with cheese on it. Everybody out before dark: Prima and the children, the cobbler, Fabia and Gnaeus, and Abdes’ family from Antioch.',
       objectives: [
         { id: 'warn', text: 'Get the tenants out before nightfall', count: 4, target: { kind: 'location', id: 'insula-nutans' } },
+        { id: 'hold', text: 'Get under the beam while they come down the stair', short: 'Hold the beam up', hidden: true, target: { kind: 'location', id: 'insula-nutans-scalae' } },
+        { id: 'away', text: 'Let go, and get away from the wall', hidden: true },
       ],
       onEnter: (q) => {
         if (q.flag('dento-order')) q.notify('You’ve got Dento’s order. That should move most of them.');
       },
     },
     done: {
-      journal: 'The back of the house came down at supper time and there was nobody in it. I’ve never heard Prima shout before. Callistus says he isn’t Callistus.',
+      journal: 'The back of the house came down, all of it, and there was nobody in it. I’ve never heard Prima shout before. Callistus says he isn’t Callistus.',
       onEnter: (q) => {
         q.setFlag('callistus-fled', true);
         q.giveReward({ denarii: 20, skillXp: ['rhetoric'] });
@@ -168,11 +207,18 @@ export default defineQuest({
         if (e.dialogueId === 'npc-prima' && e.nodeId === 'p-evacuate') warnOnce(q, 'npc-prima');
       }
     },
+    'dialogue:ended': (q) => {
+      tenantsIn(q);
+      theBeam(q);
+    },
     'time:hour': (q) => {
       if ((q.game.time?.hour ?? 0) >= 19.1) collapse(q);
     },
     'save:loaded': (q) => {
       if (q.stage === 'start') placeSigns(q);
+      leaveBeam();
+      tenantsIn(q, true);
+      theBeam(q);
     },
   },
 });

@@ -413,7 +413,7 @@ const prima = defineDialogue({
     'p-aedile': { text: 'There’s an aediles’ man in the Forum, Dento, by the Rostra. I went once. He was having his lunch.', end: true },
     'p-evacuate': { text: 'Today? Before dark? …Get your shoes. No, not that way round. One at a time, and go down on the left. I’ve practised this with them. We called it the cat game.', end: true },
     thanks: {
-      text: 'It came down at supper time. I stood in the street and I heard our side go. There was nobody in it. He’d have been so cross, he put that beam in himself. Here, this was his, he wore it to work. I’m shouting! Listen to me! I can shout!',
+      text: 'I stood in the street and I heard our side go. There was nobody in it. He’d have been so cross, he put that beam in himself. Here, this was his, he wore it to work. I’m shouting! Listen to me! I can shout!',
       effects: (c) => {
         if (!c.flag('prima-fascinum')) {
           c.giveItem('fascinum');
@@ -492,7 +492,7 @@ const tenants = defineDialogue({
   id: 'npc-nutans-tenants',
   npcs: ['npc-sutor-nutans', 'npc-senes-nutans', 'npc-syri-nutans'],
   priority: 80,
-  start: (c) => (stage(c, NUTANS) === 'evacuate' ? (c.memory.warned ? 'gone' : c.npcId === 'npc-syri-nutans' ? 'syri' : 'warn') : 'idle'),
+  start: (c) => (stage(c, NUTANS) === 'evacuate' ? (c.memory.warned ? 'gone' : c.npcId === 'npc-syri-nutans' ? 'syri' : 'warn') : outcome(c, NUTANS) === 'done' ? 'after' : 'idle'),
   nodes: {
     warn: {
       text: (c) =>
@@ -524,7 +524,16 @@ const tenants = defineDialogue({
       effects: (c) => (c.memory.warned = true),
       end: true,
     },
-    gone: { text: (c) => (cobbler(c) ? 'I’m going! I’m counting them!' : c.npcId === 'npc-syri-nutans' ? 'We are out. The youngest has gone back for a snail. Now we are out.' : 'We’re on our way. He’s putting on the other shoe.'), end: true },
+    gone: { text: (c) => (cobbler(c) ? 'I’m going! I’m counting them!' : c.npcId === 'npc-syri-nutans' ? 'We are going up for the bread. One minute. In Antioch it is over in one minute.' : 'We’re on our way. He’s putting on the other shoe.'), end: true },
+    after: {
+      text: (c) =>
+        cobbler(c)
+          ? 'All eleven, not a mark on them. Now I’ve only got the rights to do.'
+          : c.npcId === 'npc-syri-nutans'
+            ? 'We have found a room by the river. The floor is flat. My wife does not trust it.'
+            : 'We’re at my sister’s now. He’s hung the door. She had a door.',
+      end: true,
+    },
     idle: {
       text: (c) =>
         cobbler(c)
