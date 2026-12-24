@@ -17,6 +17,7 @@ import { mergeVertices } from './weld';
 import { Layer } from '../core/Physics';
 import { getMaterial } from './materials';
 import type { MaterialId } from './materialIds';
+import { transformedPart } from './meshPart';
 import { boxProjectUVs, roofProjectUVs } from './uv';
 import { UV_AUDIT, uvAuditRecord } from './uvstretch';
 import { separateCoplanar } from './coplanar';
@@ -188,14 +189,16 @@ export class MeshBuilder {
    */
   add(geometry: THREE.BufferGeometry, material: MaterialId | THREE.Material, matrix?: THREE.Matrix4, opts: AddOptions = {}): this {
     if (material === 'marble' && (opts.uv ?? 'box') === 'box' && masonryBox(geometry, matrix)) material = 'marble_ashlar';
-    let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const boxed = (opts.uv ?? 'box') === 'box' || !geometry.getAttribute('uv');
+    const fast = opts.shelter ? null : transformedPart(geometry, matrix, boxed ? opts.uvScale ?? 2 : null);
+    let g = fast ?? (geometry.index ? geometry.toNonIndexed() : geometry.clone());
     const open = opts.shelter && shelterOfPoints(g, opts.shelter);
-    if (matrix) g.applyMatrix4(matrix);
-    if (!g.getAttribute('normal')) g.computeVertexNormals();
-    if ((opts.uv ?? 'box') === 'box' || !g.getAttribute('uv')) {
-      g = boxProjectUVs(g, opts.uvScale ?? 2);
-      if (material === 'roof_tile') roofProjectUVs(g, opts.uvScale ?? 2);
+    if (!fast) {
+      if (matrix) g.applyMatrix4(matrix);
+      if (!g.getAttribute('normal')) g.computeVertexNormals();
+      if (boxed) g = boxProjectUVs(g, opts.uvScale ?? 2);
     }
+    if (boxed && material === 'roof_tile') roofProjectUVs(g, opts.uvScale ?? 2);
     if (open) scaleNormals(g, open);
     // Keep only the attributes every part shares so merging never fails.
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
@@ -411,9 +414,13 @@ function preparedInstance(key: string, make: () => InstancePart[]) {
   if (prepared) return prepared;
   const lists = new Map<string, { geoms: THREE.BufferGeometry[]; material: THREE.Material | MaterialId; castShadow: boolean }>();
   for (const part of make()) {
-    let g = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
-    if (!g.getAttribute('normal')) g.computeVertexNormals();
-    if ((part.uv ?? 'box') === 'box' || !g.getAttribute('uv')) g = boxProjectUVs(g, part.uvScale ?? 2);
+    const boxed = (part.uv ?? 'box') === 'box' || !part.geometry.getAttribute('uv');
+    const fast = transformedPart(part.geometry, undefined, boxed ? part.uvScale ?? 2 : null);
+    let g = fast ?? (part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone());
+    if (!fast) {
+      if (!g.getAttribute('normal')) g.computeVertexNormals();
+      if (boxed) g = boxProjectUVs(g, part.uvScale ?? 2);
+    }
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
     g.morphAttributes = {};
     if (UV_AUDIT) uvAuditRecord(g, typeof part.material === 'string' ? part.material : part.material.name, (part.uv ?? 'box') === 'box' ? part.uvScale ?? 2 : 2);

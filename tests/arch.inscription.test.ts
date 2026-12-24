@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ATLAS_PAGE, atlasEntry, inscriptionPanel, latinize, layoutLines, paintedSign, shelfPack } from '../src/arch/common/inscription';
+import { ATLAS_PAGE, atlasEntry, inscriptionPanel, latinize, layoutLines, paintedSign, shadePanel, shelfPack } from '../src/arch/common/inscription';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { HeightField, friezeBand, grainField, hieroglyphFace } from '../src/arch/common/relief';
 
@@ -20,6 +20,41 @@ describe('inscriptions', () => {
     expect(L[3].baseline).toBeLessThanOrEqual(1 - 0.12 + 1e-9);
     const one = layoutLines(1, [1], 0.1);
     expect(one[0].size).toBeCloseTo(0.8, 6);
+  });
+});
+
+describe('shadePanel', () => {
+  /** The panel as it was first written, a pixel at a time (canvas rows top-down). */
+  const slow = (style: string, G: number[], I: number[], mask: Uint8ClampedArray, sharp: Uint8ClampedArray, w: number, h: number) => {
+    const color = new Uint8ClampedArray(w * h * 4), arm = new Uint8ClampedArray(w * h * 4);
+    let seed = 1234567;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < w * h; i++) {
+      const m = mask[i * 4] / 255, sm = sharp[i * 4] / 255, n = (rnd() - 0.5) * 0.05;
+      const t = style === 'carved' ? sm * 0.85 : style === 'bronze' ? sm : sm * (0.85 + rnd() * 0.15);
+      const k = style === 'carved' ? 1 - 0.12 * m + n : style === 'bronze' ? 1 + n : 1 + n * 1.6;
+      const j = ((h - 1 - Math.floor(i / w)) * w + (i % w)) * 4;
+      for (let c = 0; c < 3; c++) color[j + c] = (G[c] + (I[c] - G[c]) * t) * k;
+      color[j + 3] = arm[j + 3] = 255;
+      arm[j] = 255 * (style === 'carved' ? 1 - 0.35 * m : 1);
+      arm[j + 1] = 255 * (style === 'carved' ? 0.5 + 0.25 * sm : style === 'bronze' ? 0.5 - 0.22 * sm : 0.85);
+      arm[j + 2] = style === 'bronze' ? sm * 255 : 0;
+    }
+    return { color, arm };
+  };
+
+  it('draws the same pixels as the plain loop, and no relief for a caller without use for it', () => {
+    const w = 61, h = 23, G = [235, 230, 219], I = [140, 42, 28];
+    const mask = Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i * 37) % 256), sharp = Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => ((i >> 4) % 3) * 127);
+    for (const style of ['carved', 'bronze', 'painted'] as const) {
+      const got = shadePanel(style, G, I, mask, sharp, w, h), want = slow(style, G, I, mask, sharp, w, h);
+      expect(got.color).toEqual(want.color);
+      expect(got.arm).toEqual(want.arm);
+      expect(got.normal).toHaveLength(w * h * 4);
+      const flat = shadePanel(style, G, I, mask, sharp, w, h, { relief: false });
+      expect(flat.color).toEqual(want.color);
+      expect(flat.arm ?? flat.normal).toBeUndefined();
+    }
   });
 });
 
