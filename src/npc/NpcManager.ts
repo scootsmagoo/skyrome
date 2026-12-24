@@ -682,6 +682,7 @@ export class NpcManager implements System {
       heading: heading ?? this.rng.next() * Math.PI * 2,
       role,
       ambient: true,
+      gradual: this.initialDone,
       speed: role.speed[0] + this.rng.next() * (role.speed[1] - role.speed[0]),
     });
     this.register(npc);

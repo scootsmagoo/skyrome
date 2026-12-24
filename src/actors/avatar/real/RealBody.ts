@@ -53,6 +53,7 @@ import { buildShells } from './garments/shells';
 import { headCloth } from './garments/headCloth';
 import { loadBakedGarments } from './garments/baked';
 import { buildHead, type RealHead } from './head/index';
+import { lite } from '../../../gfx/mobileLite';
 import { releaseCompressedAfterUpload } from '../../../gfx/release';
 import { packSkinned } from './pack';
 import { addCorrectives, updateCorrectives } from './corrective';
@@ -84,6 +85,9 @@ const BUILT_MS = 2;
 const PREBUILD_REACH = 1.15;
 /** ...and a switch to it waits for that build down to this fraction (then it builds at once). */
 const WAIT_UNTIL = 0.7;
+/** Someone just made waits in the coarse body for their proper one and their head this long (ms), unless this near (m). */
+const YOUNG_MS = 700;
+const YOUNG_NEAR = 9;
 
 interface Template {
   lods: BodyArrays[];
@@ -281,7 +285,8 @@ interface Entry {
 const cache = new Map<string, Entry>();
 /** LOD builds so far and their total time (ms), for the perf survey and the debug overlay. */
 export const buildStats = { lods: 0, ms: 0, stageMax: { morph: 0, paint: 0, shells: 0, rigid: 0, assemble: 0, finish: 0, pack: 0 } };
-const MAX_ENTRIES = 40;
+/** Bodies kept for whoever comes along with the same one: fewer on a phone (half a megabyte each, and as much again on the GPU). */
+const MAX_ENTRIES = lite.bodies ? 20 : 40;
 let lastBuild = -Infinity;
 
 /** Cache key: everything that changes the morph, the face or the painted garments (hair is the head module's). */
@@ -298,7 +303,7 @@ export function realKey(app: Appearance): string {
  * keeps its own reference while it runs. Least recently used first (a Map keeps insertion order).
  */
 const morphs = new Map<Entry, (BodyArrays | null)[]>();
-const MAX_MORPHED = 12;
+const MAX_MORPHED = lite.bodies ? 4 : 12;
 
 /** A template LOD with this person's own face (reference pose; the far LOD keeps the sculpt's). */
 function withFace(tpl: Template, lod: number, e: Entry): BodyArrays {
@@ -486,6 +491,8 @@ interface StagedBuild {
   it: Generator<void, LodData, void>;
 }
 const staged: StagedBuild[] = [];
+/** People in the coarsest body (no hair, no headgear: `farHead` paints it) whose head will be wanted soon. */
+const headless: RealBody[] = [];
 
 /** Queue a staged build of an entry's LOD (no-op if it is built or queued already). */
 function prebuild(e: Entry, lod: number) {
@@ -511,7 +518,12 @@ function settle(j: StagedBuild, d: LodData) {
 export function stepRealBuilds(budgetMs: number): number {
   const t0 = performance.now();
   let done = 0;
-  while (staged.length) {
+  while (staged.length || headless.length) {
+    if (!staged.length) {
+      if (headless[0].stepHead()) headless.shift();
+      if (performance.now() - t0 >= budgetMs) break;
+      continue;
+    }
     const j = staged[0];
     if (cache.get(j.e.key) !== j.e || j.version !== j.e.version || j.e.lods[j.lod]) {
       staged.shift(); // evicted, reset or built meanwhile
@@ -528,9 +540,9 @@ export function stepRealBuilds(budgetMs: number): number {
   return done;
 }
 
-/** Staged builds waiting (debug, tests). */
+/** Staged builds waiting, bodies and heads (debug, tests). */
 export function stagedBuilds(): number {
-  return staged.length;
+  return staged.length + headless.length;
 }
 
 /**
@@ -650,7 +662,7 @@ function buildEntry(app: Appearance): Entry {
   packSkinned(eg);
   eg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, rig.height * 0.5, 0), rig.height * 1.15);
   rig.eyeHeight = ey;
-  return { key: realKey(app), app, rig, face, eyes: eg, eyeY: ey, lods: new Array(REAL_LODS).fill(null), refs: 0, headHelmets: false, version: 0 };
+  return { key: realKey(app), app, rig, face, eyes: eg, eyeY: ey, lods: new Array(REAL_LODS).fill(null), refs: 0, headHelmets: !!app.armor?.helmet, version: 0 };
 }
 
 function acquire(app: Appearance): Entry {
@@ -750,18 +762,35 @@ export class RealBody {
   private lastFaceT = -1;
   /** The face and hands were driven last frame (LOD 0). */
   private alive = true;
+  /** When it was made (ms), until it has left its first LOD. */
+  private born = performance.now();
 
-  /** `lod`: the LOD to build now (the avatar picks the right one once it knows its distance). */
+  /**
+   * `lod`: the LOD to build now (the avatar picks the right one once it knows its distance). At the coarsest
+   * the head waits until it is wanted (`stepHead`, `setLod`): hair and headgear are two thirds of the work.
+   */
   constructor(app: Appearance, lod = 2) {
     this.entry = acquire(app);
     this.look = app;
     this.lod = lod;
-    this.makeHead();
+    if (lod < 3) this.makeHead();
     this.ensure(lod);
   }
 
+  /** The head ahead of its need, in two steps (stepRealBuilds): the full-detail body it is measured on, then the rest. True when there is no more to do. */
+  stepHead(): boolean {
+    if (this.disposed || this.head) return true;
+    if (!morphs.get(this.entry)?.[0]) {
+      morphedBody(this.entry, 0);
+      return false;
+    }
+    this.makeHead(2);
+    if (this.avatar) this.mountHead();
+    return true;
+  }
+
   /** Hair, beards and head-gear from the head module; whether it supplies helmets decides the rigid pieces. */
-  private makeHead() {
+  private makeHead(hair = Math.min(this.lod, 2)) {
     this.head?.dispose();
     const e = this.entry;
     // The head is measured on the full-detail body, but its hair starts at the body's own level: a body
@@ -769,12 +798,13 @@ export class RealBody {
     // changed (phase 3 perf audit: 330 k of the Forum's 2.2 M triangles were such hair).
     // The head asks for the morphed body again only to build a later LOD's beard (morph cache).
     // Built from the avatar's own look (entries are shared by body key, which leaves hair, beard and eyes out).
-    const head = buildHead({ ...context(e, 0), app: this.look }, Math.min(this.lod, 2) as 0 | 1 | 2, () => morphedBody(e, 0), (lod) => headCloth(context(e, lod)));
+    const head = buildHead({ ...context(e, 0), app: this.look }, hair as 0 | 1 | 2, () => morphedBody(e, 0), (lod) => headCloth(context(e, lod)));
     this.head = head;
     this.headObjects = head.objects;
-    if (this.entry.headHelmets !== head.objects.length > 0) {
+    const helmets = !!this.look.armor?.helmet && head.objects.length > 0;
+    if (this.entry.headHelmets !== helmets) {
       // The flag shapes the rigid pieces baked into the LOD geometry: rebuild if it changed.
-      this.entry.headHelmets = head.objects.length > 0;
+      this.entry.headHelmets = helmets;
       this.entry.lods.fill(null);
       this.entry.version++;
     }
@@ -931,14 +961,14 @@ export class RealBody {
     lod = Math.max(lod, Math.min(minLod, 3));
     // Nearing the next finer level: have it built ahead, a stage a frame (stepRealBuilds).
     const finer = this.lod - 1;
-    if (finer >= Math.min(minLod, 3) && finer >= 0 && d < T[finer] * PREBUILD_REACH) prebuild(this.entry, finer);
+    if (lod === this.lod && finer >= Math.min(minLod, 3) && finer >= 0 && d < T[finer] * PREBUILD_REACH) this.ahead(finer);
     if (lod === this.lod) return false;
     // A finer level still being built: keep this one meanwhile, unless the viewer is already close.
-    if (lod < this.lod && !this.entry.lods[lod] && d > T[lod] * WAIT_UNTIL) {
-      prebuild(this.entry, lod);
+    const now = performance.now();
+    if (lod < this.lod && !(this.entry.lods[lod] && this.head) && d > (now - this.born < YOUNG_MS ? YOUNG_NEAR : T[lod] * WAIT_UNTIL)) {
+      this.ahead(lod);
       return false;
     }
-    const now = performance.now();
     if (now - lastBuild < BUILD_INTERVAL_MS) return false;
     this.setLod(lod);
     const end = performance.now();
@@ -946,8 +976,19 @@ export class RealBody {
     return true;
   }
 
+  /** Have a finer LOD built ahead, and the head with it if there is none yet. */
+  private ahead(lod: number) {
+    prebuild(this.entry, lod);
+    if (!this.head && !headless.includes(this)) headless.push(this);
+  }
+
   setLod(lod: number) {
     this.lod = lod;
+    this.born = -Infinity;
+    if (lod < 3 && !this.head) {
+      this.makeHead();
+      if (this.avatar) this.mountHead();
+    }
     const av = this.avatar;
     if (!av) return;
     const mesh = av.mesh;
@@ -1044,7 +1085,7 @@ export class RealBody {
     this.look = app;
     release(old);
     const av = this.avatar;
-    this.makeHead();
+    if (this.head || this.lod < 3) this.makeHead();
     if (av) {
       this.eyes!.geometry = this.entry.eyes;
       this.eyes!.boundingSphere = this.entry.eyes.boundingSphere!.clone();
