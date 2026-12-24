@@ -45,6 +45,13 @@ describe('the conspiracy board', () => {
     expect(boardView(state(['quest-tabula-sicarii'], { [BOARD_FLAG]: true }))!.notes.map((n) => n.id)).toEqual(['leak', 'tabula-sicarii']);
   });
 
+  it('has the shopping list in the middle once Pudens has shown it, with what the player told him', () => {
+    const list = (v: string) => boardView(state([], { [BOARD_FLAG]: true, 'pudens-list': v }))!.notes.find((n) => n.id === 'list')!;
+    expect(list('quiet').text).toContain('Nails, forty, long ones');
+    expect(list('mine').text).toContain('Aricia');
+    expect(list('pig').text).toContain('Silver Pig');
+  });
+
   it('unmasks members by flag and counts a cell broken when all three are known (Act II)', () => {
     const flags: Record<string, boolean> = { [BOARD_FLAG]: true, 'board:mucapor': true };
     let v = boardView(state([], flags))!;
