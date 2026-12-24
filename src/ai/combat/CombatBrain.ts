@@ -242,7 +242,8 @@ export class CombatBrain {
       return;
     }
     if (this.state === 'flee') return;
-    if (P.prefersFlee && p.self.friendDown && this.losesHeart(hp)) {
+    // (never a man whose profile says that he neither yields nor runs)
+    if (P.prefersFlee && (P.fleeAt > 0 || P.yieldAt > 0) && p.self.friendDown && this.losesHeart(hp)) {
       this.setState('flee');
       I.flee = true;
       svc.releaseToken();

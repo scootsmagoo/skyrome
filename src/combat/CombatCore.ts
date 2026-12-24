@@ -1243,6 +1243,7 @@ export class CombatCore {
     const essential = def.essential && !def.isPlayer;
     const foes = def.isPlayer ? this.list.filter((o) => o.target === def).map((o) => o.id) : undefined;
     def.status = 'ko';
+    def.beaten = true;
     def.koUntil = this.now + (essential ? 3 : seconds);
     this.downed(def);
     def.view?.setDead(true);
@@ -1497,15 +1498,21 @@ export class CombatCore {
       return;
     }
     if (b.state === 'flee') {
-      // Away from whoever it runs from (the last to hit it, else its foe); gone at 30 m, or after 15 s.
+      // Away from whoever it runs from (the last to hit it, else its foe); gone at 30 m, out of sight for a moment, or after 15 s.
       const from = (c.lastHitBy ? this.get(c.lastHitBy) : null) ?? c.target ?? this.player;
       c.fleeSince ??= now;
-      if (!from || dist2D(from.position, c.position) > 30 || now - c.fleeSince > 15) {
+      const d = from ? dist2D(from.position, c.position) : Infinity;
+      if (from && (d > TIMING.away.near || dy(from.position, c.position) > HEIGHT.aware) && !this.sight(from, c)) c.unseenSince ??= now;
+      else c.unseenSince = null;
+      if (d > TIMING.away.far || now - c.fleeSince > TIMING.away.after || (c.unseenSince !== null && now - c.unseenSince > TIMING.away.unseen)) {
         c.status = 'fled';
         c.target = null;
         c.driven = false;
-        this.env.emit('combat:fled', { actorId: c.id });
-        this.env.emit('actor:killed', { victimId: c.id, killerId: from?.id, tags: this.outcomeTags(c, 'fled') });
+        // Somebody knocked out was beaten then; coming round minutes later and slinking off is no news.
+        if (!c.beaten) {
+          this.env.emit('combat:fled', { actorId: c.id });
+          this.env.emit('actor:killed', { victimId: c.id, killerId: from?.id, tags: this.outcomeTags(c, 'fled') });
+        }
         if (this.bout?.foes.has(c.id)) this.foeDown(c);
       }
     }
@@ -2166,7 +2173,8 @@ export class CombatCore {
   standUp(c: Combatant) {
     c.status = 'active';
     c.koUntil = Infinity;
-    c.fleeSince = null;
+    c.fleeSince = c.unseenSince = null;
+    c.beaten = false;
     c.target = null;
     c.lockTarget = null;
     c.view?.setDead(false);
