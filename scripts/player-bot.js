@@ -423,8 +423,6 @@
     L.fights.push(f);
     log('fight over', JSON.stringify(f));
     fight = null;
-    // (nobody cares for a drawn sword in the street)
-    if (pc.drawn) setTimeout(() => !fight && pc.drawn && tap('KeyR'), 1500);
     still();
   }
   /** The yield panel (CombatSystem.openYieldChoice): arrest them if that is offered, else spare. */
@@ -681,6 +679,8 @@
       const list = foes();
       if (list.length) return blows(list, dt);
       if (fight) return fightOver();
+      // (nobody cares for a drawn sword in the street)
+      if (pc.drawn && now() - swingT > 1500) (swingT = now()), tap('KeyR');
       const step = STEPS.find((s) => s[1]());
       if (!step) {
         still();
