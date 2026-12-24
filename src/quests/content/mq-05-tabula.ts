@@ -139,6 +139,11 @@ function campOpen(q: QuestContext): boolean {
 function syncOpen(q: QuestContext) {
   const open = campOpen(q);
   if (q.flag(CAMP_OPEN_FLAG) !== open) q.setFlag(CAMP_OPEN_FLAG, open);
+  if (q.stage === 'summons' && (open || q.vars.nightOver)) q.reveal('camp');
+  if (q.stage === 'gate' && open) {
+    q.reveal('gate');
+    q.completeObjective('rest');
+  }
 }
 
 /** At the gate while the camp is shut: say when to come (once per visit). */
@@ -185,7 +190,7 @@ function placeStairs(q: QuestContext) {
   const foot = stairFoot(g);
   if (foot && (q.stage === 'summons' || q.stage === 'night' || q.stage === 'search' || q.stage === 'gate')) mark(g, STAIRS, () => foot, 1.1, 'Go up', 'The stairs over the lamp shop');
   else unmark(g, STAIRS);
-  if (q.stage === 'gate' && q.flag(NIGHT_FLAG) === 'stairs') mark(g, BED, () => g.interiors?.toWorld?.(STAIR_CELL, { x: 5, y: 3.3, z: 9.8 }) ?? null, 0.6, 'Lie down', q.flag('mq05-lodger') === 'bed' ? 'The floor by the bed' : 'Festus’s bed');
+  if (q.stage === 'gate') mark(g, BED, () => g.interiors?.toWorld?.(STAIR_CELL, { x: 5, y: 3.3, z: 9.8 }) ?? null, 0.6, 'Lie down', q.flag('mq05-lodger') === 'bed' ? 'The floor by the bed' : 'Festus’s bed');
   else unmark(g, BED);
 }
 
@@ -408,8 +413,9 @@ const summons: QuestStageDef = {
   journal:
     'Pudens wants to see me tomorrow, at the couriers’ camp on the Caelian. First light. He said it in front of the whole Forum. Until then there’s a bed for me over the lamp shop. It was Festus’s, and it’s shorter than I am.',
   objectives: [
-    { id: 'bed', text: 'Get some sleep, over the lamp shop', optional: true, target: { kind: 'location', id: 'insula-mariorum' } },
-    { id: 'camp', text: 'Go to the camp on the Caelian at first light', target: { kind: 'location', id: GATE } },
+    // Not shown until the camp opens (syncOpen), or until the night has gone wrong: before that there is one thing to do.
+    { id: 'camp', text: 'Go to the camp on the Caelian', hidden: true, target: { kind: 'location', id: GATE } },
+    { id: 'bed', text: 'Go to bed, over the lamp shop', target: { kind: 'location', id: 'insula-mariorum' } },
   ],
   onEnter: (q) => {
     // mq-04 ended after midnight, or the date is already past 12 May: "tomorrow" is today.
@@ -467,7 +473,11 @@ const search: QuestStageDef = {
 const gate: QuestStageDef = {
   journal:
     'He had a tablet in his belt. THE NEW ONE. AT THE LAMPS, OR BEFORE THE CAMP. That’s me. It’s red wax, and there’s a horseman with a spear stamped on the frame. It’s the same as the one Festus carried.',
-  objectives: [{ id: 'gate', text: 'Get into the camp on the Caelian: show the guard Gratus’s token', target: { kind: 'npc', id: 'npc-custos-peregrinus' } }],
+  // One thing at a time: the camp is shut until first light, so until then the marker is on the bed (syncOpen).
+  objectives: [
+    { id: 'gate', text: 'Get into the camp on the Caelian: show the guard Gratus’s token', hidden: true, target: { kind: 'npc', id: 'npc-custos-peregrinus' } },
+    { id: 'rest', text: 'Lie down until first light, over the lamp shop', target: { kind: 'location', id: 'insula-mariorum' } },
+  ],
   onEnter: (q) => {
     stageNow(q);
     syncOpen(q);
