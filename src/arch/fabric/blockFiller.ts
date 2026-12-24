@@ -292,7 +292,8 @@ export function yardDressing(b: MeshBuilder, poly: Polygon, lots: readonly LotPl
     else {
       // (a prop that would straddle a step in the yard is left out)
       if (!placeProp(d, k, x, y, z, rng.range(0, Math.PI * 2), { rng, ground: H, maxStep: 0.15 })) continue;
-      if (k === 'puteal') spots.push({ id: `${prefix}yard:well${n}`, kind: 'well', position: new THREE.Vector3(x + 0.9, y, z), facing: -Math.PI / 2 });
+      // (people come to the well only where the court stands open to the street)
+      if (k === 'puteal' && walls.some((w) => w.open)) spots.push({ id: `${prefix}yard:well${n}`, kind: 'well', position: new THREE.Vector3(x + 0.9, y, z), facing: -Math.PI / 2 });
     }
     n++;
   }

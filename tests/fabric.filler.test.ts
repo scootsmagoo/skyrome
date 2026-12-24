@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { fillBlock, planLots } from '../src/arch/fabric/blockFiller';
+import { fillBlock, planLots, yardDressing } from '../src/arch/fabric/blockFiller';
+import { Rng } from '../src/core/Rng';
+import { MeshBuilder } from '../src/gfx/MeshBuilder';
+import type { Spot } from '../src/arch/fabric/types';
 import { MAX_BUILDING_HEIGHT } from '../src/arch/fabric/insula';
 import { distToPolygonEdge, pointInPolygon } from '../src/arch/fabric/polygon';
 import { convexOverlap, lotPoly, polygonContains } from '../src/arch/fabric/quad';
@@ -131,5 +134,22 @@ describe('fillBlock with avoid polygons', () => {
     const bb = dirt.geometry.boundingBox!;
     expect(bb.min.x).toBeLessThan(1);
     expect(bb.max.x).toBeGreaterThan(69);
+  });
+});
+
+describe('the well of a court', () => {
+  it('is a place to go only where the gate stands open', () => {
+    const court: Polygon = [[0, 0], [60, 0], [60, 60], [0, 60]];
+    const wells = (open: boolean) => {
+      let n = 0;
+      for (let seed = 0; seed < 8; seed++) {
+        const spots: Spot[] = [];
+        yardDressing(new MeshBuilder(), court, [], [{ a: [28, 0.2], b: [31, 0.2], gate: true, open, seed: 1, run: 1 }], [], () => 0, new Rng(seed), spots, '');
+        n += spots.filter((s) => s.kind === 'well').length;
+      }
+      return n;
+    };
+    expect(wells(true)).toBeGreaterThan(3);
+    expect(wells(false)).toBe(0);
   });
 });
