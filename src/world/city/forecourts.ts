@@ -214,7 +214,8 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
   }
   // (Cells of the next square of the plan go on from here, and other materials beside: no skirt between them.)
   const on = (x: number, z: number) => { const i = g.index(x, z); return i >= 0 && mine(i) > 0; };
-  for (const s of sheets.values()) emitSheet(b, s, { ...o, seam: (p, r) => { const mx = (p.x + r.x) / 2, mz = (p.z + r.z) / 2, l = Math.hypot(r.x - p.x, r.z - p.z) || 1, ex = ((r.z - p.z) / l) * 0.05, ez = (-(r.x - p.x) / l) * 0.05; return on(mx + ex, mz + ez) && on(mx - ex, mz - ez); } });
+  // (No skirts: its edge is a finger over the ground at most, or under a neighbour. They were a fifth of all the streets' triangles.)
+  for (const s of sheets.values()) emitSheet(b, s, { ...o, skirts: false, seam: (p, r) => { const mx = (p.x + r.x) / 2, mz = (p.z + r.z) / 2, l = Math.hypot(r.x - p.x, r.z - p.z) || 1, ex = ((r.z - p.z) / l) * 0.05, ez = (-(r.x - p.x) / l) * 0.05; return on(mx + ex, mz + ez) && on(mx - ex, mz - ez); } });
 }
 
 /** The squares of `n` cells of the plan that have any of it: [ix0, ix1, iz0, iz1]. */
