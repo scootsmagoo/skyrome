@@ -37,6 +37,15 @@ const maxIntensity = (game: Game) => Math.max(...lights(game).map((l) => l.inten
 const glowPos = (pool: LightPool, i: number) => [pool.glows.pos.getX(i), pool.glows.pos.getY(i), pool.glows.pos.getZ(i)];
 
 describe('light pool handles', () => {
+  it('says how much light falls on a point, without one of the lamps', () => {
+    const pool = new LightPool(fakeGame(night()));
+    pool.request({ position: { x: 2, y: 0, z: 0 }, intensity: 8, distance: 100 });
+    const mine = pool.request({ position: { x: 0, y: 1, z: 0 }, intensity: 5 });
+    run(pool, 0.1);
+    expect(pool.at({ x: 0, y: 0, z: 0 }, mine)).toBeCloseTo(2, 2);
+    expect(pool.at({ x: 0, y: 0, z: 0 })).toBeGreaterThan(6);
+    expect(pool.at({ x: 0, y: 0, z: 500 })).toBe(0);
+  });
   it('a removed handle never writes into another light’s glow slot', () => {
     const game = fakeGame(night());
     const pool = new LightPool(game);

@@ -95,8 +95,8 @@ and facing the camera, above the dialogue panel. It **cuts**, never swings, and 
   The player's own figure is left out of pictures of other people. Nobody over 14 m away is framed.
 - First person: the eye stays, turns and zooms. Settings > Interface > Conversation camera (`talkCamera: false`) keeps the player's own view.
 - The world is paused, so the camera's system keeps the people near by breathing, turns the two to each other (at the cut, unseen), plays the 'talk' gesture while a
-  line is being said, stops work, and puts everybody back afterwards. `actors/avatar/real/faces.ts` moves the speaker's jaw. From dusk to dawn a small pool light falls on the face;
-  by day the exposure is raised for somebody in the shade (`TALK_CAMERA.shade`), set at the cut.
+  line is being said (not for people who sit or lie), stops work, and puts everybody back afterwards. `actors/avatar/real/faces.ts` moves the speaker's jaw. A pool light tops the face up to
+  `TALK_CAMERA.lamp` (night; by day in the shade) less what falls on it already (`game.lights.at`). By day the exposure is raised for somebody in the shade (`TALK_CAMERA.shade`), set at the cut.
 - The picture is not darkened: only `.dlg-box::before`, the strip behind the text, is, enough for 4.5:1 over sunlit marble (`tests/dialogue-contrast.test.ts`).
 `tests/talk-camera.test.ts`.
 

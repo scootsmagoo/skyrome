@@ -9,7 +9,7 @@
  *
  * The world is paused during a conversation, so everything that lives in one is driven from here: the
  * people near by breathe, the speaker turns to whom they speak to (at the cut, unseen) and uses their
- * hands, the listeners look at them, and after dark a small lamp's worth of light falls on the face.
+ * hands, the listeners look at them, and in the dark or the shade a small lamp's worth of light falls on the face.
  * The jaw is moved by actors/avatar/real/faces.ts.
  */
 import * as THREE from 'three';
@@ -54,8 +54,12 @@ export const TALK_CAMERA = {
   letter: 0.055,
   /** By day the picture is opened up so much for somebody who stands in the shade (exposure). */
   shade: 1.7,
-  /** The light on the speaker after dark (street scenes at night are nearly black without it). */
-  lamp: { color: 0xffcf9a, intensity: 3.6, distance: 5 },
+  /**
+   * The light on the speaker's face: `night` after dark (a street is nearly black without it), a little paler
+   * light by `day` in the shade. What falls on them already (a lamp on the table) is taken off it. It hangs so far
+   * `out` toward the camera and so far `up`: nearer, and it burns a spot into a cloak.
+   */
+  lamp: { night: 2.2, day: 1.2, warm: 0xffcf9a, pale: 0xfff3e4, out: 1.5, up: 0.9, distance: 6 },
 };
 
 type V3 = { x: number; y: number; z: number };
@@ -130,7 +134,7 @@ interface Body {
 }
 const bodyOf = (a: Actor) => a.avatar as unknown as Body | null;
 
-/** Not on their feet: they talk with the head only. */
+/** Not on their feet: they talk with the head only (the gesture is made standing, and they would get up for it). */
 const SETTLED = new Set(['sit', 'sitGround', 'sleep', 'pray', 'lean']);
 /** What people leave off doing while they talk. */
 const BUSY = new Set(['work', 'sweep', 'cheer', 'drill']);
@@ -161,6 +165,8 @@ export class TalkCamera implements System {
   private lamp: LightHandle | null = null;
   /** The sky's own exposure setting, while this one is on top of it. */
   private bias: number | null = null;
+  /** The one in the picture stands in the shade (or the sun is down). */
+  private shaded = false;
 
   constructor(
     private readonly game: Game,
@@ -346,7 +352,7 @@ export class TalkCamera implements System {
     if (speaker && this.gestureIn <= 0 && this.sinceView < 0.4 + view.text.length * TALK_CAMERA.letter) {
       const b = bodyOf(speaker);
       const loop = b?.anim?.idleLoop;
-      if (b?.play && !b.isBusy?.() && !talkMark(this.game, speaker.id)?.fixed && loop !== 'sleep') b.play('talk');
+      if (b?.play && !b.isBusy?.() && !talkMark(this.game, speaker.id)?.fixed && !(loop && SETTLED.has(loop))) b.play('talk');
       this.gestureIn = TALK_CAMERA.gesture;
     }
     avatarLod.beginFrame();
@@ -382,19 +388,28 @@ export class TalkCamera implements System {
     if (!sky) return;
     this.bias ??= sky.exposureBias;
     const sun = sky.sunDir;
-    const shaded = !!at && !sky.indoor && (sun.y < 0.03 || !!this.game.physics.raycast(at, sun, 90, Layer.World));
+    const shaded = (this.shaded = !!at && !sky.indoor && (sun.y < 0.03 || !!this.game.physics.raycast(at, sun, 90, Layer.World)));
     sky.exposureBias = this.bias * (shaded ? 1 + (TALK_CAMERA.shade - 1) * (1 - sky.lampFactor) : 1);
     this.game.renderer.toneMappingExposure = sky.exposure * sky.exposureBias;
     if (!at) this.bias = null;
   }
 
-  /** Between the speaker and the camera, a little above: only lit from dusk to dawn, and no flame to see. */
+  /** Between the speaker and the camera, above them both; no flame to see. */
   private shine(at: V3, from: V3) {
+    const { lights, sky } = this.game;
+    const { night, day, warm, pale, out, up, distance } = TALK_CAMERA.lamp;
+    this.lamp ??= lights?.request({ position: at, distance, intensity: 0, dayScale: 1, glow: 0, priority: 4 }) ?? null;
+    if (!this.lamp) return;
+    const dark = clamp(sky?.lampFactor ?? 1, 0, 1);
+    const want = sky?.indoor ? night : (this.shaded ? day : 0) * (1 - dark) + night * dark;
+    const lit = want - (lights.at?.(at, this.lamp) ?? 0);
+    this.lamp.setEnabled(lit > 0.05);
+    if (lit <= 0.05) return;
     dir.set(from.x - at.x, 0, from.z - at.z).normalize();
-    dir.set(at.x + dir.x * 1.1, at.y + 0.4, at.z + dir.z * 1.1);
-    this.lamp ??= this.game.lights?.request({ position: dir, ...TALK_CAMERA.lamp, night: true, glow: 0, priority: 4 }) ?? null;
-    this.lamp?.setPosition(dir);
-    this.lamp?.setEnabled(true);
+    dir.set(at.x + dir.x * out, at.y + up, at.z + dir.z * out);
+    this.lamp.setPosition(dir);
+    this.lamp.setIntensity(lit * (out * out + up * up));
+    this.lamp.setColor(dark > 0.5 || sky?.indoor ? warm : pale);
   }
 
   // ---------------------------------------------------------------- where the camera can stand

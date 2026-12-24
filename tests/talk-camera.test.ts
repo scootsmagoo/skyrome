@@ -73,13 +73,14 @@ function world(viewMode: 'first' | 'third' = 'third') {
   const people = [player, person('npc', 0, -2), person('other', 2.5, -2), person('far', 0, -40)];
   for (const p of people) p.avatar = { root: { visible: true }, eyeHeight: 1.6, isBusy: () => false, play: () => p.gestures++, lookAt: (v: THREE.Vector3 | null) => (p.looking = v), anim: { idleLoop: 'stand' } };
   const lit: boolean[] = [];
+  const power: number[] = [];
   const game = {
     camera, paused: true, drawn: 0,
     invalidate() { this.drawn++; },
     settings: { data: { fov: 70, talkCamera: undefined as boolean | undefined } },
     dialogue: { view: null as View | null },
     player,
-    lights: { request: () => ({ setPosition() {}, setEnabled: (on: boolean) => lit.push(on) }) },
+    lights: { others: 0, at() { return this.others; }, request: () => ({ setPosition() {}, setColor() {}, setIntensity: (i: number) => power.push(i), setEnabled: (on: boolean) => lit.push(on) }) },
     actors: {
       get: (id: string) => people.find((p) => p.id === id),
       all: () => people,
@@ -105,7 +106,7 @@ function world(viewMode: 'first' | 'third' = 'third') {
   /** Who stands in the middle of the picture. */
   const shown = () => people.filter((p) => Math.abs(new THREE.Vector3(p.position.x, 1.6, p.position.z).project(camera).x) < 0.12 && camera.position.distanceTo(p.position) < 4).map((p) => p.id);
   const by = (id: string) => people.find((p) => p.id === id)!;
-  return { camera, game, run, say, shown, by, lit, talk };
+  return { camera, game, run, say, shown, by, lit, power, talk };
 }
 
 describe('TalkCamera', () => {
@@ -222,6 +223,26 @@ describe('TalkCamera', () => {
     w.game.dialogue.view = null;
     w.run(0.1);
     expect(w.lit.at(-1)).toBe(false);
+  });
+  it('leaves the light of a lamp that is there already, and adds only what is missing', () => {
+    const w = world();
+    w.say('npc');
+    w.run(0.1);
+    const full = w.power.at(-1)!;
+    w.game.lights.others = TALK_CAMERA.lamp.night / 2;
+    w.run(0.1);
+    expect(w.power.at(-1)).toBeCloseTo(full / 2);
+    w.game.lights.others = 9;
+    w.run(0.1);
+    expect(w.lit.at(-1)).toBe(false);
+  });
+  it('lets somebody who sits stay sitting: the gesture is made on two feet', () => {
+    const w = world();
+    (w.by('npc').avatar as { anim: { idleLoop: string } }).anim.idleLoop = 'sit';
+    w.say('npc');
+    w.run(3);
+    expect(w.by('npc').gestures).toBe(0);
+    expect(w.by('npc').synced).toBeGreaterThan(20);
   });
   it('opens the lens for somebody in the shade by day, not in the sun, and closes it again', () => {
     for (const [shade, lamps, want] of [[true, 0, TALK_CAMERA.shade], [false, 0, 1], [true, 1, 1]] as const) {

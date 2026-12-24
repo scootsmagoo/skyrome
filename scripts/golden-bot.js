@@ -356,7 +356,19 @@
         const r = game.physics.raycast({ x: p.position.x, y: p.position.y + h, z: p.position.z }, { x: fx / fl, y: 0, z: fz / fl }, 3, 1);
         return r ? +r.distance.toFixed(2) : '-';
       });
-      const diag = `wp ${Math.round(c.x)},${Math.round(c.z)} ${fl.toFixed(1)}m ahead[${ahead.join(' ')}] grounded=${p.grounded}`;
+      // Who or what touches the player there (any layer: a person, a cart, a wall), and what the grid makes of the spot.
+      const near = (game.physics.overlapSphere?.({ x: p.position.x + (fx / fl) * 0.3, y: p.position.y + 0.8, z: p.position.z + (fz / fl) * 0.3 }, 0.55) ?? [])
+        .filter((o) => o.collider !== p.body?.collider)
+        .map((o) => {
+          const layer = o.collider.collisionGroups() >>> 16;
+          const at = o.collider.translation();
+          return `${layer === 1 ? 'world' : layer === 2 ? 'self' : layer === 4 ? 'person' : 'layer ' + layer}${o.owner?.id ? ' ' + o.owner.id : ''} @${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)}`;
+        })
+        .filter((t) => !t.startsWith('self'));
+      const grid = game.population?.nav?.grid;
+      const people = (game.population?.people ?? []).filter?.((q) => q.position && dist(q.position) < 1.2).length ?? '?';
+      const spot = `${p.position.x.toFixed(1)},${p.position.y.toFixed(1)},${p.position.z.toFixed(1)} grid ${grid?.ready?.(p.position.x, p.position.z)}/${grid?.ready?.(c.x, c.z)} reach ${grid?.reachable?.(p.position.x, p.position.z)}/${grid?.reachable?.(c.x, c.z)} led ${pathLed} people ${people} by [${near.slice(0, 5).join('; ')}]`;
+      const diag = `at ${spot} wp ${Math.round(c.x)},${Math.round(c.z)} ${fl.toFixed(1)}m ahead[${ahead.join(' ')}] grounded=${p.grounded}`;
       snag('stuck', `${Math.round(far)} m from ${L.goal?.text ?? 'the marker'} :: ${diag}`);
       unstuck();
     }

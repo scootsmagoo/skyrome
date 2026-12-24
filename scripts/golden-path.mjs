@@ -67,6 +67,8 @@ while (Date.now() - t0 < minutes * 60000) {
   if (args.trace) console.log(`  trace ${Math.round((Date.now() - t0) / 1000)} s  at ${s.pos.join(',')}  hour ${s.hour}  ${s.goal ?? ''}`);
   const snags = await page.evaluate((from) => window.__gp.snags.slice(from).map((x) => ({ ...x })), snagSeen);
   for (const x of snags) console.log(`  ${String(x.t).padStart(6)} s  snag ${x.kind}: ${x.detail}  [${x.goal}] at ${x.pos.join(',')}`);
+  // What the player sees where it jams (the bot tries the other path for 8 s before it is moved on).
+  if (args.shots && snags.length) await page.screenshot({ path: join(outDir, `gp-snag-${String(snagSeen).padStart(2, '0')}-${snags[0].pos.join('_')}.png`) });
   snagSeen += snags.length;
   const errs = await page.evaluate((from) => window.__gp.errors.slice(from), errorSeen);
   for (const x of errs) console.log(`  bot error: ${x}`);
