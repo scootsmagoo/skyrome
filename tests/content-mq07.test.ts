@@ -1289,7 +1289,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(w.rpg.inventory.denarii - den).toBe(150);
       expect(w.rpg.sheet.baseSkillLevel('rhetoric')).toBeGreaterThan(rhet);
       expect(w.rpg.sheet.baseSkillLevel('locks-seals')).toBeGreaterThan(locks);
-      expect(w.banners.filter((b) => b.title === 'The Eastern Gold')).toEqual([expect.objectContaining({ title: 'The Eastern Gold', subtitle: 'That’s one of the four' })]);
+      expect(w.banners.filter((b) => b.title === 'The Eastern Gold')).toEqual([expect.objectContaining({ title: 'The Eastern Gold', subtitle: 'That’s one of the four. Ask Pudens for the next' })]);
       expect(board(w).broken).toBe(1);
     });
 
