@@ -357,7 +357,7 @@ full favor, hold E for the crowd's gifts (5–50 den., wine for 40 stamina, a 20
 Noric gladius); favor then resets to 60. When you yield, missio spares you at 50 or more, half
 the time at 30–49, one in ten below that (always on Tiro). In a lusio, a refused missio or a
 knockout means the Saniarium and the `injured` condition. The purse is base × (1 + favor/100),
-paid once.
+paid once. The meter leaves the screen 4 s after the bout (`ArenaBout.crowdIn`).
 
 ## Combat AI (`src/ai/combat/`)
 
