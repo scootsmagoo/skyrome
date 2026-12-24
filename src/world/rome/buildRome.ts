@@ -11,6 +11,7 @@ import { buildBridges } from '../bridges';
 import { buildCity } from '../city';
 import { buildLandmarks } from '../landmarks/buildLandmarks';
 import { buildWater } from '../water';
+import { sampleGround } from './naturalGround';
 import { footprintRadius } from '../landmarks/footprint';
 import { dressTerrain } from '../terrain/dress';
 import { Terrain } from '../terrain/Terrain';
@@ -130,11 +131,22 @@ function v2Elevation(lm: atlas.Landmark, v2: atlas.Landmark | undefined): Pick<T
   return { elevationV2: v2.baseElevation ?? 'mean' };
 }
 
+/** What the whole city's ground is made from (but the landmarks' pads). */
+function groundSpec(spacing = 2) {
+  const { BASE_ELEVATION, HILLS, LOWLANDS, RIVERS, ISLANDS, ROADS, BRIDGES } = atlas;
+  return { src: { BASE_ELEVATION, HILLS, LOWLANDS, RIVERS, ISLANDS, ROADS, BRIDGES, bounds: atlas.CITY_BOUNDS }, opts: { spacing, profile: terrainProfile() } };
+}
+
+let groundPromise: ReturnType<typeof sampleGround> | null = null;
+/** Start sampling the ground in workers now (boot.ts, before anything else); buildRome waits for it. */
+export function primeGround(spacing?: number) {
+  const { src, opts } = groundSpec(spacing);
+  return (groundPromise ??= sampleGround(src, opts));
+}
+
 export async function buildRome(game: Game, opts: BuildRomeOptions = {}) {
   const report = opts.onProgress ?? (() => {});
   const extent = opts.extent ?? 'core';
-  // Terrain always covers the whole city (cheap) so distant hills frame the view.
-  const bounds = atlas.CITY_BOUNDS;
   // The core (+350 m) and the regions built to its detail (atlas.DETAIL_REGIONS).
   // Phones (gfx/mobileLite `area`): the playable core only, the skyline beyond it left out (boot memory).
   const landmarkBounds = extent === 'core' && lite.area ? expand(atlas.CORE_BOUNDS, 150)
@@ -142,20 +154,10 @@ export async function buildRome(game: Game, opts: BuildRomeOptions = {}) {
 
   report(0.02, 'Surveying the seven hills');
   await tick();
-  const hmProfile = terrainProfile();
-  const hm = buildHeightmap(
-    {
-      BASE_ELEVATION: atlas.BASE_ELEVATION,
-      HILLS: atlas.HILLS,
-      LOWLANDS: atlas.LOWLANDS,
-      RIVERS: atlas.RIVERS,
-      ISLANDS: atlas.ISLANDS,
-      ROADS: atlas.ROADS,
-      BRIDGES: atlas.BRIDGES,
-      bounds,
-    },
-    { spacing: opts.spacing ?? 2, pads: landmarkPads(landmarkBounds), profile: hmProfile },
-  );
+  const { src, opts: ground } = groundSpec(opts.spacing);
+  const natural = await primeGround(opts.spacing);
+  groundPromise = null;
+  const hm = buildHeightmap(src, { ...ground, pads: landmarkPads(landmarkBounds), natural: natural ?? undefined });
   game.heightmap = hm;
 
   report(0.2, 'Laying the ground');
