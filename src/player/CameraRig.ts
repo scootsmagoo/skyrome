@@ -141,7 +141,9 @@ export class CameraRig implements System {
       offset.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).multiplyScalar(Math.sign(out) || 1);
       // A wall beside the shoulder: the pivot stays on this side of it, or the camera looks out from inside.
       const beside = Math.abs(out) > 0.05 ? physics.raycast(pivot, offset, Math.abs(out) + CAMERA.collisionPadding, Layer.World | Layer.CameraBlock) : null;
-      const room = beside ? clamp(beside.distance - CAMERA.collisionPadding, 0, Math.abs(out)) : Math.abs(out);
+      let room = beside ? clamp(beside.distance - CAMERA.collisionPadding, 0, Math.abs(out)) : Math.abs(out);
+      // Pressed close in a fight, a full shoulder's width would put the player out of the picture.
+      if (this.framingDistance > 0) room *= clamp(this.currentDist / 1.5, 0.35, 1);
       this.shoulderRoom += (room - this.shoulderRoom) * damp(room < this.shoulderRoom ? 18 : 5, dt);
       offset.multiplyScalar(Math.min(this.shoulderRoom, Math.abs(out)));
       pivot.add(offset).lerp(eye, 1 - this.blend);

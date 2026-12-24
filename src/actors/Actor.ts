@@ -518,6 +518,7 @@ export type ActionClip =
   /** A drunk's swing carries him on, stumbling, after it met nothing. */
   | 'lurch'
   | 'knockdown'
+  | 'pitchOver'
   | 'death'
   | 'drawWeapon'
   | 'sheathWeapon'

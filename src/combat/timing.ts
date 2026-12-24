@@ -130,7 +130,7 @@ export const TIMING = {
   /** A heavy swing that met nothing carries the swinger on: longer to recover. */
   overcommit: 0.55,
   /** A drunk's: the chance he goes down with it, else how long he staggers. */
-  drunk: { fall: 0.4, stagger: 1.4 },
+  drunk: { fall: 0.4, stagger: 1.4, carry: { distance: 0.5, time: 0.32 } },
   /** Light swings closer together than this are one string (foes learn to read it). */
   stringGap: 0.7,
   /** Stagger after a guard break (§6.4). */

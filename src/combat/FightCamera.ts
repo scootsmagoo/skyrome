@@ -26,6 +26,8 @@ export const FRAME = {
   shoulder: 0.2,
   /** Foes nearer than this are framed (m). */
   near: 7,
+  /** In first person his chest is kept within this of the middle of the picture, up and down (rad). */
+  head: 0.12,
   /** After a look by hand the view is left alone (s). */
   handsOff: 1.1,
   /** Seconds to come round; and the fastest it turns, rises and tips (rad/s). */
@@ -68,7 +70,7 @@ export class FightCamera {
     const p = this.game.player;
     const third = p.viewMode === 'third';
     if (rig) this.shoulder(rig, dt, pc, lock);
-    const t = lock ?? (third ? this.nearest(pc) : null);
+    const t = lock ?? this.nearest(pc);
     this.foe = t;
     if (!t || !this.enabled) {
       if (rig) rig.framingDistance = 0;
@@ -81,10 +83,19 @@ export class FightCamera {
     const d = Math.hypot(dx, dz) || 1;
     if (!third) {
       // First person: the view tracks the target's chest with a 0.15 s lag.
-      const k = damp(1 / 0.15, dt);
-      p.yaw += wrapAngle(Math.atan2(-dx, -dz) - p.yaw) * k;
       const dy = t.position.y + t.body.height * 0.72 - (p.position.y + p.eyeHeight);
-      p.pitch += (Math.atan2(dy, d) - p.pitch) * k;
+      const chest = Math.atan2(dy, d);
+      if (lock) {
+        const k = damp(1 / 0.15, dt);
+        p.yaw += wrapAngle(Math.atan2(-dx, -dz) - p.yaw) * k;
+        p.pitch += (chest - p.pitch) * k;
+      } else {
+        // Without a lock only up and down: on a stair the man above you is a pair of feet, else.
+        const now = this.game.elapsed;
+        if (this.game.input.lookActive) this.lookedAt = now;
+        const over = chest - clamp(chest, p.pitch - FRAME.head, p.pitch + FRAME.head);
+        if (over && Math.abs(wrapAngle(lineTo(p.position, t.position) - p.yaw)) < 0.8 && now - this.lookedAt >= FRAME.handsOff) p.pitch += clamp(over * damp(1 / FRAME.ease, dt), -FRAME.rise * dt, FRAME.rise * dt);
+      }
       if (rig) rig.framingDistance = 0;
       this.settle(rig, dt);
       return;

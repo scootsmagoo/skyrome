@@ -162,7 +162,7 @@ game.combat.danger.trigger('vicus-tuscus-south'); // stage a night mugging now
   scatters and nearby guards fight you. With a bounty, a guard who sees you walks up ("Stop right
   there!") and talks: pay the fine, a word (bounty under 200), a bribe (a corruptible guard, 200 or
   less), the Carcer (days pass, you walk out at its door), or resist (+50 %, guards attack on
-  sight for a game hour, `CRIME.resistHours`, then come to arrest again). Walking away from the talk is resisting; running from the guard adds 10 %. At 1,000 or
+  sight for a game hour, `CRIME.resistHours`, then come to arrest again). Closing the talk (Tab, Esc) is going quietly; running from the guard adds 10 %. At 1,000 or
   more guards attack on sight; hold Y while they fight you to give up into the same talk.
   **Accidents:** a stray blow on a bystander while a real enemy is on you (`CombatCore.accident`,
   `TIMING.graze`) is a scratch and a yelp (`combat:graze`: they swear and run), no assault. Aimed at

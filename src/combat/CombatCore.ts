@@ -702,7 +702,7 @@ export class CombatCore {
       return;
     }
     if (this.env.rng() < D.fall) {
-      this.knockdown(c, null);
+      this.pitchOver(c);
       this.env.sfx('hit.punch', c.position, 0.9);
       this.env.sfx(this.voice(c, 'pain'), this.chest(c), 0.7);
     } else {
@@ -1172,6 +1172,20 @@ export class CombatCore {
     c.stun = { kind: 'knockdown', until: this.now + TIMING.knockdownTime };
     c.view?.play('knockdown', { speed: 2.75 / TIMING.knockdownTime });
     if (by) this.push(c, by, TIMING.steps.knockdown, 0.5);
+  }
+
+  /** Down on his face, the way he was going: a drunk after his own swing. */
+  private pitchOver(c: Combatant) {
+    c.action = null;
+    c.stun = { kind: 'knockdown', until: this.now + TIMING.knockdownTime };
+    c.view?.play('pitchOver', { speed: 2.75 / TIMING.knockdownTime });
+    // His own weight takes him on, unless there is a wall.
+    const F = TIMING.drunk.carry;
+    const x = Math.sin(c.heading);
+    const z = Math.cos(c.heading);
+    const p = c.position;
+    if (this.env.nav?.blocked(p.x, p.z, p.x + x * F.distance, p.z + z * F.distance, p.y, c.body.radius)) return;
+    c.motion = { vx: (x * F.distance) / F.time, vz: (z * F.distance) / F.time, until: this.now + F.time, accel: 60 };
   }
 
   /** A flinch interrupts only a light wind-up, never a block, a dodge or a recovery (§6.5). */

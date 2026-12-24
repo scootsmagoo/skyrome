@@ -105,7 +105,7 @@ export function viewDown(cam: P3, player: P3, foe: P3, halfV: number): number {
   const me = Math.atan2(cam.y - player.y - 1.15, dp);
   const him = Math.atan2(cam.y - foe.y - 1.5, df);
   // The foe's head stays inside the upper edge whatever becomes of the player's feet.
-  return Math.min((me + him) / 2, him + halfV * 0.72);
+  return Math.min(me * 0.55 + him * 0.45, him + halfV * 0.76);
 }
 
 const cam: P3 = { x: 0, y: 0, z: 0 };
