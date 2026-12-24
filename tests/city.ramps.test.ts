@@ -43,8 +43,9 @@ describe('a wall across a bridge ramp', () => {
     const { hm, plan } = gameFixture();
     const H = (x: number, z: number) => hm.heightAt(x, z);
     const bridges = new Map(atlas.BRIDGES.map((br) => [br.id, { layout: bridgeLayoutFor(br as never, hm, atlas.RIVERS[0] as never).layout }]));
-    const box = (x: number, z: number) => Math.hypot(x + 291, z - 84) < 150;
-    const graph = buildStreetGraph(plan, streetWork(plan, H, box, 128), { bridges } as never, box);
+    const box = { minX: -440, maxX: -140, minZ: -66, maxZ: 234 };
+    const inBox = (x: number, z: number) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ;
+    const graph = buildStreetGraph(plan, streetWork(plan, H, box, 128), { bridges } as never, inBox);
     const foot = at(-13.5, 0);
     const n = graph.nodes.find((q) => Math.hypot(q.x - foot[0], q.z - foot[1]) < 1.2);
     expect(n).toBeDefined();
