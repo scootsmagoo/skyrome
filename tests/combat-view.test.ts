@@ -5,6 +5,11 @@ import { chooseShot, lookFrom, pastPlayer, SHOT, viewDown, type P3, type ShotRay
 import { FADE, PeopleFade, besideLine, nearSolid } from '../src/combat/PeopleFade';
 import { shoulderOut } from '../src/player/CameraRig';
 import type { Actor } from '../src/actors/Actor';
+import { FightCamera } from '../src/combat/FightCamera';
+import type { CombatCore } from '../src/combat/CombatCore';
+import type { Combatant } from '../src/combat/Combatant';
+import type { Game } from '../src/core/Game';
+import type { CameraRig } from '../src/player/CameraRig';
 
 const player: P3 = { x: 0, y: 0, z: 0 };
 /** The foe 1.8 m to the north: a camera with yaw 0 looks from the player to him. */
@@ -102,6 +107,48 @@ describe('the fight camera', () => {
     const cam = { x: 0.3, y: 3.4, z: 0.4 };
     const down = viewDown(cam, player, { x: 0, y: 0, z: -2 }, 0.55);
     expect(Math.atan2(cam.y - 1.7, 2.4)).toBeGreaterThan(down - 0.55);
+  });
+});
+
+describe('the camera at work', () => {
+  it('a wall at the player\'s back: round to the side of the fight, low, while the body goes on facing the foe', () => {
+    const boxes: Box[] = [[-20, 20, 0, high, 0.6, 2]];
+    const p = { viewMode: 'third', position: new THREE.Vector3(), velocity: new THREE.Vector3(), yaw: 0.2, pitch: -0.2, zoom: 3.4, stanceTurn: 0 };
+    const game = {
+      player: p,
+      elapsed: 0,
+      input: { lookActive: false },
+      camera: new THREE.PerspectiveCamera(60, 1.6),
+      physics: {
+        raycast: (a: P3, d: P3, max: number) => {
+          const t = hit(boxes, a, d, max);
+          return t < max ? { distance: t } : null;
+        },
+      },
+    };
+    game.camera.position.set(0, 2, 0.4);
+    const me = { active: true, drawn: true, position: p.position } as unknown as Combatant;
+    const foe = { id: 'foe', active: true, target: me, position: new THREE.Vector3(0, 0, -1.8), body: { height: 1.8 }, attacking: () => false } as unknown as Combatant;
+    const core = { playerInCombat: true, list: [me, foe] } as unknown as CombatCore;
+    const rig = { shoulderSide: 1, shoulderLent: 0, shoulderExtra: 0.38, currentDist: 2.4, framingDistance: 0, lift: 0, tilt: 0 };
+    const view = new FightCamera(game as unknown as Game, core, { orbit: () => 1, struck: () => null });
+    let fastest = 0;
+    for (let i = 0; i < 150; i++) {
+      const was = p.yaw;
+      game.elapsed += 1 / 60;
+      view.update(1 / 60, rig as unknown as CameraRig, me, null);
+      fastest = Math.max(fastest, Math.abs(p.yaw - was) * 60);
+    }
+    expect(Math.abs(p.yaw)).toBeGreaterThan(0.7);
+    expect(rig.lift).toBeLessThan(0.45);
+    expect(fastest).toBeLessThan(1.6);
+    // The stance's heading is the camera's plus this: straight at him.
+    expect(p.yaw + p.stanceTurn).toBeCloseTo(0, 1);
+    // The fight over, the body is the camera's again.
+    (foe as { active: boolean }).active = false;
+    for (let i = 0; i < 90; i++) view.update(1 / 60, rig as unknown as CameraRig, me, null);
+    expect(p.stanceTurn).toBe(0);
+    expect(rig.shoulderLent).toBe(0);
   });
 });
 
