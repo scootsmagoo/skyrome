@@ -14,7 +14,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-bassulus',
     name: 'Bassulus',
-    title: 'Butcher, leader of the scutarii',
+    title: 'Butcher',
     home: 'meta-sudans:front',
     schedule: [
       { from: at('h8'), at: 'meta-sudans:front', activity: 'stand' },
@@ -38,7 +38,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-anicetus',
     name: 'Anicetus',
-    title: 'Tanner, leader of the parmularii',
+    title: 'Tanner',
     home: 'meta-sudans:front',
     schedule: [
       { from: at('h8'), at: 'meta-sudans:front', activity: 'stand' },
@@ -63,7 +63,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-florus',
     name: 'Marcus Tuccius Florus',
-    title: 'Cooper of the Velabrum',
+    title: 'Cooper',
     home: 'insula-tuccii',
     schedule: [
       { from: at('v3'), at: 'insula-tuccii', activity: 'pray' }, // the Lemuria rite at midnight
@@ -108,7 +108,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-prima',
     name: 'Iulia Prima',
-    title: 'Widow of a stonemason, third floor',
+    title: 'Widow, third floor',
     home: 'insula-nutans',
     schedule: [
       { from: at('h1'), at: 'lacus-velabri', activity: 'work' },
@@ -132,7 +132,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-sutor-nutans',
     name: 'Felix the cobbler',
-    title: 'Cobbler, ground floor of the Leaning Insula',
+    title: 'Cobbler, ground floor',
     home: 'insula-nutans-taberna',
     schedule: shift('insula-nutans-taberna', 'work', 'h1', 'v2'),
     dialogue: 'npc-nutans-tenants',
@@ -149,7 +149,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-senes-nutans',
     name: 'Fabia',
-    title: 'Old tenant of the Leaning Insula (with her husband)',
+    title: 'Tenant',
     home: 'insula-nutans-scalae',
     schedule: shift('insula-nutans-scalae', 'sit', 'h1', 'v2'),
     dialogue: 'npc-nutans-tenants',
@@ -166,7 +166,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-syri-nutans',
     name: 'Abdes',
-    title: 'Syrian tenant of the Leaning Insula',
+    title: 'Tenant',
     home: 'insula-nutans-tectum',
     schedule: shift('insula-nutans-tectum', 'stand', 'h1', 'v2'),
     dialogue: 'npc-nutans-tenants',
@@ -184,7 +184,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-callistus',
     name: 'Callistus',
-    title: 'Rent collector of the Leaning Insula',
+    title: 'Rent collector',
     home: 'insula-nutans',
     schedule: [
       { from: at('h2'), at: 'insula-nutans', activity: 'work' }, // collects
@@ -206,7 +206,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-dento',
     name: 'Sextus Furius Dento',
-    title: 'Apparitor of the aediles',
+    title: 'Market officer',
     home: 'rostra:front',
     schedule: [
       { from: at('h2'), at: 'rostra:front', activity: 'work' }, // by the aediles' tribunal
@@ -274,7 +274,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-antiochus',
     name: 'Antiochus of Aphrodisias',
-    title: 'Stone carver of the Column’s frieze',
+    title: 'Stone carver',
     home: 'officina-columnae',
     schedule: [
       { from: at('v3'), at: 'officina-columnae', activity: 'sleep' },
@@ -296,7 +296,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-moschus',
     name: 'Moschus',
-    title: 'Foreman of the carving crew',
+    title: 'Foreman of the carvers',
     home: 'column-trajan:front',
     schedule: [
       { from: at('h1'), at: 'column-trajan:front', activity: 'work' },

@@ -18,7 +18,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-capito',
     name: 'Capito',
-    title: 'Old soldier, begging at the Capena Gate',
+    title: 'Old soldier',
     home: 'capena-intus',
     // Beggars sleep little, and nobody sleeps under the dripping arch: he is there before dawn.
     schedule: shift('capena-intus', 'sitGround', 'v4', 'v1'),
@@ -183,7 +183,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-trophimus',
     name: 'Trophimus',
-    title: 'Attendant of the crossroads shrine',
+    title: 'Minds the shrine',
     home: 'compitum-circi',
     schedule: shift('compitum-circi', 'sweep', 'v4', 'h9'),
     dialogue: 'npc-trophimus',

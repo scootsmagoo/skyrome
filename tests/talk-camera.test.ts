@@ -1,100 +1,244 @@
-/** The camera of a conversation: the speaker is seen past the player's shoulder, never through a wall or a head. */
+/** The camera of a conversation: whoever speaks, head to waist, never through a wall or past somebody's ear, in cuts. */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { TalkCamera, talkSpot } from '../src/player/TalkCamera';
+import { setTalkMark } from '../src/dialogue/cast';
+import { TALK_CAMERA, TalkCamera, shot, type Subject } from '../src/player/TalkCamera';
 
-const feet = { x: 0, y: 0, z: 0 };
-const face = { x: 0, y: 1.6, z: -2 };
+const DEG = Math.PI / 180;
+/** Somebody at the origin who looks to +z. */
+const man: Subject = { at: { x: 0, y: 1.6, z: 0 }, above: TALK_CAMERA.crown, below: TALK_CAMERA.waist, face: 0 };
+const free = () => true;
 
-describe('talkSpot', () => {
-  it('stands behind the right shoulder of somebody looking at the speaker', () => {
-    const s = talkSpot(feet, face, 1, () => true)!;
-    expect(s.z).toBeGreaterThan(0.5); // behind (they look to -z)
-    expect(s.x).toBeGreaterThan(0.5); // right of somebody looking to -z is +x
-  });
-  it('sees the face past the player: 15 degrees and more between the two', () => {
-    for (const d of [1.2, 2, 3]) {
-      const s = talkSpot(feet, { ...face, z: -d }, 1, () => true)!;
-      const toFace = Math.atan2(0 - s.x, -d - s.z);
-      const toHead = Math.atan2(0 - s.x, 0 - s.z);
-      const off = Math.abs(Math.atan2(Math.sin(toHead - toFace), Math.cos(toHead - toFace)));
-      expect(THREE.MathUtils.radToDeg(off), `${d} m`).toBeGreaterThan(15);
+/** How far down the picture (0 top, 1 bottom) a height over the subject's feet stands. */
+function down(c: NonNullable<ReturnType<typeof shot>>, y: number, aspect = 16 / 9) {
+  const cam = new THREE.PerspectiveCamera(c.fov, aspect);
+  cam.position.set(c.pos.x, c.pos.y, c.pos.z);
+  cam.lookAt(c.aim.x, c.aim.y, c.aim.z);
+  cam.updateMatrixWorld();
+  return (1 - new THREE.Vector3(0, y, 0).project(cam).y) / 2;
+}
+
+describe('shot', () => {
+  it('shows head to waist above the panel, the head clear of the top', () => {
+    for (const panel of [0.55, 0.62, 0.7]) {
+      const c = shot(man, panel, 1, free)!;
+      expect(down(c, 1.6 + TALK_CAMERA.crown), `head at ${panel}`).toBeGreaterThan(0.02);
+      expect(down(c, 1.6 + TALK_CAMERA.crown), `head at ${panel}`).toBeLessThan(0.14);
+      expect(down(c, 1.6 - TALK_CAMERA.waist), `waist at ${panel}`).toBeLessThan(panel + 0.1);
+      expect(down(c, 1.6 - TALK_CAMERA.waist), `waist at ${panel}`).toBeGreaterThan(panel - 0.2);
     }
   });
-  it('takes the other shoulder when a wall is on the right, comes closer when one is behind, gives up in a cupboard', () => {
-    const wallRight = (_a: { x: number }, b: { x: number }) => b.x < 0.3;
-    expect(talkSpot(feet, face, 1, wallRight)!.x).toBeLessThan(0);
-    const wallBehind = (_a: { z: number }, b: { z: number }) => b.z < 0.8;
-    expect(talkSpot(feet, face, 1, wallBehind)!.z).toBeLessThan(0.8);
-    expect(talkSpot(feet, face, 1, () => false)).toBeNull();
+  it('keeps the face above a tall panel, and never lets a head fill the picture', () => {
+    for (const panel of [0.25, 0.35, 0.9]) {
+      const c = shot(man, panel, 1, free)!;
+      expect(down(c, 1.48), `chin at ${panel}`).toBeLessThan(panel);
+      const head = down(c, 1.47) - down(c, 1.6 + TALK_CAMERA.crown);
+      expect(head).toBeLessThan(0.3);
+      expect(head).toBeGreaterThan(0.1);
+    }
   });
-  it('goes to the other shoulder when somebody stands in the picture, and makes do when they are everywhere', () => {
-    const onTheRight = (a: { x: number }) => a.x > 0;
-    expect(talkSpot(feet, face, 1, () => true, onTheRight)!.x).toBeLessThan(0);
-    expect(talkSpot(feet, face, 1, () => true, () => true)).toEqual(talkSpot(feet, face, 1, () => true));
+  it('sees the face from the front, a little to the side', () => {
+    const c = shot(man, 0.6, 1, free)!;
+    const off = Math.abs(Math.atan2(c.pos.x, c.pos.z)) / DEG;
+    expect(off).toBeGreaterThan(10);
+    expect(off).toBeLessThan(45);
+  });
+  it('goes round a pillar, comes closer in a small room with the same picture, and gives up in a cupboard', () => {
+    const right = shot(man, 0.6, 1, free)!;
+    const left = shot(man, 0.6, 1, (p) => Math.sign(p.x) !== Math.sign(right.pos.x))!;
+    expect(Math.sign(left.pos.x)).toBe(-Math.sign(right.pos.x));
+    const near = shot(man, 0.6, 1, (p) => Math.hypot(p.x, p.z) < 1.5)!;
+    expect(Math.hypot(near.pos.x, near.pos.z)).toBeLessThan(1.5);
+    expect(down(near, 1.6)).toBeCloseTo(down(right, 1.6), 1);
+    expect(shot(man, 0.6, 1, () => false)).toBeNull();
+  });
+  it('takes a spot with somebody in it only when there is no other', () => {
+    const c = shot(man, 0.6, 1, free, (p) => p.x > 0)!;
+    expect(c.pos.x).toBeLessThan(0);
+    expect(shot(man, 0.6, 1, free, () => true)).toEqual(shot(man, 0.6, 1, free));
   });
 });
 
+type View = { npcId: string; speaker: string; text: string; look?: string; to?: string };
+
+function world(viewMode: 'first' | 'third' = 'third') {
+  const camera = new THREE.PerspectiveCamera(70, 16 / 9);
+  const person = (id: string, x: number, z: number) => ({
+    id, position: new THREE.Vector3(x, 0, z), velocity: new THREE.Vector3(), heading: 2, root: new THREE.Object3D(), synced: 0,
+    gestures: 0, looking: null as THREE.Vector3 | null,
+    avatar: null as unknown,
+    syncVisual() { this.synced++; },
+  });
+  const player = Object.assign(person('player', 0, 0), { viewMode, eyeHeight: 1.6 });
+  const people = [player, person('npc', 0, -2), person('other', 2.5, -2), person('far', 0, -40)];
+  for (const p of people) p.avatar = { root: { visible: true }, eyeHeight: 1.6, isBusy: () => false, play: () => p.gestures++, lookAt: (v: THREE.Vector3 | null) => (p.looking = v), anim: { idleLoop: 'stand' } };
+  const lit: boolean[] = [];
+  const game = {
+    camera, paused: true, drawn: 0,
+    invalidate() { this.drawn++; },
+    settings: { data: { fov: 70, talkCamera: undefined as boolean | undefined } },
+    dialogue: { view: null as View | null },
+    player,
+    lights: { request: () => ({ setPosition() {}, setEnabled: (on: boolean) => lit.push(on) }) },
+    actors: {
+      get: (id: string) => people.find((p) => p.id === id),
+      all: () => people,
+      near: (at: THREE.Vector3, r: number, f?: (p: unknown) => boolean) => people.filter((p) => p.position.distanceTo(at) < r && (!f || f(p))),
+    },
+    physics: { raycast: () => null, overlapSphere: () => [] },
+    getSystem: () => undefined,
+  };
+  const talk = new TalkCamera(game as never, player as never);
+  const run = (seconds: number, each?: () => void) => {
+    for (let i = 0; i < Math.round(seconds * 30); i++) {
+      // What CameraRig does first, every frame: behind the player, looking north, the player's own lens.
+      camera.position.set(0.42, 1.55, 3.5);
+      camera.rotation.set(0, 0, 0);
+      camera.fov = 70;
+      talk.lateUpdate(1 / 30);
+      each?.();
+    }
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+  const say = (speaker: string, more: Partial<View> = {}) => (game.dialogue.view = { npcId: 'npc', speaker, text: 'Well, somebody might have said!', ...more });
+  /** Who stands in the middle of the picture. */
+  const shown = () => people.filter((p) => Math.abs(new THREE.Vector3(p.position.x, 1.6, p.position.z).project(camera).x) < 0.12 && camera.position.distanceTo(p.position) < 4).map((p) => p.id);
+  const by = (id: string) => people.find((p) => p.id === id)!;
+  return { camera, game, run, say, shown, by, lit, talk };
+}
+
 describe('TalkCamera', () => {
-  function world(viewMode: 'first' | 'third' = 'third') {
-    const camera = new THREE.PerspectiveCamera(60, 16 / 9);
-    const game = {
-      camera,
-      dialogue: { view: null as { npcId: string; speaker: string } | null },
-      actors: { get: (id: string) => ({ npc: { position: new THREE.Vector3(0, 0, -2), avatar: null }, far: { position: new THREE.Vector3(0, 0, -30), avatar: null } })[id] },
-      physics: { raycast: () => null },
-      getSystem: () => undefined,
-    };
-    const player = { position: new THREE.Vector3(), root: new THREE.Object3D(), viewMode, eyeHeight: 1.6, avatar: null, heading: 0, turnToward(h: number, rate: number, dt: number) { this.heading += Math.sign(h - this.heading) * Math.min(Math.abs(h - this.heading), rate * dt); } };
-    const talk = new TalkCamera(game as never, player as never);
-    const frames = (n: number) => {
-      for (let i = 0; i < n; i++) {
-        // What CameraRig does first, every frame: behind the player, looking north.
-        camera.position.set(0.42, 1.55, 3.5);
-        camera.rotation.set(0, 0, 0);
-        talk.lateUpdate(1 / 60);
-      }
-      camera.updateMatrixWorld();
-    };
-    const seen = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(camera);
-    return { camera, game, player, frames, seen };
-  }
-  it('puts the face in the upper half, near the middle, and gives the view back afterwards', () => {
+  it('cuts to the speaker at once, and gives the view back at once', () => {
     const w = world();
-    w.game.dialogue.view = { npcId: 'npc', speaker: 'npc' };
-    w.frames(90);
-    const f = w.seen(0, 1.6, -2);
-    expect(Math.abs(f.x)).toBeLessThan(0.1);
-    expect(f.y).toBeGreaterThan(0.1);
-    expect(f.y).toBeLessThan(0.6);
+    w.say('npc');
+    w.run(1 / 30);
+    expect(w.shown()).toEqual(['npc']);
+    const at = w.camera.position.clone();
+    w.run(1);
+    expect(w.camera.position.distanceTo(at)).toBeLessThan(1e-6);
     w.game.dialogue.view = null;
-    w.frames(60);
+    w.run(1 / 30);
     expect(w.camera.position.z).toBeCloseTo(3.5);
-    expect(w.camera.rotation.y).toBeCloseTo(0);
+    expect(w.camera.fov).toBe(70);
   });
-  it('keeps a bystander out of the picture, turns the player round, and lights the speaker only while they talk', () => {
+  it('goes to whoever speaks, and stays there while the narrator does', () => {
     const w = world();
-    const by = { id: 'by', position: new THREE.Vector3(0.7, 0, 0.5) };
-    const lit: boolean[] = [];
-    Object.assign(w.game.actors, { all: () => [{ id: 'npc', position: new THREE.Vector3(0, 0, -2) }, by] });
-    Object.assign(w.game, { lights: { request: () => ({ setPosition() {}, setEnabled: (on: boolean) => lit.push(on) }) } });
-    w.game.dialogue.view = { npcId: 'npc', speaker: 'npc' };
-    w.frames(90);
-    expect(w.camera.position.x).toBeLessThan(-0.2);
-    expect(Math.abs(w.player.root.rotation.y)).toBeCloseTo(Math.PI);
-    expect(lit.at(-1)).toBe(true);
-    w.game.dialogue.view = null;
-    w.frames(2);
-    expect(lit.at(-1)).toBe(false);
+    w.say('npc');
+    w.run(2.5);
+    w.say('other');
+    w.run(0.1);
+    expect(w.shown()).toEqual(['other']);
+    w.say('narrator');
+    w.run(3);
+    expect(w.shown()).toEqual(['other']);
   });
-  it('leaves the eye where it is in first person, and leaves a far voice alone', () => {
-    const w = world('first');
-    w.game.dialogue.view = { npcId: 'npc', speaker: 'npc' };
-    w.frames(90);
-    expect(w.camera.position.z).toBeCloseTo(3.5);
-    const v = world();
-    v.game.dialogue.view = { npcId: 'far', speaker: 'npc' };
-    v.frames(90);
-    expect(v.camera.position.z).toBeCloseTo(3.5);
+  it('never cuts twice within two seconds, however fast the lines go by', () => {
+    const w = world();
+    const cuts: number[] = [];
+    let t = 0;
+    let last = new THREE.Vector3(Infinity, 0, 0);
+    for (let i = 0; i < 12; i++) {
+      w.say(i % 2 ? 'other' : 'npc');
+      w.run(0.5, () => {
+        t += 1 / 30;
+        if (w.camera.position.distanceTo(last) > 0.3) cuts.push(t);
+        last = w.camera.position.clone();
+      });
+    }
+    expect(cuts.length).toBeGreaterThan(1);
+    for (let i = 1; i < cuts.length; i++) expect(cuts[i] - cuts[i - 1]).toBeGreaterThan(TALK_CAMERA.hold - 0.05);
+  });
+  it('shows the thing a stage direction is about', () => {
+    const w = world();
+    const off = setTalkMark(w.game as never, 'ox', { at: () => ({ x: -4, y: 1, z: -3 }), size: 1.2 });
+    w.say('narrator', { look: 'ox' });
+    w.run(0.1);
+    const p = new THREE.Vector3(-4, 1, -3).project(w.camera);
+    expect(Math.abs(p.x)).toBeLessThan(0.1);
+    off();
+  });
+  it('turns the two who talk to each other, sends a third back to what they did, and lets hands and heads move', () => {
+    const w = world();
+    w.say('npc');
+    w.run(1);
+    expect(w.by('npc').heading).toBeCloseTo(0); // the player stands to the south, +z
+    expect(Math.abs(w.by('player').heading)).toBeCloseTo(Math.PI);
+    expect(w.by('npc').gestures).toBeGreaterThan(0);
+    expect(w.by('player').gestures).toBe(0);
+    expect(w.by('npc').synced).toBeGreaterThan(20);
+    expect(w.by('far').synced).toBe(0);
+    expect(w.game.drawn).toBeGreaterThan(20);
+    w.say('other', { to: 'npc' });
+    w.run(3);
+    expect(w.by('other').heading).toBeCloseTo(-Math.PI / 2);
+    expect(w.by('npc').heading).toBeCloseTo(Math.PI / 2);
+    w.game.dialogue.view = null;
+    w.run(0.1);
+    expect(w.by('other').heading).toBe(2);
+    expect(w.by('npc').looking).toBeNull();
+  });
+  it('leaves the feet of somebody with their hands full where they are', () => {
+    const w = world();
+    const off = setTalkMark(w.game as never, 'other', { actor: 'other', fixed: true });
+    w.say('other');
+    w.run(1);
+    expect(w.by('other').heading).toBe(2);
+    expect(w.by('other').looking).not.toBeNull();
+    off();
+  });
+  it('takes the player out of the picture, except where it is of them', () => {
+    const w = world();
+    const mine = w.by('player').avatar as { root: { visible: boolean } };
+    w.say('npc');
+    w.run(0.1);
+    expect(mine.root.visible).toBe(false);
+    // (Player.lateUpdate shows it again every frame.)
+    mine.root.visible = true;
+    w.run(2);
+    mine.root.visible = true;
+    w.say('player');
+    w.run(0.1);
+    expect(mine.root.visible).toBe(true);
+    expect(w.shown()).toContain('player');
+  });
+  it('lets somebody at work leave off while they are spoken to, and go back to it', () => {
+    const w = world();
+    const body = w.by('npc').avatar as { anim: { idleLoop: string }; setIdleLoop?: (l: string) => void };
+    body.anim.idleLoop = 'work';
+    body.setIdleLoop = (l) => (body.anim.idleLoop = l);
+    w.say('npc');
+    w.run(1);
+    expect(body.anim.idleLoop).toBe('stand');
+    w.game.dialogue.view = null;
+    w.run(0.1);
+    expect(body.anim.idleLoop).toBe('work');
+  });
+  it('is lit only while they talk', () => {
+    const w = world();
+    w.say('npc');
+    w.run(1);
+    expect(w.lit.at(-1)).toBe(true);
+    w.game.dialogue.view = null;
+    w.run(0.1);
+    expect(w.lit.at(-1)).toBe(false);
+  });
+  it('keeps the eye in first person, and the whole view with the setting off, and leaves a far voice alone', () => {
+    const a = world('first');
+    a.say('npc');
+    a.run(1);
+    expect(a.camera.position.z).toBeCloseTo(3.5);
+    expect(a.camera.fov).toBeLessThan(40);
+    const b = world();
+    b.game.settings.data.talkCamera = false;
+    b.say('npc');
+    b.run(1);
+    expect(b.camera.position.z).toBeCloseTo(3.5);
+    expect(b.camera.fov).toBe(70);
+    expect(b.by('npc').gestures).toBeGreaterThan(0);
+    const c = world();
+    c.game.dialogue.view = { npcId: 'far', speaker: 'npc', text: 'Oy!' };
+    c.run(1);
+    expect(c.camera.position.z).toBeCloseTo(3.5);
   });
 });

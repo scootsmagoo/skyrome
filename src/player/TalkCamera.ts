@@ -1,94 +1,161 @@
 /**
- * The camera while somebody talks: over the player's shoulder, with the speaker's face in the upper
- * half of the picture (the dialogue panel has the lower). The plain follow camera stands right behind
- * the player, who then hides the person they talk to.
+ * The camera while somebody talks. Whoever is speaking is shown from head to waist, their face to the
+ * camera, above the dialogue panel; a stage direction shows what it is about (`DialogueNode.look`).
+ * It cuts from one to the next and never swings, and never sooner than `hold` seconds after the last cut.
  *
- * Runs after CameraRig and only bends its result for as long as a conversation lasts, so the player's
- * own view (yaw, zoom, first or third person) is as they left it afterwards. In first person the eye
- * stays and only turns. When no spot at either shoulder sees the speaker (a cell, a narrow door) the
- * camera is the player's own eye. The player turns to whoever they talk to, and after dark a small
- * lamp's worth of light falls on the speaker's face.
+ * Runs after CameraRig, which sets the whole camera every frame, so the player's own view (yaw, zoom,
+ * first or third person) is back the moment the conversation ends. In first person the eye stays where
+ * it is, turns and zooms. With the setting off (`talkCamera: false`) the view is left alone.
+ *
+ * The world is paused during a conversation, so everything that lives in one is driven from here: the
+ * people near by breathe, the speaker turns to whom they speak to (at the cut, unseen) and uses their
+ * hands, the listeners look at them, and after dark a small lamp's worth of light falls on the face.
+ * The jaw is moved by actors/avatar/real/faces.ts.
  */
 import * as THREE from 'three';
+import type { Actor, IdleLoop } from '../actors/Actor';
+import { avatarLod } from '../actors/avatar/lod';
 import type { Game, System } from '../core/Game';
 import { Layer } from '../core/Physics';
-import { clamp } from '../core/math';
+import { approachAngle, clamp, wrapAngle } from '../core/math';
+import { castOf, talkMark } from '../dialogue/cast';
+import type { DialogueView } from '../dialogue/DialogueSystem';
 import type { LightHandle } from '../world/lights/LightPool';
 import type { Player } from './Player';
 
 export const TALK_CAMERA = {
-  /** Seconds to swing in and out. */
-  time: 0.5,
   /** Nobody is framed from further off than this (m): a voice across a square leaves the view alone. */
-  reach: 9,
-  /** A third person who puts a word in is looked at when they are within this angle of the one talked to. */
-  sideGlance: THREE.MathUtils.degToRad(50),
-  /** Look this far under the eyes (share of the distance): the face stands clear of the panel. */
-  lookBelow: 0.13,
+  reach: 14,
+  /** At least this long between two cuts (s). */
+  hold: 2,
+  /** Eyes to the top of the head with hair or a helmet, and eyes to the waist (m). */
+  crown: 0.17,
+  waist: 0.66,
+  /** The top of the head stands this far down the picture (share of its height). */
+  headroom: 0.07,
+  /** Metres of world from the top of the picture to the bottom: never tighter (a face filling it) or wider. */
+  span: [1.25, 1.95] as readonly [number, number],
   /** Nobody else's head or shoulders may be nearer than this to the line of sight (m). */
-  elbow: 0.42,
-  /** How fast the player turns to the speaker (rad/s). */
-  turn: 6,
+  elbow: 0.4,
+  /** Nobody stands nearer to the camera than this inside the picture (m): a shoulder the size of a door. */
+  room: 1.25,
+  /** The camera keeps this far from walls (m). */
+  margin: 0.24,
+  /** Somebody who faces further from the camera than this (rad) is shown from a new place. */
+  away: THREE.MathUtils.degToRad(85),
+  /** How fast people turn to each other where it is seen (rad/s). */
+  turn: 5,
+  /** A body that stands still turns its head no further than this (rad). */
+  neck: THREE.MathUtils.degToRad(60),
+  /** People within this distance (m) go on breathing. */
+  alive: 9,
+  /** Seconds between two gestures while a line is being said, and how long a letter takes to say. */
+  gesture: 3.1,
+  letter: 0.055,
   /** The light on the speaker after dark (street scenes at night are nearly black without it). */
-  lamp: { color: 0xffb878, intensity: 5, distance: 5 },
+  lamp: { color: 0xffcf9a, intensity: 3.6, distance: 5 },
 };
-
-/** Shoulder spots to try, best first: metres behind the player, out to the side, and over their feet. */
-export const TALK_SPOTS = [
-  { back: 1.25, side: 0.9, up: 1.62 },
-  { back: 0.7, side: 0.75, up: 1.64 },
-  { back: 0.25, side: 0.55, up: 1.66 },
-] as const;
 
 type V3 = { x: number; y: number; z: number };
 
-/**
- * Where to stand to see `face` past somebody whose feet are at `feet`: the first spot that is not in a
- * wall and has a free line to the face, the preferred shoulder first at each distance. A spot with
- * somebody else in the picture (`crowded`) is only taken when there is no other. Null = none.
- */
-export function talkSpot(feet: V3, face: V3, side: 1 | -1, clear: (a: V3, b: V3) => boolean, crowded?: (a: V3, b: V3) => boolean): V3 | null {
-  const dx = face.x - feet.x;
-  const dz = face.z - feet.z;
-  const d = Math.hypot(dx, dz);
-  if (d < 0.3) return null;
-  const fx = dx / d;
-  const fz = dz / d;
-  let second: V3 | null = null;
-  for (const s of TALK_SPOTS)
-    for (const k of [side, -side]) {
-      // Right of somebody looking along (fx, fz) is (-fz, fx).
-      const spot = { x: feet.x - fx * s.back - fz * s.side * k, y: feet.y + s.up, z: feet.z - fz * s.back + fx * s.side * k };
-      if (!clear({ x: feet.x, y: spot.y, z: feet.z }, spot) || !clear(spot, face)) continue;
-      if (!crowded?.(spot, face)) return spot;
-      second ??= spot;
-    }
-  return second;
+/** Something to be framed: a point (eyes, or the middle of a thing), what shows above and below it, and the way it faces. */
+export interface Subject {
+  at: V3;
+  above: number;
+  below: number;
+  /** Heading it is seen from (0 = +z). */
+  face: number;
+  /** Height of the camera over `at` (m). */
+  lift?: number;
+  /** Seen from so much of the usual distance (somebody lying down: from over them). */
+  near?: number;
 }
 
-const face = new THREE.Vector3();
-const eye = new THREE.Vector3();
-const aim = new THREE.Vector3();
+export interface Shot {
+  pos: V3;
+  /** Where the middle of the picture points. */
+  aim: V3;
+  /** Vertical field of view (degrees). */
+  fov: number;
+}
+
+/** Distances (m) and angles off the line of the eyes (degrees) to try, best first. */
+const DISTANCES = [2, 1.6, 2.5, 1.25];
+const ANGLES = [27, -27, 38, -38, 18, -18, 52, -52, 8, 68, -68];
+
+/** The lens and the aim for a subject seen from `pos`, with the dialogue panel's top edge at `panel` (share of the height). */
+export function frame(s: Subject, pos: V3, panel: number): Shot {
+  const { headroom, span } = TALK_CAMERA;
+  const h = clamp((s.above + s.below) / Math.max(0.2, panel - headroom), span[0], Math.max(span[1], (s.above + s.below) * 1.15));
+  const d = Math.hypot(pos.x - s.at.x, pos.y - s.at.y, pos.z - s.at.z);
+  return { pos, aim: { x: s.at.x, y: s.at.y + s.above - (0.5 - headroom) * h, z: s.at.z }, fov: clamp(THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / d)), 18, 75) };
+}
+
+/**
+ * Where to stand to see the subject: in front, a little to the side (`side` first), the nearest thing to
+ * the best spot that `free` allows. A spot with somebody in the picture (`crowded`) only when there is no
+ * other. Null = none.
+ */
+export function shot(s: Subject, panel: number, side: 1 | -1, free: (spot: V3, at: V3) => boolean, crowded?: (spot: V3, at: V3) => boolean): Shot | null {
+  let second: V3 | null = null;
+  for (const k of DISTANCES)
+    for (const deg of ANGLES) {
+      const d = k * (s.near ?? 1);
+      const a = s.face + THREE.MathUtils.degToRad(deg * side);
+      const spot = { x: s.at.x + Math.sin(a) * d, y: s.at.y + (s.lift ?? -0.06), z: s.at.z + Math.cos(a) * d };
+      if (!free(spot, s.at)) continue;
+      if (!crowded?.(spot, s.at)) return frame(s, spot, panel);
+      second ??= spot;
+    }
+  return second && frame(s, second, panel);
+}
+
+const eyes = new THREE.Vector3();
+const other = new THREE.Vector3();
 const dir = new THREE.Vector3();
-const quat = new THREE.Quaternion();
 const mat = new THREE.Matrix4();
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** What the camera needs of a body (HumanoidAvatar has it). */
+interface Body {
+  bone?(name: 'head'): THREE.Object3D;
+  eyeHeight?: number;
+  isBusy?(): boolean;
+  play?(clip: 'talk'): void;
+  lookAt?(p: THREE.Vector3 | null): void;
+  anim?: { idleLoop?: string | null };
+  setIdleLoop?(loop: IdleLoop | null): void;
+}
+const bodyOf = (a: Actor) => a.avatar as unknown as Body | null;
+
+/** Not on their feet: they talk with the head only. */
+const SETTLED = new Set(['sit', 'sitGround', 'sleep', 'pray', 'lean']);
+/** What people leave off doing while they talk. */
+const BUSY = new Set(['work', 'sweep', 'cheer', 'drill']);
+
 export class TalkCamera implements System {
   readonly name = 'talkCamera';
-  /** After CameraRig (100): it bends what the rig made. */
+  /** After CameraRig (100): it replaces what the rig made. */
   readonly priority = 101;
   /** Off for tools that place the camera themselves. */
   enabled = true;
-  private blend = 0;
-  private npcId: string | null = null;
-  /** The spot of this conversation, and where player and face were when it was chosen. */
-  private spot: THREE.Vector3 | null = null;
-  private readonly chosenFeet = new THREE.Vector3(Infinity, 0, 0);
-  private readonly chosenFace = new THREE.Vector3(Infinity, 0, 0);
-  private readonly look = new THREE.Vector3();
-  private readonly pos = new THREE.Vector3();
-  private fresh = true;
+  private view: DialogueView | null = null;
+  private npcId = '';
+  /** Who or what is in the picture (a name as in DialogueNode.speaker), and where they were at the cut. */
+  private subject = '';
+  private readonly seenAt = new THREE.Vector3();
+  private current: Shot | null = null;
+  /** The panel's top edge in the picture now, and where it goes (never back down within a shot). */
+  private panel = 1;
+  private wantPanel = 1;
+  private sinceCut = Infinity;
+  private sinceView = 0;
+  private gestureIn = 0;
+  /** The people who turn to somebody: which way they faced before, and which way they will. */
+  private readonly turned = new Map<Actor, { was: number; to: number }>();
+  /** What somebody was doing before they were spoken to. */
+  private readonly idled = new Map<Actor, IdleLoop>();
+  private readonly looks = new Map<Actor, THREE.Vector3>();
   private lamp: LightHandle | null = null;
 
   constructor(
@@ -97,109 +164,260 @@ export class TalkCamera implements System {
   ) {}
 
   lateUpdate(dt: number) {
-    const view = this.enabled ? this.game.dialogue?.view : null;
-    const p = this.player;
-    const { camera } = this.game;
-    const framed = !!view && this.faceOf(view.npcId, face) && Math.hypot(face.x - p.position.x, face.z - p.position.z) < TALK_CAMERA.reach;
-    this.blend = clamp(this.blend + (framed ? dt : -dt) / TALK_CAMERA.time, 0, 1);
-    if (!framed) this.lamp?.setEnabled(false);
-    if (this.blend === 0) {
-      this.npcId = null;
-      this.fresh = true;
+    const view = this.enabled ? (this.game.dialogue?.view ?? null) : null;
+    if (!view) {
+      if (this.view) this.leave();
       return;
     }
-    if (framed) {
-      const feet = p.root.position;
-      if (view.npcId !== this.npcId || this.chosenFeet.distanceTo(feet) > 0.6 || this.chosenFace.distanceTo(face) > 0.6) {
-        this.npcId = view.npcId;
-        this.chosenFeet.copy(feet);
-        this.chosenFace.copy(face);
-        const rig = this.game.getSystem<System & { shoulderSide: 1 | -1 }>('cameraRig');
-        const s = talkSpot(feet, face, rig?.shoulderSide ?? 1, this.clear, this.crowded);
-        this.spot = s ? new THREE.Vector3(s.x, s.y, s.z) : null;
-      }
-      if (p.viewMode === 'first') eye.copy(camera.position);
-      else if (this.spot) eye.copy(this.spot);
-      else eye.set(feet.x, feet.y + p.eyeHeight, feet.z);
-      aim.copy(face);
-      // Somebody else puts a word in: a glance their way, if they stand near the line.
-      if (view.speaker !== 'npc' && view.speaker !== 'player' && this.faceOf(view.speaker, dir)) {
-        const a = Math.atan2(face.x - eye.x, face.z - eye.z);
-        const b = Math.atan2(dir.x - eye.x, dir.z - eye.z);
-        const off = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
-        if (off < TALK_CAMERA.sideGlance && dir.distanceTo(eye) < TALK_CAMERA.reach) aim.copy(dir);
-      }
-      this.shine(eye);
-      if (p.viewMode !== 'first') this.turn(Math.atan2(face.x - p.position.x, face.z - p.position.z), dt);
-      aim.y -= aim.distanceTo(eye) * TALK_CAMERA.lookBelow;
-      if (this.fresh) {
-        this.look.copy(aim);
-        this.pos.copy(eye);
-        this.fresh = false;
-      } else {
-        const k = 1 - Math.exp(-7 * dt);
-        this.look.lerp(aim, k);
-        this.pos.lerp(eye, k);
-      }
+    this.sinceCut += dt;
+    this.sinceView += dt;
+    if (view.npcId !== this.npcId) {
+      if (this.view) this.leave();
+      this.npcId = view.npcId;
+      this.subject = '';
+      this.player.velocity?.set(0, 0, 0);
     }
-    const t = this.blend * this.blend * (3 - 2 * this.blend);
-    if (p.viewMode !== 'first') camera.position.lerp(this.pos, t);
-    quat.setFromRotationMatrix(mat.lookAt(this.pos, this.look, UP));
-    camera.quaternion.slerp(quat, t);
-    // At the player's own eye, or passing through it: no head from inside.
-    if (p.avatar && p.viewMode !== 'first') {
-      const near = Math.hypot(camera.position.x - p.root.position.x, camera.position.z - p.root.position.z);
-      if (near < 0.42) p.avatar.root.visible = false;
+    if (view !== this.view) {
+      this.view = view;
+      this.sinceView = 0;
+      this.gestureIn = 0.15;
+      this.address(view);
     }
-  }
-
-  /** The world stands still while people talk (nobody else moves the figure), so it is turned here. */
-  private turn(to: number, dt: number) {
-    const p = this.player;
-    p.turnToward(to, TALK_CAMERA.turn, dt);
-    if (Math.abs(p.root.rotation.y - p.heading) < 1e-3) return;
-    p.root.rotation.y = p.heading;
+    this.turn(TALK_CAMERA.turn * dt);
+    this.live(view, dt);
+    this.film(view, dt);
+    // A paused world is drawn only when it is told to.
     this.game.invalidate?.();
   }
 
+  // ---------------------------------------------------------------- the picture
+
+  private film(view: DialogueView, dt: number) {
+    const p = this.player;
+    const { camera } = this.game;
+    const first = p.viewMode === 'first';
+    // The narrator leaves the camera where it was, a voice nobody has a face for as well.
+    let want = view.look ?? (view.speaker === 'narrator' ? this.subject || 'npc' : view.speaker);
+    if (first && want === 'player') want = 'npc';
+    let s = this.subjectOf(want, view);
+    if (!s) s = this.subjectOf((want = this.subject || 'npc'), view) ?? this.subjectOf((want = 'npc'), view);
+    if (!s || Math.hypot(s.at.x - p.position.x, s.at.z - p.position.z) > TALK_CAMERA.reach) {
+      this.lamp?.setEnabled(false);
+      this.current = null;
+      return;
+    }
+    if (this.game.settings?.data.talkCamera === false) {
+      this.shine(s.at, camera.position);
+      return;
+    }
+    // Another one, or the same one who has turned away to talk to somebody else.
+    const c0 = this.current;
+    const away = !first && !!c0 && Math.abs(wrapAngle(Math.atan2(c0.pos.x - s.at.x, c0.pos.z - s.at.z) - this.facing(s, want, view))) > TALK_CAMERA.away;
+    const cut = want !== this.subject || away;
+    const gone = !cut && this.seenAt.distanceTo(s.at as THREE.Vector3) > 0.7;
+    if (!c0 || gone || (cut && this.sinceCut >= TALK_CAMERA.hold)) {
+      // Everybody has turned to whom they talk to by the time they are seen.
+      this.turn(Infinity);
+      s = this.subjectOf(want, view) ?? s;
+      this.panel = this.wantPanel = panelTop();
+      this.subject = want;
+      this.seenAt.copy(s.at as THREE.Vector3);
+      this.sinceCut = 0;
+      if (!first) this.current = this.choose(s, want);
+    } else if (want !== this.subject) {
+      // Too soon after the last cut: stay with the one in the picture.
+      s = this.subjectOf(this.subject, view) ?? s;
+    }
+    // The panel has grown over the picture (a list of answers): step back for it, once.
+    if (this.sinceView < 0.6) this.wantPanel = Math.min(this.wantPanel, panelTop());
+    this.panel += (this.wantPanel - this.panel) * (1 - Math.exp(-7 * dt));
+    if (first) {
+      const d = Math.hypot(camera.position.x - s.at.x, camera.position.z - s.at.z);
+      if (d < 0.3) return;
+      this.current = frame(s, { x: camera.position.x, y: camera.position.y, z: camera.position.z }, this.panel);
+      this.current.fov = Math.min(this.current.fov, this.game.settings?.data.fov ?? 70);
+    } else if (this.current) this.current = frame({ ...s, at: this.seenAt }, this.current.pos, this.panel);
+    const c = this.current;
+    if (!c) return;
+    camera.position.set(c.pos.x, c.pos.y, c.pos.z);
+    camera.quaternion.setFromRotationMatrix(mat.lookAt(camera.position, dir.set(c.aim.x, c.aim.y, c.aim.z), UP));
+    if (Math.abs(camera.fov - c.fov) > 1e-3) {
+      camera.fov = c.fov;
+      camera.updateProjectionMatrix();
+    }
+    this.shine(s.at, camera.position);
+    // The player's own back is not what anybody came to see.
+    if (!first && p.avatar && this.subject !== 'player') p.avatar.root.visible = false;
+  }
+
+  /** The way the subject will face when they have turned. */
+  private facing(s: Subject, name: string, view: DialogueView): number {
+    const a = castOf(this.game, view, name);
+    return (a && this.turned.get(a)?.to) ?? s.face;
+  }
+
+  private choose(s: Subject, name: string): Shot | null {
+    const who = this.view ? castOf(this.game, this.view, name) : null;
+    const rig = this.game.getSystem?.<System & { shoulderSide: 1 | -1 }>('cameraRig');
+    // Two people who talk to each other are seen from the same side of the line between them.
+    const side = ((name === 'player' ? -1 : 1) * (rig?.shoulderSide ?? 1)) as 1 | -1;
+    // Of a person the chest as well; a thing stands on something.
+    const free = who ? (a: V3, b: V3) => this.free(a, b) && this.clear(a, { x: b.x, y: b.y - 0.4, z: b.z }) : this.free;
+    const found = shot(s, this.panel, side, free, (a, b) => this.crowded(a, b, who));
+    if (found) return found;
+    // A cupboard: from the player's own eyes.
+    const f = this.player.root.position;
+    if (name === 'player' || Math.hypot(f.x - s.at.x, f.z - s.at.z) < 0.4) return null;
+    return frame(s, { x: f.x, y: f.y + this.player.eyeHeight, z: f.z }, this.panel);
+  }
+
+  private subjectOf(name: string, view: DialogueView): Subject | null {
+    const mark = talkMark(this.game, name);
+    if (mark?.at) {
+      const at = mark.at();
+      if (!at) return null;
+      const p = this.player.position;
+      const half = (mark.size ?? 1) / 2;
+      return { at: new THREE.Vector3(at.x, at.y, at.z), above: half, below: half, face: mark.from ?? Math.atan2(p.x - at.x, p.z - at.z), lift: 0.35 };
+    }
+    const a = castOf(this.game, view, name);
+    if (!a || !this.eyesOf(a, eyes)) return null;
+    const to = this.looks.get(a);
+    // The head follows whom they look at as far as the neck goes.
+    const body = a.heading;
+    const face = to ? body + clamp(wrapAngle(Math.atan2(to.x - eyes.x, to.z - eyes.z) - body), -TALK_CAMERA.neck, TALK_CAMERA.neck) : body;
+    const high = eyes.y - a.position.y;
+    // Lying: from over them, the head and shoulders. Sitting: a little from above.
+    if (high < 0.6) return { at: eyes.clone(), above: 0.35, below: 0.4, face, lift: 1.15, near: 0.45 };
+    return { at: eyes.clone(), above: TALK_CAMERA.crown, below: TALK_CAMERA.waist, face, lift: high < 1.25 ? 0.18 : -0.06 };
+  }
+
+  // ---------------------------------------------------------------- the people
+
+  /** Who says this line, and to whom: they turn to each other. */
+  private address(view: DialogueView) {
+    const speaker = castOf(this.game, view, view.speaker === 'narrator' ? 'npc' : view.speaker);
+    const to = castOf(this.game, view, view.to ?? (view.speaker === 'player' ? 'npc' : 'player'));
+    if (!speaker || !to || speaker === to) return;
+    this.look(speaker, to);
+    this.look(to, speaker);
+    const player = this.player as unknown as Actor;
+    if (speaker !== player && to !== player) this.look(player, speaker);
+  }
+
+  private look(a: Actor, at: Actor) {
+    if (!this.eyesOf(at, other)) return;
+    const v = this.looks.get(a) ?? new THREE.Vector3();
+    v.copy(other);
+    this.looks.set(a, v);
+    bodyOf(a)?.lookAt?.(v);
+    const loop = bodyOf(a)?.anim?.idleLoop;
+    if (talkMark(this.game, a.id)?.fixed) return;
+    if (loop && BUSY.has(loop)) {
+      this.idled.set(a, loop as IdleLoop);
+      bodyOf(a)?.setIdleLoop?.('stand');
+    }
+    if ((loop && SETTLED.has(loop)) || Math.hypot(other.x - a.position.x, other.z - a.position.z) < 0.3) return;
+    const to = Math.atan2(other.x - a.position.x, other.z - a.position.z);
+    const t = this.turned.get(a);
+    if (t) t.to = to;
+    else this.turned.set(a, { was: a.heading, to });
+  }
+
+  private turn(step: number) {
+    for (const [a, t] of this.turned) {
+      if (a.heading === t.to) continue;
+      a.heading = approachAngle(a.heading, t.to, step);
+      a.root.rotation.y = a.heading;
+    }
+  }
+
+  /** Nobody else moves the figures while the world stands still. */
+  private live(view: DialogueView, dt: number) {
+    if (!this.game.paused) return;
+    const p = this.player.position;
+    const speaker = castOf(this.game, view, view.speaker);
+    this.gestureIn -= dt;
+    if (speaker && this.gestureIn <= 0 && this.sinceView < 0.4 + view.text.length * TALK_CAMERA.letter) {
+      const b = bodyOf(speaker);
+      const loop = b?.anim?.idleLoop;
+      if (b?.play && !b.isBusy?.() && !talkMark(this.game, speaker.id)?.fixed && loop !== 'sleep') b.play('talk');
+      this.gestureIn = TALK_CAMERA.gesture;
+    }
+    avatarLod.beginFrame();
+    for (const a of this.game.actors?.near?.(p, TALK_CAMERA.alive) ?? []) {
+      // Somebody caught in mid-stride stays in it.
+      const v = a.velocity;
+      if (v && Math.hypot(v.x, v.z) > 0.25) continue;
+      a.syncVisual?.(1, dt);
+    }
+  }
+
+  private leave() {
+    this.lamp?.setEnabled(false);
+    // The two who talked stay face to face; the others go back to what they were doing.
+    const npc = this.game.actors?.get(this.npcId);
+    for (const [a, h] of this.turned)
+      if ((a as unknown) !== this.player && a !== npc) a.root.rotation.y = a.heading = h.was;
+    for (const a of this.looks.keys()) bodyOf(a)?.lookAt?.(null);
+    for (const [a, loop] of this.idled) bodyOf(a)?.setIdleLoop?.(loop);
+    this.idled.clear();
+    this.turned.clear();
+    this.looks.clear();
+    this.view = null;
+    this.npcId = this.subject = '';
+    this.current = null;
+    this.sinceCut = Infinity;
+  }
+
   /** Between the speaker and the camera, a little above: only lit from dusk to dawn, and no flame to see. */
-  private shine(from: THREE.Vector3) {
-    dir.copy(from).sub(aim).setY(0).normalize();
-    dir.set(aim.x + dir.x * 1.1, aim.y + 0.55, aim.z + dir.z * 1.1);
+  private shine(at: V3, from: V3) {
+    dir.set(from.x - at.x, 0, from.z - at.z).normalize();
+    dir.set(at.x + dir.x * 1.1, at.y + 0.4, at.z + dir.z * 1.1);
     this.lamp ??= this.game.lights?.request({ position: dir, ...TALK_CAMERA.lamp, night: true, glow: 0, priority: 4 }) ?? null;
     this.lamp?.setPosition(dir);
     this.lamp?.setEnabled(true);
   }
 
-  /** Somebody who is neither of the two stands in the picture: at the camera's elbow, or in front of the face. */
-  private readonly crowded = (a: V3, b: V3) => {
+  // ---------------------------------------------------------------- where the camera can stand
+
+  /** Somebody who is not the subject stands in the picture: at the camera's elbow, or in front of the face. */
+  private crowded(a: V3, b: V3, who: Actor | null) {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const l2 = dx * dx + dz * dz || 1;
     return (this.game.actors?.all?.() ?? []).some((o) => {
-      if (o.id === this.npcId || (o as unknown) === this.player || o.id === 'player') return false;
+      if (o === who || (o as unknown) === this.player) return false;
       const { x, y, z } = o.position;
       if (Math.abs(y + 1.6 - a.y) > 1.6) return false;
+      // Close by and in the picture.
+      const near = Math.hypot(x - a.x, z - a.z);
+      if (near < TALK_CAMERA.room && ((x - a.x) * dx + (z - a.z) * dz) / (near * Math.sqrt(l2) || 1) > 0.7) return true;
       const t = ((x - a.x) * dx + (z - a.z) * dz) / l2;
-      if (t > 0.9 || t < -0.3) return false;
+      if (t > 0.9 || t < -0.15) return false;
       return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < TALK_CAMERA.elbow;
     });
+  }
+
+  /** Not in a wall, and nothing solid in between (people don't count). */
+  private readonly free = (spot: V3, at: V3) => {
+    const solid = Layer.World | Layer.CameraBlock;
+    const ph = this.game.physics;
+    if (ph.overlapSphere?.(spot, TALK_CAMERA.margin, solid).length) return false;
+    return this.clear(at, spot) && this.clear(spot, at);
   };
 
-  /** Nothing solid between two points (people don't count). */
-  private readonly clear = (a: V3, b: V3) => {
+  private clear(a: V3, b: V3) {
     dir.set(b.x - a.x, b.y - a.y, b.z - a.z);
     const d = dir.length();
     if (d < 1e-3) return true;
     dir.divideScalar(d);
-    return !this.game.physics.raycast(a, dir, d + 0.15, Layer.World | Layer.CameraBlock);
-  };
+    return !this.game.physics.raycast(a, dir, d - 0.05, Layer.World | Layer.CameraBlock);
+  }
 
-  /** Eye height of somebody, by their head where they have one (seated and lying people). */
-  private faceOf(id: string, out: THREE.Vector3): boolean {
-    const a = this.game.actors?.get(id);
-    if (!a) return false;
-    const av = a.avatar as { bone?(name: 'head'): THREE.Object3D; eyeHeight?: number } | null;
+  /** Between somebody's eyes, by their head where they have one (seated and lying people). */
+  private eyesOf(a: Actor, out: THREE.Vector3): boolean {
+    const av = bodyOf(a);
     const bone = av?.bone?.('head');
     if (bone) {
       bone.updateWorldMatrix(true, false);
@@ -208,4 +426,12 @@ export class TalkCamera implements System {
     } else out.set(a.position.x, a.position.y + (av?.eyeHeight ?? 1.6), a.position.z);
     return true;
   }
+}
+
+/** Where the dialogue panel begins (share of the picture's height). */
+function panelTop(): number {
+  const box = globalThis.document?.querySelector?.('.dlg-box');
+  const h = globalThis.innerHeight;
+  if (!box || !h) return 0.6;
+  return clamp(box.getBoundingClientRect().top / h, 0.15, 0.9);
 }

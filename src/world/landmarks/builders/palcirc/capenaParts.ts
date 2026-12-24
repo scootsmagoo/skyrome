@@ -125,7 +125,7 @@ function allTombs(): TombSite[] {
     { kind: 'columbarium', z: -57, side: -1, setback: 1.0, text: ['Libertorum', 'Familiae Statiliae'] },
     { kind: 'drum', z: -67, side: 1, setback: 1.5, text: ['Claudiae Secundae', 'H M H N S'], lamp: true },
     { kind: 'tower', z: -73, side: -1, setback: 1.2, text: ['L Valerius L F', 'Pal Rufus'] },
-    { kind: 'altar', z: -83, side: 1, setback: 0.8, text: ['Dis Manibus', 'Antoniae Helpidi', 'Vix Ann XXIV'] },
+    { kind: 'altar', z: -83, side: 1, setback: 0.8, text: ['Dis Manibus', 'Antoniae Tychae', 'Vix Ann XXIV'] },
     { kind: 'stelae', z: -89, side: -1, setback: 0.6 },
     { kind: 'columbarium', z: -95.5, side: 1, setback: 1.0, text: ['Collegium', 'Fabrum Tignariorum'] },
     { kind: 'drum', z: -106, side: -1, setback: 1.5, lamp: true },

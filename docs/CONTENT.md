@@ -3069,6 +3069,22 @@ Romans did not post street-name signs; places were found by landmarks and asking
 | 11 | Quest rewards use skill XP (`skillXp`, `skills`) and never `Reward.xp`, so character level still comes only from skill-ups (GDD §5.3). | §0.2 | Keep. |
 | 12 | `cli-01`'s three door slaves (Philargyrus, "Iris", "Senex") and `vig-01`'s tenants (Dasius, Secunda) are minor extras without full roster entries. | §3.2 | Generate them from archetype templates. |
 
+### 9.1b Offices, for the Lexicon
+
+The line under a name is short plain English (`title`, 28 letters at most: `tests/npc-titles.test.ts`). The Latin goes here.
+
+| In the game | Latin | What it was |
+|---|---|---|
+| Chief of the couriers (Pudens) | *princeps peregrinorum* | commander of the Castra Peregrina and of the *frumentarii*, soldiers who carried the emperor's letters and heard things [A] |
+| Centurion of the couriers (Gratus) | *centurio frumentarius* | an officer of theirs [A] |
+| Sergeant, Forum patrol (Verecundus) | *optio, cohors X urbana* | second to a centurion, in one of the city's police cohorts [A] |
+| Night watch (Primigenius) | *sebaciarius* | the man of the *vigiles* who saw to the torches; known from their graffiti, a century later [A] |
+| Sergeant of the night watch | *optio vigilum* | [A] |
+| Chief Vestal | *virgo Vestalis maxima* | the eldest of the six [A] |
+| Keeper of the warehouse | *horrearius* | he let the rooms and answered for the doors [A] |
+| Minds the clothes | *capsarius* | at the baths, for a small coin [A] |
+| Market officer, market clerk | *apparitor*, *scriba aedilium* | staff of the aediles, who had the markets and the streets [A] |
+
 ### 9.2 Historical caveats (flagged in the data)
 
 - **Invented people in real offices** [G]: Gratus, Pudens, Vindex, Rufus, Celer (procurator), Verecundus, Proculus, Ursulus, the Vestalis Maxima "Cassia Lucilla" (the Vestals of 113 are unknown), and every vicomagister, aedituus and apparitor. Label them as invented in the Lexicon.

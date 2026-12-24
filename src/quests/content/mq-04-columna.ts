@@ -681,6 +681,7 @@ function funeralNode(q: QuestContext, dialogueId: string, nodeId: string) {
       break;
     case 'npc-helpis/hgEnd':
     case 'npc-helpis/hgEgg2':
+      if (nodeId === 'hgEgg2') funusFor(q.game).layEgg();
       q.completeObjective('helpis');
       if (q.isObjectiveDone('others')) q.reveal('back');
       break;

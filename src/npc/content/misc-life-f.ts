@@ -18,7 +18,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-fuscus-carcerum',
     name: 'Fuscus',
-    title: 'Stable-lad at the Starting Gates',
+    title: 'Stable-lad at the Circus',
     home: 'caupona-carcerum',
     schedule: [
       { from: at('h2'), at: 'caupona-carcerum', activity: 'stand' },
@@ -59,7 +59,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-optio-vigilum',
     name: 'Lucius Fabricius',
-    title: 'Optio of the Vigiles',
+    title: 'Sergeant of the night watch',
     home: 'excubitorium-velabri',
     schedule: [
       { from: at('h1'), at: 'excubitorium-velabri', activity: 'sleep' },
@@ -82,7 +82,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-sabinus-capsarius',
     name: 'Nicanor',
-    title: 'Cloakroom attendant (capsarius)',
+    title: 'Minds the clothes',
     home: 'baths-titus:front',
     schedule: [
       { from: at('h8'), at: 'baths-titus:front', activity: 'stand' },

@@ -19,7 +19,7 @@ const npcs: NpcDef[] = [
     id: 'npc-horrearius',
     essential: true, // mq-06 needs the names only he has
     name: 'Primigenius',
-    title: 'Keeper (horrearius) of the Horrea Agrippiana',
+    title: 'Keeper of the warehouse',
     home: 'agrippiana-gate',
     schedule: [
       { from: at('h1'), at: 'agrippiana-gate', activity: 'stand' },
@@ -42,7 +42,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-puer-euhodi',
     name: 'Felix',
-    title: 'Shop boy of Euhodus',
+    title: 'Shop boy',
     home: 'taberna-armorum',
     schedule: [
       { from: at('h1'), at: 'taberna-armorum', activity: 'sweep' },
@@ -66,7 +66,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-ianitor-horreorum',
     name: 'Dasius',
-    title: 'Night porter of the Horrea Agrippiana',
+    title: 'Night porter',
     home: 'agrippiana-porter',
     // On his corner from dusk to first light; asleep (off the streets) by day.
     schedule: shift('agrippiana-porter', 'stand', 'v1', 'h1'),
@@ -85,7 +85,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-lycus',
     name: 'Lycus',
-    title: 'Clerk of the banker Hermogenes',
+    title: 'Banker’s clerk',
     home: 'tabernae-aemiliae',
     // Reliably at the table all day (the argei errand of CONTENT.md is not built): he keeps it when Hermogenes goes to the basilica at the seventh hour.
     schedule: [
@@ -108,7 +108,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-avitus',
     name: 'Sextus Pinarius Avitus',
-    title: 'Contractor for the army’s grain',
+    title: 'Sells grain to the army',
     // No home and no schedule: mq-06 stages him in his counting-room (`agrippiana-office`).
     dialogue: 'npc-avitus',
     disposition: 'neutral',

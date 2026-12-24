@@ -41,6 +41,7 @@ import type { BookView, ContainerView } from '../ui/types';
 import { CONTAINERS, CONTAINER_STYLES, STREET_CONTAINERS, routePoint, type ContainerKind, type ContainerSpec } from './containers';
 import { frontOf, Placer, pushOutOfFootprints, refreshQueries, solidLandmarkAt, type Spot, type WallHit } from './ground';
 import { lampSpecs, type LampSpec } from './lamps';
+import { installTryphon, seatGemellus } from './tryphon';
 import { GEMELLUS_HIDEOUT, MUS_HIDEOUT, atLandmark, mirrorLandmarkSpots, syncAliases } from './places';
 import { projectOnPath, onPath } from './route';
 import { installServices } from './services';
@@ -1006,6 +1007,7 @@ export function syncMusHideout(game: Game) {
   const hasG = !!loc.get(GEMELLUS_HIDEOUT.id);
   if (hiding && !hasG) loc.add(GEMELLUS_HIDEOUT);
   else if (!hiding && hasG) loc.remove?.(GEMELLUS_HIDEOUT.id);
+  seatGemellus(game, hiding);
 }
 
 /**
@@ -1085,6 +1087,8 @@ export function installContent(game: Game): ContentService {
 
   const disposers: (() => void)[] = [() => handles.forEach((h) => h.remove()), installServices(game), () => ctx.props.dispose(game)];
   void placeCarts(ctx, disposers);
+
+  disposers.push(installTryphon(game));
 
   // People who come and go with the story.
   syncMusHideout(game);

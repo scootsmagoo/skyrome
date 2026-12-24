@@ -180,7 +180,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-zethus',
     name: 'Marcus Lucretius Zethus',
-    title: 'Minister of the street’s altar',
+    title: 'Minds the street’s altar',
     home: 'compitum-vici-tusci',
     schedule: [
       { from: at('h1'), at: 'compitum-vici-tusci', activity: 'pray' },

@@ -14,7 +14,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-primigenius',
     name: 'Quintus Vibius Primigenius',
-    title: 'Sebaciarius of the Vigiles (torch-man)',
+    title: 'Night watch',
     faction: 'vigiles',
     rank: 'sebaciarius',
     home: 'excubitorium-velabri',
@@ -33,7 +33,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#e2dac6' }, { kind: 'paenula', color: '#6b5236' }],
       footwear: 'caligae', armor: { helmet: { kind: 'vigiles-cap' } }, weapon: 'torch',
     },
-    combat: archetype('vigil', { kit: 1 }, { name: 'Sebaciarius of the Vigiles', loot: 'vigil' }),
+    combat: archetype('vigil', { kit: 1 }, { name: 'Night watchman', loot: 'vigil' }),
     barks: ['Fourth year in the watch. Two more and I’m a citizen. Two more!', 'Lamp out? Good. Lamp lit? Mind it.', 'Beans tonight, friend. Ghosts about. Stay in.', 'Quis est? Oh. Just you. Walk on.'],
     tags: ['vigil', 'law', 'soldier', 'dignitas:latinus-iunianus'],
   },

@@ -1,0 +1,56 @@
+/**
+ * Who, or what, a line of dialogue is about in the world. `DialogueNode.speaker`, `look` and `to` are
+ * 'npc', 'player', an actor's id, or a name; the names of a staged scene (the flute-player, the ox, the
+ * stone) are put up as marks by whoever stages it and taken down with it.
+ *
+ *   const off = setTalkMark(game, 'ox', { at: () => point, size: 1.2 });
+ *   castOf(game, view, 'Flute-player')   the actor behind a name, or null
+ */
+import type { Actor } from '../actors/Actor';
+import type { Game } from '../core/Game';
+
+type V3 = { x: number; y: number; z: number };
+
+export interface TalkMark {
+  /** The name belongs to this actor. */
+  actor?: string;
+  /** They don't turn to whoever they talk to (hands full): the head only. */
+  fixed?: boolean;
+  /** A thing: where its middle is, null while it isn't there. */
+  at?: () => V3 | null;
+  /** How much of the picture's height it needs (m). */
+  size?: number;
+  /** The heading it is best seen from (the camera stands on that side of it); default the player's side. */
+  from?: number;
+}
+
+const byGame = new WeakMap<object, Map<string, TalkMark>>();
+
+/** Put up a mark; returns how to take it down again. */
+export function setTalkMark(game: Game, name: string, mark: TalkMark): () => void {
+  let m = byGame.get(game);
+  if (!m) byGame.set(game, (m = new Map()));
+  m.set(name, mark);
+  return () => {
+    if (m.get(name) === mark) m.delete(name);
+  };
+}
+
+export function talkMark(game: Game, name: string): TalkMark | undefined {
+  return byGame.get(game)?.get(name);
+}
+
+/** A name nobody put a mark up for belongs to the nearest person of that name, no further off than this (m). */
+const NAME_REACH = 12;
+
+/** The actor behind a speaker's name in this conversation, or null (a voice from the crowd, a thing). */
+export function castOf(game: Game, view: { npcId: string }, name: string): Actor | null {
+  if (name === 'narrator') return null;
+  if (name === 'player') return (game.player as unknown as Actor | undefined) ?? null;
+  const id = name === 'npc' ? view.npcId : (talkMark(game, name)?.actor ?? name);
+  const a = game.actors?.get(id);
+  if (a) return a;
+  const p = game.player?.position;
+  if (!p) return null;
+  return game.actors.near?.(p, NAME_REACH, (o) => (o as Actor & { name?: string }).name === name)[0] ?? null;
+}
