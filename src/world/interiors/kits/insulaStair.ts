@@ -165,8 +165,17 @@ function build(ctx: KitContext): KitBuilt {
   for (let i = 0; i < STEPS; i++) {
     const z = PASS + i * RUN, y = (i + 1) * RISE;
     d.span('travertine', -hx, y - RISE - 0.02, z, hx, y, z + RUN + 0.02);
-    d.solid(-hx, 0, z, hx, y, z + RUN);
   }
+  // Underfoot it is one slope through the nosings: the treads are narrower than a body, and one at a walk hung on each.
+  const flight = Math.atan2(RISE, RUN), deep = 0.5;
+  b.collider({
+    kind: 'box',
+    center: new THREE.Vector3(0, (STEPS * RISE) / 2 - (deep / 2) * Math.cos(flight), PASS + ((STEPS - 2) * RUN) / 2 + (deep / 2) * Math.sin(flight)),
+    half: new THREE.Vector3(hx, deep / 2, Math.hypot(STEPS * RISE, STEPS * RUN) / 2),
+    rotation: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -flight),
+  });
+  // (the last tread, level with the landing)
+  d.solid(-hx, L.landY - 0.3, L.landZ0 - RUN, hx, L.landY, L.landZ0);
   // Stair walls up to the landing, and a sloping soffit.
   for (const s of [-1, 1]) wallRun(d, s * hx, PASS, s * hx, L.landZ0, 0, L.landY + CEIL, walls, dado);
   d.span('wood_dark', -hx, L.landY + CEIL - 0.3, PASS, hx, L.landY + CEIL, L.landZ0, { shadow: false });
