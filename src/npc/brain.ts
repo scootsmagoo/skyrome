@@ -665,6 +665,17 @@ export class NpcBrain {
       }
       return;
     }
+    // It has come a little too near: a few steps back, still watching (right on top of them, they run).
+    if (watching && away >= 2.8) {
+      const r = 7.5 + ctx.rng.next() * 2.5;
+      const p = ctx.nav.snap(x + ((npc.position.x - x) / away) * r, z + ((npc.position.z - z) / away) * r, 3);
+      if (hyp(p.x - x, p.z - z) > GAWK_ROOM + 1) {
+        const t = this.task!;
+        if (t.kind !== 'gawk' || hyp(t.x - x, t.z - z) < GAWK_ROOM + 1) this.setTask(task('gawk', { x: p.x, z: p.z, speed: npc.walkSpeed * 1.7, dangerX: x, dangerZ: z, until: ctx.now + 15 }), ctx);
+        this.watchUntil = ctx.now + 8;
+        return;
+      }
+    }
     if (ctx.now < this.alarmUntil && !crowded) return;
     if (npc.leader) npc.leader = null;
     const role = npc.role;

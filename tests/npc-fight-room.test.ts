@@ -20,8 +20,12 @@ describe('room for a fight', () => {
     const w = watcher!;
     h.pop.alarm(0, 0, 16, 'fight', null);
     expect(w.brain?.task?.kind).toBe('gawk');
+    // It comes a little too near: they step back and go on watching.
+    h.pop.alarm(w.position.x - 4, w.position.z, 16, 'fight', null);
+    expect(w.brain?.isWatching()).toBe(true);
+    expect(w.brain!.task!.x).toBeGreaterThan(w.position.x);
     // The fight moves right up to them, within the six seconds they ignore a repeated alarm.
-    h.pop.alarm(w.position.x - 2, w.position.z, 16, 'fight', null);
+    h.pop.alarm(w.position.x - 1.5, w.position.z, 16, 'fight', null);
     expect(w.brain?.task?.kind).toBe('flee');
   });
 

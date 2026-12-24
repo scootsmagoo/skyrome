@@ -51,7 +51,7 @@ export class CameraRig implements System {
   readonly priority = 100;
   /** 0 = first person, 1 = fully third person; animated for a smooth switch. */
   private blend: number;
-  private currentDist: number;
+  currentDist: number;
   /** Extra camera shake offset (combat module writes here). */
   readonly shake = new THREE.Vector3();
   /** Extra rotation on top of the view (radians; combat's hit kicks): pitch, yaw, roll. */

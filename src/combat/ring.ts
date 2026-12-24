@@ -18,9 +18,9 @@ export const RING = {
   /** Seconds between two shouts. */
   shoutEvery: 3.2,
   /** Somebody throws something this long into a fight at the earliest, at the most this often. */
-  throwAfter: 5,
+  throwAfter: 4,
   throwEvery: 25,
-  throwChance: 0.35,
+  throwChance: 0.6,
   /** Time in the air (s), how close it has to pass (m) and how long whoever it hits is put off (s). */
   flight: 0.7,
   hitAt: 0.55,

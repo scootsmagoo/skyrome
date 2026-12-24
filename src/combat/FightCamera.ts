@@ -23,7 +23,7 @@ export const FRAME = {
   /** The view's own pitch comes back to this (rad). */
   pitch: -0.2,
   /** The shoulder stands this much further out while blades are out (m). */
-  shoulder: 0.2,
+  shoulder: 0.38,
   /** Foes nearer than this are framed (m). */
   near: 7,
   /** In first person his chest is kept within this of the middle of the picture, up and down (rad). */
@@ -32,8 +32,10 @@ export const FRAME = {
   handsOff: 1.1,
   /** Seconds to come round; and the fastest it turns, rises and tips (rad/s). */
   ease: 0.4,
-  turn: 1.7,
-  follow: 4,
+  turn: 1.5,
+  follow: 2.8,
+  /** The view's lag behind a foe locked on (s): he hops about, the picture need not. */
+  lag: 0.2,
   rise: 1.5,
   /** The walls are looked at this often (s). */
   every: 0.2,
@@ -113,7 +115,7 @@ export class FightCamera {
       this.lockOffFor = t;
       this.look(scene, rig, nominal, now);
       this.lockOff += clamp(((this.shot?.off ?? nominal) - this.lockOff) * damp(1 / FRAME.ease, dt), -FRAME.turn * dt, FRAME.turn * dt);
-      p.yaw += clamp(wrapAngle(line + this.lockOff - p.yaw) * damp(1 / 0.15, dt), -FRAME.follow * dt, FRAME.follow * dt);
+      p.yaw += clamp(wrapAngle(line + this.lockOff - p.yaw) * damp(1 / FRAME.lag, dt), -FRAME.follow * dt, FRAME.follow * dt);
       p.pitch += (FRAME.pitch - p.pitch) * damp(3.3, dt);
     } else {
       this.lockOffFor = null;
@@ -191,7 +193,9 @@ export class FightCamera {
   private raise(rig: CameraRig | null, dt: number, s: ShotScene) {
     if (!rig) return;
     const up = this.shot?.up ?? s.up;
-    ease(rig, 'lift', up + FRAME.pitch, dt, 1 / FRAME.ease);
+    // Coming out of a corner it stays up until there is room behind the player again, or he is lost under it.
+    const close = rig.currentDist < SHOT.near * 1.35;
+    ease(rig, 'lift', Math.max(up + FRAME.pitch, close ? rig.lift : -1), dt, 1 / FRAME.ease);
     // `tilt` is what the look adds to the view's own pitch, at the pitch the view comes back to.
     const down = viewDown(this.game.camera.position, s.player, s.foe, s.halfV);
     ease(rig, 'tilt', clamp(down + FRAME.pitch, -0.15, 1), dt, 4);
