@@ -357,7 +357,7 @@ const report: QuestStageDef = {
 
 const done: QuestStageDef = {
   journal:
-    'That’s the money done. Pudens is leaving the sword man and the banker where they are, to see who calls. I had supper at the lamp shop. There was fish. Fuscus asked me what I’d been carrying, and I said wheat. I found it easier to look at the lamps.',
+    'That’s the money done. Pudens is leaving the sword man and the banker where they are, to see who calls. I had supper at the lamp shop. There was fish. Fuscus asked me what I’d been carrying, and I said wheat.',
   onEnter: (q) => {
     const g = q.game;
     unmark(g);

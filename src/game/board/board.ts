@@ -180,7 +180,7 @@ export const CLUES: BoardClue[] = [
     id: 'silver-in-pepper',
     cell: 'aurum',
     title: 'Silver under the pepper',
-    text: 'There are Parthian drachms in Malchus’s pepper, about a hand down. The customs men weigh the sacks. They don’t put their arms in.',
+    text: 'There are Parthian drachms in Malchus’s pepper, about as far down as your elbow. The customs men weigh the sacks. They don’t put their arms in.',
     known: (s) => s.flag('mq07-silver-found') === true,
   },
   {
@@ -288,7 +288,7 @@ export interface BoardView {
 /** The board's line on Mardonius, by what the player did with him (mq-07). */
 const MARDONIUS_FATE: Record<string, string> = {
   taken: 'He’s in the cell across the yard. He’s made friends with the guard.',
-  father: 'The old man in the cave has him. Pudens has asked twice, and been told it’s a mystery.',
+  father: 'The old man in the cave has him. Pudens has asked twice, and been told to mind the third step.',
   killed: 'Dead, in the cave.',
 };
 
