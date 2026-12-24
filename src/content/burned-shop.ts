@@ -114,6 +114,13 @@ export function attendShop(g: Game, hooks: ShopHooks) {
   );
 }
 
+/** Somebody or something to talk to, open or read stands here already. */
+const taken = (g: Game, p: Point) =>
+  [...((g.interactions as unknown as { items?: Iterable<{ position(): THREE.Vector3 }> } | undefined)?.items ?? [])].some((i) => {
+    const q = i.position();
+    return Math.hypot(q.x - p.x, q.z - p.z) < 3;
+  });
+
 /** The player has come near for the first time: he watches the road, and the beam leans where it leans. */
 function settle(g: Game, hooks: ShopHooks) {
   const n = body(g, MOUSE)!;
@@ -142,7 +149,8 @@ function settle(g: Game, hooks: ShopHooks) {
     if (Math.hypot(p.x - seat.x, p.z - seat.z) < 5) continue;
     // Off the paving: a shop, not a thing left in the road.
     const road = [0, 1.6, -1.6].filter((o) => g.terrain?.surfaceAt?.(p.x + o, p.z + o) === 'paved').length;
-    const score = road * 3 + Math.abs(groundAt(g, { x: p.x, z: p.z }).y - floor) * 2 + Math.hypot(p.x - want.x, p.z - want.z) + Math.abs(i - 5.5) * 0.12;
+    // And not in the middle of somebody's stall.
+    const score = road * 3 + (taken(g, p) ? 8 : 0) + Math.abs(groundAt(g, { x: p.x, z: p.z }).y - floor) + Math.hypot(p.x - want.x, p.z - want.z) + Math.abs(i - 5.5) * 0.12;
     if (score >= least) continue;
     least = score;
     best = p;
