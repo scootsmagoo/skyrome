@@ -84,6 +84,13 @@ The UI **listens** to these events (other modules need not import the UI):
 
 The UI **emits** `ui:modal {open, id}`.
 
+## The camera while somebody talks
+`src/player/TalkCamera.ts` (added with the player in `scenes/common.ts`, after `CameraRig`) looks over the player's shoulder
+at the face of the person talked to, above the dialogue panel, for as long as a conversation lasts; the player's own yaw, zoom
+and view are untouched and come back afterwards. In first person the eye stays and only turns. A third speaker who stands near
+the line gets a glance. Walls: the other shoulder, then closer, then the player's own eye. Nobody over 9 m away is framed.
+`tests/talk-camera.test.ts`.
+
 ## Title and loading
 
 ```ts

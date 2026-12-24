@@ -441,7 +441,12 @@ const gemellus = defineDialogue({
       ],
     },
     gt5: { text: 'There’d have been two of us.', next: 'gt6' },
-    gt6: { speaker: 'narrator', text: 'Up the street somebody is still banging a pot.', choices: gemellusHub },
+    gt6: {
+      speaker: 'narrator',
+      // (the night of the rite, or any hour the player gets round to it)
+      text: (c) => ((c.game.time?.hour ?? 0) < 4 ? 'Up the street somebody is still banging a pot.' : 'In the front of the shop Tryphon asks somebody if they are going to buy that.'),
+      choices: gemellusHub,
+    },
     // ---- the letter in April. He does not answer whether he copied it (chapter 6 does).
     g5: {
       text: 'A man brought me a letter to copy, in April. It was from Caesar, only it wasn’t.',
