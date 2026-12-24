@@ -396,6 +396,22 @@ describe('mq-04-columna: One Hundred Feet', () => {
     expect(w.staged.some((s) => s.id === 'npc-gratus' && s.loop === 'stand')).toBe(true);
   });
 
+  it('the crowd keeps its small talk to itself from the start of the dedication, and not before', () => {
+    const w = ceremonyWorld();
+    const pop = (w.game as unknown as { population: { hush?(s: number): void } }).population;
+    let hushed = 0;
+    pop.hush = () => void hushed++;
+    w.step(120);
+    expect(hushed).toBe(0);
+    goTo(w, 'column-door');
+    w.step(120);
+    expect(hushed).toBeGreaterThan(2);
+    current().hooks.onShot();
+    hushed = 0;
+    w.step(60);
+    expect(hushed).toBeGreaterThan(0);
+  });
+
   it('the seal: examining it sets the flag, notifies, and tells the dedication', () => {
     const w = ceremonyWorld();
     const notes = record(w.events, ['rpg:notify']);
