@@ -3,11 +3,11 @@
  * catches him saying one good thing about Rome), Apollodorus at the Forum of Trajan, the Vestalis
  * Maxima, the senator Vettius (a check for a patron, the seed of the Clientela line), the dice
  * idler, the pearl-seller and his climbing son, the cattle dealer and the Tiber diver, and the
- * night vigil Primigenius. Trajan himself has no dialogue (§2.B: he is only ever overheard).
+ * night vigil Restitutus. Trajan himself has no dialogue (§2.B: he is only ever overheard).
  *
  * Ends of the chains that start in street.ts and vendors.ts (docs/design/story-street-2026-12.md):
  * the cow (Juvenal sleeps under it, Lurco sold it; flag cow-known), the senator's toga (Talarius is
- * sitting on it; toga-known → toga-sat, and Vettius is congratulated), the baker's loaf (Primigenius).
+ * sitting on it; toga-known → toga-sat, and Vettius is congratulated), the baker's loaf (Restitutus).
  * Own flags: pusio-ear ('knee' | 'told' | 'backed').
  */
 import { person, sees } from '../../content/people';

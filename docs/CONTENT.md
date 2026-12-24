@@ -321,7 +321,7 @@ All are **essential** (GDD §2.5 fixed stars, plus Juvenal and Suetonius from th
 - **Barks:** "Buckets! Who's got hands? You've got hands!" · "The gods made fire. The Velabrum made it worse." · "Don't look at the flames. Look at your feet." · "Four flights up, no water, a straw mattress and a lamp. That's not a home, that's kindling."
 - **Services:** trainer `athletics` (Common 40).
 
-**`npc-primigenius` — Quintus Vibius Primigenius** · male, 29 (adult) · *sebaciarius* (torch-man of the night patrol) [A for the rank, G person] · `vigiles`, `sebaciarius` · essential: no · v0.1-Must (night law; the "lanterned vigiles" of AC-10)
+**`npc-primigenius` — Quintus Vibius Restitutus** · male, 29 (adult) · *sebaciarius* (torch-man of the night patrol) [A for the rank, G person] · `vigiles`, `sebaciarius` · essential: no · v0.1-Must (night law; the "lanterned vigiles" of AC-10)
 - **Home / work:** `excubitorium-velabri`. **Schedule:** h1–h9 `excubitorium-velabri:sleep` · h9 `excubitorium-velabri:sit` · v1 patrol [`excubitorium-velabri`, `compitum-vici-tusci`, `popina-vici-tusci`, `signum-vortumni`, `castor-loculi`, `basilica-julia-gradus`, `compitum-velabri`, `excubitorium-velabri`] · v4 `excubitorium-velabri:sit`.
 - **Look:** slight, 1.63 m, skin `#8E5E3E`, hair cropped `#1B1612`; tunica undyed, paenula; caligae; a lantern on a pole (torch model, warm light `#FFA54F`); fustis.
 - **Personality / voice:** cheerful insomniac, a Junian Latin counting the days to citizenship (Lex Visellia, GDD §9.2).
@@ -329,7 +329,7 @@ All are **essential** (GDD §2.5 fixed stars, plus Juvenal and Suetonius from th
 - **Services:** none (law: night jurisdiction, GDD §14.1).
 
 **`npc-daos` — Daos** · male, 35 (adult) · *siphonarius* (pump man) of the vigiles, a Junian Latin from Thrace [G] · `vigiles`, `siphonarius` · essential: no · v0.2 pull-forward (`vig-01`)
-- **Home / work:** `excubitorium-velabri`. **Schedule:** as Primigenius, but at v1 `excubitorium-velabri:work` (oils the pump) and patrols only when called.
+- **Home / work:** `excubitorium-velabri`. **Schedule:** as Restitutus, but at v1 `excubitorium-velabri:work` (oils the pump) and patrols only when called.
 - **Look:** muscular, 1.70 m, skin `#C99A72`, hair long-tied `#6B3A22` (Thracian), beard short (a foreigner's beard, GDD §3.6); tunica-short brown, apron of wet leather; barefoot.
 - **Personality / voice:** taciturn, strong, sings work songs in Thracian.
 - **Barks:** "Push. Pull. Push. Pull. The fire doesn't rest; why should you?" · "My pump, my baby. Touch it and I'll drown you." · "Water's heavy. Fire's heavier."
@@ -908,7 +908,7 @@ Stock lists use item IDs from §4 (`id count`). Purses and vendor kinds follow G
    - `forum` — Reach the Forum and the Golden Milestone → `loc:miliarium-aureum`.
    - `lares` (optional) — Pray at a crossroads shrine → `loc:compitum-capenae` or `loc:compitum-circi` (+5 Pietas and the Lares favor: the Pietas lesson).
    - `popina` (optional) — Eat or drink at the Silver Pig on the Vicus Tuscus → `loc:popina-vici-tusci`.
-   - `hideout` (optional, **hidden**) — Find the knife-men's hideout → `loc:taberna-collapsa`. Revealed by Chreste's rumour, by Primigenius at night, or by Auctus in `lud-01`. Completing it is shared with `mq-02` (the same dungeon).
+   - `hideout` (optional, **hidden**) — Find the knife-men's hideout → `loc:taberna-collapsa`. Revealed by Chreste's rumour, by Restitutus at night, or by Auctus in `lud-01`. Completing it is shared with `mq-02` (the same dungeon).
    - *Completes* when `forum` is done → `done`.
 6. **`done`** (end: complete) — *Journal:* "I stood at the Golden Milestone, where they say every road in Italy ends. Mine had ended there too, for now. Festus' tablet was still sealed in my belt." *onEnter:* `start(mq-02-tabella)` (v0.1) or `start(mq-02-carcer)` (v0.2).
 
@@ -1103,7 +1103,7 @@ v1  "Then I'll argue you out. It will take me a quarter of an hour; the jailer i
 The Auctus topic (`ask` objective) lives in `dlg-lud01-auctus` (§3.2.1). In these graphs `mq-02-*` means whichever of `mq-02-tabella` (v0.1) or `mq-02-carcer` (v0.2) is running; `stage(mq-02-*, done-v01 | arrest)` picks `done-v01` in v0.1 and `arrest` in v0.2.
 
 **3.1.2a The micro-dungeon `dun-taberna-collapsa` (v0.1-Must, about 5 minutes).** A fire-gutted taberna off the Vicus Tuscus, three rooms (GDD §12.4 rules: hook, environmental story, three beats, climax, reward chest, loopback).
-- **Hook:** Chreste's rumour, Primigenius' night bark, or Auctus' clue (`clue-mus`).
+- **Hook:** Chreste's rumour, Restitutus' night bark, or Auctus' clue (`clue-mus`).
 - **Room 1, the shop floor (exploration):** charred counter, a collapsed upper floor (mantle up the rubble to reach a gap), a sleeping grassator (sneak attack or KO lesson). Container: a scorched amphora stack (`amphora-stack`, §6).
 - **Room 2, the cellar stairs (combat spike):** two grassatores (one is a survivor of the `mq-01` ambush, if any fled) dicing by a lamp; a third arrives from the back after 10 s.
 - **Room 3, the back cellar (climax):** **Mus** (`npc-mus`, stat block §5.2) behind a table of stolen goods. He talks first (`dlg-mus`): he will trade the satchel for his life (`[Intimidate 25]` makes him hand it over and flee; `[Persuade 40]` makes him tell who paid him: "a man with Syrian silver, at the Horrea Piperataria" → `flag(clue-piperataria)`), or fight. He yields at 20%: spare (Pietas +5; he later reappears as an informant, GDD §6.9), rob, or kill (Pietas −15).
@@ -2530,7 +2530,7 @@ All stats are `CombatProfile` values from the GDD §6.11 tier table unless a row
 | `ebrius-rixator` | thug (1) | fists, `tunica` | 0 / cloth | Popinae and the Meta Sudans after h10: `popina-vici-tusci` (1 in 3 nights), `caupona-carcerum`, `meta-sudans` (the rixa). | Starts brawls with a Juvenal line ("Whose sour wine and beans are you full of?", Sat. 3.292 [A]). **Non-lethal**: fists always KO. Slow (reaction 0.6 while `ebrius`), wide swings (stagger 8). Joins the side of whoever bought him a drink. | v0.1 |
 | `collegium-bruiser` | bruiser (1–2) | `caestus` or `clava` + `tunica-crassa`, `subarmalis` | 10 / padded | `meta-sudans` (rixa leaders), Lurco's 2 bodyguards (`forum-boarium` h1–h7), 1 per 3 nights at `popina-vici-tusci` (a collegium debt collector, v0.2). | Grapples (an unblockable grab: 1.0 s telegraph, a 2 s knockdown) and knockdowns; holds a guard 12% of the time; calls 1 friend at 50%. The caestus never kills. | v0.1 |
 | `miles-urbanus` (law) | miles (2–3) | `gladius`, `scutum`, `pilum` + `lorica-segmentata`, `galea-gallica`, `caligae` — or `scutum-ovale` + `lorica-hamata` + `galea-italica` | 50 plate / 45 mail | Day patrols of 3 (h1–v1) from `statio-cohortium-urbanarum`: Forum loop (Verecundus), `vicus-tuscus`–`forum-boarium`, `circus-maximus` north street. 2 guards at the Carcer day and night. | Lawful: arrests on witnessed crimes (GDD §14.1); formation with 3+ (shields lined, +15% block, one pilum volley at 15–25 m, v0.2); pre-emptive guard 33%; blocks ≥ 40% of light-attack spam (AC-07). | v0.1 |
-| `vigil` (law) | thug (1–2) | `dolabra` or `fustis` + `tunica`, `paenula`, `caligae`, lantern | 1 / cloth | Night patrols of 2–3 (v1–v4) from `excubitorium-velabri` (Primigenius' route, §2.C) and from the Capena side. | Lawful at night; prefers knockouts and arrests; calls siphon crews to fires; shouts *Quis est?* | v0.1 |
+| `vigil` (law) | thug (1–2) | `dolabra` or `fustis` + `tunica`, `paenula`, `caligae`, lantern | 1 / cloth | Night patrols of 2–3 (v1–v4) from `excubitorium-velabri` (Restitutus' route, §2.C) and from the Capena side. | Lawful at night; prefers knockouts and arrests; calls siphon crews to fires; shouts *Quis est?* | v0.1 |
 | `funditor` | skirmisher (1–2) | `funda` + `glans-plumbea` ×12, `tunica` | 6 / cloth | `dun-cloaca-maxima` (ledge in beat 2, and the Rex's gallery); urb-01 ambush (Basilica Julia steps). | Keeps 12–30 m, uses ledges, high stagger (25), loud whirl (alerts 15 m); switches to a pugio within 3 m. | v0.1-Should / v0.2 |
 | `cloacarius` | thug / bruiser (2) | `pugio` · `pugio` + `rete` · `fustis` + `fax` | 0–10 | `dun-cloaca-maxima` side channels (3 + 4 lookouts with the Rex). | Ambushes from side channels; net throws (entangle 3 s); torch-bearers light pitch pools (fire zone 6 HP/s, 10 s). | v0.1-Should / v0.2 |
 | `sicarius` | veteran (2–3) | `sica` coated with `aconitum`, `tunica`, `paenula` | 20 / cloth | v0.2 only: one per Act I main-quest street sequence (the `mq-04` crowd, the walk to `castra-peregrina` in `mq-05`). | Ambushes from crowds (no reaction to crowd events: the GDD §13.2 "tell"); feints; poison on hit (4 HP/s for 10 s). | v0.2 |
@@ -2747,8 +2747,8 @@ Thirteen original texts (none is copied from an ancient source; formulae such as
 > VIBIA · CHRESTE · VINVM · NON · MISCET · MENTITVR
 > *"Vibia Chreste doesn't water her wine." (Below, another hand:) "LIAR."*
 >
-> PRIMIGENIVS · IVCVNDAM · AMAT · IVCVNDA · PISTOREM
-> *"Primigenius loves Iucunda. Iucunda loves the baker."*
+> RESTITVTVS · IVCVNDAM · AMAT · IVCVNDA · PISTOREM
+> *"Restitutus loves Iucunda. Iucunda loves the baker."*
 >
 > BVCCO · AS · AS · AS · AS · AS · (crossed out) · AS · AS
 > *Chreste's tally of what Bucco owes. Two asses are still not crossed out.*

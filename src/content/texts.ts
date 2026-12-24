@@ -91,7 +91,7 @@ export interface WallText {
 export const WALL_TEXTS: WallText[] = [
   // T3 — the Silver Pig, scratched by the counter (each line a separate decal)
   { id: 't3-chreste', at: 'popina-vici-tusci', kind: 'graffito', title: 'Scratched by the counter', latin: 'VIBIA · CHRESTE · VINVM · NON · MISCET · MENTITVR', text: '“Vibia Chreste doesn’t water her wine.” (Below, another hand:) “LIAR.”', source: 'CONTENT.md T3 [G]' },
-  { id: 't3-iucunda', at: 'popina-vici-tusci', kind: 'graffito', title: 'Scratched by the counter', latin: 'PRIMIGENIVS · IVCVNDAM · AMAT · IVCVNDA · PISTOREM', text: '“Primigenius loves Iucunda. Iucunda loves the baker.”', source: 'CONTENT.md T3 [G]' },
+  { id: 't3-iucunda', at: 'popina-vici-tusci', kind: 'graffito', title: 'Scratched by the counter', latin: 'RESTITVTVS · IVCVNDAM · AMAT · IVCVNDA · PISTOREM', text: '“Restitutus loves Iucunda. Iucunda loves the baker.”', source: 'CONTENT.md T3 [G]' },
   { id: 't3-bucco', at: 'popina-vici-tusci', kind: 'graffito', title: 'A tally on the wall', latin: 'BVCCO · AS · AS · AS · AS · AS · AS · AS', text: 'Chreste’s tally of what Bucco owes. Five asses are crossed out. Two are still not.', source: 'CONTENT.md T3 [G]' },
   { id: 't3-scutarii', at: 'popina-vici-tusci', kind: 'graffito', title: 'Scratched by the door', latin: 'SCVTARII · VINCVNT — IN · TABERNA · TANTVM', text: '“The scutarii win!” — “In the tavern, maybe.”', source: 'CONTENT.md T3 [G]' },
   { id: 't3-venus', at: 'popina-vici-tusci', kind: 'graffito', title: 'Scratched in the back corner', latin: 'QVI · HIC · MINXERIT · IRATAM · VENEREM · HABEAT', text: '“Whoever pisses here, may Venus be angry with him.”', source: 'CONTENT.md T3 [G]' },

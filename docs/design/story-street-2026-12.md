@@ -27,7 +27,7 @@ Dry understatement belongs to other people (Helpis, Pudens, Chrysippus). Hermoge
 | **Cerinthus**, fuller | The senator's toga back | Two words. "That's egg." The really short one | Talarius, who is sitting on it |
 | **Zenon**, stars | Not to have said anything | Like a man with a lawyer: long, hedged, nothing promised | Arruns's liver, and the flies |
 | **Arruns**, livers | Flies off the liver | Proclaims. "Shoo!" | Zenon's brass ball |
-| **Philadelphus**, baker | Four more months of flour, and he's a citizen | Counting sacks out loud; loses his place because of you | Primigenius, who puts his oven out |
+| **Philadelphus**, baker | Four more months of flour, and he's a citizen | Counting sacks out loud; loses his place because of you | Restitutus, who puts his oven out |
 | **Fadia**, perfume | To get her lies written down before the fifteenth | Confiding, "dear", and smells where you have been | Licinia's bees; Tryphon, who fried an egg in her rose oil |
 | **Dama**, the inn | Quiet upstairs | Talks to you and shouts at Gaius in one line | Whoever is singing |
 | **Hermogenes**, money | The eleven asses he is out | Exact, slow, correct, tired | Himself |
@@ -69,7 +69,7 @@ Dry understatement belongs to other people (Helpis, Pudens, Chrysippus). Hermoge
 | **Pusio**, his son | Not to have to show them | And then, and then; a boy's sums | The uncle, who has been up a mast |
 | **Lurco**, cattle | To find where the money went | Everything is a bargain and she likes you | A calf he sold in March |
 | **Mergus**, diver | Somebody on the rope | Deaf on one side: answers what he heard, then what you said | The straw man nobody has found |
-| **Primigenius**, fire watch | A feel of your wall | Soothing, "you carry on", while he puts your brazier out | Nobody. He sits with the baker every night |
+| **Restitutus**, fire watch | A feel of your wall | Soothing, "you carry on", while he puts your brazier out | Nobody. He sits with the baker every night |
 
 ### The gate and the watch
 
@@ -108,7 +108,7 @@ Dry understatement belongs to other people (Helpis, Pudens, Chrysippus). Hermoge
 - **The fees.** Aufidia's husband takes the school money round himself. There is a walnut in it if you say nothing.
 - **GREENS WINN.** Lucrio writes, Sabellus won't rub it out until it's right. They were one "couple of fans"; now they are two people.
 - **Castor's thumb.** Fortunata's thumbprint is on the cakes that Philetus sells again. He says it's the god's.
-- **Primigenius and the baker.** The loaf is to keep him away. He thinks it is friendship. By now it nearly is.
+- **Restitutus and the baker.** The loaf is to keep him away. He thinks it is friendship. By now it nearly is.
 - **Stairs.** Tryphon and Demetrius share a wall and most of their customers.
 - **The heap and the chair.** Gaudens has chair thirteen; Capito lost it.
 - **Pullus's oven.** His mother thinks he is a baker. Philadelphus needs his sacks carried.

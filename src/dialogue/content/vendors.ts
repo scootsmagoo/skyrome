@@ -8,7 +8,7 @@
  * swords (ludus.ts; flag nine-swords 'asked' | 'known' | 'told'), Fortunata's thumb on Philetus's cakes
  * (cake-thumb 'heard' | 'castor' | 'done'), Tryphon's cuts and Demetrius next door, the senator's
  * toga (Cerinthus, then Talarius and Vettius in romans.ts; toga-known, toga-sat), Philadelphus and
- * Primigenius, Fadia's bees and Licinia's (street.ts), Zenon beside Arruns's liver.
+ * Restitutus, Fadia's bees and Licinia's (street.ts), Zenon beside Arruns's liver.
  *
  * Node ids quests react to: npc-philetus 'strongrooms' (mq-02: Castor's keeper sends you to the
  * loculi); npc-chreste 'hideoutRumour' (mq-01: reveals the knife-men's hideout).
@@ -75,6 +75,7 @@ const chresteChoices: DialogueChoice[] = [
   { text: 'What are they saying about the man killed at the Capena Gate?', goto: 'courier', if: (c) => askedOnce('courier').if(c) && (completed(c, 'mq-01-madida-capena') || !!c.flag('festus-dead')), effects: askedOnce('courier').effects },
   { text: 'Are there knife-men living round here?', goto: 'hideoutRumour', ...askedOnce('knives') },
   { text: 'Rufa at Aricia wants to know what happened to the pig.', if: (c) => askedOnce('pig').if(c) && completed(c, 'mq-01-madida-capena'), effects: askedOnce('pig').effects, goto: 'pig' },
+  { text: 'What became of the two men who asked about the pig?', if: (c) => askedOnce('bill').if(c) && !!c.flag('mq06-bill'), effects: askedOnce('bill').effects, goto: 'bill' },
   { text: 'Could you spare a cup of wine?', if: askedOnce('cup').if, effects: askedOnce('cup').effects, check: { skill: 'rhetoric', difficulty: 25, pass: 'free', fail: 'notFree' } },
   { text: 'Goodbye.', end: true },
 ];
@@ -121,6 +122,14 @@ const chreste = defineDialogue({
     // Rufa's errand, "Ask what happened to the pig".
     pig: { text: 'Rufa? How is she? A lovely woman, Rufa, lovely hands. …Tell her it got out.', choices: [{ text: 'Did it get out?', goto: 'pig2' }, { text: 'I’ll tell her.', goto: 'more' }] },
     pig2: { text: 'It did get out, my lovely! It got out, and it got as far as here! And it was a feast day, and I had all those people in, and she’d have done the same!', effects: (c) => c.setFlag('pig-known', true), next: 'more' },
+    // Her bill for two men, one stool and a pig (mq-06, 'mq06-bill': the player paid it, or left it to Pudens).
+    bill: {
+      text: (c) =>
+        c.flag('mq06-bill') === 'paid'
+          ? 'Three denarii, and you never said a word about it, you lovely thing. They’re still in. The one who stands won’t have a stool, he says nobody’s told him to sit. So he’s in my light, my lovely, and I put it on the wine.'
+          : 'It came back, my lovely, with “not mine” on it. So I showed it to the two of them. Each of them’s paid me, so the other won’t hear of it. That’s six. Tell your friend I’m so sorry I troubled him.',
+      next: 'more',
+    },
     hideoutRumour: {
       text: (c) => `Who said to ask me? They’re in the burned shop, down the street, where the upstairs fell in. They pay, so I never said anything.${c.flag('mus-has-satchel') && !c.flag('mus-fate') ? ' One of them was in this morning with a sock on. Just the one.' : ''}`,
       effects: (c) => c.setFlag('hideout-known', true),
@@ -394,7 +403,7 @@ const philadelphus = person({
   again: ['Has he gone past, the one with the bucket? Sixty-three. Is he coming back? He does sometimes come back!', 'Don’t talk to me, sixty-four, I’m not being rude, sixty-five, it’s only that if I lose it I’ve got to go down there and count them all again!', 'Sixty-six. That one’s caught a bit, underneath. It’s still bread! Sixty-seven!'],
   topics: [
     { ask: 'What are you counting?', say: 'Sacks! A hundred measures a day for three years, and they make you a citizen, it’s the emperor’s own rule! I’ve four months to go, and, oh, no, what did I say? Seventy? Did I say seventy?', once: true },
-    { ask: 'Who’s the one with the bucket?', say: 'Primigenius, from the fire watch, and he’s a very nice man, he’s always so cheerful, and he’s put my oven out twice! “Better safe!” he says! He gets his whole arm in!', once: true },
+    { ask: 'Who’s the one with the bucket?', say: 'Restitutus, from the fire watch, and he’s a very nice man, he’s always so cheerful, and he’s put my oven out twice! “Better safe!” he says! He gets his whole arm in!', once: true },
     { ask: 'Couldn’t you ask him to stop?', say: 'I give him a loaf every morning, so that he’ll go round by the other street, and he takes it, and he thanks me, and he says, “See you tomorrow!”', if: (c) => !!c.memory['_once:t1'], once: true, effects: (c) => c.setFlag('baker-loaf', true) },
     { ask: 'Could a gladiator’s mother have a look at your oven?', say: 'Can he lift a sack? Can he? Then he’s a baker! He can be a baker all day long, if he likes! What time does he get up?', if: (c) => c.flag('pullus-oven') === 'asked', effects: (c) => c.setFlag('pullus-oven', 'yes') },
     { ask: 'He’ll be a citizen too, in the end.', say: 'He only has to stand about for six years! With a bucket! I’d do that! I’d do it now, I’d hold two buckets!', if: (c) => !!c.memory['_once:t1'], once: true },

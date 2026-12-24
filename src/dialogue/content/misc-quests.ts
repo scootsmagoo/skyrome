@@ -87,7 +87,7 @@ const rixa = defineDialogue({
   },
 });
 
-/** After the brawl the watch arrives (dlg-rixa-law): Verecundus by day, Primigenius after sunset. */
+/** After the brawl the watch arrives (dlg-rixa-law): Verecundus by day, Restitutus after sunset. */
 const rixaLaw = defineDialogue({
   id: 'npc-rixa-law',
   npcs: ['npc-verecundus', 'npc-primigenius'],

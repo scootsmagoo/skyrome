@@ -127,7 +127,7 @@ Flags set (global, saved): `festus-dead`, `mus-has-satchel`, `festus-mentioned-t
 `rixa-side`, `threw-first-punch`, `rixa-outcome`, `fabae`, `florus-feeds-family`, `nutans-bribed`,
 `nutans-collapsed`, `nutans-collapse-pending`, `dento-order`, `callistus-fled`, `rex-cloacae-fate`,
 `hideout-known`, `circus-leaning`, `lares-explained`. `hideout-known` (the knife-men's burned taberna, which reveals the
-hidden objective of mq-01) is set by Chreste's rumour, Primigenius, Hilarus the lamp-tender, the vigiles' night talk and the
+hidden objective of mq-01) is set by Chreste's rumour, Restitutus, Hilarus the lamp-tender, the vigiles' night talk and the
 citizens' gossip; Capito and Dromo give the "hooded fighter" clue instead.
 
 ### Node ids the quests listen to
