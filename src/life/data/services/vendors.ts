@@ -17,25 +17,25 @@ import { defineLife } from '../../types';
 
 /** Three lines of a nativity: the body, the purse, the warning, each one something he is not saying. One of each, drawn by the day. */
 const BODY = [
-  'I’m not saying anything about your feet. I’m saying Mars is in them.',
-  'You’ll have a good dinner, and you won’t like who’s next to you.',
-  'You’ll be forgiven something. I can’t see what. You’ll probably know.',
-  'There’s a journey. It might only be the stairs.',
-  'Somebody’s thinking about you. It’s Mercury’s house, so it could be about money.',
+  'I’m not saying anything about your feet, only that Mars is in them.',
+  'There are people who would say that you’ll have a good dinner, and not care for whoever is next to you.',
+  'It may be that you’ll be forgiven something, and I’d rather not know what.',
+  'There’s a journey, though I don’t say how far, and it could be the stairs.',
+  'Somebody may be thinking about you, in Mercury’s house, so it could be about money.',
 ];
 const PURSE = [
-  'Count your money tonight. Then count it again tomorrow, and don’t tell me.',
-  'A friend will want to borrow something. It’ll be the big pan.',
-  'There’s a bargain in it for somebody today. It doesn’t say it’s you.',
-  'You’ll be an as short by evening. That’s not the stars, that’s everybody.',
-  'You’ll find something you’d lost. It won’t work.',
+  'I’d count my money tonight, if I were you, which I’m not.',
+  'A friend might wish to borrow something, and it might be the big pan.',
+  'There is a bargain in it for somebody today, and it doesn’t say who.',
+  'You could be an as short by this evening, as could anybody.',
+  'You may find something that you’d lost, and I don’t promise that it’ll work.',
 ];
 const WARNING = [
-  'Keep out of the way of a tall man. A tallish man.',
-  'Don’t lend anybody a light on the ghost nights. That’s not astrology, my mother used to say it.',
-  'The third door’s no good. It doesn’t say where.',
-  'Look in the cup before you drink it. There’ll be a wasp.',
-  'If a stranger knows your name, ask him who told him.',
+  'I make no remark about a tall man. He might be only tallish.',
+  'I’d not lend anybody a light on the ghost nights, but that’s not the stars, that’s my mother.',
+  'I’d avoid the third door. It doesn’t say of what.',
+  'One might look in the cup before drinking from it, as one always might.',
+  'If a stranger should know your name, you could ask who told him.',
 ];
 
 export default defineLife({
@@ -51,7 +51,7 @@ export default defineLife({
           text: 'About the lost dog, Hilara…',
           gate: { questDone: 'mq-01-madida-capena', questNotStarted: 'misc-hilara' },
           effects: [{ kind: 'startQuest', quest: 'misc-hilara' }],
-          result: 'Twenty sesterces, from the aedile’s man. He’s not been into work since. She’s a big dog, with a bronze tag. She won’t answer to Hilara. Ask round the Circus. Somebody there’ll have fed her.',
+          result: 'It’s twenty sesterces, from the aedile’s man, he’s not been into work since, and she’s a big dog with a bronze tag, and ask round the Circus, because somebody there’ll have been feeding her!',
         },
         {
           id: 'haircut',
@@ -59,7 +59,7 @@ export default defineLife({
           price: 2 * AS,
           gate: { notFlag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['There. I evened it up, and then I had to even up the other side. The last man was telling me:', 'Don’t feel behind your ear for a bit. Did you hear this one?'],
+          result: ['There, I evened it up, and then I had to even up the other side, and it’s very cool, isn’t it, and the last man was telling me, listen to this:', 'Don’t feel behind your ear for a bit, it’s nothing, it’s only where it was, and did you hear this one?'],
         },
         {
           id: 'shave',
@@ -67,7 +67,7 @@ export default defineLife({
           price: AS,
           gate: { notFlag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['That’s only the alum, it’s meant to sting. The man before you told me this:', 'There. Press on that. They’re all saying it this morning:'],
+          result: ['That’s only the alum, it’s meant to sting, and the man before you, no, press, he told me this:', 'There, press on that, no, harder, and they’re all saying it this morning, everybody who’s been in:'],
         },
         {
           id: 'haircut-free',
@@ -75,7 +75,7 @@ export default defineLife({
           daily: true,
           gate: { flag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['Put your money away. That man cried on my floor when he got his dog back. Now, listen to this:', 'Not an as. I’ll do the back twice. Did you hear?'],
+          result: ['Put your money away! He cried on my floor when he got that dog back, and the dog sat on him, and now listen to this:', 'Not an as, I wouldn’t hear of it, I’ll do the back twice, and did you hear?'],
         },
         {
           id: 'shave-free',
@@ -83,7 +83,7 @@ export default defineLife({
           daily: true,
           gate: { flag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['For you, the new razor. Keep still, I’m not used to it. They were saying:', 'No, no, on the house. Tip your head. Further. This is what I heard:'],
+          result: ['For you, the new razor, keep still, I’m not used to it, and they were saying:', 'No, no, on the house, tip your head, further, further, and this is what I heard:'],
         },
       ],
     },
@@ -95,7 +95,7 @@ export default defineLife({
           text: 'Wash my clothes',
           price: 3 * AS,
           effects: [{ kind: 'clean', to: 'normal' }],
-          result: ['It’s still a bit wet. It’ll dry on you. Walk about in it, and not behind any horses.', 'There’s your tunic. There’s a stain I couldn’t shift, so I’ve done the rest to match.'],
+          result: ['Done. Still wet. Walk about in it.', 'Done. Couldn’t shift the one on the back. Wear a cloak.'],
         },
       ],
     },
@@ -107,7 +107,7 @@ export default defineLife({
           id: 'mend',
           text: 'Mend my arms',
           effects: [{ kind: 'repair' }],
-          result: ['What have you been hitting? …No, don’t tell me. Give it here:', 'That’s the worst of it out. I could sell you a new one. I’m only saying:'],
+          result: ['What have you been hitting with it? No, don’t tell me, don’t tell me! Give it here! Lovely thing, lovely thing:', 'There! You’d hardly know! I could do you a new one, mind, I’ve one just like it, only better:'],
         },
       ],
     },
@@ -120,7 +120,7 @@ export default defineLife({
           price: 1,
           daily: true,
           effects: [{ kind: 'omen' }, { kind: 'skillXp', skill: 'religio', amount: 10 }],
-          result: ['Hold the lamp. No, lower. There:', 'There’s a bit gone off the end since this morning. That was a gull. The rest says:'],
+          result: ['Hold the lamp! Lower! Shoo! It is written:', 'There is a piece gone since this morning! It was a gull, and it will be sorry! What remains says:'],
         },
       ],
     },
