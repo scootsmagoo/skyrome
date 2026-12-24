@@ -515,7 +515,7 @@ const report = defineDialogue({
     oMine: { text: 'It’s mine. I paid nine denarii for it.', choices: [{ text: 'There’s a ticket on the hem. Thirty-one.', goto: 'oHem' }] },
     oHem: { speaker: 'narrator', text: 'He turns up the hem, and reads the ticket, and turns it down again.', next: 'oAsked' },
     oAsked: { text: 'I asked her if it was stolen.', choices: [{ text: 'What did she say?', goto: 'oNo' }, { text: 'Didn’t you want to know why it was nine?', goto: 'oNine' }] },
-    oNo: { text: 'She said no. What more can I do? I’m not allowed to hit people until I’m on duty.', next: 'oForm' },
+    oNo: { text: 'She said no. So I paid her.', next: 'oForm' },
     oNine: { text: 'I thought she liked me.', next: 'oForm' },
     oForm: { text: 'Well, it’s stolen goods, and it’s on an officer. That has to be reported to the optio of the watch.', next: 'oForm2' },
     oForm2: { speaker: 'narrator', text: 'He takes it off, folds it, puts it on the table in front of him, and writes a line under your line. Then he signs it twice.', next: 'oFourteen' },

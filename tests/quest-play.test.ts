@@ -236,6 +236,12 @@ describe('a chase', () => {
     expect(calls).toEqual(['caught']);
     expect(w.man.interactable.enabled()).toBe(true); // his Talk prompt is back
   });
+  it('with somewhere to get to, he gets there: no turning back, and no escape called', () => {
+    const w = flat();
+    const { calls } = chase(w, { onEnd: () => calls.push('end') });
+    w.run(40, () => (w.player.position.z = w.man.position.z - 6));
+    expect(calls).toEqual(['end']);
+  });
   it('a swing that would land catches him; one the other way does not', () => {
     const w = flat();
     const { calls } = chase(w, { pace: () => 0 });
