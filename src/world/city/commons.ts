@@ -74,7 +74,7 @@ export interface Commons {
 }
 
 /** m² of open ground that wants a reason. */
-export const MIN_AREA = 150;
+export const MIN_AREA = 80;
 /** The same use is not repeated within this many metres (if another fits). */
 const APART = 170;
 /** Round the Forum, where the frame has no room: weeds and paths only. [x, z, r] */
@@ -85,7 +85,7 @@ const LEVEL = 0.23, STEEP = 0.27;
 const WILD: readonly [number, number, number][] = [[95, 130, 190], [-125, 40, 130]];
 
 /** What a use needs: least and most width and depth (m), and how likely it is in a poor / a rich quarter's ground. */
-const FIT: Record<Use, { w: [number, number]; d: [number, number]; poor: number; rich: number }> = {
+export const FIT: Record<Use, { w: [number, number]; d: [number, number]; poor: number; rich: number }> = {
   hortus: { w: [5, 15], d: [4, 12], poor: 1.5, rich: 1.2 },
   timber: { w: [7, 14], d: [5, 10], poor: 1, rich: 0.5 },
   fullones: { w: [6, 13], d: [4, 9], poor: 1.1, rich: 0.5 },
@@ -119,8 +119,12 @@ export function plotPoint(p: Pick<Plot, 'x' | 'z' | 'rot'>, a: number, b: number
 export function planOpenGround(plan: CityPlan, clear: readonly Pt[] = []): Commons {
   plan.forecourts = planForecourts(plan);
   plan.commons = planCommons(plan, clear);
-  if (plan.commons.thin.size) {
-    plan.forecourts = planForecourts(plan, plan.commons.thin);
+  const thin = new Set<number>();
+  for (let n = 0; n < 3; n++) {
+    const had = thin.size;
+    for (const i of plan.commons.thin) thin.add(i);
+    if (thin.size === had) break;
+    plan.forecourts = planForecourts(plan, thin);
     plan.commons = planCommons(plan, clear);
   }
   return plan.commons;
@@ -139,7 +143,7 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
 
   comps.forEach((cells) => {
     const area = cells.length * A;
-    if (area < MIN_AREA) return;
+    if (area < MIN_AREA) { for (const i of cells) if (grade(i) < LEVEL) out.thin.add(i); return; }
     const label = labels[cells[0]];
     const mine = (i: number) => labels[i] === label;
     const doors = Array.from(cells).filter((i) => N4.some((k) => WAY.has(g.cls[i + k]) || plan.forecourts?.paved[i + k]));
@@ -202,7 +206,7 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
     for (const i of cells) {
       let w = out.taken[i] === 1 ? 0.93 : trod.has(i) ? 1 : 0;
       if (!w && N8.some((k) => trod.has(i + k))) w = 0.9;
-      if (!w && N4.some((k) => WAY.has(g.cls[i + k]))) w = 0.92;
+      if (!w && N4.some((k) => WAY.has(g.cls[i + k]))) w = plots.length || st < cells.length * 0.5 ? 0.92 : 0.8; // (nobody walks up a bank)
       if (!w && N8.some((k) => out.taken[i + k] === 1)) w = 0.84;
       out.worn.set(i, w || 0.7 + 0.12 * fbm2(X(i) * 0.09, Z(i) * 0.09, 5));
     }

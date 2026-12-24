@@ -53,8 +53,8 @@ describe('open ground', () => {
   it('does not repeat a use close by while another fits', () => {
     const uses = new Map<Use, number>();
     for (const p of com.plots) uses.set(p.use, (uses.get(p.use) ?? 0) + 1);
-    expect(uses.size).toBeGreaterThanOrEqual(7);
-    expect(Math.max(...uses.values())).toBeLessThanOrEqual(com.plots.length / 3);
+    // (most of the trades stand on the paving now: city.bare.test.ts)
+    expect(Math.max(...uses.values())).toBeLessThanOrEqual(2);
     const twins = com.plots.filter((p, i) => com.plots.some((q, k) => k < i && q.use === p.use && Math.hypot(p.x - q.x, p.z - q.z) < 60));
     expect(twins.length).toBe(0);
   });

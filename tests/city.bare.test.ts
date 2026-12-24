@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { gameFixture } from './city.fixture';
 import { planOpenGround } from '../src/world/city/commons';
 import { PAVE_MAX_GRADE } from '../src/world/city/forecourts';
-import { houseFronts, OFF_WAY, PIECE_R, planPieces } from '../src/world/city/forecourtPieces';
+import { houseFronts, OFF_WAY, PIECE_R, planPieces, plotDiscs } from '../src/world/city/forecourtPieces';
 import { drawPiece, pieceTrees } from '../src/world/city/forecourtsDraw';
 import { layoutBlock } from '../src/world/city/massing';
 import { lifeWork } from '../src/world/city/life';
@@ -22,7 +22,7 @@ const g = plan.grid, P = plan.forecourts!.paved;
 const X = (i: number) => g.x0 + ((i % g.nx) + 0.5) * g.cell, Z = (i: number) => g.z0 + (Math.floor(i / g.nx) + 0.5) * g.cell;
 const lots = plan.blocks.filter((b) => b.kind === 'built' || b.walled).flatMap((b) => layoutBlock(b, H).lots);
 const life = lifeWork(plan, H, () => true, () => {});
-const pieces = planPieces(plan, { clear: places, busy: life.placed, fronts: houseFronts(lots) });
+const { pieces, plots } = planPieces(plan, { clear: places, busy: life.placed, fronts: houseFronts(lots) });
 const WAY = new Set<number>([K.ROAD, K.STREET, K.PIAZZA]);
 
 describe('the ground between the streets and the walls', () => {
@@ -83,8 +83,17 @@ describe('what stands on it', () => {
     }
   });
 
+  it('has people at work before the blind walls, the same trade not twice in one place', () => {
+    expect(plots.length).toBeGreaterThan(25);
+    expect(new Set(plots.map((p) => p.use)).size).toBeGreaterThanOrEqual(7);
+    for (const p of plots) {
+      for (const q of plotDiscs(p)) { expect(P[g.index(q.x, q.z)], p.use).toBeGreaterThan(0); for (const [x, z] of places) expect(Math.hypot(x - q.x, z - q.z)).toBeGreaterThan(2.5); }
+      expect(plots.some((q) => q !== p && q.use === p.use && Math.hypot(q.x - p.x, q.z - p.z) < 60)).toBe(false);
+    }
+  });
+
   it('walls nobody in: every place of the story still has its way to the street', () => {
-    const discs = pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] }));
+    const discs = [...pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] })), ...plots.flatMap(plotDiscs)];
     const before = rasterProbe(plan), after = rasterProbe(plan, discs);
     const shut: string[] = [];
     for (const [x, z] of places) {

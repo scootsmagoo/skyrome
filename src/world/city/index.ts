@@ -33,7 +33,7 @@ import { detailArea, inRects, planCity, rectsBounds, scaleBounds, type Bounds, t
 import { K } from './raster';
 import { drawBurnedShop } from './burnedShop';
 import { planOpenGround } from './commons';
-import { houseFronts, PIECE_R, planPieces } from './forecourtPieces';
+import { houseFronts, PIECE_R, planPieces, plotDiscs } from './forecourtPieces';
 import { drawPiece, pieceSpots, pieceTrees } from './forecourtsDraw';
 import { drawFence, drawPlot, drawRock, drawTerrace, plotTrees } from './commonsDraw';
 import { BURNED_SHOP, shopPoint } from './data';
@@ -170,10 +170,12 @@ export async function buildCity(
   const life = lifeWork(plan, H, inPlan, addWork);
   work.spots.push(...life.spots);
   // The paved ground between the streets and the walls: what stands on it, clear of the story's places and of house fronts.
-  const pieces = planPieces(plan, { clear: opts.places ?? [], busy: life.placed, fronts: houseFronts(blocks.flatMap((r) => r.layout?.lots ?? [])) }).filter((p) => inPlan(p.x, p.z));
+  const court = planPieces(plan, { clear: opts.places ?? [], busy: life.placed, fronts: houseFronts(blocks.flatMap((r) => r.layout?.lots ?? [])) });
+  const pieces = court.pieces.filter((p) => inPlan(p.x, p.z)), trades = court.plots.filter((p) => inPlan(p.x, p.z));
+  for (const p of trades) addWork(p.x, p.z, (b) => drawPlot(b, p, H), 'detail');
   for (const p of pieces) addWork(p.x, p.z, (b) => drawPiece(b, p, H), 'detail');
   work.spots.push(...pieceSpots(pieces, H));
-  stats.forecourtPieces = pieces.length;
+  stats.forecourtPieces = pieces.length + trades.length;
   { // The burned shop of chapter 2 is no house of the blocks: a shell drawn with the street.
     const [x, z] = shopPoint(0, BURNED_SHOP.d / 2);
     if (inPlan(x, z)) addWork(x, z, (b) => drawBurnedShop(b, H), 'base');
@@ -230,7 +232,7 @@ export async function buildCity(
   await whenTexturesLoaded().catch(() => {});
   const trees = new TreeLayer({ near: 45, far: 1000, thinFrom: 200, minKeep: 0.12 });
   for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inHome, inHome)) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
-  for (const sp of [...life.trees, ...commons.trees, ...commons.plots.flatMap(plotTrees), ...pieceTrees(pieces)]) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
+  for (const sp of [...life.trees, ...commons.trees, ...[...commons.plots, ...trades].flatMap(plotTrees), ...pieceTrees(pieces)]) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
   const yardSpecies = ['fig', 'laurel', 'umbrella_pine', 'cypress', 'olive', 'fig'] as const;
   for (const r of blocks) {
     if (!r.layout) continue;
@@ -289,7 +291,7 @@ export async function buildCity(
   // quays, walls): Rapier only sees colliders in ray casts after a step, and nothing has stepped the
   // world during the load yet (no bodies exist, so one step moves nothing).
   game.physics.step(1 / 60);
-  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: [...trees.trunkDiscs(), ...pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] }))] });
+  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: [...trees.trunkDiscs(), ...pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] })), ...trades.flatMap(plotDiscs)] });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
 

@@ -50,14 +50,14 @@ export function drawPiece(b: MeshBuilder, p: Piece, H: HeightFn) {
     case 'tree':
     case 'treeSeat': {
       // A ring of stones round the tree's earth; or a seat of them, worn round the edge.
-      const seat = p.kind === 'treeSeat', R = seat ? 1.15 : 0.85, n = seat ? 9 : 11, h = seat ? 0.46 : 0.13;
+      const seat = p.kind === 'treeSeat', R = seat ? 1.15 : 0.85, n = seat ? 9 : 11, h = seat ? 0.46 : 0.13, half = seat ? 0.22 : 0.12, w = 2 * (R + half) * Math.tan(Math.PI / n) + 0.01;
       let lo = Infinity, hi = -Infinity;
       for (let i = 0; i < 6; i++) { const y = g(Math.cos(i) * R, Math.sin(i) * R); lo = Math.min(lo, y); hi = Math.max(hi, y); }
       const top = (seat ? lo * 0.4 + hi * 0.6 : hi) + h;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2, w = (2 * Math.PI * R) / n;
+        const a = (i / n) * Math.PI * 2;
         const y = seat ? top : g(Math.cos(a) * R, Math.sin(a) * R) + h + r.range(-0.02, 0.03);
-        d.box('travertine', Math.cos(a) * R, (y + lo - 0.25) / 2, Math.sin(a) * R, seat ? 0.44 : 0.24, y - lo + 0.25, w * (seat ? 1.12 : 1.02), { ry: -a });
+        d.box('travertine', Math.cos(a) * R, (y + lo - 0.25) / 2, Math.sin(a) * R, half * 2, y - lo + 0.25, w, { ry: -a });
       }
       d.cyl('mud', 0, top - (seat ? 0.1 : 0.08), 0, R - (seat ? 0.16 : 0.08), 0.04, 11, { shadow: false });
       if (seat) d.solidCyl(0, (top + lo) / 2, 0, R + 0.2, top - lo);

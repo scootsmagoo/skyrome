@@ -1282,7 +1282,7 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
         if (block && block.kind !== 'built') continue;
         // Behind the houses: trodden where people go, weeds where they do not.
         const back = block && ![1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx].some((k) => g.cls[i + k] !== K.FREE);
-        mark[i] = back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
+        mark[i] = cls === K.WALL ? 0.8 : back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
       }
     }
   }

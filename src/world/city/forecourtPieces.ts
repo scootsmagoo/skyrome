@@ -3,10 +3,14 @@
  * goods along the walls; planes in stone rings where a strip is wide enough to walk round them; a basin, a shrine or a statue
  * in the middle of a square, with stalls about it; a drain at its lowest place. Pure placement; forecourtsDraw.ts draws it.
  *
+ * Where a square has a blind wall and room before it somebody works there: a mason, a cooper, carts drawn up, cloth hung out, a
+ * vine on a trellis (the trades of commons.ts, on stone).
+ *
  * Nothing stands on a way: every piece keeps `OFF_WAY` from the streets, clear of the story's places and of the line from each to
  * its street, off house fronts, and off what street life (life.ts) has put there already.
  */
 import { Rng, hash2 } from '../../core/Rng';
+import { FIT, plotPoint, type Plot, type Use } from './commons';
 import type { CityPlan } from './plan';
 import { K, type Pt } from './raster';
 
@@ -28,12 +32,18 @@ export const OFF_WAY = 2;
 /** The Forum's own frame has no room for more. [x, z, r] */
 const QUIET: readonly [number, number, number] = [26, 0, 105];
 
+/** What may be done on stone against a wall: [use, width, depth]. The same not twice within TRADES_APART m. */
+const TRADES: readonly (readonly [Use, number, number])[] = [
+  ['carters', 11, 7], ['marmorarius', 9, 7], ['timber', 10, 6.5], ['fullones', 9, 6], ['vinea', 6.5, 6], ['builder', 8, 5], ['dolia', 6.5, 5], ['fuel', 6, 5], ['well', 5, 5], ['vinea', 5, 5],
+];
+const TRADES_APART = 110;
+
 export interface Front { a: Pt; b: Pt }
 
 /** `clear`: places people stand or quests happen; `busy`: what already stands about; `fronts`: house fronts with doors in them. */
-export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: readonly Pt[]; fronts: readonly Front[] }): Piece[] {
-  const g = plan.grid, { nx, cell } = g, F = plan.forecourts, out: Piece[] = [];
-  if (!F) return out;
+export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: readonly Pt[]; fronts: readonly Front[] }): { pieces: Piece[]; plots: Plot[] } {
+  const g = plan.grid, { nx, cell } = g, F = plan.forecourts, out: Piece[] = [], plots: Plot[] = [];
+  if (!F) return { pieces: out, plots };
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
   const N8 = [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
   const way = (i: number) => (g.cls[i] === K.ROAD || g.cls[i] === K.STREET || g.cls[i] === K.PIAZZA);
@@ -96,8 +106,34 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
   for (const c of F.courts) {
     if (Math.hypot(c.x - QUIET[0], c.z - QUIET[1]) < QUIET[2]) continue;
     const rng = new Rng(hash2(Math.round(c.x), Math.round(c.z), 209));
-    const cells = Array.from(c.cells).filter((i) => F.paved[i] && Math.hypot(X(i) - QUIET[0], Z(i) - QUIET[1]) > QUIET[2]);
+    const cells = Array.from(c.cells).filter((i) => F.paved[i] && toWay(i) < 15 && Math.hypot(X(i) - QUIET[0], Z(i) - QUIET[1]) > QUIET[2]);
     if (!cells.length) continue;
+    // ---- somebody at work before a blind wall
+    let trades = 0;
+    const backs = cells.filter((i) => toWall(i) <= cell / 2 && toWay(i) >= 4).map((i) => [hash2(i, 7, 17), i] as const).sort((a, b) => a[0] - b[0]);
+    for (const [, i] of backs) {
+      if (trades >= Math.ceil(cells.length / 160)) break;
+      const n = away(i);
+      if (!n) continue;
+      const rot = Math.atan2(-n[0], -n[1]);
+      const could = TRADES.filter(([use, w, d]) => {
+        if (w < FIT[use].w[0] || d < FIT[use].d[0] || plots.some((q) => q.use === use && Math.hypot(q.x - X(i), q.z - Z(i)) < TRADES_APART)) return false;
+        const at = { x: X(i) + n[0] * (d - 0.6), z: Z(i) + n[1] * (d - 0.6), rot };
+        let lo = Infinity, hi = -Infinity;
+        for (let a = -w / 2; a <= w / 2 + 0.01; a += w / 6) for (let b = 0; b <= d + 0.01; b += d / 5) {
+          const [x, z] = plotPoint(at, a, b), k = g.index(x, z);
+          if (k < 0 || !F.paved[k] || g.cls[k] === K.STREET || toWay(k) < 2 || !free(x, z, 0.5)) return false;
+          lo = Math.min(lo, plan.hy[k]); hi = Math.max(hi, plan.hy[k]);
+        }
+        return hi - lo < 1;
+      });
+      if (!could.length) continue;
+      const [use, w, d] = could[Math.floor(rng.range(0, Math.min(3, could.length)))];
+      const plot: Plot = { use, x: X(i) + n[0] * (d - 0.6), z: Z(i) + n[1] * (d - 0.6), rot, w, d, seed: rng.int(0, 1e9) };
+      plots.push(plot);
+      trades++;
+      for (const q of plotDiscs(plot)) take(q.x, q.z, q.r);
+    }
     // ---- the middle of a wide place
     const room = (i: number) => Math.min(toWall(i) + 1, toWay(i), toEarth(i) + 1.5);
     const mids = cells.filter((i) => room(i) >= 5 && level(i, 3, 0.45)).sort((a, b) => room(b) - room(a) || a - b);
@@ -135,7 +171,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
       if (low >= 0 && free(X(low), Z(low), 0.5)) put('drain', X(low), Z(low), away4(plan, low));
     }
   }
-  return out;
+  return { pieces: out, plots };
 }
 
 /** The way the nearest street runs, for things set square to it. */
@@ -152,6 +188,13 @@ function away4(plan: CityPlan, i: number): number {
   for (const s of plan.streets) if (Math.hypot(s.points[0][0] - x, s.points[0][1] - z) < 120) see(s.points);
   for (const r of plan.roads) see(r.points);
   return a;
+}
+
+/** A plot's ground as discs, for those who walk round it. */
+export function plotDiscs(p: Plot): { x: number; z: number; r: number }[] {
+  const out: { x: number; z: number; r: number }[] = [], n = Math.max(1, Math.round(p.w / 2.2)), m = Math.max(1, Math.round(p.d / 2.2));
+  for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const [x, z] = plotPoint(p, ((a + 0.5) / n - 0.5) * p.w, ((b + 0.5) / m) * p.d); out.push({ x, z, r: 1.5 }); }
+  return out;
 }
 
 /** The fronts of the houses (the side with the doors in it). */

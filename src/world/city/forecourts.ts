@@ -23,10 +23,12 @@ import { components, K, pointInPoly, type Pt } from './raster';
 export const PAVE_MAX_GRADE = 0.3;
 /** How far from a street or a road the paving reaches where nothing closes the ground (m). */
 const REACH = 16;
+/** Built closer than this, a quarter's alleys and squares are of stone. */
+const TOWN = 0.45;
 /** Stretches smaller than this (m²) are left alone. */
 const MIN = 24;
 /** Open ground at least this wide (m, the circle that fits) and this big (m²) is not paved over: it is a yard or a garden (commons.ts). */
-const YARD_WIDE = 7, YARD_AREA = 100;
+const YARD_WIDE = 7, YARD_AREA = 130;
 /** Height of the paving over the ground: under the landmarks' own (0.05). */
 const LIFT = 0.03;
 
@@ -81,7 +83,10 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
       for (let b = -r; b <= r && all; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + 1 && !here.has(i + b * nx + a)) { all = false; break; }
       if (all) for (let b = -r - 1; b <= r + 1; b++) for (let a = -r - 1; a <= r + 1; a++) if (here.has(i + b * nx + a)) wide.add(i + b * nx + a);
     }
-    if (wide.size * A >= YARD_AREA) for (const i of wide.size > cells.length * 0.55 ? cells : wide) yard[i] = 1;
+    if (wide.size * A >= YARD_AREA) {
+      // (paved up to it on the street's side: its fence stands on the edge of the paving)
+      for (const i of wide.size > cells.length * 0.55 ? cells : wide) if (![1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1].some((k) => WAY.has(g.cls[i + k]))) yard[i] = 1;
+    }
   }
   for (const cells of components(g, (i) => (far[i] < Infinity || (ground(i) && kept(i))) && !yard[i]).comps) {
     if (cells.length * A < MIN) continue;
@@ -95,10 +100,15 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     if (!way && margin < cells.length * 0.5) continue;
     x /= cells.length; z /= cells.length;
     // Out where the houses thin out nobody paid for stone: gravel. A square in town: the road's own basalt; the rest runs on from the sidewalk.
-    const thin = densityAt(plan, x, z) < 0.45;
+    const thin = densityAt(plan, x, z) < TOWN;
     const mat = thin && margin < cells.length * 0.5 ? 2 : k > cells.length * 0.5 && widest(cells, nx, N4) * cell * 2 >= 12 ? 1 : 0;
     for (const i of cells) if (!landmarkPaved(X(i), Z(i))) paved[i] = mat + 1;
     out.courts.push({ cells, mat, kept: k / cells.length, x, z });
+  }
+  // The alleys of the close-built quarters: cobbled once, half under dirt since (`layForecourts` lays more earth on them).
+  for (let i = 2 * nx; i < N - 2 * nx; i++) {
+    const st = g.cls[i] === K.STREET ? plan.streets[g.owner[i]] : undefined;
+    if (st?.kind === 'alley' && st.density >= TOWN && !edge(i) && !paved[i] && grade(i) < 0.36 && plan.inDetail(X(i), Z(i))) paved[i] = 1;
   }
   // Beside a flight of steps the lane is cobbled up to its walls: the way the mules and the water take.
   for (const st of plan.streets) st.steps.forEach((step, k) => {
@@ -149,17 +159,18 @@ const UNDER = new Set<number>([K.LANDMARK, K.ROAD, K.STREET, K.PIAZZA, K.PLAZA, 
 export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: readonly [number, number, number, number], o: { cut: ConformOpts['cut']; ground: GroundGrid | null; drop: ConformOpts['drop'] }) {
   const g = plan.grid, { nx, cell } = g, P = plan.forecourts!.paved;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
+  const alley = (i: number) => g.cls[i] === K.STREET && plan.streets[g.owner[i]]?.kind === 'alley';
   const mine = (i: number) => {
     if (P[i]) return P[i];
     if (!UNDER.has(g.cls[i]) && !landmarkPaved(X(i), Z(i))) return 0;
-    if (g.cls[i] === K.STREET && plan.streets[g.owner[i]]?.kind === 'alley') return 0;
+    if (alley(i) && plan.streets[g.owner[i]].density < TOWN) return 0;
     // Under the edge of its neighbour: a cell deep, two under a road's own foot.
     const deep = g.cls[i] === K.ROAD || g.cls[i] === K.STREET ? 2 : 1;
     for (let r = 1; r <= deep; r++) for (const k of [r, -r, r * nx, -r * nx, r * (nx + 1), r * (nx - 1), -r * (nx - 1), -r * (nx + 1)]) if (P[i + k]) return P[i + k];
     return 0;
   };
-  /** Open ground: what the paving thins out to. */
-  const bare = (i: number) => !mine(i) && !UNDER.has(g.cls[i]) && !landmarkPaved(X(i), Z(i));
+  /** Open ground (an alley is trodden earth too): what the paving thins out to. */
+  const bare = (i: number) => !mine(i) && (alley(i) || !UNDER.has(g.cls[i])) && !landmarkPaved(X(i), Z(i));
   const closed = (i: number) => g.cls[i] === K.LANDMARK || g.cls[i] === K.FREE || g.cls[i] === K.WALL;
   const sheets = new Map<number, Sheet>();
   const verts = new Map<string, ReturnType<Sheet['v']>>();
@@ -169,19 +180,21 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
     let v = verts.get(key);
     if (v) return v;
     const x = g.x0 + ix * cell, z = g.z0 + iz * cell;
-    let d = 9, wall = 0, inside = true;
+    let d = 9, wall = 0, trod = 0, inside = true;
     for (let bz = -3; bz < 3; bz++) for (let bx = -3; bx < 3; bx++) {
       const i = (iz + bz) * nx + ix + bx, r = Math.max(bx < 0 ? -bx - 1 : bx, bz < 0 ? -bz - 1 : bz);
       if (r < d && bare(i)) d = r;
       if (r === 0 && closed(i)) wall++;
+      if (r === 0 && alley(i)) trod++;
       if (r === 0 && !mine(i)) inside = false;
     }
     // 1 at the edge of open ground, gone four metres in; patches everywhere, more at the foot of a wall.
     const n = fbm2(x * 0.17, z * 0.17, 61), fine = fbm2(x * 0.42 + 9, z * 0.42, 62);
     let e = d === 0 ? 1 : d === 1 ? 0.35 + 0.6 * n : d === 2 ? 0.5 * n : 0;
-    e = Math.max(e, Math.min(0.95, Math.max(0, (n - 0.47) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
-    if (!inside && d > 0) e = Math.max(e, 0.35);
-    v = s.v(x, z, d === 0 ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));
+    e = Math.max(e, Math.min(0.95, Math.max(0, (n - (trod ? 0.4 : 0.47)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
+    // (Its last edge is all earth, under the wall or the road: where there is no wall after all, a yard's mouth, it fades there.)
+    if (!inside) e = 1;
+    v = s.v(x, z, d === 0 || !inside ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));
     verts.set(key, v);
     return v;
   };
