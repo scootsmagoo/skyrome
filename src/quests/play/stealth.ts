@@ -25,8 +25,8 @@ export interface WatcherSpec {
   street?: boolean;
   /** He sleeps now: he can only hear. */
   asleep?: () => boolean;
-  /** Quicker or slower than most (default 1). */
-  scale?: number;
+  /** Quicker or slower than most (default 1); a function when it changes with what he is doing. */
+  scale?: number | (() => number);
   /** The level reached 35 (again, after it had dropped away). */
   onSuspicious?: () => void;
   /** The level reached 100. Called once; the level stays there until `reset`. */
@@ -155,7 +155,8 @@ export class Stealth implements System {
         asleep: w.spec.asleep?.() ?? false,
         street: w.spec.street,
       });
-      if (!w.noticed) w.level = Math.min(NOTICED, Math.max(0, w.level + (rate > 0 ? rate * (w.spec.scale ?? 1) : rate) * step));
+      const scale = typeof w.spec.scale === 'function' ? w.spec.scale() : (w.spec.scale ?? 1);
+      if (!w.noticed) w.level = Math.min(NOTICED, Math.max(0, w.level + (rate > 0 ? rate * scale : rate) * step));
       if (w.level < 20) w.suspicious = false;
       if (w.level < SUSPICIOUS && w.distance < 20) hidden = true;
       if (w.level >= SUSPICIOUS && !w.suspicious) {

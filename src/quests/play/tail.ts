@@ -39,6 +39,11 @@ export interface TailSpec {
   /** The player must be this near at the end to have seen where he went (m). */
   witness?: number;
   scale?: number;
+  /**
+   * How much of that he minds somebody he is only walking towards (default 0.08): people come the
+   * other way in a street all day. When he stands and looks round, or the player runs, it is all of it.
+   */
+  passing?: number;
   onLeg?: (i: number) => void;
   /** He stops and looks round because something bothers him. */
   onWonders?: () => void;
@@ -70,7 +75,7 @@ export class Tail implements Ticked {
       stealthOf(game).watch({
         npcId: spec.npcId,
         street: true,
-        scale: spec.scale,
+        scale: () => (spec.scale ?? 1) * (this.passing() ? (spec.passing ?? 0.08) : 1),
         onSuspicious: () => {
           if (this.wait >= 0) return;
           this.wonder = WONDER_S;
@@ -84,6 +89,14 @@ export class Tail implements Ticked {
     );
     this.off.push(stageTicker(game).add(this));
     this.go();
+  }
+
+  /** He is walking and the player is somebody coming the other way, not running. */
+  private passing(): boolean {
+    const n = this.walker.npc;
+    const p = this.game.player;
+    if (!n || !p || this.wonder > 0 || this.wait >= 0 || p.sprinting) return false;
+    return Math.sin(n.heading) * (p.position.x - n.position.x) + Math.cos(n.heading) * (p.position.z - n.position.z) > 0;
   }
 
   /** Stop following (nothing is called). He is given back to his own day unless `keep`. */

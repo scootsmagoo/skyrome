@@ -312,6 +312,8 @@ function sendHome(q: QuestContext) {
   tail = new Tail(g, {
     npcId: LUCRIO,
     speed: 1.7,
+    // It is dark, he has a torch and a bad conscience: he does look at whoever he meets.
+    passing: 0.3,
     from: leg,
     legs: way.map((p, i) => ({
       ...p,

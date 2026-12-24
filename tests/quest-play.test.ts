@@ -187,6 +187,16 @@ describe('following somebody', () => {
     expect(stageTicker(w.game).count).toBe(0);
   });
 
+  it('somebody who only comes the other way is not looked at twice', () => {
+    const w = flat();
+    const { calls } = tail(w);
+    w.run(18, (t) => {
+      w.player.position.set(1.5, 0, 34 - 1.6 * t);
+      w.player.velocity.set(0, 0, -1.6);
+    });
+    expect(calls).toEqual([]);
+  });
+
   it('on his heels: he stops, looks round, and has seen you', () => {
     const w = flat();
     const { calls } = tail(w);
