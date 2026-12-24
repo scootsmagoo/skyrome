@@ -424,7 +424,7 @@ function dropBundle(q: QuestContext) {
   if (x === undefined || z === undefined || hasItem(q, BUNDLE)) return;
   q.vars.bt ??= q.game.time?.totalHours ?? 0;
   placeThing(q.game, {
-    id: 'bath-bundle', at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A bundle in a bath towel',
+    id: 'bath-bundle', item: BUNDLE, at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A bundle in a bath towel',
     use: () => pickUp(q),
   });
   q.reveal('pick');
@@ -615,7 +615,7 @@ export default defineQuest({
       // No marker on him: he is a boy with a sack on his shoulder, and the player has eyes.
       objectives: [
         { id: 'bundle', text: 'See where the boy takes the bundle, without being seen' },
-        { id: 'pick', text: 'Pick up the bundle he let go of', hidden: true, target: { kind: 'item', id: 'bath-bundle' } },
+        { id: 'pick', text: 'Pick up the bundle he let go of', hidden: true, target: { kind: 'item', id: BUNDLE } },
       ],
       onEnter: (q) => {
         attend(q);

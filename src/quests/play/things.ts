@@ -12,6 +12,8 @@ import type { Point } from './walker';
 
 export interface ThingSpec {
   id: string;
+  /** The item it is, for quest markers on that item. */
+  item?: string;
   at: Point;
   /** What is seen there (its origin on the ground). None: a prompt only. */
   object?: () => THREE.Object3D;
@@ -31,8 +33,8 @@ export interface ThingSpec {
 }
 
 const placed = new Map<string, () => void>();
-/** Where they are: a marker on `{ kind: 'item', id }` points to the thing with that id while it is out. */
-const spots = new Map<string, THREE.Vector3>();
+/** Where they are, by the item each one is: a marker `{ kind: 'item', id }` points there while it is out. */
+const spots = new Map<string, { thing: string; at: THREE.Vector3 }>();
 
 /** Put a thing down (again: it replaces the one with this id). It stays until `removeThing`. */
 export function placeThing(game: Game, spec: ThingSpec) {
@@ -72,15 +74,17 @@ export function placeThing(game: Game, spec: ThingSpec) {
     );
   }
   placed.set(spec.id, () => undo.forEach((f) => f()));
-  spots.set(spec.id, foot.clone());
-  game.quests?.registerResolver?.('item', (t) => (t.kind === 'item' ? (spots.get(t.id)?.clone() ?? null) : null));
+  if (spec.item) {
+    spots.set(spec.item, { thing: spec.id, at: foot.clone() });
+    game.quests?.registerResolver?.('item', (t) => (t.kind === 'item' ? (spots.get(t.id)?.at.clone() ?? null) : null));
+  }
 }
 
 export function removeThing(id: string) {
   const f = placed.get(id);
   if (!f) return;
   placed.delete(id);
-  spots.delete(id);
+  for (const [item, s] of spots) if (s.thing === id) spots.delete(item);
   f();
 }
 
