@@ -100,7 +100,7 @@ export interface KeeperDef {
   barks?: string[];
   /** A shop: the barter panel. `vendor` is a VENDORS kind ('pistor', 'popina'…). */
   shop?: { vendor: string; stock: { id: string; count: number }[]; purse?: number; buys?: string[] };
-  /** The conversation (content/people.ts). `trade` defaults to "Show me your wares." when there is a shop. */
+  /** The conversation (content/people.ts). `trade` defaults to "What have you got?" when there is a shop. */
   talk: Omit<PersonSpec, 'id' | 'npcs' | 'priority'>;
   services?: OptionDef[];
   /** Job quest ids this keeper offers (src/quests/content/job-*.ts). */

@@ -277,8 +277,11 @@ export function keeperDialogue(k: KeeperDef) {
   const life = lifeChoices(k.id);
   const open = (c: { game: Game }) => c.game.life?.isOpen(k.id) ?? true;
   const own = k.talk.trade;
-  const trade = own ? { ...own, if: (c: Parameters<NonNullable<typeof own.if>>[0]) => open(c) && (own.if?.(c) ?? true) } : k.shop ? { ask: 'Show me your wares.', service: 'barter' as const, if: open } : undefined;
+  const trade = own ? { ...own, if: (c: Parameters<NonNullable<typeof own.if>>[0]) => open(c) && (own.if?.(c) ?? true) } : k.shop ? { ask: 'What have you got?', service: 'barter' as const, if: open } : undefined;
   return person({
+    // One question leads to the next, as with everyone else in the street.
+    flow: true,
+    bye: 'Goodbye.',
     ...k.talk,
     id: k.id,
     npcs: [k.id],

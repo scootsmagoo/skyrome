@@ -62,7 +62,9 @@ Also there: `again` may be a function, `newsSay`, `haggleSay` (`pass`/`fail`/`do
 `content/ringname.ts` holds what Asiaticus shouts for the player (`ludus-name`). The two racing fans are now `npc-lucrio` and
 `npc-sabellus` (was `npc-factio-fans`). Threads between neighbours are plain flags, all optional and all safe when missing in an old save:
 `cow-known`/`cow-told`, `goat-ill`/`goat-vinegar`, `aufidia-fees`, `latinus-shoe`, `fig-leaf`, `nine-swords`, `cake-thumb`,
-`toga-known`/`toga-sat`, `baker-loaf`, `pusio-ear`, `pullus-oven`, `chair-capito`, `cornix-wheel`, `trophimus-ask`, `ludus-send-to`, `cloak-returned`.
+`toga-known`/`toga-sat`, `baker-loaf`, `pusio-ear`, `pullus-oven`, `chair-capito`, `cornix-wheel`, `trophimus-ask`, `ludus-send-to`, `cloak-returned`,
+`bean-ring`, `jar-lost`/`jar-told`, `licinia-bees`. The keepers of `life/data/keepers` talk in the same flow (`life/keepers.ts`), and everybody's
+way out is "Goodbye." unless they have a `bye`. At the monuments (`capfora/people.ts`) `members` gives each person in a group their own name and words.
 
 `installContent(game)` is found and run by `src/game/optional.ts` (a two-line edit there: one `import.meta.glob`
 and one call), after the atlas locations are registered. It places everything below and answers

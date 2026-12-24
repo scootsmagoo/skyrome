@@ -7,6 +7,31 @@ import type { CombatProfile } from '../../rpg/types';
 
 export type BrainState = 'idle' | 'approach' | 'engage' | 'circle' | 'retreat' | 'flee' | 'yield' | 'search' | 'down' | 'shoot';
 
+/**
+ * How a fighter fights, on top of his numbers (CombatBrain):
+ *   knife   keeps out of reach, darts in, hops back; reads a string of the same cut and lets it miss
+ *   heavy   a big man or a big stick: few swings, wound up a long time, not stopped by light blows,
+ *           and carried on by the ones that miss
+ *   shield  behind the board until it is shoved or beaten aside; answers blows that bounce off it
+ *   drunk   weaves, swings from the floor, falls over his own misses
+ * None: the plain §6.13 fighter (civilians, beasts, bosses, archers, spearmen).
+ */
+export type FightStyle = 'knife' | 'heavy' | 'shield' | 'drunk';
+
+const KNIVES = /^(pugio|sica|culter)/;
+const HEAVY = new Set(['fustis', 'clava', 'caestus', 'dolabra', 'falx']);
+/** Things carried on the left arm that are no shield. */
+const NOT_SHIELDS = new Set(['fax', 'galerus', 'pugio', 'rete']);
+
+export function styleOf(p: CombatProfile): FightStyle | undefined {
+  if (p.beast || p.shoot || p.tier === 'boss' || p.tier === 'civilian') return undefined;
+  if (p.archetype === 'ebrius-rixator') return 'drunk';
+  if (p.shield && !NOT_SHIELDS.has(p.shield)) return 'shield';
+  if (p.weapon && KNIVES.test(p.weapon)) return 'knife';
+  if (p.weapon && HEAVY.has(p.weapon)) return 'heavy';
+  return undefined;
+}
+
 /** The §6.11 numbers the AI reads, plus behaviour switches derived from tier and archetype. */
 export interface BrainProfile {
   tier: string;
@@ -27,6 +52,8 @@ export interface BrainProfile {
   canParry: boolean;
   /** Runs instead of kneeling (the grassator "flees at low HP"). */
   prefersFlee?: boolean;
+  /** How he fights (styleOf). */
+  style?: FightStyle;
   /** Beasts never yield or retreat to regain stamina. */
   beast?: boolean;
   /** An archer (CombatProfile.shoot): plants and shoots while it has arrows and the target is in range and sight. */
@@ -55,6 +82,7 @@ export function brainProfileFrom(p: CombatProfile, extra: Partial<BrainProfile> 
     canFeint: FEINT_TIERS.has(p.tier),
     canParry: PARRY_TIERS.has(p.tier),
     beast: !!p.beast,
+    style: styleOf(p),
     ...(p.shoot ? { shoot: { interval: p.shoot.interval ?? SHOOT_DEFAULTS.interval, range: p.shoot.range ?? SHOOT_DEFAULTS.range, drawS: p.shoot.drawS ?? SHOOT_DEFAULTS.drawS } } : {}),
     ...extra,
   };
@@ -83,6 +111,10 @@ export interface SelfPerception {
   lastHitAt?: number;
   /** Arrows left (archers). */
   ammo?: number;
+  /** Blows caught on the guard in a row, just now. */
+  caught?: number;
+  /** A friend in this fight has gone down or run. */
+  friendDown?: boolean;
 }
 
 export interface TargetPerception {
@@ -111,6 +143,10 @@ export interface TargetPerception {
   facingMe: boolean;
   /** Caught in a net (Nereus follows up). */
   entangled?: boolean;
+  /** Light swings in a row, each close on the last. */
+  strung?: number;
+  /** Seconds the target still needs to recover from the swing it has just made. */
+  open?: number;
 }
 
 export interface Perception {
@@ -120,6 +156,10 @@ export interface Perception {
   /** Allies close by, for spacing in the circle. */
   allies: ReadonlyArray<{ x: number; z: number }>;
   night?: boolean;
+  /** The friend whose turn it is with the same target. */
+  partner?: { x: number; z: number } | null;
+  /** The difficulty, in three bands (the easy ones: foes read less and never go round behind). */
+  level?: 'tiro' | 'normalis' | 'difficilis';
 }
 
 /** Token access for this brain (the system binds holder id and target). */
@@ -147,6 +187,8 @@ export interface Intent {
   parry: boolean;
   /** 'bash': a shield fighter's umbo strike against a target who keeps swinging. */
   attack: 'light' | 'power' | 'feint' | 'bash' | null;
+  /** Hop this way (unit) and this far, out of a blow. */
+  hop: { x: number; z: number; d: number } | null;
   /** Boss actions: 'net', 'sandKick'. */
   special: string | null;
   /** Stretch the next attack's wind-up to at least this (Nereus' telegraphed follow-up). */
@@ -161,5 +203,5 @@ export interface Intent {
 }
 
 export function emptyIntent(): Intent {
-  return { move: { x: 0, z: 0 }, face: null, goal: null, guard: false, parry: false, attack: null, special: null, shout: false, yield: false, flee: false };
+  return { move: { x: 0, z: 0 }, face: null, goal: null, guard: false, parry: false, attack: null, hop: null, special: null, shout: false, yield: false, flee: false };
 }

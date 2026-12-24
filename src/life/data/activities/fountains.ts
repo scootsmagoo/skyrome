@@ -20,7 +20,7 @@ export default defineLife({
           id: 'wash',
           text: 'Wash at the basin',
           effects: [{ kind: 'clean', to: 'normal' }],
-          result: 'You scrub face and hands in the cold water and slap the worst off your tunic. Not clean, exactly, but fit to be seen.',
+          result: 'You wash your face and hands and get the worst off your tunic. The water’s very cold. You can be seen now.',
         },
       ],
       period: 'Street basins (lacus) fed by the aqueducts, free to all (Frontinus, De aquis 23, 78) [A]',

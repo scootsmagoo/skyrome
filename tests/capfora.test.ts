@@ -20,7 +20,7 @@ import { builders as pacis } from '../src/world/landmarks/builders/capfora-pacis
 import { builders as capitol } from '../src/world/landmarks/builders/capfora-capitol';
 import { builders as arx } from '../src/world/landmarks/builders/capfora-arx';
 import { builders as boarium } from '../src/world/landmarks/builders/capfora-boarium';
-import { PEOPLE, peopleAt, personFor } from '../src/world/landmarks/builders/capfora/people';
+import { PEOPLE, peopleAt, personFor, type PersonDef } from '../src/world/landmarks/builders/capfora/people';
 import { SmallTalk } from '../src/world/landmarks/builders/capfora/crowd';
 import type { CapSpot } from '../src/world/landmarks/builders/capfora/frame';
 
@@ -125,7 +125,7 @@ describe('capfora landmarks', () => {
         if (sp.kind !== 'npc' && sp.kind !== 'vendor' && sp.kind !== 'stall') continue;
         const def = personFor(id, sp)!;
         expect(Object.values(PEOPLE).includes(def) || def.name !== 'A trader', `${id}:${sp.id} has a person`).toBe(true);
-        expect(def.greet, `${id}:${sp.id}`).not.toBe('Salve, stranger.');
+        expect(def.greet, `${id}:${sp.id}`).not.toBe('Yes?');
       }
       for (const s of hi.spots ?? []) expect(Number.isFinite(s.position.x + s.position.y + s.position.z)).toBe(true);
     });
@@ -147,8 +147,19 @@ describe('capfora people', () => {
     expect(peopleAt('forum-caesar', [spot('nowhere', 'sit')]).length).toBe(0);
   });
 
+  it('the members of a group have words of their own, and the stalls of a trade their own man', () => {
+    const spot = (id: string, kind = 'npc'): CapSpot => ({ id, kind, position: new THREE.Vector3(10, 2, 5), heading: 0 });
+    const crowd = peopleAt('forum-caesar', [spot('festival-crowd')]);
+    expect(new Set(crowd.map((p) => p.def.greet)).size).toBe(6);
+    expect(crowd.find((p) => p.role === 'child')!.def).toMatchObject({ name: 'A child', topics: undefined });
+    expect(crowd[0].def.topics!.length).toBe(1);
+    const at = (k: number) => personFor('basilica-argentaria', spot(`mensa-${k}`, 'vendor'))!.greet;
+    expect(at(0)).not.toBe(at(1));
+    expect(at(0)).toBe(at(2));
+  });
+
   it('small talk: greeting, topics, farewell', () => {
-    const def = PEOPLE['forum-caesar:herald'];
+    const def = PEOPLE['forum-caesar:herald'] as PersonDef;
     const v = new SmallTalk('x', def);
     let changes = 0;
     const off = v.onChange(() => changes++);

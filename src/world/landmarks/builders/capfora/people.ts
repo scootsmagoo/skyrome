@@ -30,6 +30,8 @@ export interface PersonDef {
   topics?: Topic[];
   /** Group size (default 1). */
   n?: number;
+  /** What sets each member of a group apart; a member with words of their own has only their own topics. */
+  members?: Partial<Pick<PersonDef, 'name' | 'title' | 'greet' | 'topics'>>[];
   /** Played now and then. */
   gesture?: ActionClip;
 }
@@ -45,89 +47,137 @@ export interface PersonPlace {
   def: PersonDef;
 }
 
-const MONEY: PersonDef = {
-  role: 'merchant',
-  idle: 'sit',
-  name: 'Argentarius',
-  title: 'Money-changer',
-  greet: 'Changing coin, friend? Drachmas, Egyptian tetradrachms, Gaulish silver: I weigh them all, and my scales are honest, by Mercury.',
-  topics: [
-    { ask: 'What is the rate today?', answer: 'Four sesterces to the denarius, twenty-five denarii to the gold aureus, as always. The commission is my living: one as in the denarius.' },
-    { ask: 'Is business good?', answer: 'With the Dacian gold coming in? Never better. Half the city wants to borrow for tomorrow’s feast, the other half to lend.' },
-  ],
-  gesture: 'talk',
-};
+/** Several of the same trade in one place: each stall has its own man, by its number. */
+const MONEY: PersonDef[] = [
+  {
+    role: 'merchant',
+    idle: 'sit',
+    name: 'Money-changer',
+    greet: 'Would you bite this for me? Go on. I’ve bitten it, and he’s bitten it, and we’ve got one yes and one tooth.',
+    topics: [
+      { ask: 'What’s the rate today?', answer: 'Four sesterces to the denarius, and twenty-five denarii to the gold piece. I keep an as in every denarius. It was his tooth, so I’ve let him off the as.' },
+      { ask: 'Who gave it to you?', answer: 'A man in a hurry. They’re always in a hurry. You never get a bad coin off a man who wants to sit down.' },
+    ],
+    gesture: 'talk',
+  },
+  {
+    role: 'merchant',
+    idle: 'sit',
+    name: 'Money-changer',
+    greet: 'Does that look like an owl to you? If it’s an owl, it’s from Athens. If it’s a duck I don’t know where it’s from.',
+    topics: [
+      { ask: 'What’s the rate today?', answer: 'Twenty-five denarii for a gold piece, four sesterces for a denarius, and I keep one as. That’s for heads. I haven’t got a rate for a duck.' },
+      { ask: 'Whose is it?', answer: 'That man’s on the step. He got it in change, for a fish. He’d like it to be an owl.' },
+    ],
+    gesture: 'talk',
+  },
+];
 
-const BANKER: PersonDef = {
-  ...MONEY,
-  idle: 'stand',
-  name: 'Argentarius',
-  title: 'Banker of the Basilica Argentaria',
-  greet: 'The Emperor built us a proper hall at last: no more tables in the rain. Deposits, loans, letters of credit to Puteoli or Alexandria. What will it be?',
-  topics: [
-    { ask: 'Who uses this hall?', answer: 'Bankers by day, and a schoolmaster with his boys in the corner. Mind the walls: the little wretches scratch Virgil on every pier.' },
-    { ask: 'Can I leave money here?', answer: 'Of course. I write it in my codex, you get a token. And should I go bankrupt, the praetor sells my house. Rome is a city of law.' },
-  ],
-};
+const BANKER: PersonDef[] = [
+  {
+    role: 'merchant',
+    idle: 'stand',
+    name: 'Banker',
+    greet: 'You’ll have to speak up. There’s a school in that corner, they’re doing Virgil. It’s thirty boys, and they’re on the same line as yesterday.',
+    topics: [
+      { ask: 'Which line?', answer: '“They all fell silent.” Thirty of them, at the top of their voices. I’ve added this column up four times.' },
+      { ask: 'Can I leave money here?', answer: 'You can. I write it in the book, and I give you a token. Only wait till they stop for breath before you tell me how much.' },
+    ],
+    gesture: 'talk',
+  },
+  {
+    role: 'merchant',
+    idle: 'stand',
+    name: 'Banker',
+    greet: 'Look at that pier. That’s Virgil again. I had it scrubbed on the Nones, and they’ve done it lower down, where the small ones can reach.',
+    topics: [
+      { ask: 'Do you know who did it?', answer: 'It’s signed. They always sign it. I went to see the father, and he said, did he spell it right?' },
+      { ask: 'What do you do here?', answer: 'I take money in from people who’ve got it, and I lend it to people who haven’t. Then I sit here, and hope that none of them talk to each other.' },
+    ],
+    gesture: 'talk',
+  },
+];
 
 const SHOP: Record<string, PersonDef> = {
-  textile: { role: 'plebeian-woman', idle: 'stand', name: 'Cloth seller', greet: 'Wool from Tarentum, linen from Egypt, a fine purple border for your toga, if your purse is fat enough.', gesture: 'wave' },
-  wine: { role: 'plebeian-man', idle: 'stand', name: 'Wine seller', greet: 'Alban, Falernian, or the cheap Vatican stuff that gives you a headache? Tomorrow everyone drinks to Venus, so buy today.', gesture: 'wave' },
-  general: { role: 'plebeian-woman', idle: 'stand', name: 'Shopkeeper', greet: 'Lamps, oil, a bit of cheese, rope. If I haven’t got it, my cousin in the Velabrum has.' },
+  textile: { role: 'plebeian-woman', idle: 'stand', name: 'Cloth seller', greet: 'That’s wool, from Tarentum. Don’t hold it up to the light. …Well, now you’ve seen the light.', gesture: 'wave' },
+  wine: { role: 'plebeian-man', idle: 'stand', name: 'Wine seller', greet: 'There’s one jar of the good one left, and I’ve promised it to four people. They’re all coming at noon. Do you want to be five?', gesture: 'wave' },
+  general: { role: 'plebeian-woman', idle: 'stand', name: 'Shopkeeper', greet: 'Lamps, oil, rope, cheese. Mind which one you pick up. A woman went off with a pound of rope this morning, and she asked me was it a strong one.' },
 };
 
 const GREENS: PersonDef = {
   role: 'plebeian-woman',
   idle: 'work',
   name: 'Greengrocer',
-  greet: 'Cabbages, leeks, lettuce from the Forum Holitorium, fresh this morning! Cabbage keeps you healthy, old Cato said, and he lived to eighty-five.',
+  greet: 'Would you count these cabbages? I make it eleven. There were twelve, and there’s a goat up on that rock, looking at the view.',
 };
 
 /** By `<landmark>:<spot>`; a key ending in '*' matches a prefix. */
-export const PEOPLE: Record<string, PersonDef> = {
-  // ---- Forum of Augustus and Mars Ultor
+export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
+  // ---- Forum of Augustus and Mars Ultor: one case, and everybody in it
   'forum-augustus:praetor': {
     role: 'patrician-man',
     idle: 'sit',
     name: 'The praetor',
-    title: 'Praetor urbanus',
-    greet: 'Silence before the tribunal! If you have business with the court, wait until your case is called.',
+    title: 'Judge',
+    greet: 'Is there a Publius Novius here? We’re hearing the case about his will, and somebody’s just said that he’s outside.',
     topics: [
-      { ask: 'What case is being heard?', answer: 'A freedman says his patron’s will makes him heir to a fuller’s shop on the Vicus Tuscus. The patron’s sons say the seals are forged. The jurors will decide.' },
-      { ask: 'Why hold court here?', answer: 'The god Augustus built this forum for the courts as much as for Mars. Too many trials for the old Forum: here the praetors sit in the shade.' },
+      { ask: 'What’s the case?', answer: 'His freedman says he’s been left a fuller’s shop. The sons say that it’s forged. Nobody had mentioned to me, until now, that the man had only gone to Baiae for his chest.' },
+      { ask: 'What will you do?', answer: 'I’ve sent for the book. I don’t think it’s come up before. …Is that him? With the hat?' },
     ],
   },
   'forum-augustus:advocate': {
     role: 'patrician-man',
     idle: 'talk',
     name: 'An advocate',
-    greet: '…and so I ask you, judges: would a man who wept at his patron’s pyre forge his hand? — Not now, stranger, I am pleading!',
-    topics: [{ ask: 'Are you winning?', answer: 'Rhetoric wins more cases than the truth, my friend. I studied with a pupil of Quintilian. Come back when the water clock runs out.' }],
+    greet: '“And he wept, judges! He wept at that grave!” …Which grave? …What do you mean, there isn’t one?',
+    topics: [
+      { ask: 'How’s it going?', answer: 'It was going beautifully! I had the whole bench in tears, and a man at the back put his hand up, and he said, excuse me, I’m the deceased.' },
+      { ask: 'What will you say now?', answer: 'I don’t know! There’s an hour and a half of water left in that clock, and all I’ve got is how he died!' },
+    ],
     gesture: 'talk',
   },
-  'forum-augustus:jurors': { role: ['patrician-man', 'freedman'], idle: 'sit', n: 2, name: 'A juror', greet: 'Shh. We are judging. Or trying to stay awake: that advocate has been talking since the second hour.' },
+  'forum-augustus:jurors': {
+    role: ['patrician-man', 'freedman'],
+    idle: 'sit',
+    n: 2,
+    name: 'A juror',
+    greet: 'I wasn’t asleep. I was thinking about the fuller’s shop. What did he say?',
+    members: [{}, { greet: 'He cried, and so I cried, and now it turns out that the man’s standing over there. In a hat.' }],
+  },
   'forum-augustus:magistrate': {
     role: 'patrician-man',
     idle: 'stand',
-    name: 'A propraetor',
-    title: 'Governor-designate of Baetica',
-    greet: 'Tomorrow at dawn I sacrifice to Mars Ultor and set out for my province. Every governor leaves from this forum, as Augustus decreed.',
-    topics: [{ ask: 'What is Baetica like?', answer: 'Olive oil, silver mines and senators: the Emperor’s own family came from there, from Italica. I had better govern it well.' }],
+    name: 'A governor',
+    title: 'Leaving for Baetica',
+    greet: 'I’m off to govern Baetica. I’ve sacrificed, and I’ve said goodbye to everybody, and we’ve got as far as the gate, and we’ve come back for the cook.',
+    topics: [
+      { ask: 'What’s it like there?', answer: 'Oil, and silver. The Emperor’s family are from there. My wife’s read a book about it, and she says there are rabbits.' },
+      { ask: 'Where’s the cook?', answer: 'He’s saying goodbye as well. He’s got four streets to do.' },
+    ],
   },
   'forum-augustus:toga-virilis': {
     role: ['patrician-man', 'matron', 'child', 'elderly'],
     idle: ['talk', 'stand', 'stand', 'stand'],
     n: 4,
-    name: 'A proud father',
-    greet: 'Today my son puts on the toga of a man! We have offered his bulla to the household gods; now his name goes on the rolls, and then to the baths.',
+    name: 'A father',
+    greet: 'It’s his first toga! Stand up straight. No, you’ve let go of it. You don’t let go of it. You never let go of it!',
     gesture: 'talk',
+    members: [
+      {},
+      { name: 'A mother', greet: 'He’s a man now. We’re all so pleased. He asked me this morning if that meant he could stop washing.' },
+      { name: 'A boy in a toga', greet: 'If I let go of this bit it all comes off. How do you scratch?' },
+      { name: 'A grandfather', greet: 'I’ve had mine on for fifty-one years. This arm’s never done anything else.' },
+    ],
   },
   'temple-mars-ultor:priest': {
     role: 'priest',
     idle: 'pray',
     name: 'Priest of Mars',
-    greet: 'Here the Senate votes on war and triumphs, and the standards that Crassus lost to the Parthians hang before the god. Mars the Avenger keeps them.',
-    topics: [{ ask: 'May I go inside?', answer: 'Walk up and see the standards in the cella, and the great statues of Mars, Venus and the deified Julius. Speak softly.' }],
+    greet: 'Would you look up there, and tell me if the end one’s straight? The standards. I’ve been told that it’s crooked, and I can’t see it from here, and I can’t see it from there.',
+    topics: [
+      { ask: 'What are they?', answer: 'Crassus lost them to the Parthians, and Augustus got them back. There’s been a sparrow in behind the end one since April. We’re waiting for the eggs.' },
+      { ask: 'May I go inside?', answer: 'Yes, do. It’s Mars, and Venus, and Julius Caesar. Keep to the edge, they’ve just washed the middle.' },
+    ],
     gesture: 'pray',
   },
 
@@ -137,36 +187,51 @@ export const PEOPLE: Record<string, PersonDef> = {
     role: ['plebeian-man', 'plebeian-woman', 'child', 'elderly', 'freedman', 'greek'],
     idle: ['cheer', 'talk', 'stand', 'stand', 'talk', 'stand'],
     n: 6,
-    name: 'A Roman in the crowd',
-    greet: 'Tomorrow the Emperor himself dedicates the temple, on the same day as his Column! They say there will be a distribution. Coins, maybe, or oil.',
-    topics: [{ ask: 'Why so many garlands?', answer: 'Venus Genetrix is the mother of the Julii and of all Romans. Trajan rebuilt her temple from the ground up. Look at that frieze: cupids everywhere!' }],
+    name: 'A man in the crowd',
+    greet: 'It’s tomorrow! My brother-in-law said, get there early. So I’ve been here since yesterday.',
+    topics: [{ ask: 'What’s tomorrow?', answer: 'The Emperor’s opening the temple, and then he goes on and opens the Column. We’re going to see him do the one, and run round the back, and see him do the other.' }],
     gesture: 'cheer',
+    members: [
+      {},
+      { name: 'A woman in the crowd', greet: 'Would you stand here a minute? Just here. I’ve got to go somewhere, and if I leave a gap she’ll spread out.' },
+      { name: 'A child', greet: 'They’re going to throw coins. I’ve got a bag.' },
+      { name: 'An old man in the crowd', greet: 'I came to the last one, and I was behind a pillar. So I’ve picked my place this time. …Was that pillar there before?' },
+      { name: 'A man in the crowd', greet: 'What are we waiting for? …I don’t know either. I thought he knew.' },
+      { name: 'A Greek visitor', greet: 'Excuse me, which is the front? They are all facing different ways, and nobody will say.' },
+    ],
   },
   'forum-caesar:stall-*': {
     role: 'plebeian-woman',
     idle: 'work',
     name: 'Garland seller',
-    greet: 'Roses! Laurel! A crown for the rededication, only two asses! You can’t stand before Venus bareheaded tomorrow.',
+    greet: 'Two asses for a crown! Roses! They’ve got to last till tomorrow, so I’m keeping them in the dark, and I’m not to talk to them!',
     gesture: 'wave',
   },
   'forum-caesar:herald': {
     role: 'plebeian-man',
     idle: 'talk',
     name: 'Herald',
-    title: 'Praeco',
-    greet: 'Hear, Quirites! On the fourth day before the Ides of May the Emperor Caesar Nerva Trajan Augustus, conqueror of Dacia, dedicates the temple of Venus Genetrix, restored!',
-    topics: [{ ask: 'What happens tomorrow?', answer: 'A sacrifice at dawn, the dedication, then the Emperor goes on to his own forum to dedicate the Column. Be here early if you want to see anything.' }],
+    greet: 'Tomorrow! The Emperor! The temple of Venus! …I’ve left out his names. There’s nine of them. I did it with the names eleven times this morning, and people went home.',
+    topics: [{ ask: 'What happens tomorrow?', answer: 'There’s a sacrifice at dawn, he opens the temple, and he goes on to open the Column. If you want to see it, come in the dark. If you want to hear it, stay in bed, it’s me.' }],
     gesture: 'wave',
   },
-  'forum-caesar:stands': { role: ['patrician-man', 'patrician-man', 'elderly'], idle: 'sit', n: 3, name: 'A senator', greet: 'Testing the benches for tomorrow. Splinters! For senators of Rome! I shall write to the curator of public works.' },
-  'forum-caesar:portico-ne': { role: 'elderly', idle: 'sit', name: 'An old man', greet: 'I saw the old temple burn in the year of the four emperors… no, that was the Capitol. My memory, young man. Sit, sit.' },
+  'forum-caesar:stands': {
+    role: ['patrician-man', 'patrician-man', 'elderly'],
+    idle: 'sit',
+    n: 3,
+    name: 'A senator',
+    greet: 'They’ve asked us to try the benches. …There’s a splinter. …I shall need somebody to look at it. Somebody I don’t know.',
+    members: [{}, { greet: 'He’s sat on a splinter. We’re not to laugh. He was consul.' }, { name: 'An old senator', greet: 'Is it over? Very good. Very moving. I thought he spoke very well.' }],
+  },
+  'forum-caesar:portico-ne': { role: 'elderly', idle: 'sit', name: 'An old man', greet: 'I saw the old one burn down. …No, that was a different temple. I saw a temple burn down. Sit here, it’s dry. It was ever so hot.' },
   'temple-venus-genetrix:workmen': {
     role: ['slave', 'plebeian-man'],
     idle: 'work',
     n: 2,
     name: 'A marble worker',
-    greet: 'Mind the dust! The cupids on this frieze must be finished by dawn tomorrow, or the contractor will dock our pay.',
-    topics: [{ ask: 'Who designed it?', answer: 'The Emperor’s architect, Apollodorus of Damascus, so they say. The same man who built the bridge over the Danube and the great new forum.' }],
+    greet: 'Don’t lean on him, he’s wet! That cupid. There’s to be forty, and we’ve done thirty-nine, and it opens tomorrow.',
+    topics: [{ ask: 'Who designed it?', answer: 'Apollodorus of Damascus, that did the bridge on the Danube. He came by this morning, and counted the cupids. He never said a word. He looked at the feet.' }],
+    members: [{}, { greet: 'We’ve given one of them six toes. I’m not telling you which. Don’t look up there.' }],
   },
   'basilica-argentaria:mensa-*': BANKER,
 
@@ -175,118 +240,158 @@ export const PEOPLE: Record<string, PersonDef> = {
     role: 'greek',
     idle: 'stand',
     name: 'Bookseller',
-    title: 'Of the Argiletum',
-    greet: 'Martial’s epigrams, the new copy! Five denarii in purple covers, or a cheaper one for the poor scholar. Or Pliny’s letters, all nine books?',
-    topics: [{ ask: 'Is Martial still in Rome?', answer: 'He went home to Spain years ago and died there, they say. His books sell better than ever. The dead never ask for their royalties.' }],
+    greet: 'Martial, five denarii. Pliny’s letters, all nine books. He’s out governing Bithynia, and he still writes every month to ask how many we’ve sold.',
+    topics: [
+      { ask: 'How many have you sold?', answer: 'I wrote back that people often pick it up.' },
+      { ask: 'Is Martial still in Rome?', answer: 'He went home to Spain, and he died there. A man came in today and wanted his copy signed. I said, he’s dead, and he said that he could leave it with me.' },
+    ],
     gesture: 'wave',
   },
-  'forum-nerva:porticus-absidata': { role: ['slave', 'slave', 'freedman'], idle: 'sitGround', n: 3, name: 'A porter', greet: 'Grain sacks up from the river since dawn. Leave us be till the sun turns, friend.' },
+  'forum-nerva:porticus-absidata': {
+    role: ['slave', 'slave', 'freedman'],
+    idle: 'sitGround',
+    n: 3,
+    name: 'A porter',
+    greet: 'We’re having a rest. Is he looking? Then we’ve had it.',
+    members: [{}, { greet: 'Forty sacks, from the river, and it’s the wrong forum. Nobody’s told him yet. We thought we’d let him finish his bun.' }, { name: 'A foreman', greet: 'Forty sacks, and not one of them split! They’ve gone very quiet. I expect they’re tired.' }],
+  },
   'forum-nerva:passers-by': {
     role: ['plebeian-man', 'plebeian-woman', 'syrian'],
     idle: ['talk', 'talk', 'stand'],
     n: 3,
     name: 'A passer-by',
-    greet: 'This forum is a street with columns: everyone cuts through to the Argiletum. Mind your purse in the Subura beyond that wall.',
+    greet: 'Would you call this a forum, or a street? I said I’d meet her in the forum, and I think I’m in the street.',
+    members: [{}, { greet: 'I’m waiting for my husband. In the street, he said. There’s a man over there just like him, but he’s in the forum.' }, { greet: 'Those two have been back to back since I got here. I don’t know them. I didn’t like to say.' }],
   },
   'subura:vicomagister': {
     role: 'freedman',
     idle: 'stand',
-    name: 'The vicomagister',
-    greet: 'I keep the shrine of the Lares at this crossroads. The neighbourhood pays for the lamps and the games at the Compitalia. And I hear everything.',
-    topics: [{ ask: 'What is the Subura like?', answer: 'Loud, crowded, dirty and alive. Tenements six storeys high, taverns that never close. Julius Caesar was born here, they say. So was half the trouble in Rome.' }],
+    name: 'The street warden',
+    greet: 'It’s gone again. The lamp, off the shrine. I put one out for the Lares every night, and every morning the Lares haven’t got a lamp.',
+    topics: [
+      { ask: 'Do you know who takes it?', answer: 'It’s the fourth floor. You can see it from here. It’s lit.' },
+      { ask: 'Why don’t you go up there?', answer: 'I did go up, in March. They were ever so pleased to see me. They gave me my dinner. I could see to eat it, too.' },
+    ],
   },
   'templum-pacis:librarian': {
     role: 'greek',
     idle: 'stand',
     name: 'The librarian',
-    title: 'Library of the Temple of Peace',
-    greet: 'Vespasian filled this temple with the masterpieces of Greece and the spoils of Jerusalem. Scholars come from everywhere to read in the library. Quietly, please.',
-    topics: [{ ask: 'What spoils?', answer: 'The golden lampstand and the table from the temple in Jerusalem, carried in Titus’ triumph. The scrolls of their Law are in the palace.' }],
+    greet: 'Quietly, please. There’s a gentleman asleep on the Aristotle. He’s been there since the second hour, and there’s another gentleman waiting for it.',
+    topics: [
+      { ask: 'What else is there to see?', answer: 'The paintings, and the gold lamp from Jerusalem, that Titus brought back. A lady asked me this morning did we have it in a smaller one.' },
+      { ask: 'Why don’t you wake him?', answer: 'We’ve never had to. They go home when they’re hungry. We don’t allow figs.' },
+    ],
   },
 
   // ---- the Capitol
   'temple-jupiter-capitolinus:flamen': {
     role: 'priest',
     idle: 'pray',
-    name: 'The Flamen Dialis',
-    greet: 'The priest of Jupiter may not ride a horse, look upon an army under arms or sleep three nights away from his bed. Speak softly near the altar, stranger.',
+    name: 'The priest of Jupiter',
+    title: 'Flamen Dialis',
+    greet: 'Have you any knots on you? You haven’t touched a goat? Or any of those, what are they, they’re small, you boil them? …I’m not allowed to say.',
+    topics: [
+      { ask: 'Beans?', answer: 'Yes! Thank you. I can’t touch them, and I can’t say them, and my wife asked me this morning what was in the pot, and it took us an hour.' },
+      { ask: 'What else can’t you do?', answer: 'I can’t ride a horse. I can’t see an army. There was one went by on the Kalends, and I had to stand with my face to the wall. It was a very big army.' },
+    ],
     gesture: 'pray',
   },
   'temple-jupiter-capitolinus:votive-seller': {
     role: 'plebeian-woman',
     idle: 'work',
     name: 'Votive seller',
-    greet: 'Clay figures for a vow, incense, a garland for Jupiter? Every pilgrim leaves something on the Capitol.',
+    greet: 'Hands, eyes, ears, feet. You buy the part that hurts, and you leave it for the god. If you’re not sure, there’s a whole man for nine asses.',
+    topics: [{ ask: 'What do you sell most of?', answer: 'Feet. It’s the hill. They come up here for all sorts of things, and then when they get to me it’s feet.' }],
     gesture: 'wave',
   },
-  'temple-jupiter-capitolinus:gate-guard': { role: 'slave', idle: 'guard', name: 'Temple slave', greet: 'The Area Capitolina is open from dawn. Keep your blade sheathed beyond the gate: this is Jupiter’s ground.' },
+  'temple-jupiter-capitolinus:gate-guard': { role: 'slave', idle: 'guard', name: 'Temple slave', greet: 'No swords out, no dogs, no selling. Geese are allowed. I didn’t say they were allowed. They came in.' },
   'temple-jupiter-capitolinus:forecourt-crowd': {
     role: ['egyptian', 'syrian', 'plebeian-woman', 'greek'],
     idle: ['stand', 'pray', 'stand', 'talk'],
     n: 4,
     name: 'A pilgrim',
-    greet: 'We walked up from Ostia to see the golden roof. It shines like a second sun! Domitian gilded it, and it cost more than twelve thousand talents, they say.',
+    greet: 'We walked here from Ostia, to see the gold roof. We’ve seen it. It’s very nice. Now we have to walk to Ostia.',
+    members: [
+      {},
+      { greet: 'I said that if I got here alive I’d give the god a goat. Do you know what they want for a goat, up here?' },
+      { greet: 'There’s a road up? …There’s a road. We came by the steps. He’s carried his mother.' },
+      { greet: 'They say that the gilding cost twelve thousand talents. I asked who had counted it, and the man said that he only sold the feet.' },
+    ],
   },
   'temple-jupiter-capitolinus:haruspex': {
     role: 'priest',
     idle: 'work',
-    name: 'A haruspex',
-    greet: 'The liver is clean, the gall full. The gods accept the sacrifice. This time.',
-    topics: [{ ask: 'Can you read my future?', answer: 'For a lamb, I can read the gods’ will about a day or a deed. Your future? That costs an ox.' }],
+    name: 'A reader of entrails',
+    title: 'Haruspex',
+    greet: 'It’s good news. That’s as good a liver as I’ve seen. There was nothing wrong with that sheep at all.',
+    topics: [{ ask: 'Can you read my future?', answer: 'Have you brought an animal? …No. Well, it’s got to be in something.' }],
   },
-  'tarpeian-rock:lictor': { role: 'freedman', idle: 'guard', name: 'A lictor', greet: 'Traitors and murderers go over the edge here. Don’t lean too far, stranger.' },
+  'tarpeian-rock:lictor': { role: 'freedman', idle: 'guard', name: 'A lictor', greet: 'Don’t lean, please. I’ve had a man here all morning, trying to see if he could spit on the vegetable market. He’s hit it twice, and they’ve sent somebody up.' },
 
   // ---- the Asylum and the Arx
   'asylum:suppliant': {
     role: 'slave',
     idle: 'sitGround',
-    name: 'A runaway slave',
-    greet: 'Romulus opened this refuge to anyone who came. Do you think the old right still holds? I only ask a few nights’ peace before my master finds me.',
+    name: 'A runaway',
+    greet: 'Is this it? They said that if you got here you were safe. I’ve been sat on it since last night, and I don’t know where the edge is.',
+    topics: [{ ask: 'Who’s after you?', answer: 'My master. He stands at the bottom of the steps and he shouts up that he isn’t angry. He’s been shouting it for an hour.' }],
   },
-  'asylum:priest': { role: 'priest', idle: 'sweep', name: 'Aedituus of Veiovis', greet: 'I keep the clearing swept and the god’s lamp lit. Veiovis is young, and holds arrows: do not anger him.' },
-  'asylum:benchW': { role: 'elderly', idle: 'sit', name: 'An old Quirite', greet: 'Between the two groves it is always cool. I come up every afternoon to watch the city.' },
-  'temple-juno-moneta:arx-guard': { role: 'slave', idle: 'guard', name: 'Public slave', greet: 'The Arx. Mind the geese: they still raise the alarm better than any watchman.' },
+  'asylum:priest': { role: 'priest', idle: 'sweep', name: 'The keeper of the shrine', greet: 'I sweep it, and it all comes down again. It’s the trees. There’s a wood on that side, and a wood on this side, and they’re both sacred, so I can’t say anything.' },
+  'asylum:benchW': { role: 'elderly', idle: 'sit', name: 'An old man', greet: 'I come up here in the afternoons, for the quiet. My wife comes up as well, for the quiet. That’s her, over there. We don’t wave.' },
+  'temple-juno-moneta:arx-guard': { role: 'slave', idle: 'guard', name: 'Temple slave', greet: 'Get behind me. Slowly. The one on the left bit a praetor.' },
   'temple-juno-moneta:geese': {
     role: 'slave',
     idle: 'work',
     name: 'Keeper of the geese',
-    greet: 'Juno’s geese woke Manlius when the Gauls climbed the cliff. Every year one rides through the city on a purple cushion, and a dog is crucified. Dogs failed.',
+    greet: 'Don’t run! If you run, they run. They saved the city from the Gauls, and nobody’s been able to tell them anything since.',
+    topics: [{ ask: 'What did they do?', answer: 'They made a noise, and the dogs didn’t. So once a year there’s a dog gets killed for it, and a goose goes round the city on a purple cushion. I have to lift him on. He knows what day it is.' }],
   },
   'auguraculum:augur': {
     role: 'priest',
     idle: 'stand',
     name: 'An augur',
-    greet: 'From here the augurs mark out the sky with the lituus and watch the birds, as Romulus did. An eagle on the left is a good sign, for us Romans.',
+    greet: 'That’s the sky, from that tree to that roof. I’ve just marked it out. Now nobody’s to move until there’s a bird. …That was one. You were in front of it.',
+    topics: [{ ask: 'Does it matter which bird?', answer: 'It matters which side. The left’s good. It’s bad if you’re Greek. I had a pigeon this morning come straight down the middle, and it sat on me.' }],
   },
   'insula-aracoeli:insula-shopDoor*': SHOP.general,
 
   // ---- Sant'Omobono and the Porta Carmentalis
-  'sant-omobono-temples:cake-seller': { role: 'plebeian-woman', idle: 'work', name: 'Cake seller', greet: 'Honey cakes for Mater Matuta! The Matralia is in June, but the goddess likes them all year.' },
-  'sant-omobono-temples:matron': { role: 'matron', idle: 'pray', name: 'A matron', greet: 'Only women married once may crown Mater Matuta’s statue. Slave women may not even enter. I’ve brought liba for her.' },
+  'sant-omobono-temples:cake-seller': { role: 'plebeian-woman', idle: 'work', name: 'Cake seller', greet: 'Honey cakes for the goddess! They buy two, one for her and one for them, and then they go round the corner, and I hear her not getting one.' },
+  'sant-omobono-temples:matron': { role: 'matron', idle: 'pray', name: 'A married lady', greet: 'You’re only allowed to put the wreath on her if you’ve been married once. I’ve been married once. My sister’s on her third, so she holds the ladder.' },
   'porta-carmentalis:superstitious': {
     role: 'plebeian-man',
     idle: 'stand',
-    name: 'A cautious traveller',
-    greet: 'Through the right-hand arch? Never! The three hundred and six Fabii marched out that way and all died at the Cremera. I go round by the left.',
+    name: 'A careful man',
+    greet: 'Not that arch! The left! Three hundred and six Fabii went out by the right-hand one, and they were all killed. My wife went through it this morning, to save time. I’m waiting to see.',
   },
   'porta-carmentalis:greens-seller': GREENS,
 };
+
+/** One of a list, by the number at the end of the spot's id (the first when it has none). */
+const byNumber = (v: PersonDef | PersonDef[], spotId: string): PersonDef => (Array.isArray(v) ? v[Number(/(\d+)\D*$/.exec(spotId)?.[1] ?? 0) % v.length] : v);
 
 /** The person (or group) for a spot, or null. */
 export function personFor(lmId: string, spot: CapSpot): PersonDef | null {
   const key = `${lmId}:${spot.id}`;
   const exact = PEOPLE[key];
-  if (exact) return exact;
+  if (exact) return byNumber(exact, spot.id);
   for (const [k, def] of Object.entries(PEOPLE)) {
     if (!k.endsWith('*') || !key.startsWith(k.slice(0, -1))) continue;
     // Shops in the Forum of Caesar: the money-changers, a cloth seller, a wine seller.
     if (k === 'forum-caesar:taberna-*' && spot.label && !/argentarius/i.test(spot.label)) return SHOP[/textile/.test(spot.label) ? 'textile' : 'wine'];
     if (k === 'insula-aracoeli:insula-shopDoor*' && spot.label && SHOP[spot.label]) return SHOP[spot.label];
-    return def;
+    return byNumber(def, spot.id);
   }
-  if (spot.kind === 'vendor' || spot.kind === 'stall') return { role: 'merchant', idle: 'stand', name: 'A trader', greet: 'Good day! Have a look, no charge for looking.' };
-  if (spot.kind === 'npc') return { role: 'plebeian-man', idle: 'stand', name: spot.label ?? 'A Roman', greet: 'Salve, stranger.' };
+  if (spot.kind === 'vendor' || spot.kind === 'stall') return { role: 'merchant', idle: 'stand', name: 'A trader', greet: 'Have a look. It’s free, looking. I’ve had nine looks today.' };
+  if (spot.kind === 'npc') return { role: 'plebeian-man', idle: 'stand', name: spot.label ?? 'A Roman', greet: 'Yes?' };
   return null;
+}
+
+/** The k-th of a group, with their own name and words where they have them. */
+function memberDef(def: PersonDef, k: number): PersonDef {
+  const own = def.members?.[k];
+  return own && Object.keys(own).length ? { ...def, topics: own.greet ? undefined : def.topics, ...own } : def;
 }
 
 const pick = <T>(v: T | T[], k: number): T => (Array.isArray(v) ? v[k % v.length] : v);
@@ -326,7 +431,7 @@ export function peopleAt(lmId: string, spots: readonly CapSpot[]): PersonPlace[]
         heading: hk,
         role: pick(def.role, k),
         idle,
-        def,
+        def: memberDef(def, k),
       });
     }
   }

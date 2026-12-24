@@ -57,10 +57,10 @@ export function installLifeBets(game: Game) {
   pending.clear();
   said = '';
   const closedWhy = (): string | null => {
-    if (!gamesToday(game)) return 'No games today: the arena rests, and so does my tablet.';
+    if (!gamesToday(game)) return 'There’s no games today! I only come down here because my wife’s mother’s in.';
     const phase = gamesPhase(game);
-    if (phase === 'gates' || phase === 'prolusio') return 'Come back at the midday interval. The morning is for novices with wooden swords, and nobody bets on those.';
-    if (phase === 'closed' || phase === 'exit') return 'The pairs are done for today. Come back on the next games day.';
+    if (phase === 'gates' || phase === 'prolusio') return 'Come back at the midday interval! It’s only the new ones this morning, with wooden swords. I took a bet on that once, and nobody could tell who’d won.';
+    if (phase === 'closed' || phase === 'exit') return 'That’s all the pairs for today! Come back next games day!';
     return null;
   };
 
@@ -68,7 +68,7 @@ export function installLifeBets(game: Game) {
 
   /** The bank check: net he has paid today, plus what the open bets could cost, plus this one. */
   const bankWhy = (w: WagerDef, stake: number): string | null => {
-    if (!canLay(betsOf(game), game.time.dayIndex, stake, w.odds ?? DEFAULT_ODDS, w.bank)) return 'He taps the tablet. “I have laid enough for one day. Fortuna is not a bank.”';
+    if (!canLay(betsOf(game), game.time.dayIndex, stake, w.odds ?? DEFAULT_ODDS, w.bank)) return 'I can’t take that one, I’d have nothing left to go home with';
     return null;
   };
 
@@ -76,20 +76,20 @@ export function installLifeBets(game: Game) {
     const fail = (text: string) => ({ ok: false, text: (said = text) });
     const w = wagerOf(game, owner);
     const why = closedWhy();
-    if (!w) return fail('He does not lay bets.');
+    if (!w) return fail('He doesn’t take bets.');
     if (why) return fail(why);
     const pair = upcoming(game, 1);
     const stake = w.stakes[stakeIx];
     if (!pair || stake === undefined) return fail('Nothing to bet on yet.');
     const full = bankWhy(w, stake);
-    if (full) return fail(full);
+    if (full) return fail(`${full}.`);
     if (!game.player?.inventory?.spendDenarii(stake)) return fail('You haven’t the money.');
     const mine = side === 0 ? pair.a : pair.b;
     const other = side === 0 ? pair.b : pair.a;
     const bets = betsOf(game);
     bets.push({ owner, wager: w.id, day: game.time.dayIndex, fighter: mine.name, other: other.name, stake, state: 'open', pay: 0 });
     saveBets(game, bets);
-    const text = `(He scratches it on his tablet and hands you a tally-stick.) ${priceText(stake)} on ${mine.name}, then. If he wins I pay ${w.odds ?? DEFAULT_ODDS} to one. The trumpet will tell us.`;
+    const text = `${priceText(stake)} on ${mine.name}! That’s your stick, don’t lose the stick! If he wins, you get ${w.odds ?? DEFAULT_ODDS} for every one. And if you see my boy, sit on him!`;
     said = text;
     return { ok: true, text };
   };
@@ -118,10 +118,10 @@ export function installLifeBets(game: Game) {
     for (const b of done) {
       const text =
         b.state === 'won'
-          ? `${b.fighter} has won. Your bet pays ${priceText(b.pay)}: collect it from the bookmaker.`
+          ? `${b.fighter} won. The bookmaker owes you ${priceText(b.pay)}.`
           : b.state === 'void'
-            ? `${b.fighter} and ${b.other} were sent off standing. Your stake comes back from the bookmaker.`
-            : `${b.fighter} has lost. The bookmaker thanks you.`;
+            ? `${b.fighter} and ${b.other} both walked off. You can have your stake back from the bookmaker.`
+            : `${b.fighter} lost, and so did you.`;
       game.events.emit('rpg:notify', { text, kind: 'info' });
     }
   });
@@ -156,7 +156,7 @@ function betCard(game: Game, closedWhy: () => string | null, bankWhy: (w: WagerD
       if (s === undefined) return '…';
       const label = `${priceText(s)} on ${name(pending.get(owner(c)) ?? 0)}`;
       const why = (c.game.player?.inventory?.denarii ?? 0) + 1e-9 < s ? 'You haven’t the money.' : w ? bankWhy(w, s) : null;
-      return why ? `${label} — ${why.replace(/^He taps the tablet\. “|”$/g, '').replace(/\.$/, '')}` : label;
+      return why ? `${label} — ${why.replace(/\.$/, '')}` : label;
     },
     if: (c) => wager(c)?.stakes[i] !== undefined,
     enabled: (c) => {
@@ -176,9 +176,9 @@ function betCard(game: Game, closedWhy: () => string | null, bankWhy: (w: WagerD
         const w = wager(c);
         const odds = w?.odds ?? DEFAULT_ODDS;
         const open = betsOf(c.game).filter((b) => b.state === 'open');
-        const slips = open.length ? ` On your tally: ${open.map((b) => `${priceText(b.stake)} on ${b.fighter}`).join('; ')}.` : '';
+        const slips = open.length ? ` I’ve got you down for ${open.map((b) => `${priceText(b.stake)} on ${b.fighter}`).join('; ')}.` : '';
         if (!p) return closedWhy() ?? 'Nothing to bet on yet.';
-        return `The next pair: ${p.a.name} the ${p.a.armatura} against ${p.b.name} the ${p.b.armatura}. I pay ${odds} to one on the winner; a draw returns your stake.${slips}`;
+        return `Next pair! ${p.a.name} the ${p.a.armatura}, and ${p.b.name} the ${p.b.armatura}! It’s ${odds} for one if you’ve got the winner, and you have your stake back if they both walk off.${slips}`;
       },
       choices: [
         back(0),

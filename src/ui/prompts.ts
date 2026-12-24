@@ -16,7 +16,7 @@ function deviceOf(game: Game): InputDevice {
 /** The on-screen touch buttons' names (ui/touch uses them as its labels). */
 export const TOUCH_NAMES: Readonly<Partial<Record<Action, string>>> = {
   attack: 'Attack', block: 'Block', jump: 'Jump', dodge: 'Dodge', interact: 'Use',
-  readyWeapon: 'Draw', sprint: 'Run', sneak: 'Sneak', toggleView: 'View', lockOn: 'Lock', map: 'Map',
+  readyWeapon: 'Draw', sprint: 'Run', sneak: 'Sneak', toggleView: 'View', lockOn: 'Lock', map: 'Map', wait: 'Wait',
 };
 
 /** The key or button that does `action` ('' on touch, or when nothing does). */

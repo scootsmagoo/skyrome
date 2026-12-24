@@ -39,7 +39,7 @@ describe('attack phases', () => {
     expect(n.active).toBeCloseTo(p.active, 6);
     expect(n.recovery).toBeCloseTo(0.3 / 1.3, 6);
     expect(p.recovery).toBeCloseTo((0.3 / 1.3) * TIMING.playerQuick.recovery, 6);
-    expect(n.windup).toBe(0.35);
+    expect(n.windup).toBe(TIMING.npcMinWindup.light);
   });
 
   it('bash 0.35 s, riposte 0.15 + 0.10 + 0.35, Nereus\' net twirl 0.8 s (and his follow-up ≥ 0.8)', () => {

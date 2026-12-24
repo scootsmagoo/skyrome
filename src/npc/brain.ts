@@ -63,6 +63,9 @@ export interface LifeContext {
   warp?(npc: Npc, x: number, z: number): boolean;
 }
 
+/** Someone watching a fight steps back when it comes this close (m). */
+export const GAWK_ROOM = 5;
+
 export type TaskKind = 'idle' | 'goto' | 'follow' | 'flee' | 'gawk' | 'respond' | 'leave' | 'converse' | 'script' | 'recover';
 
 export interface Task {
@@ -629,7 +632,10 @@ export class NpcBrain {
       npc.resident.alarm(kind, aggressor);
       return;
     }
-    if (npc.dead || npc.talking || npc.scripted || npc.isFighting() || ctx.now < this.alarmUntil) return;
+    if (npc.dead || npc.talking || npc.scripted || npc.isFighting()) return;
+    // Someone who stopped to watch gives way when the fight comes to them.
+    const crowded = this.task?.kind === 'gawk' && hyp(npc.position.x - x, npc.position.z - z) < GAWK_ROOM;
+    if (ctx.now < this.alarmUntil && !crowded) return;
     if (npc.leader) npc.leader = null;
     const role = npc.role;
     const rng = ctx.rng;
@@ -657,13 +663,33 @@ export class NpcBrain {
       if (rng.chance(0.4)) ctx.bark(npc, 'gawk', true);
       return;
     }
-    // Run 25–40 m away from it.
+    this.run(ctx, x, z);
+    if (rng.chance(0.3)) ctx.bark(npc, kind === 'crime' ? 'crime' : 'flee', true);
+  }
+
+  /** Caught by a stray blow at (x, z): a yelp, and off (the watch, and anyone in a script, only swears). */
+  grazed(ctx: LifeContext, x: number, z: number) {
+    const npc = this.npc;
+    if (npc.dead) return;
+    ctx.bark(npc, 'grazed', true);
+    if (npc.resident || npc.talking || npc.scripted || npc.isFighting() || npc.role?.guard || npc.def?.faction === 'cohortes-urbanae' || npc.def?.faction === 'vigiles') return;
+    if (npc.leader) npc.leader = null;
+    this.alarmUntil = ctx.now + 6;
+    this.run(ctx, x, z);
+  }
+
+  /** Run 25–40 m away from (x, z). */
+  private run(ctx: LifeContext, x: number, z: number) {
+    const npc = this.npc;
+    const rng = ctx.rng;
+    const dx = npc.position.x - x;
+    const dz = npc.position.z - z;
+    const d = hyp(dx, dz) || 1;
     const r = 25 + rng.next() * 15;
     const a = Math.atan2(dz, dx) + (rng.next() - 0.5) * 0.9;
     let p = ctx.nav.snap(x + Math.cos(a) * r, z + Math.sin(a) * r, 6);
     if (hyp(p.x - x, p.z - z) < 12) p = { x: npc.position.x + (dx / d) * 15, z: npc.position.z + (dz / d) * 15 };
     this.setTask(task('flee', { x: p.x, z: p.z, speed: 3.6 + rng.next() * 1.0, dangerX: x, dangerZ: z, until: ctx.now + 20 }), ctx);
-    if (rng.chance(0.3)) ctx.bark(npc, kind === 'crime' ? 'crime' : 'flee', true);
   }
 
   /** Hand the NPC to a vignette (scripted moves/loops). */

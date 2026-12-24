@@ -62,6 +62,7 @@ const TOP: ButtonDef[] = [
   { id: 'pause', label: 'II', keyAction: 'pause' },
   { id: 'menu', label: '☰', keyAction: 'menu' },
   { id: 'map', label: TOUCH_NAMES.map!, keyAction: 'map' },
+  { id: 'wait', label: TOUCH_NAMES.wait!, keyAction: 'wait' },
 ];
 
 /** Keep a finger's moves and release coming to `el` (refused for a pointer the browser no longer tracks). */

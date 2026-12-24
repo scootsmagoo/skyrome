@@ -28,19 +28,19 @@ const MQ2 = 'mq-02-tabella';
 const euhodus = person({
   id: 'npc-euhodus',
   flow: true,
-  greet: 'Come in, come in, feel the balance of that! It’s been a wonderful spring! You’re not from the aediles, are you? You’d say, if you were?',
-  again: ['Back again! I said so! I said, that one’ll be back for the long one! Don’t lean on that pile, it’s not tied.', 'You were looking at that one. You were! It’s got a bit of a bend, I won’t lie to you, but it’s a lovely bend, and it’s in just the right place!', 'Is it raining? They stick, in the rain. Not mine! Other people’s. That one does. Try this one!'],
+  greet: 'Come in, come in, feel the balance of that. It’s been a wonderful spring! You’re not from the aediles, are you? You’d say, if you were?',
+  again: ['Back again. I said so. I said, that one’ll be back for the long one! Don’t lean on that pile, it’s not tied.', 'You were looking at that one. You were. It’s got a bit of a bend, I won’t lie to you, but it’s a lovely bend, and it’s in just the right place!', 'Is it raining? They stick, in the rain. Not mine. Other people’s. That one does. Try this one!'],
   topics: [
-    { ask: 'Is it the war that’s good for business?', say: 'I’m dead against it! It’s a dreadful thing, all those poor young men, and every one of them wanting a shield. Hold your arm out. Look at that! You’re made for the long one!', once: true },
-    { ask: 'Do you sell army plate?', say: 'Army plate? No! It’s against the law, I’d never touch it, I wouldn’t know where to get it! What size are you?', once: true },
-    { ask: 'Do you sell to the gladiator school?', say: 'I sent them nine of my best, in April! Beautiful things! And their man signed for nine, I’ve got it here in ink, and now he goes about telling people it was eight!', if: (c) => !c.flag('nine-swords'), effects: (c) => c.setFlag('nine-swords', 'asked') },
-    { ask: 'Did nine swords get there?', say: 'Nine left here, I’ll swear to that! The boy had them on his shoulder, and a man stopped him in the road and asked was one for sale. And it was a very good price! I’d have done it myself!', if: (c) => !!c.flag('nine-counted') && c.flag('nine-swords') === 'asked', effects: (c) => c.setFlag('nine-swords', 'known') },
+    { ask: 'Is it the war that’s good for business?', say: 'I’m dead against it. It’s a dreadful thing, all those poor young men, and every one of them wanting a shield. Hold your arm out. Look at that. You’re made for the long one!', once: true },
+    { ask: 'Do you sell army plate?', say: 'Army plate? No. It’s against the law, I’d never touch it, I wouldn’t know where to get it! What size are you?', once: true },
+    { ask: 'Do you sell to the gladiator school?', say: 'I sent them nine of my best, in April. Beautiful things. And their man signed for nine, I’ve got it here in ink, and now he goes about telling people it was eight!', if: (c) => !c.flag('nine-swords'), effects: (c) => c.setFlag('nine-swords', 'asked') },
+    { ask: 'Did nine swords get there?', say: 'Nine left here, I’ll swear to that. The boy had them on his shoulder, and a man stopped him in the road and asked was one for sale. And it was a very good price. I’d have done it myself!', if: (c) => !!c.flag('nine-counted') && c.flag('nine-swords') === 'asked', effects: (c) => c.setFlag('nine-swords', 'known') },
   ],
   trade: { ask: 'Show me your wares.', service: 'barter' },
   haggleSay: {
-    pass: 'You’re robbing me! All right, all right, because it’s you, and because it’s nearly noon, and don’t you go telling the next one what you paid!',
-    fail: 'I couldn’t, I couldn’t, I’ve a wife! And now you’ve made me look at it again, and do you know, it’s worth more than I said!',
-    done: 'We’ve done that once today! Come back tomorrow! I’m a very weak man in the mornings!',
+    pass: 'You’re robbing me. All right, all right, because it’s you, and because it’s nearly noon, and don’t you go telling the next one what you paid!',
+    fail: 'I couldn’t, I couldn’t, I’ve a wife. And now you’ve made me look at it again, and do you know, it’s worth more than I said!',
+    done: 'We’ve done that once today. Come back tomorrow. I’m a very weak man in the mornings!',
   },
   // Mending (life data: services/vendors.ts), and the arrow from the Column (mq-06, The Purse).
   choices: [...EUHODUS_SACCULUS.choices, ...lifeChoices('npc-euhodus').choices],
@@ -48,8 +48,8 @@ const euhodus = person({
   persuade: {
     ask: 'I’m a friend of the school. Doesn’t that count for something?',
     dc: 25,
-    pass: 'Are you? Then that’s different, then you’re family! A bit off everything! Only if they ask, you paid the lot, and you made a fuss.',
-    fail: 'Then you can tell them from me that it was nine! Nine! And have you seen this one, while you’re here?',
+    pass: 'Are you? Then that’s different, then you’re family. A bit off everything! Only if they ask, you paid the lot, and you made a fuss.',
+    fail: 'Then you can tell them from me that it was nine. Nine! And have you seen this one, while you’re here?',
     reward: (c) => c.changeDisposition(8),
     once: true,
   },
@@ -152,18 +152,18 @@ const philetus = defineDialogue({
   nodes: {
     // ---- the Lemuria: the doors are shut (AC-18); the strongrooms are not (dlg-mq02-philetus)
     n0: {
-      text: 'Hello, hello! We’re shut! It’s the nights of the dead, so nobody’s to come in, and I’ve done the whole floor, and nobody’s walked on it! Mind the step!',
+      text: 'Hello, hello. We’re shut. It’s the nights of the dead, so nobody’s to come in, and I’ve done the whole floor, and nobody’s walked on it. Mind the step!',
       choices: [
         { text: 'I’m looking for the strongrooms.', goto: 'strongrooms' },
         { text: 'Can I make an offering anyway?', goto: 'n2' },
         { text: 'Ghosts? Do you believe that?', goto: 'n3' },
       ],
     },
-    strongrooms: { text: 'Round the west side, under the steps, the little doors! Those are the bankers’, they don’t shut for anybody. And do go round, would you, and not across? That bit’s still wet!', end: true },
-    n2: { text: 'You can at the crossroads, they never shut! Or come back tomorrow! I can’t take it in for you, no. I minded a cake for a lady last year, and it was on the shelf there all night, and I’m only human!', next: 'n0' },
-    n3: { text: 'Well, I’m in there by myself with a lamp, last thing, so I always say good evening when I go in, and I tell them what I’ve washed! I’d want to know, if it was me!', next: 'n0' },
+    strongrooms: { text: 'Round the west side, under the steps, the little doors. Those are the bankers’, they don’t shut for anybody. And do go round, would you, and not across? That bit’s still wet!', end: true },
+    n2: { text: 'You can at the crossroads, they never shut. Or come back tomorrow. I can’t take it in for you, no. I minded a cake for a lady last year, and it was on the shelf there all night, and I’m only human!', next: 'n0' },
+    n3: { text: 'Well, I’m in there by myself with a lamp, last thing, so I always say good evening when I go in, and I tell them what I’ve washed. I’d want to know, if it was me!', next: 'n0' },
     shut: {
-      text: 'Hello! Mind the step! We’re shut, it’s the dead tonight, and I’ve done the brass as well, and there’s only me to see it!',
+      text: 'Hello. Mind the step. We’re shut, it’s the dead tonight, and I’ve done the brass as well, and there’s only me to see it!',
       choices: [
         { text: 'The strongrooms?', goto: 'strongrooms' },
         { text: 'Make an offering?', goto: 'n2' },
@@ -174,8 +174,8 @@ const philetus = defineDialogue({
     open: {
       text: (c) =>
         !c.memory.met
-          ? 'Hello, hello! Mind the step, I’ve just done the step! …Oh, that’s you, that is. That foot. Never mind, never mind, I’ll go over it!'
-          : rotate(c, '_open', ['Hello! Did you come up the side? Nobody ever comes up the side, and I’d done it specially!', 'Mind the bucket! I’ve had eleven across here since breakfast, and one of them had been standing in something, and he went all round Castor!', 'Hello, hello! I’ve done the step, I’ve done the rail, and now there’s a pigeon in with them again, and it’s sitting on Pollux!']),
+          ? 'Hello, hello. Mind the step, I’ve just done the step. …Oh, that’s you, that is. That foot. Never mind, never mind, I’ll go over it!'
+          : rotate(c, '_open', ['Hello. Did you come up the side? Nobody ever comes up the side, and I’d done it specially!', 'Mind the bucket. I’ve had eleven across here since breakfast, and one of them had been standing in something, and he went all round Castor!', 'Hello, hello. I’ve done the step, I’ve done the rail, and now there’s a pigeon in with them again, and it’s sitting on Pollux!']),
       effects: (c) => {
         c.memory.met = true;
       },
@@ -189,11 +189,11 @@ const philetus = defineDialogue({
         { text: 'Goodbye.', end: true },
       ],
     },
-    which: { text: 'Castor’s the one with the horse! …No, they’ve both got a horse, haven’t they? Castor’s this one! I do him first, because it’s easier with the bucket!', next: 'open' },
-    thumb: { text: 'A thumb? Is there? Well, fancy that! That’ll be Castor! He’s always the first at them!', effects: (c) => c.setFlag('cake-thumb', 'castor'), next: 'open' },
-    strongrooms2: { text: 'Round the west side, under the steps! And don’t say a number to the doorkeeper, he’s counting! I only told him I’d seen two pigeons, and he had to go back to the beginning!', next: 'open' },
+    which: { text: 'Castor’s the one with the horse. …No, they’ve both got a horse, haven’t they? Castor’s this one. I do him first, because it’s easier with the bucket!', next: 'open' },
+    thumb: { text: 'A thumb? Is there? Well, fancy that. That’ll be Castor. He’s always the first at them!', effects: (c) => c.setFlag('cake-thumb', 'castor'), next: 'open' },
+    strongrooms2: { text: 'Round the west side, under the steps. And don’t say a number to the doorkeeper, he’s counting. I only told him I’d seen two pigeons, and he had to go back to the beginning!', next: 'open' },
     offer: {
-      text: 'Lovely! What have you brought? There’s two of them, that’s the only thing, and people will bring the one cake, and then it’s me that has to cut it!',
+      text: 'Lovely. What have you brought? There’s two of them, that’s the only thing, and people will bring the one cake, and then it’s me that has to cut it!',
       choices: [
         { text: 'A honey cake (libum).', enabled: (c) => c.hasItem('libum'), goto: 'cut', effects: (c) => void c.game.devotion?.prayAtTemple('temple-castor-pollux', { itemId: 'libum' }) },
         { text: 'A pinch of incense (tus).', enabled: (c) => c.hasItem('tus'), goto: 'blessed', effects: (c) => void c.game.devotion?.prayAtTemple('temple-castor-pollux', { itemId: 'tus' }) },
@@ -202,9 +202,9 @@ const philetus = defineDialogue({
       ],
     },
     cut: { speaker: 'narrator', text: 'He cuts it in two, holds the halves side by side, and eats a corner off the bigger one.', next: 'cut2' },
-    cut2: { text: 'There, that’s even! They’ll look after you now! Go down by the edge, would you? It’s dry at the edge!', end: true },
+    cut2: { text: 'There, that’s even. They’ll look after you now. Go down by the edge, would you? It’s dry at the edge!', end: true },
     blessed: { speaker: 'narrator', text: 'He puts it down in front of the one on the left. Then he moves it to the middle.', next: 'blessed2' },
-    blessed2: { text: 'There! Very nice! That’s cheered them up! And go down by the edge, would you, the middle’s still wet!', end: true },
+    blessed2: { text: 'There. Very nice. That’s cheered them up. And go down by the edge, would you, the middle’s still wet!', end: true },
   },
 });
 
@@ -285,12 +285,13 @@ const zethus = person({
   priority: 60,
   flow: true,
   greet: 'Good day. You are addressing one of the four ministers of the altar of this street. You will have noticed the toga. It has a border.',
-  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is a feast day today, so I am entirely within my rights. Anybody may ask to see the list. I carry the list.', 'Two people have asked me the way this morning, on account of the border, and I was able to direct them in my official capacity.']) : rotate(c, '_again', ['Strictly speaking, it is the day after a feast day. I take the view that the feast continues until one has been to bed, and I have not been to bed.', 'Strictly speaking, it is not until tomorrow. I am making sure that it hangs correctly, which is one of the duties.'])),
+  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is a feast day today, so I am entirely within my rights. Anybody may ask to see the list. I carry the list.', 'Two people have asked me the way this morning, on account of the border, and I was able to direct them in my official capacity.']) : rotate(c, '_again', ['Strictly speaking, it is the day after a feast day. I take the view that the feast continues until one has been to bed, and I have not been to bed.', 'The cat is back on the altar. I have asked it to leave, twice, as minister. It has turned round, and I am treating that as a reply.'])),
   topics: [
     { ask: 'Do you always wear that?', say: 'On feast days only, by law. I have been through the whole calendar, and if one includes the day before, for preparation, and the day after, one scarcely has occasion to take it off.', once: true },
     { ask: 'How do I pray here?', say: 'One extends the hand over the altar, so, and one asks. There is no charge. The benefit lasts an hour or two. Once in the day only, please, as the Lares have the entire street to see to.', effects: (c) => c.setFlag('lares-explained', true) },
-    { ask: 'What are the Lares?', say: 'They protect the street, from the fountain as far as the fig tree. Four of us were elected to attend on them. I am the one who attends.', once: true },
+    { ask: 'What are the Lares?', say: 'They protect the street, from the fountain as far as the fig tree. Four of us were elected to attend on them. There were four candidates. I came fourth.', once: true },
     { ask: 'Who are the other three?', say: 'Cerdo the crier is one of them. He was given the prayers, and we have since received a letter from the Capitol. They had heard every word, and there was one that they wished to query.', if: (c) => !!c.memory['_once:t2'], once: true },
+    { ask: 'There’s a cat asleep on the altar.', say: 'I am aware of the cat. I have looked it up, and there is nothing about cats. It was here before I was elected. I believe that it was here before the altar.', once: true },
     { ask: 'Why don’t you put one of those new lamps on the altar?', say: 'One of the new lamps, with the Column on it? I have examined one of those lamps, closely. There are children who pass this altar.', if: columnEve, once: true },
   ],
   trade: { ask: 'Teach me. (Rites)', service: 'train' },
@@ -303,18 +304,18 @@ const fortunata = person({
   greet: 'Hot cakes! …Hello, my dear. You turn it over before you pay, look, and if there’s a thumb on the bottom it’s one of mine. Hot cakes!',
   again: (c) =>
     c.flag('cake-thumb') === 'done'
-      ? rotate(c, '_again', ['Hot cakes! I did all that lot left-handed, so if he’s got any of those he’ll have to say it was Pollux! Hot cakes!', 'He’s had eleven people bring them back to him! Eleven! They all wanted to see the god’s hand! Hot cakes! Mind, they’re hot!'])
+      ? rotate(c, '_again', ['Hot cakes. I did all that lot left-handed, so if he’s got any of those he’ll have to say it was Pollux! Hot cakes!', 'He’s had eleven people bring them back to him. Eleven. They all wanted to see the god’s hand. Hot cakes! Mind, they’re hot!'])
       : rotate(c, '_again', ['Hot cakes! Mind, now, hold it by the leaf. Hot cakes! Who’s next? Is it you again?', 'Hot cakes! Not that one, my dear, somebody sat on that one. It was me, I was tired. Have this one. Hot cakes!']),
   topics: [
-    { ask: 'Who else sells them?', say: 'Him with the keys, up at the temple! They buy it off me, and they give it to the god, and he has it out on the side step before it’s cold, for the same money! Hot cakes!', if: (c) => !c.flag('cake-thumb'), effects: (c) => c.setFlag('cake-thumb', 'heard') },
-    { ask: 'He says it’s Castor’s thumb.', say: 'Does he say that? Well, he’s got small hands, for a god! Hot cakes! Castor’s own cakes! …Ooh, look, that one’s stopped. Castor’s own!', if: (c) => c.flag('cake-thumb') === 'castor', effects: (c) => c.setFlag('cake-thumb', 'done') },
+    { ask: 'Who else sells them?', say: 'Him with the keys, up at the temple. They buy it off me, and they give it to the god, and he has it out on the side step before it’s cold, for the same money! Hot cakes!', if: (c) => !c.flag('cake-thumb'), effects: (c) => c.setFlag('cake-thumb', 'heard') },
+    { ask: 'He says it’s Castor’s thumb.', say: 'Does he say that? Well, he’s got small hands, for a god. Hot cakes. Castor’s own cakes! …Ooh, look, that one’s stopped. Castor’s own!', if: (c) => c.flag('cake-thumb') === 'castor', effects: (c) => c.setFlag('cake-thumb', 'done') },
     { ask: 'Why don’t you tell somebody about him?', say: 'If I say a keeper’s a thief, it’s not him they’ll ask about it. I belong to somebody. They’re allowed to ask me hard.', if: (c) => !!c.flag('cake-thumb'), once: true },
     { ask: 'Do you keep any of the money?', say: 'One in eight’s mine. It’s for buying myself out, I’ve got it in a jar, and I’m at six hundred and four. Hot cakes!', once: true },
   ],
   trade: { ask: 'I’ll buy something.', service: 'barter' },
   haggleSay: {
     pass: 'Go on, quick, have it, and I’ll say it was the flat one! Hot cakes!',
-    fail: 'I can’t, my dear! She counts the tray when I get in, and then she counts the money, and then she counts the tray again! Hot cakes!',
+    fail: 'I can’t, my dear. She counts the tray when I get in, and then she counts the money, and then she counts the tray again! Hot cakes!',
     done: 'I did you one this morning, my dear, and I’ve only got the one flat one! Hot cakes!',
   },
   bye: 'Goodbye.',
@@ -380,12 +381,12 @@ const arruns = person({
   id: 'npc-arruns',
   priority: 60,
   flow: true,
-  greet: 'Approach! This is the wisdom of the Etruscans, and it was old when Rome was a field! Shoo! It is yesterday’s liver, but that is of no importance! Shoo!',
-  again: ['Stand to the east! The gods of good fortune dwell in the east! It is also out of the wind!', 'Do not point at it! My grandfather pointed at one, and he was in bed for a month!', 'Shoo! They signify nothing, the flies! Whatever that man with the ball may have told you! Shoo!'],
+  greet: 'Approach. This is the wisdom of the Etruscans, and it was old when Rome was a field. Shoo. It is yesterday’s liver, but that is of no importance! Shoo!',
+  again: ['Stand to the east. The gods of good fortune dwell in the east! It is also out of the wind!', 'Do not point at it! My grandfather pointed at one, and he was in bed for a month!', 'Shoo. They signify nothing, the flies. Whatever that man with the ball may have told you! Shoo!'],
   topics: [
-    { ask: 'How do you know what the marks mean?', say: 'My father had one in bronze, with the name of every god written in his own place! It was four hundred years old! And he lent it to a man at Placentia!', once: true },
-    { ask: 'Is it ever wrong?', say: 'Never! Nine years ago it commanded me to flee from Rome, because of a terrible disaster! And I am still here, waiting for it!', once: true },
-    { ask: 'What about the stars?', say: 'Stars! He has a ball! I asked him to his face what was in it, and he told me there was nothing in it! He admitted it! Shoo!', once: true },
+    { ask: 'How do you know what the marks mean?', say: 'My father had one in bronze, with the name of every god written in his own place. It was four hundred years old! And he lent it to a man at Placentia!', once: true },
+    { ask: 'Is it ever wrong?', say: 'Never. Nine years ago it commanded me to flee from Rome, because of a terrible disaster! And I am still here, waiting for it!', once: true },
+    { ask: 'What about the stars?', say: 'Stars. He has a ball. I asked him to his face what was in it, and he told me there was nothing in it. He admitted it! Shoo!', once: true },
   ],
   choices: [
     { text: 'Read the liver. (2 den.)', enabled: (c) => c.denarii() >= 2, goto: 'read', effects: (c) => void c.pay(2) },
@@ -400,17 +401,17 @@ const philadelphus = person({
   id: 'npc-philadelphus',
   flow: true,
   greet: 'Is that smoke? No. No, that’s meant to be there. Good morning, sixty-one, sixty-two, what would you like?',
-  again: ['Has he gone past, the one with the bucket? Sixty-three. Is he coming back? He does sometimes come back!', 'Don’t talk to me, sixty-four, I’m not being rude, sixty-five, it’s only that if I lose it I’ve got to go down there and count them all again!', 'Sixty-six. That one’s caught a bit, underneath. It’s still bread! Sixty-seven!'],
+  again: ['Has he gone past, the one with the bucket? Sixty-three. Is he coming back? He does sometimes come back!', 'Don’t talk to me, sixty-four, I’m not being rude, sixty-five, it’s only that if I lose it I’ve got to go down there and count them all again!', 'Sixty-six. That one’s caught a bit, underneath. It’s still bread. Sixty-seven!'],
   topics: [
-    { ask: 'What are you counting?', say: 'Sacks! A hundred measures a day for three years, and they make you a citizen, it’s the emperor’s own rule! I’ve four months to go, and, oh, no, what did I say? Seventy? Did I say seventy?', once: true },
-    { ask: 'Who’s the one with the bucket?', say: 'Restitutus, from the fire watch, and he’s a very nice man, he’s always so cheerful, and he’s put my oven out twice! “Better safe!” he says! He gets his whole arm in!', once: true },
+    { ask: 'What are you counting?', say: 'Sacks. A hundred measures a day for three years, and they make you a citizen, it’s the emperor’s own rule! I’ve four months to go, and, oh, no, what did I say? Seventy? Did I say seventy?', once: true },
+    { ask: 'Who’s the one with the bucket?', say: 'Restitutus, from the fire watch, and he’s a very nice man, he’s always so cheerful, and he’s put my oven out twice. “Better safe,” he says. He gets his whole arm in!', once: true },
     { ask: 'Couldn’t you ask him to stop?', say: 'I give him a loaf every morning, so that he’ll go round by the other street, and he takes it, and he thanks me, and he says, “See you tomorrow!”', if: (c) => !!c.memory['_once:t1'], once: true, effects: (c) => c.setFlag('baker-loaf', true) },
-    { ask: 'Could a gladiator’s mother have a look at your oven?', say: 'Can he lift a sack? Can he? Then he’s a baker! He can be a baker all day long, if he likes! What time does he get up?', if: (c) => c.flag('pullus-oven') === 'asked', effects: (c) => c.setFlag('pullus-oven', 'yes') },
-    { ask: 'He’ll be a citizen too, in the end.', say: 'He only has to stand about for six years! With a bucket! I’d do that! I’d do it now, I’d hold two buckets!', if: (c) => !!c.memory['_once:t1'], once: true },
+    { ask: 'Could a gladiator’s mother have a look at your oven?', say: 'Can he lift a sack? Can he? Then he’s a baker. He can be a baker all day long, if he likes! What time does he get up?', if: (c) => c.flag('pullus-oven') === 'asked', effects: (c) => c.setFlag('pullus-oven', 'yes') },
+    { ask: 'He’ll be a citizen too, in the end.', say: 'He only has to stand about for six years. With a bucket. I’d do that. I’d do it now, I’d hold two buckets!', if: (c) => !!c.memory['_once:t1'], once: true },
   ],
   trade: { ask: 'I’d like some bread.', service: 'barter' },
   haggleSay: {
-    pass: 'Take it, take it! It only counts if it goes out of the door!',
+    pass: 'Take it, take it. It only counts if it goes out of the door!',
     fail: 'No, no, I’ve worked it all out, to the loaf, and now you’ve said a different number and I’ve got to work it all out again!',
     done: 'We did that once today, and I lost my place, and I was at eighty!',
   },
@@ -466,19 +467,20 @@ const dama = person({
 const hermogenes = person({
   id: 'npc-hermogenes',
   flow: true,
-  greet: 'Good day. Is it to borrow, to change, or to complain? They are at different ends of the table.',
-  again: ['One moment, please. Forty-one, forty-two. It was forty-three before you came in, so I shall begin again.', 'Don’t lean on that, please. That’s the Moesian silver.', 'I close at the ninth hour. I start saying so at the eighth.'],
+  greet: 'My dear friend! Sit down, sit down. You look as if you could do with some money. I was only thinking, just now, how well it would suit you.',
+  again: ['There you are! I’ve kept the chair warm. I had a man in it an hour ago, but he’s gone to ask his brother.', 'Have a fig, they’re a present. That’s one fig. No, no, I only write it down so that I remember who my friends are.', 'How’s the family? Have you got one? You could have a very nice one, on two hundred.'],
   topics: [
-    { ask: 'What do you charge on a loan?', say: 'One in the hundred, by the month. It is the most that the law allows. People ask me whether I can do any better, and I have to explain that they mean worse.', once: true },
-    { ask: 'Do you lend to soldiers?', say: 'If they are coming back. I ask to see the orders, and I ask how far it is.', once: true },
-    { ask: 'You look tired.', say: 'I was eleven asses out on the Nones. I went through it four times, and I found the mistake, and I am now twelve asses out.', once: true },
-    { ask: 'Do senators borrow money?', say: 'That is the box on the left. I do not open it when there is a customer in.', once: true },
+    { ask: 'What do you charge on a loan?', say: 'One in the hundred, every month, it’s what the law allows. But don’t let’s talk about the end of it. Let’s have the beginning first. I’ve never seen anybody unhappy at the beginning.', once: true },
+    { ask: 'Do you lend to soldiers?', say: 'I love soldiers! I gave a boy fifty this morning, and he cried, and he’s off to the Danube on the Ides. I said, now, you write to me. I do need him to write to me.', once: true },
+    { ask: 'You look tired.', say: 'I was up all night with a friend. He can’t pay, poor man. So I sat with him. I sat on his step, and I said through the door, I’m not going anywhere.', once: true },
+    { ask: 'Did he open the door?', say: 'He went out by the window! From the second floor, and he’s sixty! I sent him some figs.', if: (c) => !!c.memory['_once:t2'], once: true },
+    { ask: 'Do senators borrow money?', say: 'Never! They have a friend. That box there’s all little notes from them, to their friend. I read them when I’m low.', once: true },
   ],
   trade: { ask: 'I have valuables to sell.', service: 'barter' },
   haggleSay: {
-    pass: 'I can go to there. That’s the end of the column, there’s nowhere below it to write.',
-    fail: 'No. And I’ve put the other figure down now, and that’s ink.',
-    done: 'We did that once today. It’s entered.',
+    pass: 'For you? Oh, go on. Don’t thank me, I shall only want to do it again.',
+    fail: 'Now, that hurt. No, no, don’t you worry about me. It’s gone up.',
+    done: 'We’ve had all that once today, dear friend. Come tomorrow. I’ll have got over it.',
   },
   // The Parthian drachm (mq-06, The Purse).
   choices: HERMOGENES_SACCULUS.choices,

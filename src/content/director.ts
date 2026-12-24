@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { IdleLoop } from '../actors/Actor';
 import type { Game } from '../core/Game';
 import type { CombatProfile } from '../rpg/types';
+import { byDevice, controlName } from '../ui/prompts';
 import { festivalsOn } from './barks';
 import { Placer } from './ground';
 
@@ -517,7 +518,8 @@ export function wieldedSkill(game: Game): string {
   return def?.weapon?.skill ?? 'brawling';
 }
 
-/** A HUD hint (tutorial line). */
+/** A HUD hint (tutorial line). Written for the keyboard: "Press T to wait" names whatever waits on the device in hand. */
 export function hint(game: Game, text: string) {
-  game.events.emit('rpg:notify', { text, kind: 'info' });
+  const how = byDevice(game, { keyboard: `Press ${controlName(game, 'wait') || 'T'}`, gamepad: `Press ${controlName(game, 'wait')}`, touch: `Tap ${controlName(game, 'wait')}, on the left,` });
+  game.events.emit('rpg:notify', { text: text.replace('Press T', how), kind: 'info' });
 }

@@ -88,22 +88,22 @@ export function installLifeTali(game: Game) {
 
   /** Why the player cannot throw now, or null. */
   const why = (owner: string, w: WagerDef, stake: number): string | null => {
-    if (watchNear(owner)) return 'Not with the watch looking.';
-    if (bankSpent(netToday(w.id), w.bank)) return 'Enough of your luck for one day.';
-    if ((game.player?.inventory?.denarii ?? 0) + 1e-9 < 4 * stake) return 'You haven’t the coin to cover a bad throw.';
+    if (watchNear(owner)) return 'Not while the watch are looking';
+    if (bankSpent(netToday(w.id), w.bank)) return 'They won’t play you any more today';
+    if ((game.player?.inventory?.denarii ?? 0) + 1e-9 < 4 * stake) return 'You haven’t enough for a bad throw';
     return null;
   };
 
   const round = (owner: string, stakeIx: number): { ok: boolean; text: string } => {
     const w = wagerOf(owner);
     const s = sittings.get(owner) ?? sit(owner);
-    if (!w) return { ok: false, text: 'He does not play.' };
+    if (!w) return { ok: false, text: 'He doesn’t play.' };
     const stake = w.stakes[stakeIx];
-    if (stake === undefined) return { ok: false, text: 'Not a stake.' };
+    if (stake === undefined) return { ok: false, text: 'That’s not one of the stakes.' };
     const no = why(owner, w, stake);
     if (no) {
-      s.told = no;
-      return { ok: false, text: no };
+      s.told = `${no}.`;
+      return { ok: false, text: s.told };
     }
     // The throwers go round the ring; the first changes each round.
     const k = s.rounds % s.dicers.length;
@@ -119,8 +119,8 @@ export function installLifeTali(game: Game) {
     const lines = r.turns.map((t) => {
       const who = t.you ? 'You throw' : `${t.who} throws`;
       if (t.venus) {
-        if (t.you) return `${who} VENUS: ${throwText(t.throw)}. The pot is yours: ${priceText(t.took)}${r.capped ? ' (the table will not pay more than its bank; the rest stays with the dicers)' : ''}.`;
-        return `${who} VENUS: ${throwText(t.throw)}, and sweeps the pot.`;
+        if (t.you) return `${who} VENUS: ${throwText(t.throw)}. The pot is yours: ${priceText(t.took)}${r.capped ? ' (that’s all the money they’ve got)' : ''}.`;
+        return `${who} VENUS: ${throwText(t.throw)}, and takes the pot.`;
       }
       const n = t.stakes;
       return `${who} ${throwText(t.throw)}${n ? ` — ${n === 1 ? 'one' : n === 2 ? 'two' : n === 3 ? 'three' : 'four'} in the pot` : ''}.`;
@@ -181,17 +181,17 @@ function taliCard(
       text: (c) => {
         const o = owner(c);
         // The watch about: the bones are gone up a sleeve, and nothing else is said.
-        if (watchNear(o)) return '“Not with the watch looking,” hisses the dicer, and the bones vanish up a sleeve. The others look at the sky.';
+        if (watchNear(o)) return 'Good evening, officer. …Not you. Behind you. We’re looking for a ring, if anybody asks. Come back when he’s gone.';
         const s = sittings.get(o);
         const w = wagerOf(o);
         const net = w ? netToday(w.id) : 0;
         const pot = s && s.pot > 0 ? `The pot: ${priceText(s.pot)}.` : 'The pot is empty.';
         const day = net > 0 ? ` You are ${priceText(net)} up today.` : net < 0 ? ` You are ${priceText(-net)} down today.` : '';
         const told = s?.told ? `${s.told}\n\n` : '';
-        const intro = s && s.rounds === 0 && !s.told ? 'Four bones each, in turn. A dog or a six puts your stake in the pot; four different faces, Venus, takes it. ' : '';
+        const intro = s && s.rounds === 0 && !s.told ? 'Four bones each. For every one or six, you put a stake in the pot. All four different is Venus, and takes the pot. ' : '';
         return `${told}${intro}${pot}${day}`;
       },
-      choices: [...throwChoices, { text: 'Gather my money and leave the game.', end: true }],
+      choices: [...throwChoices, { text: 'That’s enough for me.', end: true }],
     },
   };
   return { id: DIALOGUE, npcs: [], start: () => 'table', nodes };

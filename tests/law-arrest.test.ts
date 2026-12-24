@@ -29,13 +29,13 @@ describe('the guard\'s arrest talk (game/law.ts)', () => {
     const { crime, talk } = setup(100, 0.01);
     crime.commit('vis', { witnessed: true });
     const v = talk();
-    expect(v.line.text).toMatch(/Stop right there/);
+    expect(v.line.text).toMatch(/Stop!/);
     expect(v.choices.map((c) => c.text)).toEqual([
       'Pay the fine.',
-      'It was a misunderstanding, officer.',
-      'Perhaps we can come to an arrangement…',
-      "I'll come quietly. (The Carcer: 1 day)",
-      "I won't be taken. (Resist arrest)",
+      'It was a mistake. I can explain.',
+      'What if you hadn’t found me?',
+      'All right, I’ll come. (Prison: 1 day)',
+      'No. (Resist arrest)',
     ]);
     expect(v.choices[0].disabled).toBeFalsy();
   });
@@ -60,7 +60,7 @@ describe('the guard\'s arrest talk (game/law.ts)', () => {
     const v = talk();
     expect(v.choices[0].disabled).toBe(true);
     const h0 = time.totalHours;
-    pick(v, /come quietly/);
+    pick(v, /I’ll come/);
     v.advance();
     expect(crime.bounty()).toBe(0);
     expect(time.totalHours - h0).toBe(24);
@@ -71,11 +71,11 @@ describe('the guard\'s arrest talk (game/law.ts)', () => {
     const { crime, talk, outcome } = setup(5);
     crime.commit('homicidium', { witnessed: true });
     const v = talk();
-    expect(v.line.text).toMatch(/Murderer/);
-    expect(v.choices.some((c) => /misunderstanding|arrangement/.test(c.text))).toBe(false);
+    expect(v.line.text).toMatch(/killed somebody/);
+    expect(v.choices.some((c) => /I can explain|found me/.test(c.text))).toBe(false);
     const days = crime.jailDays();
     expect(days).toBeGreaterThanOrEqual(8); // 10, a quarter less for a citizen
-    pick(v, /come quietly/);
+    pick(v, /I’ll come/);
     v.advance();
     expect(crime.bounty()).toBe(0);
     expect(outcome()?.jailed?.days).toBe(days);
@@ -95,10 +95,10 @@ describe('the guard\'s arrest talk (game/law.ts)', () => {
     const { crime, talk } = setup(100);
     crime.commit('vis', { witnessed: true });
     const v = talk();
-    pick(v, /misunderstanding/);
+    pick(v, /I can explain/);
     if (crime.bounty() === 40) {
-      expect(v.line.text).toMatch(/Save your breath/);
-      expect(v.choices.some((c) => /misunderstanding/.test(c.text))).toBe(false);
+      expect(v.line.text).toMatch(/down the hill/);
+      expect(v.choices.some((c) => /I can explain/.test(c.text))).toBe(false);
       expect(v.ended).toBe(false);
     } else {
       expect(v.choices).toEqual([]);

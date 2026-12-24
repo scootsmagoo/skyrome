@@ -10,7 +10,7 @@
  *     < 200, DC min(85, 10 + bounty/20); success halves it), bribe (bounty ≤ 200, a corruptible
  *     guard, 1.5 × bounty), the Carcer (ceil(bounty/100) days, max 10, citizens 25% less; a random
  *     skill's progress lost per day), asylum (1 game hour; non-violent, ≤ 1,000, once a day), or flee
- *     (+10%) / resist (+50%, guards attack).
+ *     (+10%) / resist (+50%, guards attack on sight for CRIME.resistHours, then come to arrest again).
  *   - A murder conviction or a bounty ≥ 3,000 means condemnation ad ludum: win 3 bouts to go free
  *     (bounty cleared, Infamia +30). An eques pays twice the fine instead of the Carcer (not for maiestas).
  *   - A city bounty under 40 lapses after 7 days without a new crime.
@@ -120,8 +120,8 @@ export class CrimeSystem {
   /** Crimes booked per ledger since it was last cleared (violent? murder?). */
   private readonly booked = new Map<string, CrimeId[]>();
   private readonly lastCrimeHour = new Map<string, number>();
-  /** Ledgers where the player resisted arrest: guards attack until the bounty is cleared. */
-  private readonly resisting = new Set<string>();
+  /** Ledgers where the player resisted arrest → until when (game hours) guards attack on sight; then they come to arrest again. */
+  private readonly resisting = new Map<string, number>();
   private readonly alerts = new Map<string, { level: number; until: number }>();
   private readonly persuadeFailedAt = new Map<string, number>();
   private asylumUntil = -Infinity;
@@ -242,8 +242,9 @@ export class CrimeSystem {
   guardResponse(ledger = this.ledger): GuardResponse {
     if (this.inAsylum() || this._condemned) return 'none';
     const b = this.bounty(ledger);
-    if (this.resisting.has(ledger) || b >= CRIME.attackOnSight) return 'attack';
-    return b > 0 ? 'arrest' : 'none';
+    if (b <= 0) return 'none';
+    if (this.now() < (this.resisting.get(ledger) ?? -Infinity) || b >= CRIME.attackOnSight) return 'attack';
+    return 'arrest';
   }
 
   /** Fugitivarii hunt the player at a total bounty of 2,000 or more. */
@@ -435,9 +436,9 @@ export class CrimeSystem {
     this.endConfrontation();
   }
 
-  /** Refuse arrest: +50% bounty, and guards attack until it is cleared. */
+  /** Refuse arrest: +50% bounty, and guards attack on sight for CRIME.resistHours; then they come to arrest again. */
   resistArrest(ledger = this.ledger) {
-    this.resisting.add(ledger);
+    this.resisting.set(ledger, this.now() + CRIME.resistHours);
     this.add(ledger, Math.ceil(this.bounty(ledger) * CRIME.resistMult));
     this.endConfrontation();
     this.deps.events?.emit('crime:resist', { jurisdiction: ledger });
@@ -537,7 +538,11 @@ export class CrimeSystem {
     this.booked.clear();
     for (const [k, v] of Object.entries(d.booked ?? {})) if (Array.isArray(v)) this.booked.set(k, v.filter((c): c is CrimeId => c in CRIMES));
     this.resisting.clear();
-    for (const j of Array.isArray(d.resisting) ? d.resisting : []) if (typeof j === 'string') this.resisting.add(j);
+    for (const j of Array.isArray(d.resisting) ? d.resisting : []) {
+      // Older saves kept only the ledger's name.
+      if (typeof j === 'string') this.resisting.set(j, this.now() + CRIME.resistHours);
+      else if (Array.isArray(j) && typeof j[0] === 'string' && Number.isFinite(j[1])) this.resisting.set(j[0], j[1] as number);
+    }
     this.alerts.clear();
     for (const [k, v] of Object.entries(d.alerts ?? {})) if (v && typeof v.level === 'number' && typeof v.until === 'number') this.alerts.set(k, { level: v.level, until: v.until });
     this.override = typeof d.override === 'string' ? d.override : null;

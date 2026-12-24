@@ -52,25 +52,25 @@ const SITES: Record<string, Site> = {
     name: 'Demetrius’s mortar',
     fee: AS,
     intro: [
-      '(Demetrius slides a worn marble mortar across the bench and a bronze spatula after it.) An as for the use of it, and for the use of my eye on your hands. Mind the honey; it is dearer than the doctor.',
-      '(He clears a corner of the bench between the scales and the cupping glasses.) The mortar is yours for an as. What are we grinding?',
+      'It’s an as for the mortar. “Patient, grinding.” I’ll put you down as a patient, there isn’t a column for the other.',
+      'Use that end, the other end’s somebody’s ear. An as. What’s it going to be? I have to write it down before you start.',
     ],
-    made: ['(He glances into the mortar, nods, and goes back to his scales.) Better than most apprentices.', '“Not bad,” says Demetrius, without looking up. “Keep it from the damp.”'],
+    made: ['“One, made. No lumps.” That’s good. I don’t often get to put that.', '“Keep dry.” That’s for you, not for me. I’ll write it on the outside.'],
   },
   'npc-hermippus': {
     name: 'The infirmary mortar',
     fee: 0,
     allow: { questDone: 'lud-01-sacramentum' },
-    refuse: '(Hermippus holds the mortar to his chest.) Not yet, lad. When Glaucus has your name in his book you may grind in my infirmary. Until then, I do not hand my mortar to strangers.',
+    refuse: 'I can’t, it’s for the school. You get your name in Glaucus’s book, and then you can have it. What’s your mother’s name? …I’m only asking. There’s nothing wrong with you.',
     intro: [
-      '(Hermippus waves you to the bench by the window.) The mortar is free to the Ludus. The vinegar and the honey are not. Grind.',
-      '(Hermippus moves a bowl of bloody rags aside.) Make room. Nothing in here is clean, but the mortar is.',
+      'By the window, there’s nobody in that one now. You can have the mortar for nothing. The honey’s been counted.',
+      'Don’t look in the bowl. Look at the mortar, that’s a nice clean mortar. What did you have for your dinner?',
     ],
-    made: ['(He sniffs it and grunts, which is his highest praise.)', '“A fighter will thank you for that,” says Hermippus. “Not aloud.”'],
+    made: ['That’s right. That’s what it should smell of, I’m sorry to say.', 'I know somebody that’s going on in a minute. Don’t look round, he’ll see us looking.'],
   },
 };
 
-const DEFAULT_SITE: Site = { name: 'The mortar', fee: 0, intro: ['A marble mortar and a bronze pestle.'], made: ['Done.'] };
+const DEFAULT_SITE: Site = { name: 'The mortar', fee: 0, intro: ['A stone mortar, and a pestle.'], made: ['Done.'] };
 
 const DIALOGUE = 'life:bench';
 
@@ -126,7 +126,7 @@ export function installLifeBench(game: Game) {
     if (!allowed(owner)) return { ok: false, text: site(owner).refuse ?? 'Not here.' };
     const st = makeState(r, have());
     if (!st.ok) return { ok: false, text: whyNot(st, itemName) + '.' };
-    if (poor(owner)) return { ok: false, text: 'You haven’t the money for the use of the mortar.' };
+    if (poor(owner)) return { ok: false, text: 'You haven’t the money for the mortar.' };
     const inv = game.player?.inventory;
     const sheet = game.player?.sheet;
     if (!inv) return { ok: false, text: 'You have nothing to grind.' };
@@ -191,7 +191,7 @@ function benchCard(
       goto: 'card',
     });
   }
-  choices.push({ text: 'That is enough grinding.', end: true });
+  choices.push({ text: 'That’s enough.', end: true });
 
   const nodes: Record<string, DialogueNode> = {
     refused: { text: (c) => site(owner(c)).refuse ?? 'Not here.', end: true },
@@ -201,7 +201,7 @@ function benchCard(
         const said1 = said.get(o);
         const s = site(o);
         const intro = said1 ? `${said1}\n\nWhat next?` : s.intro[turn % s.intro.length];
-        return `${intro}${recipes().length ? '' : '\n\n(There is nothing to make here yet.)'}`;
+        return `${intro}${recipes().length ? '' : '\n\nThere’s nothing to make here yet.'}`;
       },
       choices,
     },

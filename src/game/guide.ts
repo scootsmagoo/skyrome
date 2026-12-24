@@ -136,7 +136,7 @@ export class FirstStepsGuide implements System {
     for (let s = stepBefore; s < guideStepOf(next); s++) this.ui.notify(`Completed: ${GUIDE_STEPS[s].text}`, 'quest');
     if (this.done) {
       this.game.events.emit('ui:banner', { kind: 'quest-complete', title: 'Into the City', subtitle: 'Ad Forum' });
-      this.ui.notify('This is the Forum, the heart of Rome. Explore: the map (M) marks what you have found.', 'info');
+      this.ui.notify('This is the Forum. Have a look round: the map (M) marks what you’ve found.', 'info');
     }
     this.changed();
   }
@@ -162,9 +162,9 @@ export class FirstStepsGuide implements System {
       done: i < step,
       target: i === step && wp ? { kind: 'point' as const, x: wp.x, y: standingY(this.game, wp.x, wp.z), z: wp.z } : undefined,
     }));
-    const entries = ['I came in by the Porta Capena before dawn, with the last of the night carts. Everything in Rome begins at the Forum, beyond the valley of the Circus.'];
-    if (step >= 2) entries.push('I walked the length of the Circus Maximus under the palaces of the Palatine.');
-    if (this.done) entries.push('I stood at the Golden Milestone, where every road of the empire is measured from.');
+    const entries = ['I came in by the Porta Capena before dawn, behind the last of the night carts. The Forum is on the other side of the Circus. I asked twice.'];
+    if (step >= 2) entries.push('I walked the whole length of the Circus Maximus. It’s longer than it looks.');
+    if (this.done) entries.push('I got to the Golden Milestone. All the roads are measured from there, and I’ve got a blister from one of them.');
     return {
       id: GUIDE_ID,
       title: 'Into the City',
