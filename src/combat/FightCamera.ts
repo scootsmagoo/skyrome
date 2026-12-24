@@ -108,8 +108,9 @@ export class FightCamera {
     const line = lineTo(p.position, t.position);
     const off = wrapAngle(p.yaw - line);
     const side = rig?.shoulderSide ?? 1;
-    const nominal = this.wants.orbit() * side * clamp(FRAME.off / d, 0.14, FRAME.maxOff);
     const scene = this.scene(rig, t);
+    // (an upright phone has no room to the sides: there the height does it)
+    const nominal = this.wants.orbit() * side * Math.min(clamp(FRAME.off / d, 0.14, FRAME.maxOff), scene.halfH * 0.7);
     if (lock) {
       if (this.lockOffFor !== t) this.lockOff = clamp(off, -0.8, 0.8);
       this.lockOffFor = t;
@@ -119,7 +120,9 @@ export class FightCamera {
       p.pitch += (FRAME.pitch - p.pitch) * damp(3.3, dt);
     } else {
       this.lockOffFor = null;
-      const free = now - this.lookedAt >= FRAME.handsOff;
+      // (nor does it turn round for a player who is running away from him)
+      const leaving = Math.abs(off) > 1.2 && (p.velocity.x * dx + p.velocity.z * dz) / d < -1.5;
+      const free = now - this.lookedAt >= FRAME.handsOff && !leaving;
       // A view that already shows him past the player's back stays as it is; else round to the shoulder's side.
       const seen = Math.abs(off) < 0.5 && lookFrom(scene, this.open, off, scene.up).foe >= 0.75;
       this.look(scene, rig, seen ? off : nominal, now);
@@ -156,7 +159,7 @@ export class FightCamera {
     const { camera, player: p } = this.game;
     copy(s.player, p.position);
     copy(s.foe, t.position);
-    s.side = (CAMERA.shoulder + FRAME.shoulder) * (rig?.shoulderSide ?? 1);
+    s.side = (CAMERA.shoulder + (rig?.shoulderExtra ?? FRAME.shoulder)) * (rig?.shoulderSide ?? 1);
     s.dist = Math.max(p.zoom, rig?.framingDistance ?? 0);
     s.halfV = (camera.fov * Math.PI) / 360;
     s.halfH = Math.atan(Math.tan(s.halfV) * camera.aspect);
@@ -211,7 +214,7 @@ export class FightCamera {
 
   /** The nearest foe on the player, the one just struck or striking a little before one who only stands nearer. */
   private nearest(pc: Combatant | null): Combatant | null {
-    if (!pc?.drawn || !pc.active || !this.core.playerInCombat) return null;
+    if (!pc?.active || !this.core.playerInCombat) return null;
     const now = this.game.elapsed;
     const struck = this.wants.struck();
     let t: Combatant | null = null;
@@ -231,8 +234,9 @@ export class FightCamera {
   /** The camera stands further out over the shoulder while blades are out. */
   private shoulder(rig: CameraRig, dt: number, pc: Combatant | null, lock: Combatant | null) {
     if (this.game.meleeSuspended) return;
-    const fight = !!pc?.drawn && pc.active && (!!lock || this.core.playerInCombat);
-    const want = fight && this.enabled ? FRAME.shoulder : 0;
+    const fight = !!pc?.active && (pc.drawn || !!lock) && (!!lock || this.core.playerInCombat);
+    const wide = clamp((this.game.camera.aspect - 0.5) / 0.6, 0.25, 1);
+    const want = fight && this.enabled ? FRAME.shoulder * wide : 0;
     if (Math.abs(rig.shoulderExtra - want) < 0.002) rig.shoulderExtra = want;
     else rig.shoulderExtra += (want - rig.shoulderExtra) * damp(4, dt);
   }

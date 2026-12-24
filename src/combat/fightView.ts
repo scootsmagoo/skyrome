@@ -17,7 +17,7 @@ export const SHOT = {
   /** Heights worth trying above that. */
   ups: [0.55, 0.8, 1.05, 1.3],
   /** Angles off the line worth trying, either side. */
-  offs: [0.3, 0.55, 0.8],
+  offs: [0.12, 0.3, 0.55, 0.8],
   /** Closer than this behind the player the picture is his back (m). */
   near: 1.7,
   /** Half the width of a person, for who stands in front of whom (m). */

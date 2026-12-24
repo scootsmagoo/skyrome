@@ -37,6 +37,9 @@ export default async ({ open, log, args }) => {
   }
   const { lab } = await open(q('enemy=grassator&count=4&god=1&foegod=1&pshield=none&pweapon=gladius'));
   const cost = await lab(`(L, g, core) => {
+    // Once round first: three.js compiles a material's shader the first time it is in view (15-37 ms a frame), which
+    // the city does behind its loading screen (gfx/prewarm.ts) and this bare arena does not.
+    for (let k = 0; k < 8; k++) { g.player.yaw += Math.PI / 4; L.step(3, false); }
     L.step(120, false);
     const sys = g.combat, t = [], c = [], info = [];
     const u = sys.update.bind(sys), x = sys.fixedUpdate?.bind(sys); let own = 0;
