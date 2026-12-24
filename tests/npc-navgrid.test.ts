@@ -117,6 +117,19 @@ describe('NavGrid', () => {
     expect(p![p!.length - 1]).toEqual({ x: 12.5, z: 0.5 });
   });
 
+  it('looks again where walls have come up after the first look, a few steps later', () => {
+    const w = new FakeWorld();
+    const g = grid(w);
+    expect(g.lineClear(0.5, 0.5, 12.5, 0.5)).toBe(true);
+    w.blocks.push({ x0: 5, z0: -10, x1: 6, z1: 10 });
+    g.changed(4, -11, 7, 11);
+    g.build(1e6);
+    // (Rays see a new collider only after a physics step.)
+    expect(g.lineClear(0.5, 0.5, 12.5, 0.5)).toBe(true);
+    for (let i = 0; i < 4; i++) g.build(1e6);
+    expect(g.lineClear(0.5, 0.5, 12.5, 0.5)).toBe(false);
+    expect(g.ready(0.5, 0.5)).toBe(true);
+  });
   it('climbs onto a podium only by its steps', () => {
     const w = new FakeWorld();
     // A 3 m podium x∈[10,20) with 0.25 m steps on its west face at z∈[0,3).

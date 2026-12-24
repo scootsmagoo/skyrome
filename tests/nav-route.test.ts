@@ -380,6 +380,34 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(r.stats.cuts).toBe(1);
   });
 
+  it('does not take the street out for a passer-by who stands in it', () => {
+    const { game, player } = fakeGame(gridGraph(10, 10));
+    Object.assign(game, { input: { down: (a: string) => a === 'forward' }, physics: { overlapSphere: () => [{}] } });
+    const r = new QuestRoute(game, () => goalAt(178, 181));
+    run(r, 0.3);
+    const l = r.legs[0].line;
+    player.position.x = l.x(1) + 0.4;
+    player.position.z = l.z(1);
+    run(r, 4.4);
+    expect(r.stats.stallReplans).toBeGreaterThanOrEqual(1);
+    expect(r.stats.cuts).toBe(0);
+  });
+
+  it('replans when a stretch ahead that was open is walled later, once', () => {
+    const { game } = fakeGame(gridGraph(10, 10));
+    let wall = false;
+    const grid: GridLike = { ready: () => true, lineWalkable: (ax, az, bx, bz) => !wall || Math.max(ax, bx) < 50 || Math.max(az, bz) > 90, findPath: () => null };
+    (game as unknown as { population: unknown }).population = { grid };
+    const r = new QuestRoute(game, () => goalAt(178, 181));
+    run(r, 3);
+    expect(r.stats.linkReplans).toBe(0);
+    wall = true;
+    run(r, 1.5);
+    expect(r.stats.linkReplans).toBe(1);
+    run(r, 6);
+    expect(r.stats.linkReplans).toBeLessThanOrEqual(2);
+  });
+
   it('works out only the doors while every route display is off', () => {
     const { game, data } = fakeGame(gridGraph(10, 10));
     data.routeOnMaps = false;

@@ -394,6 +394,10 @@ export class CityStreamer implements System {
       r.levels[l] = handle;
       if (l === 'full') {
         r.colliders = job.colliders;
+        // The walkers' grid took the ground here for open: it looks again.
+        const xs = r.blk.outline.map((q) => q[0]);
+        const zs = r.blk.outline.map((q) => q[1]);
+        if (job.colliders.length) this.game.population?.grid?.changed?.(Math.min(...xs) - 2, Math.min(...zs) - 2, Math.max(...xs) + 2, Math.max(...zs) + 2);
         r.spots = job.spots;
         r.doors = job.doors;
         this.game.doors?.attachGroup(`city:${r.blk.id}`, job.doors.map((d) => cityDoorDef(r.blk.id, d)));
