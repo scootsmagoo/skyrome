@@ -651,7 +651,7 @@ const CONTAINER_LOOK: Record<ContainerKind, { kind: PlaceableKind; claim: number
   'arca-compiti': { kind: 'offering-box', claim: 0.5, h: 1.06 },
   'cella-ludi': { kind: 'crate', claim: 0.5, h: 0.62 },
   'silt-niche': { kind: 'silt-heap', claim: 0.7, h: 0.45 },
-  'cista-muris': { kind: 'crate', claim: 0.5, h: 0.62 },
+  'cista-muris': { kind: 'strongbox', claim: 0.5, h: 0.62 },
   'cista-regis-cloacae': { kind: 'loot-heap', claim: 0.9, h: 0.75 },
   plaustrum: { kind: 'crate', claim: 0, h: 1.05 },
   'moneta-in-fonte': { kind: 'trough', claim: 0.95, h: 0.75 },

@@ -1,10 +1,9 @@
 /**
  * `dun-taberna-collapsa`: the cellar under the burned taberna off the Vicus Tuscus (CONTENT.md §1.4,
- * GDD §17.1, "dun-taberna-collapsa"). The taberna itself is open ground in the world (the city keeps
- * it clear for mq-02: Mus and his knife-men wait there, `taberna-collapsa`, and his strongbox with
- * Festus' satchel stands in the street beside it), so the cellar is an extra way in for the curious:
- * a cellar hatch in the ground near the place (front.ts hangs it) and a stair down into what is left
- * of the shop's storeroom. The ceiling came down in the fire: charred beams hang half-fallen across
+ * GDD §17.1, "dun-taberna-collapsa"). The taberna itself is a roofless shell in the row
+ * (src/world/city/burnedShop.ts), where Mus and his knife-men wait (`taberna-collapsa`) with Festus'
+ * satchel in his strongbox. The cellar is an extra way in for the curious: a hatch in the shell's back
+ * corner (front.ts hangs it) and a stair down into what is left of the shop's storeroom. The ceiling came down in the fire: charred beams hang half-fallen across
  * the room, rubble heaps in the corners, the amphorae cracked and black. A side chamber holds a
  * scorched chest (`ctn-cista-combusta`), and in the corner by the back wall the light well to the
  * next insula's court lets in a shaft of grey daylight and a ladder of iron rungs up it; the way out is
@@ -18,6 +17,7 @@ import { placeProp } from '../../../arch/props';
 import { Rng } from '../../../core/Rng';
 import type { Game } from '../../../core/Game';
 import type { MeshBuilder } from '../../../gfx/MeshBuilder';
+import { fromSeat } from '../../city/data';
 import type { Spot } from '../../landmarks/types';
 import type { KitBuilt, KitLamp } from '../generic';
 import { wallRun } from '../kits/parts';
@@ -222,6 +222,6 @@ export const collapsaFront: FrontSpec = {
   style: 'plank',
   cell: COLLAPSA,
   entry: { position: ENTRY, heading: 0 },
-  // South-east of Mus' corner, off the fight's ground and the strongbox and the amphorae the content puts there.
-  hatch: { dx: 1.2, dz: 3.4, verb: 'Climb down' },
+  // The shop's back corner, under what is left of the upper floor: off the strongbox, the amphorae and the back doorway.
+  hatch: { ...fromSeat(-2.5, 7.0), verb: 'Climb down' },
 };

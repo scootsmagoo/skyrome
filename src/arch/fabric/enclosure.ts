@@ -1,8 +1,10 @@
 /** Free walls of a block: the garden and court walls that close the ring of houses (ring.ts), and their gates. */
 import { Rng } from '../../core/Rng';
 import type { MaterialId } from '../../gfx/materialIds';
+import { creeper } from '../vegetation/decor';
 import type { Draw } from './draw';
 import { runMin } from './foundation';
+import { wallNotice } from './notices';
 import type { FrontWall } from './ring';
 import { weatherWall } from './stains';
 import type { HeightFn } from './types';
@@ -52,6 +54,7 @@ export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number,
       });
     }
   }
+  if (detail && len > 7) dressWall(d, at, rot, len, gw, th, H, w.run ^ w.seed, mat);
   if (gw) {
     const [gx, gz] = at(len / 2);
     const y = H(gx, gz);
@@ -76,6 +79,40 @@ export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number,
     f.box('wood_dark', gw / 4, 1.2, 0, gw / 2 - 0.04, 2.4, 0.09);
     f.box('iron', 0, 1.15, -0.06, 0.08, 0.08, 0.04);
     f.solid(-gw / 2, 0, -0.08, gw / 2, 2.4, 0.08);
+  }
+}
+
+/**
+ * What a long wall on a street has on its street side (local -z), a thing every five to nine metres: a side door shut for
+ * good, a painted notice, ivy that has come up it or over it, a brick buttress where it leans. Nothing at the gate.
+ */
+function dressWall(d: Draw, at: (s: number) => [number, number], rot: number, len: number, gw: number, th: number, H: HeightFn, seed: number, mat: MaterialId) {
+  const r = new Rng(seed ^ 0x3d1f);
+  let last = '';
+  for (let s = r.range(1.8, 4.5); s < len - 1.8; s += r.range(4.8, 8.8)) {
+    if (gw && Math.abs(s - len / 2) < gw / 2 + 1.9) continue;
+    const [ax, az] = at(s - 0.9), [bx, bz] = at(s + 0.9), [mx, mz] = at(s);
+    const y = Math.min(H(ax, az), H(bx, bz), H(mx, mz)), slope = Math.max(H(ax, az), H(bx, bz), H(mx, mz)) - y;
+    const things = (['door', 'notice', 'notice', 'ivy', 'ivy', 'buttress'] as const).filter((k) => k !== last && (slope < 0.35 || k === 'ivy' || k === 'buttress'));
+    const it = r.pick(things), f = d.at(mx, y, mz, rot).at(0, 0, -th / 2);
+    last = it;
+    if (it === 'door') {
+      const w = r.range(0.42, 0.5), h = r.range(1.85, 2.05), walled = r.chance(0.25);
+      for (const q of [-1, 1]) f.box('travertine', q * (w + 0.09), h / 2, -0.02, 0.18, h, 0.12);
+      f.box('travertine', 0, h + 0.1, -0.03, w * 2 + 0.5, 0.2, 0.14);
+      f.box('travertine', 0, 0.02, -0.1, w * 2 + 0.36, 0.16, 0.3);
+      if (walled) f.box(mat === 'brick' ? 'tufa' : 'brick', 0, h / 2, 0, w * 2, h, 0.03);
+      else {
+        for (const q of [-1, 0, 1]) f.box('wood_dark', (q * w * 2) / 3, h / 2, -0.005, (w * 2) / 3 - 0.02, h - 0.02, 0.05);
+        for (const q of [0.35, h - 0.4]) f.box('wood', 0, q, -0.04, w * 2 - 0.06, 0.12, 0.03);
+        f.box('iron', w * 0.6, 1.02, -0.05, 0.05, 0.14, 0.04);
+      }
+    } else if (it === 'notice') wallNotice(f, r, -1.3, 1.3, 1.62);
+    else if (it === 'ivy') creeper(f, r.range(1.6, 3.2), r.range(1.8, 2.75), r.int(1, 999));
+    else {
+      f.box('brick', 0, 0.75, -0.14, 0.62, 2.1, 0.34, { collide: true });
+      f.box('brick', 0, 1.95, -0.08, 0.62, 0.42, 0.24, { rx: -0.5 });
+    }
   }
 }
 

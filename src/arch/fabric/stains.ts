@@ -185,6 +185,13 @@ function strip(F: Draw, xa: number, xb: number, y: number, h: number, len: numbe
   emit(F, 'wall_stain', xa, xb, y - h, y - h, y, -0.011, u(xa), u(xb), v0 - ((ch - 3) / ATLAS) * (h / len), v0);
 }
 
+/** Soot under a line that runs from ya (at xa) to yb: the runs of the `course` cell `len` metres down, stretched along `off` m of the sheet. */
+export function sootRun(F: Draw, xa: number, xb: number, ya: number, yb: number, len: number, off: number, z = -0.012) {
+  const [, cy, , ch] = CELLS.course;
+  const u = (x: number) => (x + off) / (ATLAS * PX), v1 = 1 - (cy + 1.5) / ATLAS, v0 = v1 - (ch - 3) / ATLAS;
+  F.tris('wall_stain', [xa, ya - len, z, xb, yb, z, xb, yb - len, z, xa, ya - len, z, xa, ya, z, xb, yb, z], { uvs: [u(xa), v0, u(xb), v1, u(xb), v0, u(xa), v0, u(xa), v1, u(xb), v1] });
+}
+
 function emit(F: Draw, mat: 'wall_damage' | 'wall_stain', xa: number, xb: number, ya: number, yb: number, top: number, z: number, ua: number, ub: number, v0: number, v1: number) {
   F.tris(mat, [xa, ya, z, xb, top, z, xb, yb, z, xa, ya, z, xa, top, z, xb, top, z], { uvs: [ua, v0, ub, v1, ub, v0, ua, v0, ua, v1, ub, v1] });
 }

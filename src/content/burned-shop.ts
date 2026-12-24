@@ -4,10 +4,13 @@
  * back. Around the talking (dialogue 'npc-mus') there is now something to do:
  *
  *   listen    keep out of his sight, within hearing, until the argument is over ('mus-overheard')
- *   the beam  a burnt beam leaning on the wall over there falls if it is pushed. He goes to look, and
- *             his key stays behind on the box
+ *   the beam  a burnt beam leaning on the outside of the back wall falls if it is pushed. He goes out to look,
+ *             and his key stays behind on the box
  *   the fourth man   seen creeping about, the player is taken for the man who has not been paid since
  *             the Kalends (dialogue 'mus-fourth'), and may be put in charge of the box ('mus-fourth')
+ *
+ * The shop is a shell without a roof (src/world/city/burnedShop.ts): he sits in the middle of the floor with his face to
+ * the street; the back wall, the yard and the passage beside the shop are for whoever does not want to be seen.
  *
  * Without a street (tests, bare scenes) nothing of this is there, and the quest goes by place and time.
  * Nothing is saved: the quest puts it back on 'save:loaded'.
@@ -16,7 +19,8 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import { body, placeThing, removeThing, stealthOf, walkable, type Point } from '../quests/play';
 import { Walker } from '../quests/play/walker';
-import { makeBurntCorner } from '../quests/play/props';
+import { makeBurntBeam } from '../quests/play/props';
+import { SHOP_SEAT, shopPoint } from '../world/city/data';
 import { groundAt, release, say } from './director';
 import { stageTicker } from './sequence';
 
@@ -47,6 +51,10 @@ let away = 0;
 let left = 0;
 let seat: Point | null = null;
 let seatHeading = 0;
+/** The seat is the one in the burned shop (a scene may have none). */
+let inShop = false;
+/** He has been put on it. */
+let seated = false;
 let noise: Point | null = null;
 let leaving: Point | null = null;
 
@@ -63,12 +71,29 @@ export function leaveShop() {
   walker?.stop();
   walker = null;
   away = 0;
+  if (owner) standUp(owner);
   if (noise && owner) keepRuin(owner, noise);
   seat = noise = null;
   removeThing('mus-key');
 }
 
-/** The corner of wall is there until the player is far off: it does not vanish because the Mouse has. */
+/** Off his box and his own man again (a fight, an errand, the end of it). */
+export function standUp(g: Game) {
+  if (!seated) return;
+  seated = false;
+  posing(g).unstage?.(MOUSE);
+}
+
+interface Posing {
+  stage?(id: string, x: number, z: number, heading: number, loop: string): boolean;
+  unstage?(id: string): void;
+}
+const posing = (g: Game) => g.population as unknown as Posing;
+
+/** On his box, facing the street. */
+const sitDown = (g: Game) => void (seated = !!posing(g).stage?.(MOUSE, seat!.x, seat!.z, seatHeading, 'sit') || seated);
+
+/** The beam is there until the player is far off: it does not vanish because the Mouse has. */
 function keepRuin(g: Game, at: Point) {
   const off = stageTicker(g).add({
     update() {
@@ -124,8 +149,11 @@ const taken = (g: Game, p: Point) =>
 /** The player has come near for the first time: he watches the road, and the beam leans where it leans. */
 function settle(g: Game, hooks: ShopHooks) {
   const n = body(g, MOUSE)!;
-  seat = { x: n.position.x, z: n.position.z };
-  seatHeading = n.heading;
+  const [sx, sz] = shopPoint(...SHOP_SEAT);
+  inShop = Math.hypot(n.position.x - sx, n.position.z - sz) < 6;
+  seat = inShop ? { x: sx, z: sz } : { x: n.position.x, z: n.position.z };
+  seatHeading = inShop ? towards(SHOP_SEAT, [0, 0]) : n.heading;
+  if (inShop) sitDown(g);
   undo.push(
     stealthOf(g).watch({
       npcId: MOUSE,
@@ -138,7 +166,12 @@ function settle(g: Game, hooks: ShopHooks) {
       },
     }),
   );
-  // Behind him, seven metres off, on ground as high as his: what is left of the shop.
+  if (inShop) {
+    // Outside the back wall, by the passage: he has to go out at the back to look, and there is time to go round.
+    const [x, z] = shopPoint(3.95, 9.5), [lx, lz] = shopPoint(4.4, 10.7);
+    return lean(g, hooks, { x, z }, towards([0, 0], [0, 1]), { x: lx, z: lz });
+  }
+  // A scene without the shop: behind him, seven metres off, on ground as high as his.
   let best: Point | null = null;
   let least = Infinity;
   const floor = groundAt(g, { x: seat.x, z: seat.z }).y;
@@ -155,14 +188,23 @@ function settle(g: Game, hooks: ShopHooks) {
     least = score;
     best = p;
   }
-  if (!best) return;
-  noise = best;
-  const face = Math.atan2(seat.x - best.x, seat.z - best.z);
+  if (best) lean(g, hooks, best, Math.atan2(seat.x - best.x, seat.z - best.z), best);
+}
+
+/** The heading from one point of the shop's frame to another. */
+function towards(p: readonly [number, number], q: readonly [number, number]) {
+  const a = shopPoint(p[0], p[1]), b = shopPoint(q[0], q[1]);
+  return Math.atan2(b[0] - a[0], b[1] - a[1]);
+}
+
+/** The beam leans at `best` with its back to the wall; `look` is where he goes to see what fell. */
+function lean(g: Game, hooks: ShopHooks, best: Point, face: number, look: Point) {
+  noise = look;
   placeThing(g, {
-    id: 'mus-beam', at: best, heading: face, object: () => makeBurntCorner(false), height: 1.2, reach: 2.2, verb: 'Push', label: 'A burnt beam',
+    id: 'mus-beam', at: best, heading: face, object: () => makeBurntBeam(false), height: 1.2, reach: 2.2, verb: 'Push', label: 'A burnt beam',
     enabled: () => !away && hooks.live(),
     use: () => {
-      placeThing(g, { id: 'mus-beam', at: best, heading: face, object: () => makeBurntCorner(true), height: 0.2, reach: 0.1, verb: 'Look at', label: 'A burnt beam', enabled: () => false, use: () => {} });
+      placeThing(g, { id: 'mus-beam', at: best, heading: face, object: () => makeBurntBeam(true), height: 0.2, reach: 0.1, verb: 'Look at', label: 'A burnt beam', enabled: () => false, use: () => {} });
       g.audio?.play?.('body.fall', { rate: 0.6, volume: 0.9, position: groundOf(g, best) });
       g.audio?.play?.('block.shield', { rate: 0.5, volume: 0.9, position: groundOf(g, best) });
       sent(g, hooks);
@@ -200,7 +242,9 @@ function errand(g: Game, dt: number) {
       const was = left;
       left -= dt;
       if (was > 2 && left <= 2) say(g, UNDER, 'You go. I’ve only got the one sock on.', 2.4);
-      if (left <= 0) w.go(noise!, 1.3, 1.4);
+      if (left > 0) return;
+      standUp(g);
+      w.go(noise!, 1.3, inShop ? 0.8 : 1.4);
       return;
     }
     if (w.there) {
@@ -215,15 +259,20 @@ function errand(g: Game, dt: number) {
     left -= dt;
     if (left <= 0) {
       away = 3;
-      w.go(seat!, 1.3, 0.8);
+      w.go(seat!, 1.3, 0.4);
+      left = 2;
     }
     return;
   }
   if (!w.there) return;
+  // (the last step to the box itself, so that sitting down does not move him)
+  const at = w.npc!.position;
+  if ((left -= dt) > 0 && Math.hypot(at.x - seat!.x, at.z - seat!.z) > 0.45) return;
   away = 0;
   removeThing('mus-key');
   w.stop();
   walker = null;
+  if (inShop) sitDown(g);
 }
 
 /** He has a fourth man on the box, and goes off up the road to look for forty with blue thread on. */

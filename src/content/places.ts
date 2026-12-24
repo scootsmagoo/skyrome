@@ -20,6 +20,7 @@
  */
 import { LANDMARK_BY_ID, ROADS, BRIDGES, ISLANDS, GATES, type Landmark } from '../data/atlas';
 import type { LocationDef } from '../npc/types';
+import { SHOP_SEAT, shopPoint } from '../world/city/data';
 import { elevToY, toGame, WORLD_SCALE } from '../world/coords';
 import { beforeName, displayLatin, displayName } from '../game/locations';
 import { frontOf, pushOutOfFootprints } from './ground';
@@ -110,6 +111,12 @@ function spot(id: string, name: string, real: [number, number], radius: number, 
   return { id, name, position: { x: out.x, y: p.y, z: out.z }, radius, discoverable: false, ...extra };
 }
 
+/** A point of the burned shop's frame, in real metres. */
+function inShop(a: number, b: number): [number, number] {
+  const [x, z] = shopPoint(a, b);
+  return [x / WORLD_SCALE, z / WORLD_SCALE];
+}
+
 /** Atlas landmarks the content names (objectives, homes, schedules, patrol routes). */
 export const CONTENT_LANDMARK_IDS = [
   'porta-capena', 'circus-maximus', 'arch-titus-circus', 'forum-boarium', 'portus-tiberinus', 'cloaca-maxima-outlet', 'temple-portunus',
@@ -142,8 +149,9 @@ export const BIBLE_SPOTS: LocationDef[] = [
   spot('seplasia-vici-tusci', 'Fadia’s Perfumery', [18, 178], 4, { mapMarker: 'shop', discoverable: true }),
   // Martial's bookseller Tryphon (4.72, 13.3), by the statue of Vertumnus at the Forum end (mq-03): before the door of a real shop (city/data.ts NAMED_SHOPS).
   spot('taberna-tryphonis', 'Tryphon’s Bookshop', [-4, 168.2], 4, { latin: 'Taberna Tryphonis', mapMarker: 'shop', discoverable: true }),
-  spot('taberna-collapsa', 'The Burned Taberna', [-8, 262], 4, { mapMarker: 'dungeon', discoverable: true }),
-  spot('taberna-collapsa-puteus', 'Light well of the burned taberna', [-20, 275], 3, { parent: 'taberna-collapsa' }),
+  // The burned shop stands where the city builds it (src/world/city/burnedShop.ts): the Mouse in the middle of its floor, the well in its yard.
+  spot('taberna-collapsa', 'The Burned Taberna', inShop(...SHOP_SEAT), 4, { mapMarker: 'dungeon', discoverable: true }),
+  spot('taberna-collapsa-puteus', 'Light well of the burned taberna', inShop(-1.2, 11.6), 3, { parent: 'taberna-collapsa' }),
   spot('compitum-vici-tusci', 'Crossroads Shrine of the Vicus Tuscus', [-33, 290], 3, { mapMarker: 'temple', discoverable: true }),
   spot('signum-vortumni', 'Statue of Vortumnus', [92, 64], 3, { latin: 'signum Vortumni', mapMarker: 'temple', discoverable: true }),
   // The deposit vaults (the bible: 88, 98, which falls on the built podium, 4.2 m up): the fallback is the Forum
