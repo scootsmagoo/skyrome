@@ -31,9 +31,16 @@ try {
   const GAME = new Proxy(function () {}, { get: (_t, k) => (k === 'heightmap' ? hm : k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : GAME), apply: () => GAME, set: () => true });
   const onBlock = (x, z) => {
     const i = plan.grid.index(x, z), c = i >= 0 ? plan.grid.cls[i] : -1;
-    return c === K.FREE || c === K.SCRAP || (c === K.GARDEN && plan.blocks.some((b) => b.kind === 'garden' && Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius + 3));
+    return c === K.FREE || c === K.SCRAP || (c === K.GARDEN && plan.blocks.some((b) => b.walled && Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius + 3));
   };
 
+  // Only ground that something would be built on without it: a house, or the wall that closes a block.
+  const { layoutBlock } = await load('/src/world/city/massing.ts');
+  const { quadMeets, lotPoly } = await load('/src/arch/fabric/quad.ts');
+  const layouts = plan.blocks.filter((b) => b.kind === 'built' || b.walled).map((b) => ({ b, l: layoutBlock(b, H) }));
+  const taken = (poly) => layouts.some(({ b, l }) => Math.hypot(poly[0][0] - b.centroid[0], poly[0][1] - b.centroid[1]) < b.radius + 60
+    && (l.lots.some((f) => quadMeets(lotPoly(f), poly)) || l.back.some((f) => quadMeets(lotPoly(f), poly))
+      || l.walls.some((w) => quadMeets([w.a, w.b, [w.b[0] + 0.01, w.b[1] + 0.01], [w.a[0] + 0.01, w.a[1] + 0.01]], poly))));
   const out = {};
   let rects = 0;
   for (const lm of atlas.LANDMARKS) {
@@ -62,7 +69,10 @@ try {
     }
     for (const s of r.spots ?? []) mark(s.position.x, s.position.y, s.position.z, true);
     if (!cells.size) continue;
-    out[lm.id] = clusters([...cells.values()]).flatMap(cover);
+    const at = (x, z) => [gx + x * cos + z * sin, gz - x * sin + z * cos];
+    const keep = clusters([...cells.values()]).flatMap(cover).filter(([x0, z0, x1, z1]) => taken([at(x0, z0), at(x1, z0), at(x1, z1), at(x0, z1)]));
+    if (!keep.length) continue;
+    out[lm.id] = keep;
     rects += out[lm.id].length;
   }
   const body = Object.entries(out).map(([id, rs]) => `  '${id}': [${rs.map((r) => `[${r.join(', ')}]`).join(', ')}],`).join('\n');

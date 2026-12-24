@@ -941,7 +941,8 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   }
 
   // 9b. Ground the landmarks stand things on beyond their own (outworks.ts), and the district anchors' own corners
-  // (`MARKER_GROUND`, out to the nearest street): margins of theirs. After the streets, so no street moves for it.
+  // (`MARKER_GROUND`, out to the nearest street): open town ground. After the streets, so no street moves for it (nor is it a
+  // landmark's margin: the roads beside it would change their kerbs).
   const outworks: Pt[][] = [];
   const outworkOf = new Map<number, number>();
   if (opts.outworks !== false) {
@@ -957,18 +958,17 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         const k = outworks.push(signedArea(poly) > 0 ? poly : poly.reverse()) - 1;
         g.scanPolygon(poly, (i) => {
           if (cls[i] !== K.FREE) return;
-          cls[i] = K.MARGIN;
-          g.owner[i] = index;
+          cls[i] = K.SCRAP;
           outworkOf.set(i, k);
           mine.push(i);
         });
       }
       // Slots a house could not stand in, between them and the landmark's own margin.
-      const own = (i: number) => (cls[i] === K.MARGIN || cls[i] === K.LANDMARK) && g.owner[i] === index;
+      const own = (i: number) => ((cls[i] === K.MARGIN || cls[i] === K.LANDMARK) && g.owner[i] === index) || outworkOf.has(i);
       for (const step of [1, nx]) for (const i of mine) for (const dir of [step, -step]) {
         let k = 1;
         while (k <= 4 && cls[i + dir * k] === K.FREE) k++;
-        if (k > 1 && k <= 4 && own(i + dir * k)) for (let q = 1; q < k; q++) { cls[i + dir * q] = K.MARGIN; g.owner[i + dir * q] = index; }
+        if (k > 1 && k <= 4 && own(i + dir * k)) for (let q = 1; q < k; q++) { cls[i + dir * q] = K.SCRAP; outworkOf.set(i + dir * q, outworkOf.get(i)!); }
       }
     }
   }
