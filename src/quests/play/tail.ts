@@ -40,7 +40,7 @@ export interface TailSpec {
   witness?: number;
   scale?: number;
   /**
-   * How much of that he minds somebody he is only walking towards (default 0.08): people come the
+   * How much of that he minds somebody who isn't going his way (default 0.08): people come the
    * other way in a street all day. When he stands and looks round, or the player runs, it is all of it.
    */
   passing?: number;
@@ -91,12 +91,12 @@ export class Tail implements Ticked {
     this.go();
   }
 
-  /** He is walking and the player is somebody coming the other way, not running. */
+  /** He is walking, and the player isn't going his way (standing, or coming the other way), nor running. */
   private passing(): boolean {
     const n = this.walker.npc;
     const p = this.game.player;
     if (!n || !p || this.wonder > 0 || this.wait >= 0 || p.sprinting) return false;
-    return Math.sin(n.heading) * (p.position.x - n.position.x) + Math.cos(n.heading) * (p.position.z - n.position.z) > 0;
+    return Math.sin(n.heading) * (p.velocity?.x ?? 0) + Math.cos(n.heading) * (p.velocity?.z ?? 0) < 0.4;
   }
 
   /** Stop following (nothing is called). He is given back to his own day unless `keep`. */
