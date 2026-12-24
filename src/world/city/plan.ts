@@ -1132,12 +1132,12 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
       const detailed = inDetail(centroid[0], centroid[1]);
       const blk: PlanBlock = {
         id: `b${index}`, index, outline, holes, area: oa, centroid, radius,
-        kind: garden ? 'garden' : 'built',
+        kind: garden ? 'garden' : 'built', openEdges,
         region: ch.reg?.id ?? 'none', quarter: ch.q?.id ?? null,
         density: ch.density, wealth: ch.wealth, maxStoreys, allowHorrea,
         // The golden path's yards are paved (no bare earth on the first walk of the game).
         yard: ch.corridor ? 'cobbles' : ch.q?.yard ?? (ch.wealth > 0.65 ? 'gravel' : ch.density > 0.8 ? 'dirt' : 'cobbles'),
-        frontEdges, openEdges, sidewalk, detailed,
+        frontEdges, sidewalk, detailed,
         cell: `${Math.floor(centroid[0] / mergeCell)},${Math.floor(centroid[1] / mergeCell)}`,
         seed: bseed, slope: sl, corridor: ch.corridor,
       };
