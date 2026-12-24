@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { gameFixture } from './city.fixture';
 import { MIN_AREA, planCommons, plotPoint, type Plot, type Use } from '../src/world/city/commons';
 import { drawPlot, drawRock, drawTerrace } from '../src/world/city/commonsDraw';
+import { Draw } from '../src/arch/fabric/draw';
+import { compoundWall } from '../src/arch/fabric/enclosure';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { cityPavedAt, streetJoins, streetWork } from '../src/world/city/roads';
+import { landmarkPaved } from '../src/world/city/landmarkPaving';
 import { K } from '../src/world/city/raster';
 import { BIBLE_SPOTS, CONTRACT_SPOTS, FEATURE_LOCATIONS, LANDMARK_LOCATIONS, OPENING_SPOTS } from '../src/content/places';
 import { CONTAINERS, routePoint } from '../src/content/containers';
@@ -33,7 +36,7 @@ describe('open ground', () => {
 
   it('keeps plots, terraces and rocks on the open ground, off streets, houses and the story\'s squares', () => {
     const at = (x: number, z: number) => g.index(x, z);
-    const ok = (x: number, z: number) => { const i = at(x, z); return i >= 0 && (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !plan.kept!.has(i); };
+    const ok = (x: number, z: number) => { const i = at(x, z); return i >= 0 && (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !plan.kept!.has(i) && !landmarkPaved(x, z); };
     for (const p of com.plots) for (let a = -p.w / 2; a <= p.w / 2; a += 1) for (let b = 0; b <= p.d; b += 1) {
       const [x, z] = plotPoint(p, a, b);
       expect(ok(x, z), `${p.use} ${x},${z}`).toBe(true);
@@ -45,7 +48,8 @@ describe('open ground', () => {
   it('does not repeat a use close by while another fits', () => {
     const uses = new Map<Use, number>();
     for (const p of com.plots) uses.set(p.use, (uses.get(p.use) ?? 0) + 1);
-    expect(uses.size).toBeGreaterThanOrEqual(10);
+    expect(uses.size).toBeGreaterThanOrEqual(7);
+    expect(Math.max(...uses.values())).toBeLessThanOrEqual(com.plots.length / 3);
     const twins = com.plots.filter((p, i) => com.plots.some((q, k) => k < i && q.use === p.use && Math.hypot(p.x - q.x, p.z - q.z) < 60));
     expect(twins.length).toBe(0);
   });
@@ -118,6 +122,30 @@ describe('steep vici', () => {
         const [a, b] = [f.points[i], f.points[i + 1]];
         expect(Math.abs(H(b[0], b[1]) - H(a[0], a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1])).toBeLessThan(0.66);
       }
+    }
+  });
+});
+
+describe('garden walls', () => {
+  /** What a straight wall along +x is made of besides the wall itself, near and far. */
+  const wall = (len: number, seed: number, detail: boolean) => {
+    const b = new MeshBuilder();
+    compoundWall(new Draw(b), { a: [0, 0], b: [len, 0], gate: false, seed, run: seed }, () => 0, 0.5, detail);
+    let tris = 0, street = 0, court = 0;
+    b.build('w').traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const p = o.geometry.getAttribute('position');
+      tris += (o.geometry.index?.count ?? p.count) / 3;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < 1.8) { street = Math.max(street, -p.getZ(i)); court = Math.max(court, p.getZ(i)); }
+    });
+    return { tris, street, court };
+  };
+  it('have doors, notices, creepers or buttresses on a long street side near by, and only there', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const near = wall(40, seed, true), far = wall(40, seed, false);
+      expect(near.tris).toBeGreaterThan(far.tris + 60);
+      expect(Math.max(near.street, near.court) - Math.min(near.street, near.court)).toBeGreaterThan(0.05);
+      expect(Math.max(near.street, near.court)).toBeLessThan(0.7);
     }
   });
 });

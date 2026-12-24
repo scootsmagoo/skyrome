@@ -1,7 +1,7 @@
 /** Free walls of a block: the garden and court walls that close the ring of houses (ring.ts), and their gates. */
 import { Rng } from '../../core/Rng';
 import type { MaterialId } from '../../gfx/materialIds';
-import { ivy } from '../vegetation/decor';
+import { creeper } from '../vegetation/decor';
 import type { Draw } from './draw';
 import { runMin } from './foundation';
 import { wallNotice } from './notices';
@@ -108,7 +108,7 @@ function dressWall(d: Draw, at: (s: number) => [number, number], rot: number, le
         f.box('iron', w * 0.6, 1.02, -0.05, 0.05, 0.14, 0.04);
       }
     } else if (it === 'notice') wallNotice(f, r, -1.3, 1.3, 1.62);
-    else if (it === 'ivy') ivy(f, -r.range(0.7, 1.3), r.range(1.2, 2.4), -0.1, r.range(1.7, 3.0), r);
+    else if (it === 'ivy') creeper(f, r.range(1.6, 3.2), r.range(1.8, 2.75), r.int(1, 999));
     else {
       f.box('brick', 0, 0.75, -0.14, 0.62, 2.1, 0.34, { collide: true });
       f.box('brick', 0, 1.95, -0.08, 0.62, 0.42, 0.24, { rx: -0.5 });

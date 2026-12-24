@@ -43,6 +43,39 @@ export function ivy(d: Draw, x0: number, w: number, y0: number, h: number, rng: 
   d.geo(mergeGeometries(parts, false)!, 'foliage_cypress', 0, 0, 0, { uvScale: 1, shadow: false });
 }
 
+/**
+ * A creeper flat on a wall face (wall frame as `ivy`): one leafy mat that spreads from its root at (0, 0) up to about `h`,
+ * `w` wide at most, with a ragged edge that runs out into the wall. Some 100 triangles a square metre and a half.
+ */
+export function creeper(d: Draw, w: number, h: number, seed: number) {
+  const S = 0.17, nx = Math.ceil(w / S), ny = Math.ceil(h / S);
+  const lean = noise3(seed * 0.37, 1, 2, 5) - 0.5;
+  // How thick it is at a point: a stem at the foot, wide in the middle, tongues at the top.
+  const thick = (i: number, j: number) => {
+    const u = i / nx - 0.5, v = j / ny, x = u * w, y = v * h;
+    const half = 0.12 + 0.4 * Math.min(1, v * 2.2) - 0.14 * v;
+    const n = noise3(x * 1.5 + seed, y * 1.2, seed * 0.7, 11), f = noise3(x * 4.2, y * 4.2 + seed, seed, 12);
+    return half - Math.abs(u - lean * v * 0.5) + (n - 0.5) * 0.5 + (f - 0.5) * 0.24 - Math.max(0, v - 0.6) * 0.9;
+  };
+  const pos: number[] = [], uv: number[] = [];
+  const at = (i: number, j: number) => {
+    const t = thick(i, j), jx = noise3(i * 3.1, j * 3.7, seed, 13) - 0.5, jy = noise3(i * 2.7, j * 4.3, seed, 14) - 0.5;
+    return [(i / nx - 0.5) * w + jx * S * 0.8, (j / ny) * h - 0.05 + jy * S * 0.8, t > 0 ? -0.035 - Math.min(0.13, t * 0.35) - Math.max(0, jx) * 0.12 : 0.02, t] as const;
+  };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+    if (q.every((p) => p[3] <= 0)) continue;
+    // (outside is -z)
+    for (const k of (i + j) % 2 ? [0, 2, 1, 0, 3, 2] : [0, 3, 1, 1, 3, 2]) { pos.push(q[k][0], q[k][1], q[k][2]); uv.push(q[k][0], q[k][1]); }
+  }
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  d.geo(g, seed % 3 ? 'foliage_broad' : 'foliage_cypress', 0, 0, 0, { keepUV: true, shadow: false });
+}
+
 /** Vine canopy over a pergola top (centred, at height y) with hanging grape bunches. */
 export function vineCanopy(d: Draw, w: number, l: number, y: number, rng: Rng) {
   const parts: THREE.BufferGeometry[] = [];

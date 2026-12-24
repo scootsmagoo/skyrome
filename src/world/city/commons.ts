@@ -9,11 +9,13 @@
  * - trodden ways from the streets to every plot and across; what lies off them is weeds (`worn`, read by roads.ts
  *   `townGround`: the terrain draws it, nothing is laid on it).
  *
- * Kept out: the ground of the story's places and of what the landmarks stand outside their walls (`plan.kept`), and the
+ * Kept out: the ground of the story's places and of what the landmarks stand (`plan.kept`) or pave (landmarkPaving.ts)
+ * outside their walls, and the
  * Forum's view (`QUIET`: only the ground there changes).
  */
 import { Rng, hash2 } from '../../core/Rng';
 import { fbm2 } from '../../arch/vegetation/geom';
+import { landmarkPaved } from './landmarkPaving';
 import type { CityPlan } from './plan';
 import { components, K, type Pt } from './raster';
 import type { TreeSpot } from './vegetation';
@@ -99,8 +101,8 @@ export function planCommons(plan: CityPlan): Commons {
   const g = plan.grid, { nx, cell } = g, A = cell * cell;
   const out: Commons = { grounds: [], plots: [], rocks: [], terraces: [], trees: [], worn: new Map(), taken: new Uint8Array(g.cls.length) };
   const kept = plan.kept;
-  const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !kept?.has(i);
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
+  const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !kept?.has(i) && !landmarkPaved(X(i), Z(i));
   const N4 = [1, -1, nx, -nx], N8 = [...N4, nx + 1, nx - 1, -nx + 1, -nx - 1];
   const grade = (i: number) => Math.hypot(plan.hy[i + 1] - plan.hy[i - 1], plan.hy[i + nx] - plan.hy[i - nx]) / (2 * cell);
   const { labels, comps } = components(g, open);
