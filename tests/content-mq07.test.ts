@@ -439,7 +439,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
     it('Malchus and the Chaldaean have nothing for a player who is not on the quest', () => {
       const w = actTwo();
       expect(opening(w, 'npc-malchus')).toContain('I’m always here');
-      expect(opening(w, 'npc-asclepiodotus')).toContain('It’s cloudy');
+      expect(opening(w, 'npc-asclepiodotus')).toContain('very poor position');
       expect(status(w)?.running).toBeFalsy();
     });
   });
@@ -651,7 +651,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(v.nodeId).toBe('gm0');
       w.rpg.dialogue.choose(0);
       expect(w.rpg.dialogue.view!.nodeId).toBe('gm1');
-      w.rpg.dialogue.advance();
+      while (w.rpg.dialogue.view!.nodeId.startsWith('gm1')) w.rpg.dialogue.advance();
       w.rpg.dialogue.advance();
       expect(w.rpg.dialogue.view!.nodeId).toBe('gmRead');
       expect(w.rpg.dialogue.view!.text).toContain('October');
@@ -1105,7 +1105,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
         setFlag(w, 'mq06-copyist', v);
         say(w, 'npc-gemellus', 'forty', 'the wrong name in it', 'what it was for', 'on the rent', 'when Festus wrote', ask, 'No.');
         expect(flag(w, 'mq07-forty')).toBe(true);
-        expect(w.rpg.dialogue.start('npc-gemellus')!.nodeId).not.toBe('gf0');
+        expect(w.rpg.dialogue.start('npc-gemellus')!.nodeId).not.toBe('xl0');
         w.rpg.dialogue.end();
       }
     });
@@ -1332,8 +1332,8 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       const w = reportWorld('arrest');
       expect(opening(w, 'npc-cassius-ursus')).toContain('a place on the bench');
       const f = reportWorld('spare');
-      expect(opening(f, 'npc-cassius-ursus')).toContain('Don’t ask the others');
-      expect(opening(w, 'npc-asclepiodotus')).toContain('It’s cloudy');
+      expect(opening(f, 'npc-cassius-ursus')).toContain('I’d be glad if you didn’t ask me');
+      expect(opening(w, 'npc-asclepiodotus')).toContain('very poor position');
     });
 
     it('with both reports waiting (the Purse and the Eastern Gold), Pudens takes the Eastern Gold’s first and the Purse’s on the next visit', () => {

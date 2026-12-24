@@ -292,8 +292,7 @@ describe('mq-06-sacculus: The Purse', () => {
       talk(w, 'npc-horrearius', 'I’m not a porter', 'Who has the bays');
       expect(w.rpg.dialogue.view!.nodeId).toBe('hName');
       expect(status(w)?.running).toBeFalsy();
-      w.rpg.dialogue.advance();
-      expect(w.rpg.dialogue.view!.nodeId).toBe('hNames');
+      while (w.rpg.dialogue.view!.nodeId !== 'hNames_2') w.rpg.dialogue.advance();
       close(w);
       expect(stageOf(w)).toBe('names');
       expect(objective(w, 'name')!.done).toBe(true);

@@ -150,7 +150,9 @@ export const PUDENS_SACCULUS: Record<string, DialogueNode> = {
       { text: '(Say nothing.)', if: (c) => !c.hasItem(PAPERS), goto: 'sBill' },
     ],
   },
-  sR4: { text: '“Chrysogonus, for the fine hand, two thousand.” I know him. He writes Caesar’s letters out. He sent me a note when my wife died, and it was beautiful.', choices: [
+  sR4: { text: '“Chrysogonus, for the fine hand, two thousand.” I know him. He writes Caesar’s letters out.', next: 'sR4_2' },
+    sR4_2: { text: 'When my wife died I had a letter from Caesar. It said that he remembered her at Antioch, and what she had worn.', next: 'sR4_3' },
+    sR4_3: { text: 'I’ve kept it in with her things. I’ve been wondering, just now, which of them wrote it.', choices: [
     { text: '(Go on.)', if: (c) => c.flag('mq06-copyist') === 'torn', goto: 'sTorn' },
     { text: '(Go on.)', if: (c) => c.flag('mq06-copyist') !== 'torn', goto: 'sWhole' },
   ] },
@@ -222,7 +224,7 @@ export const EUHODUS_SACCULUS = {
   ] as DialogueChoice[],
   nodes: {
     eArrow: {
-      text: 'That’s one of mine! Where’s that been?',
+      text: 'That’s one of mine! Look at that. That’s grey goose. You go to anybody else on this street, they’ll give you hen, and they’ll tell you it’s goose. Where’s that been?',
       choices: [
         { text: 'In a centurion.', goto: 'eIn' },
         { text: 'I’ll take three hundred.', goto: 'eOrder' },
@@ -237,7 +239,7 @@ export const EUHODUS_SACCULUS = {
       ],
     },
     // The daft way is the short way: he cannot help it.
-    eOrder: { text: 'Three hundred. With the red bands? They’re extra, the bands. I only did them for the one customer.', choices: [{ text: 'I want the same as he had.', goto: 'eOrder2' }] },
+    eOrder: { text: 'Three hundred! With the red bands? They’re extra, the bands, but you’ll not lose them, you can see them in long grass, you can see them in anything. I only did them for the one customer.', choices: [{ text: 'I want the same as he had.', goto: 'eOrder2' }] },
     eOrder2: { text: 'The same as Pinarius? What, the bows and everything?', next: 'eConfess' },
     eConfess: {
       text: 'It was two hundred of the curved knives, six bows and the arrows, and it all had to go in wheat sacks. He said people would talk. I said, I could do you a box.',
@@ -258,7 +260,7 @@ export const EUHODUS_SACCULUS = {
     eTen: { text: 'Ten, then. It’s good papyrus.', choices: [{ text: 'Ten.', ...priced(10), goto: 'ePage' }, { text: 'I’ll do without.', end: true }] },
     ePage: { text: 'There’s a horse on the back, my boy did it. …You’ll want something to put it in. I’ve a very nice case.', effects: (c) => { if (!c.hasItem(PAGE)) c.giveItem(PAGE); }, end: true },
     eDeny: {
-      text: 'I sell a lot of arrows. People don’t come back and say where they’ve put them. Did you want something?',
+      text: 'I sell a lot of arrows. I sell them, and off they go, and people don’t come back and tell me where they’ve put them. Do you want anything? You’ve got no belt. You could do with a belt.',
       effects: (c) => {
         c.memory.q6arrow = true;
       },
@@ -326,7 +328,8 @@ export const HERMOGENES_SACCULUS = {
     hgEleven3: { text: 'I see. Then it’s still four thousand and eleven.', end: true },
     // The man with the fish.
     hgRing: {
-      text: 'It’s a dolphin. You’re the fifth this week. There was a man on that step all yesterday who bought a brazier so as to go on looking at it.',
+      text: 'It’s a dolphin. A dolphin isn’t a fish, it says so in Aristotle, and you’re the fifth person this week. Is it on crooked?', next: 'hgRing_2' },
+    hgRing_2: { text: 'There was a man on that step yesterday from the second hour to the ninth. He bought a brazier so as to go on standing there.',
       effects: (c) => c.setFlag('mq06-ring', true),
       choices: [
         { text: 'Do you know a Rufa? She keeps the inn at Aricia.', goto: 'hgRufa' },
@@ -335,7 +338,7 @@ export const HERMOGENES_SACCULUS = {
       ],
     },
     hgTrust: { text: 'By whom? Is it to do with money?', choices: [{ text: 'By Rufa. She keeps the inn at Aricia.', goto: 'hgRufa' }] },
-    hgRufa: { text: 'I had one fish. She put down two.', next: 'hgRufa2' },
+    hgRufa: { text: 'At Aricia? I had one fish. I had one fish, and a bed, and hay for the mule, and she put down two fish. I said so at the time. I’d got to the third milestone, and I went back to say so.', next: 'hgRufa2' },
     hgRufa2: { text: 'I’ve kept the bill.', end: true },
     hgNice: { text: 'It was my wife’s father’s. He was in shipping.', end: true },
   } as Record<string, DialogueNode>,
@@ -363,15 +366,17 @@ const keeper = defineDialogue({
         { text: 'I’m not a porter.', goto: 'hNot' },
       ],
     },
-    hOther: { text: 'I asked for two. They always send one. …Can you lift?', choices: [{ text: 'Lift what?', goto: 'hJob' }, { text: 'Not much.', goto: 'hNotMuch' }] },
-    hNotMuch: { text: 'It’s only wheat.', next: 'hJob' },
-    hNotComing: { text: 'Is he ill?', choices: [{ text: 'He’s under a cart.', goto: 'hCart' }, { text: 'I never met him.', goto: 'hJob' }] },
-    hCart: { text: 'Then he’ll not want paying. You can do his.', next: 'hJob' },
-    hNot: { text: 'You’re stood where the porter stands.', choices: [{ text: 'All right. I’m a porter.', goto: 'hJob' }, { text: 'Who has the bays at the back?', goto: 'hName' }] },
-    hJob: { text: 'It’s five sacks, from here to the back, and two as the sack. They’re for Pinarius. He’s particular.', next: 'hName' },
-    hName: { text: 'Sextus Pinarius Avitus. He feeds the army. He’s three bays, and he puts his own seal on them, over mine. I’ve never had a man do that.', next: 'hNames' },
+    hOther: { text: 'I asked for two. I always ask for two, and they send me one, and he says the other one’s just coming, and I’ve stood at this gate till dark for the other one. …Can you lift?', choices: [{ text: 'Lift what?', goto: 'hJob' }, { text: 'Not much.', goto: 'hNotMuch' }] },
+    hNotMuch: { text: 'Well, it’s only wheat. It isn’t marble. I had one here who’d come off the marble, and he used to sit and hold his own hands.', next: 'hJob' },
+    hNotComing: { text: 'Is he ill? They’re always ill. There was one was ill for a week, and I saw him at the races.', choices: [{ text: 'He’s under a cart.', goto: 'hCart' }, { text: 'I never met him.', goto: 'hJob' }] },
+    hCart: { text: 'What, under it? Oh, dear. Oh, that’s a pity. …Well, he’ll not want paying, then. You can do his.', next: 'hJob' },
+    hNot: { text: 'Then what are you stood there for? That’s where the porter stands. I can’t have two people stood there, I’d not know which to shout at.', choices: [{ text: 'All right. I’m a porter.', goto: 'hJob' }, { text: 'Who has the bays at the back?', goto: 'hName' }] },
+    hJob: { text: 'It’s five sacks, from here to the back, and two as the sack. It was one and a half, only nobody came. They’re for Pinarius, so mind how you put them down, he comes and looks at them.', next: 'hName' },
+    hName: { text: 'Sextus Pinarius Avitus. He feeds the army, he’ll tell you so himself. He’s three bays, and he’s gone and put his own seal on them, on top of mine.', next: 'hName_2' },
+    hName_2: { text: 'On top of it! I’ve had that seal thirty years. I’ve had senators in here, and I’ve never had a man do that.', next: 'hNames' },
     hNames: {
-      text: 'He has two that come to see him. There’s Euhodus, that sells swords on the Sacred Way, and a banker from the Aemilia, Hermogenes. I write them both down. Nobody’s ever asked me for it.',
+      text: 'He has two that come to see him. There’s Euhodus, that sells swords on the Sacred Way, he tried to sell me one, I said, what would I do with it? And there’s a banker from the Aemilia, Hermogenes.', next: 'hNames_2' },
+    hNames_2: { text: 'He wipes his feet, I’ll say that for him. I write it all down, who it was and what day. Nobody’s ever asked me for it.',
       effects: (c) => {
         c.memory.named = true;
         // Arrived here before asking Pudens: this starts the Purse.
@@ -383,8 +388,8 @@ const keeper = defineDialogue({
         { text: 'I’ll come back.', end: true },
       ],
     },
-    hHire: { text: 'At the back, where he’s got it open. Don’t drop them and don’t lean on anything. And it’s one at a time, I’ve seen what happens.', effects: (c) => c.setFlag('mq06-porter', 'hired'), end: true },
-    hSeal: { text: 'With his seal on it? I’ve been thirty years on this gate. …No. You can carry something in, if you want to see it. That’s what it’s for.', choices: [
+    hHire: { text: 'Right at the back, where he’s got it open. Don’t drop them, and don’t lean on anything. And one at a time! You’ll get halfway and you’ll think, I could do two of these. They all think that.', effects: (c) => c.setFlag('mq06-porter', 'hired'), end: true },
+    hSeal: { text: 'What, break it? No. No, I couldn’t break a man’s seal, whatever I thought of him, and I don’t think much of him. …You could carry something in, if you want to see it. That’s what it’s for.', choices: [
       { text: 'All right. Where are they?', if: (c) => !c.flag('mq06-bay-open'), goto: 'hHire' },
       { text: 'Another time.', end: true },
     ] },
@@ -398,16 +403,16 @@ const keeper = defineDialogue({
         { text: 'Nothing.', end: true },
       ],
     },
-    hOpen: { text: 'In wheat sacks. …I’ve signed for those. It’s my name on the tally, it isn’t his. Go on, it’s open. I want to know how many.', end: true },
+    hOpen: { text: 'In wheat sacks? In with the wheat? …I’ve signed for those. That’s my name on the tally, it isn’t his, every one of them, and I do it carefully. Go on in. It’s open. I want to know how many.', end: true },
     hShut: { text: 'I’ve shut. Come when it’s light, and bring the other one.', end: true },
     hIdle: {
       text: (c) =>
         c.flag('mq06-sack') === 'rat'
-          ? 'I’ve got a cat in, since you told me about the rat. She’s not found it.'
+          ? 'I’ve got a cat in, since you told me about the rat. She sits and looks at the hole in that sack all day, and I say to her, it’s been, it’s not going to come back to the same sack.'
           : fate(c)
             ? 'They’ve had the seals off. There’s a man in there from the camp, counting. He’s been wrong twice.'
             : c.flag('mq06-porter') === 'paid'
-              ? 'There’s oil coming tomorrow, if you want it.'
+              ? 'There’s oil coming tomorrow, if you want it. It’s forty jars, and they’re sending me one man. He says there’s another one coming.'
               : 'Mind your feet, there’s one coming through.',
       end: true,
     },
@@ -433,19 +438,20 @@ const foreman = defineDialogue({
     wRat2: { text: '…I’ll have to get a cat. It’s an as off, for the sack.', next: 'wStay' },
     wLike: { text: 'Then it’s two as off. One for the sack, and one for not telling me.', next: 'wStay' },
     wLook: { speaker: 'narrator', text: 'He puts his hand in, takes it out, and looks at his tally.', next: 'wLook2' },
-    wLook2: { text: 'It says wheat. I’ve put wheat. That’s my name, there.', choices: [{ text: 'I’ll say that you didn’t know.', goto: 'wLook3' }, { text: 'How many have you signed for?', goto: 'wLook4' }] },
-    wLook3: { text: 'They’ll say, you’re the keeper, what do you do all day? …It’s still an as off. It was a good sack.', next: 'wStay' },
+    wLook2: { text: 'It says wheat. I’ve put wheat. Look, that’s my name, there, and that’s me again, there, and there.', choices: [{ text: 'I’ll say that you didn’t know.', goto: 'wLook3' }, { text: 'How many have you signed for?', goto: 'wLook4' }] },
+    wLook3: { text: 'You can say it. And they’ll ask me what I do all day, and I’ll say, I count them in and I count them out, and I’ve never been one short.', next: 'wLook3_2' },
+    wLook3_2: { text: 'I was proud of that. It never came into my head to put my hand in one. …I’ll have to take an as off you, for the sack.', next: 'wStay' },
     wLook4: { text: 'Sixty-one. …I can tell you the days. It’s still an as off. It was a good sack.', next: 'wStay' },
     // Good at it.
     wStay: {
-      text: 'I’ve had eleven men this month. Can you come tomorrow?',
+      text: 'I’ve had eleven men this month. One of them sat down on the second sack and told me about his father. Can you come tomorrow?',
       choices: [
         { text: 'No.', goto: 'wNo' },
         { text: 'Yes.', effects: (c) => { c.memory.tomorrow = true; }, goto: 'wYes' },
         { text: 'I’ve got another job.', goto: 'wOther' },
       ],
     },
-    wNo: { text: 'There’s a room goes with it. It’s over the gate. It’s dry.', choices: [{ text: 'No. Thank you.', goto: 'wPay' }] },
+    wNo: { text: 'There’s a room goes with it. It’s over the gate, and it’s dry, and my wife does a soup. You’d have it to yourself, bar the oil jars.', choices: [{ text: 'No. Thank you.', goto: 'wPay' }] },
     wYes: { text: 'At first light, then. And bring the other one.', next: 'wPay' },
     wOther: { text: 'What does it pay?', choices: [{ text: 'A hundred denarii.', goto: 'wOther2' }] },
     wOther2: { text: 'What do you have to carry?', next: 'wPay' },
@@ -468,15 +474,15 @@ const ianitor = defineDialogue({
   priority: 90,
   start: (c) => (running(c) && !c.flag('mq06-bay-open') && !daytime(c) ? 'n0' : 'nIdle'),
   nodes: {
-    n0: { text: 'It’s shut. Come in under here, if you’re stopping. Don’t stand out there.', choices: night() },
+    n0: { text: 'It’s shut. Get in under here! Get in, don’t stand out there in the middle! Did anything go over you?', choices: night() },
     // The hawk (it has grown).
     nHawk: {
       text: (c) => (c.flag('hawk-saw') === 'lamb' ? 'It’s that hawk. It’s finished with lambs. It’s had a child, off the Aventine.' : c.flag('hawk-saw') === 'east' ? 'It’s that hawk. It went east, and it’s come back. It’s had a child, off the Aventine.' : 'It’s that hawk. It’s had a child, off the Aventine.'),
       choices: [{ text: 'Whose child?', goto: 'nHawk2' }, { text: 'I was there. There wasn’t a hawk.', goto: 'nHawk3' }, { text: 'It’s night.', goto: 'nHawk4' }] },
-    nHawk2: { text: 'They’re not saying.', choices: night() },
-    nHawk3: { text: 'That’s what they’ve told you to say.', choices: night() },
-    nHawk4: { text: 'Well, then. You wouldn’t see it.', choices: night() },
-    nOpen: { text: 'Go on, then. Be quick. I’m not coming across there with you.', end: true },
+    nHawk2: { text: 'They’re not saying. That’s how you can tell. If it was nothing they’d say whose.', choices: night() },
+    nHawk3: { text: 'That’s what they’ve told you to say. They told my cousin that. He was right underneath it, and he says there wasn’t one, and he’s not been out of the house since.', choices: night() },
+    nHawk4: { text: 'Well, then! You wouldn’t see it, would you? You could be looking straight at it!', choices: night() },
+    nOpen: { text: 'Go on, then, but run, and keep in by the wall. And it’s no good shouting for me if it gets you, because I won’t come, I’m telling you now so you know.', end: true },
     nIdle: { text: (c) => (daytime(c) ? 'I’m not on till dark.' : 'Have you seen it? …No. Good.'), end: true },
   },
 });
@@ -503,21 +509,21 @@ const felix = defineDialogue({
   },
   nodes: {
     f0: {
-      text: 'He’s out at the back, hitting something. Do you want him to stop?',
+      text: 'He’s out at the back, hitting something. Do you want him to stop? I can go and ask him, but he doesn’t hear you, and then you have to go round the front of him, and then he jumps.',
       choices: [
         { text: 'No. Is Pinarius in his order-book?', goto: 'fAsk' },
         { text: 'I’ll wait.', end: true },
       ],
     },
     fAsk: {
-      text: 'He’s got a page to himself. It’s got my horse on it. …You can’t have it. He counts them, and if there’s one gone it’s me that took it.',
+      text: 'He’s got a page all to himself, and it’s got my horse on the back, you can tell it’s a horse. But you can’t have it, he counts them every night, and if there’s one gone then it’s me that took it.',
       choices: [
         { text: 'Would this help?', bribe: { amount: 10, goto: 'fLedger' } },
         { text: 'Tell him that it was me.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'fTell', fail: 'fNo' } },
         { text: 'Then leave it where it is.', goto: 'fLeave' },
       ],
     },
-    fTell: { text: 'He’ll say, who’s me? …I’ll say it was somebody tall. Wait there.', effects: (c) => c.setFlag('mq06-felix', 'told'), next: 'fLedger' },
+    fTell: { text: 'He’ll say, who’s me? And I’ll say I don’t know, and he’ll say, well, what did they look like, and I’ll have to say something. …I’ll say tall. Wait there.', effects: (c) => c.setFlag('mq06-felix', 'told'), next: 'fLedger' },
     fLedger: {
       speaker: 'narrator',
       text: 'He goes in with the broom, and comes out with the broom and one arm held close to his side.',
@@ -528,9 +534,9 @@ const felix = defineDialogue({
       },
       end: true,
     },
-    fNo: { text: 'He won’t ask me who. He’ll just ask me.', end: true },
-    fLeave: { text: 'He’d sell it to you, you know. You’d only have to say you wanted three hundred of something.', effects: (c) => c.setFlag('mq06-three-hundred', true), end: true },
-    fIdle: { text: 'Mind the end of that. It’s sharp both sides.', end: true },
+    fNo: { text: 'He won’t ask who it was, though. He’ll just ask me.', end: true },
+    fLeave: { text: 'He’d sell it to you, you know. You’d only have to say you wanted three hundred of something, and then he can’t stop, he just goes on till you’ve got it all, I’ve seen a man go out of here with a tent.', effects: (c) => c.setFlag('mq06-three-hundred', true), end: true },
+    fIdle: { text: 'Mind the end of that. It’s sharp both sides, and so’s that one, and that one isn’t but it falls on you.', end: true },
     // What it cost.
     fCounted: { text: 'He counted.', choices: [{ text: 'What did you say?', goto: 'fCounted2' }, { text: '(Say nothing.)', end: true }] },
     fCounted2: { text: 'Nothing. It’s quicker.', end: true },
@@ -547,16 +553,16 @@ const lycus = defineDialogue({
   start: (c) => (running(c) && !unmasked(c, 'hermogenes') ? 'l0' : 'lIdle'),
   nodes: {
     l0: {
-      text: 'Don’t move your foot. There’s a quarter-as under there somewhere, and we can’t shut till it’s found.',
+      text: 'Don’t move your foot! Sorry. Would you mind? There’s a quarter-as under there somewhere, and we can’t shut till it’s found, and we didn’t shut yesterday.',
       choices: [
         { text: '(Move your foot.)', goto: 'lFoot' },
         { text: 'What does Pinarius change here?', goto: 'lAsk' },
         { text: 'I’ll come back.', end: true },
       ],
     },
-    lFoot: { text: 'That’s it! That’s it. Oh, thank you. …Was there something?', effects: (c) => { c.memory.foot = true; }, choices: [{ text: 'What does Pinarius change here?', goto: 'lAsk' }] },
+    lFoot: { text: 'That’s it! That’s it. Oh, thank you. I’d thought of putting one of my own in, but then it would have come out right when it was wrong, and I’d have known. …Was there something?', effects: (c) => { c.memory.foot = true; }, choices: [{ text: 'What does Pinarius change here?', goto: 'lAsk' }] },
     lAsk: {
-      text: 'Silver. It’s by weight, so there’s no names. I’m not to put names.',
+      text: 'Silver. It’s by weight, so there’s no names. I’m not to put names. I did ask. I said, but there’s a column for it, it’s ruled, and he said, then leave it empty, Lycus.',
       choices: [
         { text: 'But you like it to be right.', if: (c) => !!c.memory.foot, goto: 'lTablets' },
         { text: 'Then who does the column say it’s from?', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'lTablets', fail: 'lNo' } },
@@ -565,11 +571,12 @@ const lycus = defineDialogue({
       ],
     },
     lTablets: {
-      text: 'You can’t leave a column empty. It’s every Nones since March, and it’s all Pinarius. I’ve put him in very small. …If anybody asks me on oath, I’d like it to have been in there.',
+      text: 'You can’t leave a column empty. You can’t! It looks as if you’d gone home. So it’s every Nones since March, and it’s all Pinarius, and I’ve put him in very small.', next: 'lTablets_2' },
+    lTablets_2: { text: 'If anybody asks me on oath, I’d like it to have been in there. Do you think that it’s big enough to count?',
       effects: (c) => c.giveItem('quest-tabulae-lyci'),
       end: true,
     },
-    lNo: { text: 'It says “the same”. I can’t. I’ve only just been given a stool.', end: true },
+    lNo: { text: 'It says “the same”. It says “the same” all the way down. Please don’t ask me what the top one says. I’ve only just been given a stool.', end: true },
     lIdle: { text: 'Four hundred and six. Four hundred and… No, go on, you’ve said it now.', end: true },
   },
 });
@@ -582,14 +589,14 @@ const heads = defineDialogue({
   npcs: [],
   start: () => 'k0',
   nodes: {
-    k0: { text: 'It’s only the count. It’s so much a head, for the summer. I’ve got two down.', next: 'k1' },
+    k0: { text: 'Please, don’t get up. It’s only the count, everybody in the street has it, it’s nothing to be upset about. It’s so much a head, for the summer. I’ve got two down for you, and I’m sure it is two.', next: 'k1' },
     k1: { speaker: HELPIS, text: 'There’s two.', next: 'k2' },
     k2: { speaker: 'narrator', text: HOW_MANY, next: 'k3' },
-    k3: { text: 'What’s that?', next: 'k4' },
+    k3: { text: 'I’m so sorry. What’s that?', next: 'k4' },
     k4: { speaker: HELPIS, text: (c) => (c.flag('gemellus-home') ? 'That’s the kiln.' : 'They’re drying.'), next: 'k5' },
-    k5: { speaker: FUSCUS, text: (c) => (c.flag('gemellus-home') ? 'The kiln’s out.' : 'There’s feet in them.'), next: 'k6' },
+    k5: { speaker: FUSCUS, text: (c) => (c.flag('gemellus-home') ? 'Kiln’s out! It’s been out since noon!' : 'Drying? There’s feet in them!'), next: 'k6' },
     k6: {
-      text: 'And who’s this?',
+      text: 'No, no. No, I’m sure. …And, forgive me, who’s this?',
       choices: [
         { text: 'I’ve come about a lamp.', goto: 'kBuy' },
         { text: '(Stand quite still, with the lampstands.)', goto: 'kLamp' },
@@ -597,23 +604,23 @@ const heads = defineDialogue({
       ],
     },
     // A customer has to buy one.
-    kBuy: { speaker: FUSCUS, text: 'You’ve never bought one yet.', choices: [
+    kBuy: { speaker: FUSCUS, text: 'You’ve never bought one yet! Which? That one? That one?', choices: [
       { text: 'I’ll have that one.', enabled: (c) => c.denarii() >= AS, effects: (c) => { c.pay(AS); c.setFlag('mq06-heads', 'customer'); }, goto: 'kBuy2' },
       { text: 'I’m only looking.', effects: (c) => c.setFlag('mq06-heads', 'customer'), goto: 'kBuy3' },
     ] },
-    kBuy2: { speaker: FUSCUS, text: 'It’s an as. …Hold it level.', next: 'kStairs' },
-    kBuy3: { speaker: FUSCUS, text: 'I’ve seen you looking. You were looking at them all last night.', next: 'kStairs' },
+    kBuy2: { speaker: FUSCUS, text: 'One as! Hold it level! Level! Both hands!', next: 'kStairs' },
+    kBuy3: { speaker: FUSCUS, text: 'Looking! They were looking all last night! Up and down those stairs, looking!', next: 'kStairs' },
     kLamp: { speaker: 'narrator', text: 'You stand between two tall ones and look at the wall. Callistus goes along the shelf with his finger, and stops.', effects: (c) => c.setFlag('mq06-heads', 'lamp'), next: 'kLamp2' },
-    kLamp2: { text: 'How much is that one?', next: 'kLamp3' },
-    kLamp3: { speaker: FUSCUS, text: 'That’s not for sale. I’m not happy with it.', next: 'kStairs' },
-    kLive: { text: 'Three, then.', effects: (c) => c.setFlag('mq06-heads', 'counted'), next: 'kLive2' },
+    kLamp2: { text: 'Now, that’s unusual. That’s got something. How much would that one be?', next: 'kLamp3' },
+    kLamp3: { speaker: FUSCUS, text: 'Not for sale! I’m not happy with it!', next: 'kStairs' },
+    kLive: { text: 'Three, then. There! That’s all I ever ask of anybody, and you’d be surprised, I’ve had things thrown.', effects: (c) => c.setFlag('mq06-heads', 'counted'), next: 'kLive2' },
     kLive2: { speaker: FUSCUS, text: 'That’s right. Festus said there was room.', next: 'kLive3' },
     kLive3: { speaker: HELPIS, text: 'We’ll put it with the July. …Is it warm enough for you, up there?', next: 'kStairs' },
-    kStairs: { text: 'And the one on the stairs?', next: 'kStairs2' },
+    kStairs: { text: 'And I don’t like to ask, but there’s one on the stairs?', next: 'kStairs2' },
     kStairs2: { speaker: CAPITO, text: 'That’s an as, to go up.', next: 'kStairs3' },
     kStairs3: { speaker: 'narrator', text: 'Callistus pays him, goes up two steps, finds they are wet, and comes down again.', next: 'kPaid' },
     // The plant: the rent, and where it came from.
-    kPaid: { text: (c) => `I’ll put ${c.flag('mq06-heads') === 'counted' ? 'three' : 'two'}. You’re straight to the Kalends, anyhow. It was forty, all in one go. I didn’t know what to write.`, next: 'kPaid2' },
+    kPaid: { text: (c) => `I’ll put ${c.flag('mq06-heads') === 'counted' ? 'three' : 'two'}. You’re straight to the Kalends, in any case. It was forty, all in one go! There’s a place on the sheet for owing, and there’s a place for sorry, and there isn’t one for that.`, next: 'kPaid2' },
     kPaid2: { speaker: HELPIS, text: 'That was my Gemellus sent that round. He’d had a good week.', effects: (c) => c.setFlag('mq06-rent', true), next: 'kEnd' },
     kEnd: { speaker: 'narrator', text: 'She tells you, and then she tells Capito.', end: true },
   },
