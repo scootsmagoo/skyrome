@@ -233,13 +233,14 @@ pad kind, urban wear (region density), garden lushness and a local water level (
 | dirt | the town (below), road verges, pad aprons, trodden ground in the dense regions, bare patches, eroded slopes, the river margin |
 | rock (tufa) | slopes over ~31–41° (triplanar) |
 | sand, mud | river margins: patchy gravelly sand above the waterline, mud at it |
-| gravel / dirt / travertine | building pads by landmark category (`romeInputs.ts`): fora, markets, temples, baths, palaces → travertine; camps, circuses, warehouses → gravel; the rest beaten earth. Quay tops are travertine. |
-| paving_basalt | atlas roads with basalt or steps paving |
+| gravel / dirt / travertine | building pads by landmark category (`romeInputs.ts`): fora, markets, temples, baths, palaces → travertine; camps, circuses, stadia → gravel; the rest beaten earth. Quay tops are travertine. |
+| paving_basalt | the paved roads as the city laid them (`markRoads`); without a city, the atlas centrelines |
 
 **Town ground.** Once the city is planned, `terrain.markTown(townGround(plan))` raises the urban channel to
-1 on every built block, street and margin (`terrainData.markTownGrid` softens the edge of the mark). There the
+1 on every built block, street and margin, falling off over a 7 m verge beyond them (`terrainData.markTownGrid` softens the plan's 2 m steps; a strong mark beats a garden's lushness). There the
 splat paints trodden earth, grit and damp patches with sparse weeds. The city lays no dirt meshes of its own:
 they were cut from the plan's 2 m raster, and the terrain's grass showed between them in hard-edged polygons.
+Pads and painted roads give way to earth over about a metre, not at a line. The rule: city.md, "Who owns the ground".
 
 The fragment shader takes the three strongest layers, samples them from two `DataArrayTexture`s
 (albedo + height proxy; normal xy + roughness + AO), anti-tiles them (a rotated second sample

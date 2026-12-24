@@ -33,7 +33,7 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `detour.ts` | Pure geometry: atlas roads bent round the solid buildings they run through (`detourRoad`, convex hull of the footprint pushed out by the road's half width + a gap that widens past the bank of a raised pad: `blockerGap`), joints between roads kept (`roadJoints`, `repairJoints` adds a short link road where a detour broke one, `revertSplitting` puts a road back if bending it would still split the network). |
 | `datum.ts` | The vertical datum: street `LIFT`s above the terrain, `FLOOR_LIFT`, and the per-edge `SIDEWALK` heights that follow from the kerb standard (`KERB` 0.15 m, `src/core/traversal.ts`), so street, plaza and house floor agree to the centimetre. |
 | `audit.ts` / `stubs.ts` | Pure audits over the plan: street-end stubs (`auditStreetEnds`), where each atlas road ends and what it meets (`auditRoadEnds`: road / street / gate / building / plaza / edge / water / dead), street-graph reachability from the Forum (`auditReach`). `stubs.ts` closes the stubs (`closeStubs`, may cross a wall band) and carries a road end that stops in the open on to the next road, street, square or building (`closeRoadEnds`; a stairway's foot gets a path of its own). In game: `window.__streetAudit()`. |
-| `roads.ts` | Street work per 128 m cell: atlas roads by context (urban: basalt between curbs and sidewalks; open: flush paving; rural: basalt, gravel or dirt), the atlas stairways (`stairProfile`: a walking surface never steeper than 0.66 that reaches the ground at both ends, flights on a substructure, parapets open at road crossings), junction squares, minor streets (vici, lanes, alleys, flights of steps), ground cover (earth over the town's scraps, cobbles on landmark margins, road edges and the golden path's scraps; never inside a block's outline nor on grades over 0.4), piazzas with a lacus or a compital shrine, market stalls (with aisles to the streets) and cattle pens, parked carts at the city's edge (on level open ground only), awnings over market lanes. Surfaces are the cell's `items`, furniture its `detail`. |
+| `roads.ts` | Street work per 128 m cell: atlas roads by context (urban: basalt between curbs and sidewalks; open: flush paving; rural: basalt, gravel or dirt), the atlas stairways (`stairProfile`: a walking surface never steeper than 0.66 that reaches the ground at both ends, flights on a substructure, parapets open at road crossings), junction squares, minor streets (vici, lanes, flights of steps; alleys are the terrain's earth), the ground's rule (`townGround`, below), piazzas with a lacus or a compital shrine, market stalls (with aisles to the streets) and cattle pens, parked carts at the city's edge (on level open ground only), awnings over market lanes. Surfaces are the cell's `items`, furniture its `detail`. |
 | `life.ts` | Street life: wall torches on shop fronts, landmark-frontage dressing (stalls, goods, amphorae, benches, statue bases, braziers, lampstands, shade trees), washing lines across dense lanes. |
 | `lamps.ts` | `CityLamps`: the city's torches and lamps as light-pool requests near the camera. |
 | `streamer.ts` | `CityStreamer`: lazy LOD for blocks and street cells (below), block levels built as jobs of `fillUnits`, look-ahead, the mid-level shadow budget. |
@@ -67,7 +67,7 @@ is the landmark crews'), `GARDEN`, `WATER`, `STEEP`, `WALL`, `AQUEDUCT`, `PIAZZA
   Velabrum, the Vicus Tuscus and the street to the Pons Aemilius are always built, packed with
   shops (density ≥ 0.9 blended in), and get more torches, stalls and braziers. Their street wall is
   closed (`frontage.ts`: piazza lots turned into shops, gaps filled with shop rows or compound walls
-  with gates; ~0.97 of the corridor blocks' frontage, from ~0.6) and their yards are cobbled. Regio I (0.35) and
+  with gates; ~0.97 of the corridor blocks' frontage, from ~0.6). Regio I (0.35) and
   the Palatine (0.15) would otherwise leave the way into the city half gardens.
 - **Detail area.** Blocks inside `CORE_BOUNDS` + 150 m (real), and inside the boxes of the golden-path
   corridors grown by their radius + 150 m, are detailed (`plan.detailRects`, `plan.inDetail`): the
@@ -84,7 +84,7 @@ is the landmark crews'), `GARDEN`, `WATER`, `STEEP`, `WALL`, `AQUEDUCT`, `PIAZZA
 | mid | The street-facing exterior (no interiors, no colliders) | to 85 m |
 | low | Flat walls with painted openings, no shadows | to 140 m |
 | far | Merged flat-coloured massing (one box + roof per lot, ~16 triangles a building, window pattern in the shader) | everything else, to 3.2 km |
-| street cells | Roads, streets, junctions, piazza paving, ground cover (128 m cells) | to 230 m; far ribbons beyond |
+| street cells | Roads, streets, junctions, piazza paving (128 m cells) | to 230 m; far ribbons beyond |
 | street furniture | Fountains, shrines, stalls, carts, awnings, frontage life, washing lines | to 110 m |
 
 Blocks are built lazily, nearest first (a missing full level next to the player first), and dropped
@@ -223,10 +223,31 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
   Porta Capena, Trajan's Forum and the Porta Carmentalis are on the main network. (In game 67 landmark door nodes
   have no street link, and the street router's nearest node to a destination can be one of them: known, see the report.)
 
+## Who owns the ground
+
+One rule (`townGround`, roads.ts), so that no surface ends without a reason:
+
+- **The terrain owns the ground**: trodden earth in the town, grass outside it, slabs or gravel on a monument's
+  own pad. Yards (`PlanBlock.yard` is always `dirt`), scraps, margins and alleys have no sheet of their own.
+- **Streets, crossings and squares are laid on it** (`streetWork`), each in one material. A square is a rectangle
+  that reaches its street's paving, in that street's stone (`piazzaShape`); on an alley it is earth.
+- **Built edges are built, natural edges are gradual.** Carriageway and sidewalk part at a kerb. Where paving ends
+  on bare ground the street builder writes how much earth lies on it into its vertices (`EARTH_K`, streets.ts: 1 at
+  the foot of an edge, 0 on the kept middle; an end in the open runs out over `END_APRON`), and `SK_EDGE`
+  (shaderPatch.ts) buries joints, then stones. No texture read tells it, so Low has it too (flat earth colour).
+  Outside the paving the mark of the town falls off over `VERGE` m, so grass thins out into earth.
+- **Paint follows the plan.** `terrain.markRoads(pavedLines(plan))` paints the basalt under the roads as the city
+  bent them (`plan.drop` uses the same lines); the atlas centrelines left strips of basalt from nowhere to nowhere.
+
+`groundMap.ts` rasters which surface lies where, `groundAudit.ts` counts bad meetings on it (`cut`: edge with
+neither kerb nor earth, `lawn`: grass right up to paving, `mats`: patches that touch nothing, `stray`: painted
+basalt without a road): `node scripts/audit/ground-map.mjs --audit`, or `--at "name:x,z"` for a picture. Before the
+rule: cut 181 of 243 km, lawn 34 km, 207 mats; with it cut 11 of 126 km, lawn 4.6 km, 5 mats.
+
 ## Solid ground: the street surfaces (phase 4b, STREETS)
 
-Every surface `streetWork` lays (atlas road pieces, vici, lanes, alleys, junction squares, piazzas,
-ground cover) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `emitSheet`:
+Every surface `streetWork` lays (atlas road pieces, vici, lanes, junction squares,
+piazzas) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `emitSheet`:
 
 - **On the ground.** Each vertex keeps its height over the terrain (its datum `LIFT` plus the cross
   section). Under terrain v2 `heightAt` is linear on the b–c triangles of the 2 m lattice
@@ -243,7 +264,7 @@ ground cover) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `e
   those beside a surface steeper than 45°, which street-fit's raster takes for a wall: the steep clivi
   under G1a's ground). `scripts/audit/streets-probe.mjs --at x,z` is street-fit's spot check in the game.
 - **One surface per place.** `PavingIndex` holds every surface's footprint and rank
-  (`RANK`: road > junction > piazza > vicus > lane > alley > ground cover; equal ranks: the
+  (`RANK`: road > junction > piazza > vicus > lane; equal ranks: the
   first registered wins). A road or street piece registers what it draws (`streetFootprint`: the quads
   between its own cross-sections, so pieces of one street meet exactly at bends; a road piece that would
   lap over itself, where the road comes back on itself closer than its own width (a hairpin, `unlap`: the
@@ -256,9 +277,7 @@ ground cover) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `e
   true)`): an apron overlapping the other street is laid with it and the higher shows, so they meet
   without a step (cut at the other's apron, a sidewalk 22 cm up stopped at that apron's foot). Between
   ranks the whole footprint cuts (laying both doubled the paving, and a vicus's apron runs down over an
-  alley's mouth, which has no dropped kerb). Ground cover never lies on
-  paving (blocks are left to the cover's own raster: cut exactly at their outlines it bared the ground
-  between a house front and the street). The cut's points are shared per place, and the T-junctions it leaves
+  alley's mouth, which has no dropped kerb). The cut's points are shared per place, and the T-junctions it leaves
   (a vertex on a neighbour's edge or a kerb face's foot) are split out, so every edge meets vertex to
   vertex. (Block yards and floors, fill.ts, and landmark paving still lie under street aprons: most of
   the double paving street-fit counts; they would yield to `cityPavedAt`.)
@@ -266,23 +285,16 @@ ground cover) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `e
   face in its own material down to the lowest ground under it minus 0.1 m (`SKIRT_DEPTH`; the drawn
   terrain drops 9 cm under the atlas roads and pads, `plan.drop`), no collider; an apron's or a bevel's
   outer edge (laid 2.2 cm over the ground) is lowered by that drop, so it meets the ground as drawn.
-  Ground cover has no skirts:
-  its rim (every open edge) lies `RIM_SINK` (5 cm) under its body but never under 5 mm over the ground
-  (`RIM_MIN`: the terrain would show through), it follows the ground to 4 mm (`COVER_TOL`), its cell
-  border is a seam, and only patches under 3 m² (one raster point; neighbours joined diagonally too)
-  are dropped as slivers.
 - **Colliders.** One welded (indexed, 1 mm) trimesh per sheet, made from the drawn top and kerb faces.
   Stair parapets (`parapetCollider`, atlas stairways and `buildStairs`) are boxes pitched with the
   flight, their top 0.9 m over the treads like the drawn parapet (an upright box reached the high end's
   top at the low end: a 2.8 m invisible wall).
-- **Earth.** Yards, alleys and verges of trodden earth are the terrain itself (terrain.md, "Town ground").
-  Cobbles, basalt and gravel of the city's street batches run out into it stone by stone: `SK_EDGE` in
-  `shaderPatch.ts` reads how high the paving stands over the terrain and lays earth in the joints, then over
-  the stones, near the edge (`streetEdge` in `BatchPool`; not on Low, not on landmarks' own paving).
+- **Earth** over the edges: "Who owns the ground" above (`streetEdge` in `BatchPool`; not on landmarks' own paving,
+  whose normals carry shelter in the same place).
 - **Crossings** are the hull of their legs' cross-sections (`junctionPoly`), not a disc.
-- **Edges.** Out of town a basalt road meets the grass in a 0.6 m dirt shoulder; an open road across
-  paving (the Via Sacra in the Forum) ends in a travertine edge course, across open ground in a dirt
-  shoulder (`apronMaterial`, by the plan's PLAZA ground beside the piece). A city street's apron is its
+- **Edges.** A lane, or a road out of town, sinks under the earth in a 0.6 m apron; an open road across
+  paving (the Via Sacra in the Forum) ends in a travertine edge course (`apronMaterial`, by the plan's
+  PLAZA ground beside the piece). A city street's apron is its
   sidewalk paving running down (a concrete band under a metre wide read as patchwork). A capped end
   with bare ground beyond it (all of it, or right beyond its middle: a street that stopped short of a
   road's apron left a strip of ground and a 12 cm edge) runs out to the ground in an end apron
@@ -373,7 +385,7 @@ The far massing material is flat-shaded (no normal variance), so it needs none.
 
 - Block interiors are the filler's (shops, stairwells, yards); the far massing has no interiors.
 - Yards inside large blocks can be big patches of earth from above; back insulae fill dense ones
-  (the golden path's yards are cobbled).
+  (the blocks' own business; the earth is the terrain's).
 - `fill.ts` copies the kit's `fillBlock` loop: port kit changes by hand.
 - The graph's road edges are physics-checked only where they cross a landmark footprint or the
   river; the Via Sacra climbing the Velia (around (295, 162)) is ~0.85 grade terrain, where a
