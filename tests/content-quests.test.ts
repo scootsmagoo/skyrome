@@ -1465,6 +1465,9 @@ describe('misc-lemuria-fabae: Black Beans', () => {
     talk(w, 'npc-thallusa', 'Let me talk to him.');
     close(w);
     expect(flag(w, 'fabae')).toBe('persuade');
+    // What to say is decided: the marker leaves her and points to him.
+    expect(objective(w, 'misc-lemuria-fabae', 'decide')!.done).toBe(true);
+    expect(objective(w, 'misc-lemuria-fabae', 'tell')).toMatchObject({ active: true, done: false, target: { id: 'npc-florus' } });
     talk(w, 'npc-florus', 'It isn’t your father who’s eating them');
     close(w);
     expect(status(w, 'misc-lemuria-fabae')).toMatchObject({ completed: true, stage: 'done' });
