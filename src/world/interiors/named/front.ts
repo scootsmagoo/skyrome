@@ -53,6 +53,8 @@ export interface FrontSpec {
   reach?: number;
   /** Extra wall to ask for either side of the door and its jambs (m): the door is taken down when the wall's ends are only just beyond it. Default 0.35. */
   margin?: number;
+  /** Hang it this far (m) along the wall from where the search puts it, + to the right seen from the street: clear of a niche or a shutter, which have no colliders. */
+  shift?: number;
   /** Extra marks drawn with the porch, in the door's frame (the leaves at z = 0, the wall face at z = PORCH, the street at −z): a sign scratched on the plaster. */
   mark?: (d: Draw) => void;
 }
@@ -309,7 +311,9 @@ export class NamedFronts implements System {
       return;
     }
     const face = findWall(this.game, x, z, nearY, spec.reach ?? 11, spec.width, spec.height, spec.margin);
-    if (face) this.hang(spec, face);
+    if (!face) return;
+    if (spec.shift) face.point.add(new THREE.Vector3(face.normal.z, 0, -face.normal.x).multiplyScalar(spec.shift));
+    this.hang(spec, face);
   }
 
   /** Is the wall still behind the door (the block may have streamed out)? */
