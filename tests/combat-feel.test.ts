@@ -286,3 +286,20 @@ describe('clips', () => {
     }
   });
 });
+
+describe('the riposte', () => {
+  it('comes with the block key still down: attack on a foe who is open is a riposte, not another bash', () => {
+    const r = rig({ shield: 'scutum-ovale' });
+    r.press('block');
+    r.frame(12);
+    r.foe.riposteUntil = r.core.now + 1;
+    r.press('attack');
+    r.frame(1);
+    expect(r.p.action?.kind).toBe('riposte');
+    r.release('attack');
+    r.frame(60);
+    r.press('attack');
+    r.frame(1);
+    expect(r.p.action?.kind).toBe('bash');
+  });
+});

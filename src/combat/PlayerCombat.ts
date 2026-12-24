@@ -6,7 +6,7 @@
  *                    with the key still down the blade waits at the top for the release
  *   F hold ≥ 0.35 s  the waiting swing becomes a power attack; direction latched from WASD within 0.25 s before the threshold
  *                    ("simple power": the movement at release); auto-release at 1.0 s
- *   F while guarding shield bash · F while sprinting: sprint attack
+ *   F while guarding shield bash (a riposte when the foe is open to one) · F while sprinting: sprint attack
  *   Q                block, hold or toggle (§4.2 rule in guardInput.ts); every press is a parry try
  *   Space / Option   dodge (Space only in combat with a weapon drawn); WASD direction or a backstep
  *   X                tap: lock on / cycle; hold 0.5 s: release
@@ -151,7 +151,8 @@ export class PlayerCombat {
         this.swingAfterDraw = t;
         return;
       }
-      if (c.guardActive) {
+      // After a parry or a bash the answer is the riposte, whether or not the block key is still down.
+      if (c.guardActive && !core.riposteOpen(c)) {
         core.startAttack(c, 'bash');
         this.attackDownAt = -1;
         return;

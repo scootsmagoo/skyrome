@@ -374,10 +374,7 @@ export class CombatCore {
     }
     const weapon = opts.weapon ?? c.weapon;
     // A light attack on a target whose riposte window is open is a riposte (§6.4).
-    if (kind === 'light' && !opts.sprint) {
-      const t = this.preferredTarget(c);
-      if (t && t.riposteUntil > now && dist2D(t.position, c.position) <= meleeRange(weapon.reach, t.body.radius) + 0.6) kind = 'riposte';
-    }
+    if (kind === 'light' && !opts.sprint && this.riposteOpen(c, weapon)) kind = 'riposte';
     if (opts.sprint && kind === 'light') kind = 'sprint';
     const npc = !c.isPlayer;
     const phases = attackPhases(kind, weapon.speed, { npc, minWindup: opts.minWindup });
@@ -424,6 +421,12 @@ export class CombatCore {
     if (power || kind === 'net') this.env.sfx(this.voice(c, 'grunt'), this.chest(c), 0.9);
     if (a.unblockable && c.target?.isPlayer) this.env.cue('unblockable', c);
     return true;
+  }
+
+  /** Is the foe in front of `c` open to a riposte, and in reach of it (§6.4)? */
+  riposteOpen(c: Combatant, weapon = c.weapon): boolean {
+    const t = this.preferredTarget(c);
+    return !!t && t.riposteUntil > this.now && dist2D(t.position, c.position) <= meleeRange(weapon.reach, t.body.radius) + 0.6;
   }
 
   /** The attack key came up: a swing waiting at the top comes down. */
