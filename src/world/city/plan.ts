@@ -18,9 +18,11 @@
  */
 import { Rng, hash2 } from '../../core/Rng';
 import type * as Atlas from '../../data/atlas';
+import { bearingToRotationY } from '../../core/math';
 import { WORLD_SCALE } from '../coords';
 import { footprintPolygon, segDist2, signedDistance, type P2, type TerrainQuay, type TerrainRiver } from '../terrain/heightmap';
 import { chain, footOn, resolveQuays, type ChainedLine, type ResolvedQuay } from '../terrain/riverbanks';
+import { OUTWORKS } from './outworks';
 import { CORRIDORS, DISTRICT_LANDMARKS, EXTRA_ROADS, MARKER_GROUND, OPEN_SPACES, PINNED_OPEN, QUARTERS, SIGHTLINE_LANDMARKS, SIGHTLINE_RADIUS, SKIPPED_AQUEDUCTS, WILD_LANDMARKS, type Quarter } from './data';
 import { segmentsIntersect } from '../../arch/fabric/polygon';
 import { SIDEWALK } from './datum';
@@ -88,6 +90,8 @@ export interface PlanOptions {
   closeStubs?: boolean;
   /** Bend the atlas roads round solid footprints they run through (default true; false = the plan before M5a, for the audit). */
   detourRoads?: boolean;
+  /** Keep the blocks off what the landmarks stand outside their footprints (outworks.ts; false = to measure it). */
+  outworks?: boolean;
 }
 
 export type RoadStyle = 'paved' | 'rural' | 'gravel' | 'dirt' | 'stairs' | 'path';
@@ -136,6 +140,8 @@ export interface PlanBlock {
   /** Radius of a circle around the centroid containing the outline. */
   radius: number;
   kind: 'built' | 'garden';
+  /** A garden behind its wall (level enough for one, and on a street); the others are open hillside. */
+  walled?: boolean;
   region: string;
   quarter: string | null;
   density: number;
@@ -906,6 +912,78 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     if (cls[i] === K.SCRAP || cls[i] === K.PIAZZA) squareOf.set(i, k);
   }));
 
+  // 9a. The seams between the regions' polygons (the atlas draws them a few metres to a street's width apart, one by the
+  // Colosseum) belong to the city: blocks like the rest, cut where the roads run through.
+  for (const cells of seams()) {
+    const id = nextId++;
+    for (const i of cells) { cls[i] = K.FREE; lab[i] = id; }
+    finals.push({ id, cells, level: 9 });
+  }
+  /** Ground of no region in a gap of at most 56 m between two, along a row or a column of the raster. */
+  function seams(): Int32Array[] {
+    const max = Math.round(56 / cell);
+    const mark = new Uint8Array(N);
+    const line = (start: number, step: number, n: number) => {
+      let last = -1;
+      for (let k = 0, i = start; k < n; k++, i += step) {
+        if (region[i] === 255) continue;
+        if (last >= 0 && k - last > 1 && k - last <= max) for (let q = last + 1, j = start + q * step; q < k; q++, j += step) if (cls[j] === K.OUTSIDE) mark[j] = 1 + region[i];
+        last = k;
+      }
+    };
+    for (let iz = 0; iz < nz; iz++) line(iz * nx, 1, nx);
+    for (let ix = 0; ix < nx; ix++) line(ix, nx, nz);
+    const comps = components(g, (i) => mark[i] > 0 && cls[i] === K.OUTSIDE).comps.filter((c) => c.length * cellArea >= 150);
+    for (const c of comps) for (const i of c) region[i] = mark[i] - 1;
+    return comps;
+  }
+
+  // 9b. Ground the landmarks stand things on beyond their own (outworks.ts), and the district anchors' own corners
+  // (`MARKER_GROUND`, out to the nearest street): margins of theirs. After the streets, so no street moves for it.
+  const outworks: Pt[][] = [];
+  const outworkOf = new Map<number, number>();
+  if (opts.outworks !== false) {
+    for (const [index, lm] of atlas.LANDMARKS.entries()) {
+      const mk = MARKER_GROUND[lm.id];
+      const [cx, cz] = g2(lm.center);
+      const ry = bearingToRotationY(lm.rotation), cos = Math.cos(ry), sin = Math.sin(ry);
+      const at = (x: number, z: number): Pt => [cx + x * cos + z * sin, cz - x * sin + z * cos];
+      const rects = mk ? [toStreet([-mk.w / 2, -mk.d / 2, mk.w / 2, mk.d / 2], at)] : OUTWORKS[lm.id] ?? [];
+      const mine: number[] = [];
+      for (const [x0, z0, x1, z1] of rects) {
+        const poly = [at(x0, z0), at(x1, z0), at(x1, z1), at(x0, z1)];
+        const k = outworks.push(signedArea(poly) > 0 ? poly : poly.reverse()) - 1;
+        g.scanPolygon(poly, (i) => {
+          if (cls[i] !== K.FREE) return;
+          cls[i] = K.MARGIN;
+          g.owner[i] = index;
+          outworkOf.set(i, k);
+          mine.push(i);
+        });
+      }
+      // Slots a house could not stand in, between them and the landmark's own margin.
+      const own = (i: number) => (cls[i] === K.MARGIN || cls[i] === K.LANDMARK) && g.owner[i] === index;
+      for (const step of [1, nx]) for (const i of mine) for (const dir of [step, -step]) {
+        let k = 1;
+        while (k <= 4 && cls[i + dir * k] === K.FREE) k++;
+        if (k > 1 && k <= 4 && own(i + dir * k)) for (let q = 1; q < k; q++) { cls[i + dir * q] = K.MARGIN; g.owner[i + dir * q] = index; }
+      }
+    }
+  }
+  /** A marker's ground, carried out to the nearest street or square on one side. */
+  function toStreet(r: [number, number, number, number], at: (x: number, z: number) => Pt): [number, number, number, number] {
+    const mx = (r[0] + r[2]) / 2, mz = (r[1] + r[3]) / 2;
+    for (let d = 0; d < 30; d += 1) for (const s of [0, 1, 2, 3]) {
+      const p = s === 0 ? at(r[0] - d, mz) : s === 1 ? at(mx, r[1] - d) : s === 2 ? at(r[2] + d, mz) : at(mx, r[3] + d);
+      const c = g.at(p[0], p[1]);
+      if (c !== K.STREET && c !== K.ROAD && c !== K.PIAZZA) continue;
+      const out = [...r] as [number, number, number, number];
+      out[s] += s < 2 ? -d - 1 : d + 1;
+      return out;
+    }
+    return r;
+  }
+
   // 10. Blocks.
   const features = new Map<string, Feature>();
   const feature = (key: string, line: readonly Pt[], closed: boolean, off: number): Feature => {
@@ -919,6 +997,8 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     const o = g.owner[i];
     const sq = squareOf.get(i);
     if (sq !== undefined) return feature(`pz${sq}`, squares[sq], true, 0);
+    const ow = outworkOf.get(i);
+    if (ow !== undefined) return feature(`ow${ow}`, outworks[ow], true, 0);
     switch (cls[i]) {
       case K.STREET: return streets[o] ? feature(`st${o}`, streets[o].points, false, streets[o].width / 2 + STREET_MARGIN) : null;
       case K.ROAD: { const r = roads[o - 1_000_000]; return r ? feature(`rd${r.index}`, r.points, false, r.half + 0.7) : null; }
@@ -1032,28 +1112,29 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         cell: `${Math.floor(centroid[0] / mergeCell)},${Math.floor(centroid[1] / mergeCell)}`,
         seed: bseed, slope: sl, corridor: ch.corridor,
       };
+      if (garden && frontEdges.length) {
+        const steep = outline.some((a, k) => {
+          const b = outline[(k + 1) % outline.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 6));
+          for (let q = 0; q < n; q++) {
+            const h = (t: number) => hm.heightAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+            if (Math.abs(h((q + 1) / n) - h(q / n)) > 0.42 * (L / n) + 0.3) return true;
+          }
+          return false;
+        });
+        blk.walled = !steep;
+      }
       blocks.push(blk);
-      if (garden) for (const i of cells) cls[i] = K.GARDEN;
-      else for (const i of cells) g.owner[i] = 2_000_000 + index;
+      for (const i of cells) {
+        if (garden) cls[i] = K.GARDEN;
+        g.owner[i] = 2_000_000 + index;
+      }
     }
-  }
-  // The district anchors' own corners: a hole in the block round them. Last, so no other block changes.
-  for (const lm of atlas.LANDMARKS) {
-    const m = MARKER_GROUND[lm.id];
-    if (!m) continue;
-    const poly = gpoly(footprintPolygon(lm.center, lm.rotation, { kind: 'rect', w: m.w / S, d: m.d / S } as never));
-    for (const b of blocks) if (polygonsMeet(b.outline, poly)) b.holes.push(poly);
   }
   stats.blocks = blocks.length;
   stats.builtBlocks = blocks.filter((b) => b.kind === 'built').length;
   stats.totalMs = now() - t0;
   lab = mark = depthGrid = bfsQueue = new Int32Array(0);
   return { grid: g, hy, region, roads, streets, blocks, piazzas, walls, gates, aqueducts, bridges: (atlas.BRIDGES ?? []).map((b) => ({ id: b.id, a: g2(b.a), b: g2(b.b), width: Math.max(3, b.width * S) })), plazas, detailBounds, detailRects, inDetail, mergeCell, landmarkCategory: atlas.LANDMARKS.map((l) => l.category), landmarkPolys: lmPolys.filter((l) => l.solid).map((l) => ({ index: l.index, id: l.lm.id, category: l.lm.category, poly: l.poly })), corridor: (x, z) => corridorAt(x, z).w > 0.5, roadDetours, ground: groundGrid(hm), retaining: retainingOf(hm), cliffEnds, drop: drawnDrop(hm), stats };
-}
-
-function polygonsMeet(a: Pt[], b: Pt[]): boolean {
-  if (b.some((p) => pointInPoly(p[0], p[1], a)) || a.some((p) => pointInPoly(p[0], p[1], b))) return true;
-  return a.some((p, i) => b.some((q, k) => segmentsIntersect(p, a[(i + 1) % a.length], q, b[(k + 1) % b.length])));
 }
 
 /** The heightmap's retaining runs (GROUND's `features.retaining`, terrain v2), or none. */

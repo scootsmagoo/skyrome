@@ -76,7 +76,7 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
     yield { ...unit(b, spots), doors: full ? placeDoors(out, matrix, p.id) : undefined, coat: p.seed };
   }
 
-  if (full) {
+  if (full && blk.kind === 'built') {
     const b = new MeshBuilder();
     const spots: Spot[] = [];
     yardDressing(b, poly, layout.lots, layout.walls, avoid, H, rng, spots, opts.id ?? '');

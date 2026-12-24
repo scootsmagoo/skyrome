@@ -6,7 +6,7 @@
  * between them:
  *
  *   - along a straight street the side lines run square to it;
- *   - where the street bends (under 48°) the line between the two houses halves the angle;
+ *   - where the street bends (under 62°) the line between the two houses halves the angle;
  *   - at a corner one house takes the corner, its side along the other street, and the next house
  *     of that street starts at its back.
  *
@@ -68,21 +68,28 @@ type RowKind = LotKind | 'passage' | 'garden';
 /** A house is no narrower than this, and no shallower than `MIN_DEPTH` (m). */
 const MIN_WIDTH = 4.6;
 const MIN_DEPTH = 5.4;
+/** The least house of all, where nothing else fits: a taberna and the room over it. */
+const SMALL = 3.6;
+const SHALLOW = 3.8;
 /** The passage into the court (m). */
 const PASSAGE = 3;
-/** A side line leans at most this much from square (tangent). */
+/** A side line leans at most this much from square (tangents): along another street, between two houses at a bend, and where the block bends inward. */
 const MAX_LEAN = Math.tan((44 * Math.PI) / 180);
+const BEND_LEAN = Math.tan((32 * Math.PI) / 180);
+const HOLLOW_LEAN = Math.tan((14 * Math.PI) / 180);
 /** Turns up to this are bends (the line between the houses halves them), sharper ones corners. */
-const BEND = (48 * Math.PI) / 180;
+const BEND = (62 * Math.PI) / 180;
+/** A house's back is at least and at most this wide, as a share of its front (no wedges). */
+const TAPER: [number, number] = [0.45, 1.7];
 
 const dot = (a: Vec2, b: Vec2) => a[0] * b[0] + a[1] * b[1];
 const add = (a: Vec2, b: Vec2, k: number): Vec2 => [a[0] + b[0] * k, a[1] + b[1] * k];
 const neg = (a: Vec2): Vec2 => [-a[0], -a[1]];
 
-/** `dir` with its lean from the edge's inward normal held to MAX_LEAN. */
-function lean(e: Edge, dir: Vec2): Vec2 {
+/** `dir` with its lean from the edge's inward normal held to `max`. */
+function lean(e: Edge, dir: Vec2, max = MAX_LEAN): Vec2 {
   const x = dot(dir, e.u), y = dot(dir, e.v);
-  const k = y > 1e-6 ? Math.max(-MAX_LEAN, Math.min(MAX_LEAN, x / y)) : Math.sign(x) * MAX_LEAN;
+  const k = y > 1e-6 ? Math.max(-max, Math.min(max, x / y)) : Math.sign(x) * max;
   const d = add(e.v, e.u, k), l = Math.hypot(d[0], d[1]);
   return [d[0] / l, d[1] / l];
 }
@@ -108,9 +115,10 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
     const p = on(e, s0), q = on(e, s1);
     return [p, q, add(q, d1, d / dot(d1, e.v)), add(p, d0, d / dot(d0, e.v))];
   };
-  const fits = (q: Quad, minBack = 3): boolean => {
+  const fits = (q: Quad, taper = TAPER): boolean => {
     if (!isConvexQuad(q)) return false;
-    if (Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1]) < minBack) return false;
+    const front = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), back = Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1]);
+    if (back < 3 || back < front * taper[0] || back > front * taper[1]) return false;
     if (!polygonContains(poly, q, 0.05)) return false;
     for (const l of lots) if (convexOverlap(lotPoly(l), q, 0.05)) return false;
     return !avoid.some((av) => quadMeets(q, av));
@@ -151,8 +159,30 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
       continue;
     }
     const w: Vec2 = [P.v[0] + Q.v[0], P.v[1] + Q.v[1]];
-    P.hiDir = lean(P, w);
-    Q.loDir = lean(Q, w);
+    const max = turn > 0 ? BEND_LEAN : HOLLOW_LEAN;
+    P.hiDir = lean(P, w, max);
+    Q.loDir = lean(Q, w, max);
+  }
+  // The blunted tip where two streets meet at a sharp angle: one house, its front the tip and a side along each street.
+  for (let i = 0; i < n; i++) {
+    const p = (i + n - 1) % n, q = (i + 1) % n, P = edges[p], E = edges[i], Q = edges[q];
+    if (!o.front[i] || !o.front[p] || !o.front[q] || E.len < MIN_WIDTH - 0.6 || E.len > 9 || P.hi - P.lo < 12 || Q.hi - Q.lo < 12) continue;
+    const a = corners.findIndex((c) => c.i === i), b = corners.findIndex((c) => c.i === q);
+    if (a < 0 || b < 0) continue;
+    const d0 = neg(P.u), d1 = Q.u;
+    if (dot(d0, E.v) < 0.7 || dot(d1, E.v) < 0.7) continue;
+    for (let d = 12.5; d >= 7; d -= 1.5) {
+      const t = quadOf(E, 0, E.len, d0, d1, d);
+      if (!fits(t, [1, 2.7])) continue;
+      place('insula', i, t).corner = true;
+      E.lo = E.hi = 0;
+      P.hi -= d / dot(d0, E.v);
+      P.hiDir = lean(P, E.u);
+      Q.lo += d / dot(d1, E.v);
+      Q.loDir = lean(Q, neg(E.u));
+      for (const c of [Math.max(a, b), Math.min(a, b)]) corners.splice(c, 1);
+      break;
+    }
   }
   corners.sort((x, y) => Math.min(edges[y.p].len, edges[y.q].len) - Math.min(edges[x.p].len, edges[x.q].len));
   for (const c of corners) {
@@ -204,6 +234,8 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
   // ---- the houses between the corners, the longest front first
   const order = edges.map((_, i) => i).filter((i) => o.front[i] && edges[i].hi - edges[i].lo > 0.3).sort((x, y) => edges[y].hi - edges[y].lo - (edges[x].hi - edges[x].lo));
   const area = Math.abs(shoelace(poly));
+  /** Openings that are meant (edge, from, to): the way into the court, a garden wall. */
+  const meant: [number, number, number][] = [];
   let passages = area > 700 ? 1 + (area > 3600 ? 1 : 0) : 0;
   for (const i of order) {
     const e = edges[i];
@@ -248,7 +280,10 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
       const s0 = s, s1 = j === row.length - 1 ? e.hi : s + w;
       s = s1;
       const d0 = j === 0 ? e.loDir : e.v, d1 = j === row.length - 1 ? e.hiDir : e.v;
-      if (r.kind === 'garden' || r.kind === 'passage') continue; // (closed below: a garden wall, a gate)
+      if (r.kind === 'garden' || r.kind === 'passage') {
+        meant.push([i, s0, s1]); // (closed below: a garden wall, a gate)
+        continue;
+      }
       const want = r.kind === 'domus' ? Math.min(deep, rng.range(25, 34)) : r.kind === 'horrea' ? Math.min(deep, rng.range(23, 31)) : r.kind === 'shops' ? Math.min(base, rng.range(8, 11)) : base * rng.range(0.86, 1);
       if (!tryLot(i, r.kind, s0, s1, d0, d1, want)) {
         // Too much for this place: two narrower houses, else the wall closes it.
@@ -259,6 +294,49 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
         }
       }
     }
+  }
+
+  // ---- what is still open (a house that did not fit): smaller ones, each as deep as the ground behind lets it
+  for (let i = 0; i < n; i++) {
+    if (!o.front[i]) continue;
+    for (const [g0, g1] of openStretches(poly, i, lots, 0.3)) {
+      if (g1 - g0 < SMALL || meant.some(([e, s0, s1]) => e === i && Math.min(s1, g1) - Math.max(s0, g0) > 0.5)) continue;
+      fillGap(i, g0, g1);
+    }
+  }
+
+  function fillGap(i: number, g0: number, g1: number) {
+    const count = Math.max(1, Math.round((g1 - g0) / 9)), w = (g1 - g0) / count;
+    for (let j = 0; j < count; j++) {
+      const s0 = g0 + j * w, s1 = s0 + w;
+      if (tryWedge(i, s0, s1) || w < 2 * SMALL) continue;
+      const m = (s0 + s1) / 2;
+      tryWedge(i, s0, m);
+      tryWedge(i, m, s1);
+    }
+  }
+
+  /** A small house square to the street, each side as deep as it can go (its back may run askew). */
+  function tryWedge(i: number, s0: number, s1: number): boolean {
+    const e = edges[i], w = s1 - s0;
+    const room = (s: number) => {
+      const p = add(on(e, s), e.v, 0.05);
+      let r = rayToPolygon(p, e.v, poly);
+      for (const l of lots) r = Math.min(r, rayToPolygon(p, e.v, lotPoly(l) as Polygon));
+      return Math.min(11, r);
+    };
+    const r0 = room(s0 + 0.06), r1 = room(s1 - 0.06);
+    const p = on(e, s0), q = on(e, s1);
+    for (let k = 1; k > 0.3; k *= 0.87) {
+      const h1 = Math.min(r1 * k, r0 * k + w * 0.7), h0 = Math.min(r0 * k, h1 + w * 0.7);
+      if (Math.min(h0, h1) < SHALLOW) return false;
+      const t: Quad = [p, q, add(q, e.v, h1), add(p, e.v, h0)];
+      if (fits(t)) {
+        place('shops', i, t);
+        return true;
+      }
+    }
+    return false;
   }
 
   function tryLot(i: number, kind: LotKind, s0: number, s1: number, d0: Vec2, d1: Vec2, want: number): boolean {
@@ -288,8 +366,16 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
   }
 
   sides(lots, poly);
-  closeRing(poly, o, lots, walls);
+  if (lots.length) closeRing(poly, o, lots, walls);
   return { lots, walls };
+}
+
+/** A garden behind its wall: walls all round, with a gate or two on the streets. */
+export function gardenWalls(poly: Polygon, o: RingOptions): FrontWall[] {
+  const walls: FrontWall[] = [];
+  closeRing(poly, o, [], walls);
+  for (const w of walls) w.open = false;
+  return walls;
 }
 
 /** Frontage of each kind of building (m). */
@@ -363,7 +449,6 @@ export function openStretches(poly: Polygon, edge: number, lots: readonly LotPla
 
 /** Walls along everything the houses leave open, each from house to house (or round a corner of the outline into the next wall). */
 function closeRing(poly: Polygon, o: RingOptions, lots: LotPlan[], walls: FrontWall[]) {
-  if (!lots.length) return;
   let gates = 0;
   const seed = () => (o.seed ^ Math.imul(walls.length + 31, 0x85ebca6b)) >>> 0;
   for (let e = 0; e < poly.length; e++) {
@@ -372,9 +457,12 @@ function closeRing(poly: Polygon, o: RingOptions, lots: LotPlan[], walls: FrontW
     const u: Vec2 = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], v: Vec2 = [-u[1], u[0]];
     for (const [s0, s1] of openStretches(poly, e, lots)) {
       if (s1 - s0 < 0.35) continue;
+      // Into the house at each end; past the corner where the outline bends inward (the two walls overlap there).
+      const hollow = (i: number) => { const p = poly[(i + poly.length - 1) % poly.length], q = poly[i], r = poly[(i + 1) % poly.length]; return (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) < 0; };
+      const e0 = s0 > 0.05 ? 0.1 : hollow(e) ? 0.22 : 0, e1 = s1 < len - 0.05 ? 0.1 : hollow((e + 1) % poly.length) ? 0.22 : 0;
       const at = (s: number): Vec2 => [a[0] + u[0] * s + v[0] * INSET, a[1] + u[1] * s + v[1] * INSET];
       const passage = o.front[e] && Math.abs(s1 - s0 - PASSAGE) < 0.05;
-      const w: FrontWall = { a: at(s0), b: at(s1), gate: passage || (o.front[e] && s1 - s0 >= 5.5 && gates < 2), seed: seed() };
+      const w: FrontWall = { a: at(s0 - e0), b: at(s1 + e1), gate: passage || (o.front[e] && s1 - s0 >= 5.5 && gates < 2), seed: seed() };
       if (passage) w.open = o.wealth < 0.6;
       if (w.gate) gates++;
       if (avoidHit(w, o.avoid ?? [])) continue;

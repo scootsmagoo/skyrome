@@ -52,16 +52,6 @@ function buried(lm: LandmarkData): string[] {
   return out;
 }
 
-/**
- * Overlaps still there: the outworks of these reach past the ground the plan keeps for them. A number
- * may only go down.
- */
-const KNOWN: Record<string, number> = {
-  'tarpeian-rock': 1, 'domus-augustana': 4, 'palatine-stadium': 12, lupercal: 38, colosseum: 38, 'baths-titus': 1, 'baths-trajan': 49, 'temple-divus-claudius': 29,
-  'temple-ceres': 1, 'porta-capena': 83, 'porta-carmentalis': 3, 'stagnum-agrippae': 1, 'mausoleum-augustus': 5, 'arch-claudius': 1, 'monte-testaccio': 1,
-  'porta-trigemina': 2, 'horti-sallustiani': 6, 'naumachia-augusti': 1, 'horti-caesaris': 1, 'temple-fors-fortuna': 2, 'tarentum-altar': 2,
-};
-
 describe('landmarks and houses', () => {
   const all = (LANDMARKS as unknown as LandmarkData[]).filter((lm) => builderFor(lm));
 
@@ -72,11 +62,10 @@ describe('landmarks and houses', () => {
     }
   });
 
-  it('buries nothing more of any other landmark', () => {
-    for (const lm of all) {
-      const b = buried(lm);
-      expect(b.length, `${lm.id}: ${b.slice(0, 6).join('; ')}`).toBeLessThanOrEqual(KNOWN[lm.id] ?? 0);
-    }
+  // (21 landmarks stood in houses with their outworks. After a change to a builder: `node scripts/audit/outworks.mjs`.)
+  it('buries nothing of any other landmark', () => {
+    const found = Object.fromEntries(all.map((lm) => [lm.id, buried(lm)]).filter(([, b]) => b.length));
+    expect(found).toEqual({});
   });
 
   it("keeps the city's own street furniture out of the houses", () => {

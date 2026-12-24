@@ -118,7 +118,7 @@ export async function buildCity(
   const blocks: BlockRec[] = [];
   let t = performance.now();
   for (const blk of plan.blocks) {
-    const layout = blk.kind === 'built' ? layoutBlock(blk, H) : null;
+    const layout = blk.kind === 'built' || blk.walled ? layoutBlock(blk, H) : null;
     const geo = blockFarGeometry(blk, layout, H);
     const far = geo.getAttribute('position').count ? pool.handle([farBatch.add(geo)]) : null;
     blocks.push({ blk, layout, far, levels: {}, colliders: null, spots: null, center: new THREE.Vector3(blk.centroid[0], H(blk.centroid[0], blk.centroid[1]), blk.centroid[1]), d: Infinity });
