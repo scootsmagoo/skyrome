@@ -173,7 +173,7 @@ registered with `placeAndRegister`, colliders included; ~210 things, about ten d
 
 **Narration and flags (Dec 2026, the first rewritten scenes; `docs/design/story-edit-2026-12.md`).** What the player sees happen is a node of its own
 with `speaker: 'narrator'`: the panel prints it in italics with no name. `lookToActor(game, id, within)` (`director.ts`) turns the view to someone who
-is about to speak, and does nothing when they are too far off. Flags Chapter 1 sets and Chapter 3 reads: `festus-room`, `festus-paid`, `festus-coin`
+is about to speak, and does nothing when they are too far off; `keepTalk(game, id)` keeps the Talk prompt on for someone held in a pose. Flags Chapter 1 sets and Chapter 3 reads: `festus-room`, `festus-paid`, `festus-coin`
 (`'denarius'`/`'as'`), `festus-family-known`. Set for later chapters: `festus-owned-up`, `helpis-told` (`'quick'`/`'truth'`/`'asked'`), `letter-given`,
 `jar-given`, `marii-paid`, `festus-coin-lie`, `festus-purse` (`'returned'`/`'lied'`), `fuscus-told`.
 

@@ -163,7 +163,7 @@ export function actorExists(game: Game, id: string): boolean {
  * Turn the player's view to an actor who is about to speak (a man on the ground, behind you after a
  * fight). False, and nothing turns, when he is further off than `within` metres or not in the world.
  */
-export function lookToActor(game: Game, id: string, within = 6): boolean {
+export function lookToActor(game: Game, id: string, within = 4): boolean {
   const at = game.actors?.get?.(id)?.position;
   const p = game.player;
   if (!at || !p?.position) return false;
@@ -219,6 +219,15 @@ export function holdPose(game: Game, npcId: string, loop: string | null): boolea
   const pop = population(game);
   const npc = pop?.get?.(npcId);
   return !!npc && !!pop?.pose?.(npc, loop, null);
+}
+
+/**
+ * Keep the Talk prompt on for someone held in a pose (a scripted NPC's prompt is off by default): the
+ * man lying in the road can be spoken to, and spoken to again after a conversation is broken off.
+ */
+export function keepTalk(game: Game, npcId: string) {
+  const npc = population(game)?.get?.(npcId) as { dead?: boolean; interactable?: { enabled?(): boolean } } | undefined;
+  if (npc?.interactable) npc.interactable.enabled = () => !npc.dead;
 }
 
 /** Give a scripted NPC back to its own life. */

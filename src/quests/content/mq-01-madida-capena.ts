@@ -18,7 +18,7 @@
  * 'location:entered' (the arch). Without combat or NPCs (dev scenes, tests) every step still
  * completes from events alone.
  */
-import { actorExists, beat, hint, holdPose, lookToActor, moveActor, runner, say, scriptedDeath, spawnEnemy, walkTo } from '../../content/director';
+import { actorExists, beat, hint, holdPose, keepTalk, lookToActor, moveActor, runner, say, scriptedDeath, spawnEnemy, walkTo } from '../../content/director';
 import { mq01GrassatorProfile } from '../../content/profiles';
 import { addFoe, beatFoe, giveItem, hasItem, isPlayer } from '../../content/questkit';
 import { defineQuest, type QuestContext } from '../types';
@@ -36,6 +36,7 @@ function giveTablet(q: QuestContext) {
 /** Festus falls in the road and lies there, alive, until his last words. */
 function festusDown(q: QuestContext) {
   holdPose(q.game, 'npc-festus', 'sleep');
+  keepTalk(q.game, 'npc-festus');
 }
 
 /**

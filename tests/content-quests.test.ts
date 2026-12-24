@@ -303,6 +303,9 @@ describe('what happened in the road comes back at the house (mq-01 → mq-03)', 
       for (const near of [true, false]) {
         const w = world({ actors: ['npc-festus'] });
         const p = w.game.player!;
+        // As in NpcManager: the prompt of a scripted (posed) NPC is off unless the quest keeps it on.
+        const festus = { dead: false, interactable: { enabled: () => false } };
+        (w.game as unknown as { population: unknown }).population = { get: (id: string) => (id === 'npc-festus' ? festus : undefined), pose: () => true, kill: () => (festus.dead = true) };
         goTo(w, 'courier-ambush');
         // The fake world keeps Festus at the origin: stand 3 m east of him, or 40 m.
         (p.position as Vector3).set(near ? 3 : 40, 0, 0);
@@ -313,6 +316,7 @@ describe('what happened in the road comes back at the house (mq-01 → mq-03)', 
         expect(w.rpg.dialogue.active).toBe(near);
         if (near) expect(Math.sin(p.yaw)).toBeCloseTo(1, 5); // looking west, at him
         else expect(p.yaw).toBe(-Math.PI / 2);
+        expect(festus.interactable.enabled()).toBe(true); // he can be spoken to by hand
       }
     } finally {
       vi.useRealTimers();
