@@ -31,6 +31,8 @@ export interface ThingSpec {
 }
 
 const placed = new Map<string, () => void>();
+/** Where they are: a marker on `{ kind: 'item', id }` points to the thing with that id while it is out. */
+const spots = new Map<string, THREE.Vector3>();
 
 /** Put a thing down (again: it replaces the one with this id). It stays until `removeThing`. */
 export function placeThing(game: Game, spec: ThingSpec) {
@@ -70,12 +72,15 @@ export function placeThing(game: Game, spec: ThingSpec) {
     );
   }
   placed.set(spec.id, () => undo.forEach((f) => f()));
+  spots.set(spec.id, foot.clone());
+  game.quests?.registerResolver?.('item', (t) => (t.kind === 'item' ? (spots.get(t.id)?.clone() ?? null) : null));
 }
 
 export function removeThing(id: string) {
   const f = placed.get(id);
   if (!f) return;
   placed.delete(id);
+  spots.delete(id);
   f();
 }
 

@@ -630,7 +630,7 @@ export default defineQuest({
     },
     run: {
       journal: 'Pothinus has put his moulds and all his lead into one sack, and he is running with it.',
-      objectives: [{ id: 'sack', text: 'Get the moulds: they are in the sack Pothinus ran off with', short: 'Get the sack with the moulds' }],
+      objectives: [{ id: 'sack', text: 'Get the moulds: they are in the sack Pothinus ran off with', short: 'Get the sack with the moulds', target: { kind: 'item', id: 'tess-dropped' } }],
       next: 'choose',
     },
     yard: {
