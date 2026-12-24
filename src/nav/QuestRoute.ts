@@ -359,7 +359,10 @@ export class QuestRoute implements System {
     if (!it) return [];
     const out: DoorLink[] = [];
     for (const def of it.all()) {
-      for (const d of def.doors ?? []) {
+      const doors = def.doors ?? [];
+      // A named room's street door is hung on the front of its house, not listed here: the way in is the way out, backwards.
+      const hung = !doors.some((d) => d.from === null && d.to.interior === def.id);
+      for (const d of doors) {
         const at = typeof d.at === 'function' ? d.at(this.game) : d.at;
         const to = typeof d.to.position === 'function' ? d.to.position(this.game) : d.to.position;
         if (!at || !to) continue;
@@ -368,6 +371,7 @@ export class QuestRoute implements System {
         if (!atW || !exitW) continue;
         // A locked door is still the way (the quest opens it); the route leads to it.
         out.push({ id: d.id, from: d.from, to: d.to.interior, at: { x: atW.x, y: atW.y, z: atW.z }, exit: { x: exitW.x, y: exitW.y, z: exitW.z } });
+        if (hung && d.from === def.id && d.to.interior === null) out.push({ id: `into:${def.id}`, from: null, to: def.id, at: { x: exitW.x, y: exitW.y, z: exitW.z }, exit: { x: atW.x, y: atW.y, z: atW.z } });
       }
     }
     return out;

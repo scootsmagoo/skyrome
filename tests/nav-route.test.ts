@@ -388,6 +388,24 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(cut.length).toBe(0);
   });
 
+  it('leads to a room whose street door is hung on its front: the way in is the way out, backwards', () => {
+    const { game } = fakeGame(gridGraph(10, 10));
+    const room = { id: 'shop', doors: [{ id: 'shop:out', from: 'shop', at: { x: 0, y: 0, z: 1 }, to: { interior: null, position: () => ({ x: 100, y: 0, z: 101 }) } }] };
+    (game as unknown as { interiors: unknown }).interiors = {
+      current: () => null,
+      cellAt: () => null,
+      all: () => [room],
+      toWorld: (_: string, v: { x: number; y: number; z: number }) => ({ x: v.x + 100, y: v.y - 100, z: v.z + 90 }),
+      routeWorld: () => [],
+    };
+    const r = new QuestRoute(game, () => ({ ...goalAt(100, 92), y: -100, target: { kind: 'location', id: 'interior:shop:table' } }));
+    run(r, 1);
+    expect(r.status).toBe('direct'); // (the room has no walking lines)
+    expect(r.legs.map((l) => [l.cell, l.door])).toEqual([[null, 'into:shop'], ['shop', null]]);
+    expect(r.legs[0].line.x(r.legs[0].line.n - 1)).toBeCloseTo(100);
+    expect(r.legs[0].line.z(r.legs[0].line.n - 1)).toBeCloseTo(101);
+  });
+
   it('works out only the doors while every route display is off', () => {
     const { game, data } = fakeGame(gridGraph(10, 10));
     data.routeOnMaps = false;

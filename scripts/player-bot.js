@@ -206,7 +206,7 @@
     // At a door on the way: use it.
     if (leg?.door && end && flat(next) < 2.2) {
       const link = route.doors().find((d) => d.id === leg.door);
-      const it = [...game.interactions.items].find((i) => i.id === leg.door) ?? nearestItem(link?.at, 1.2);
+      const it = [...game.interactions.items].find((i) => i.id === leg.door) ?? nearestItem(link?.at, leg.door.startsWith('into:') ? 2.6 : 1.2);
       if (it) return use(it), false;
     }
     // Moving, and no nearer for half a minute: the line on the ground leads nowhere.
