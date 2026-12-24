@@ -330,7 +330,7 @@ export class StreetRouter {
     off = 1.35,
     far = 220,
     maxExpand = 60000,
-    opts: { exitReach?: number; exitCost?: (node: number) => number } = {},
+    opts: { exitReach?: number; exitCost?: (node: number) => number; entryCost?: (node: number) => number } = {},
   ): number[] | null {
     if (this.n === 0) return null;
     const gen = ++this.gen;
@@ -348,7 +348,7 @@ export class StreetRouter {
     const entries = this.ends(ax, az, reach, far, this.entryList);
     if (!entries.length) return null;
     for (const k of entries) {
-      g[k] = Math.hypot(x[k] - ax, z[k] - az) * off;
+      g[k] = Math.hypot(x[k] - ax, z[k] - az) * off * (opts.entryCost ? opts.entryCost(k) : 1);
       came[k] = -1;
       seen[k] = gen;
       this.push(k, g[k] + Math.hypot(x[k] - bx, z[k] - bz));

@@ -279,6 +279,31 @@ describe('planner', () => {
     expect(gate).toBe(true);
   });
 
+  it('out of a court with its gate on the far side: starts from the street the gate is on when the near one cannot be walked to', () => {
+    const w = new FakeWorld();
+    // The same court, but the street behind it is walled off for the whole of the built grid.
+    w.wall(-60, 12, 180, 13);
+    w.wall(40, 12, 41, 44);
+    w.wall(79, 12, 80, 44);
+    w.wall(40, 43, 58, 44);
+    w.wall(62, 43, 80, 44);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(60, 30);
+    grid.buildAll();
+    const nodes: { id: number; x: number; z: number }[] = [];
+    const edges: [number, number, number][] = [];
+    for (const z of [0, 60]) for (let x = -120; x <= 120; x += 20) nodes.push({ id: nodes.length, x, z });
+    for (let i = 0; i < 12; i++) edges.push([i, i + 1, 4], [i + 13, i + 14, 4]);
+    edges.push([0, 13, 4], [12, 25, 4]);
+    const router = new StreetRouter({ nodes, edges });
+    const line = new Polyline();
+    const way: number[] = [];
+    streetLeg({ ...noDoors, router, grid }, { x: 60, y: 0, z: 18 }, { x: -118, y: 0, z: 1 }, line, way);
+    expect(nodes[way[0]].z).toBe(60);
+    // The first stretch goes out by the gate, not through the wall at z = 12.
+    for (let i = 1; i < line.n && line.z(i - 1) < 59; i++) expect(line.z(i)).toBeGreaterThan(12.9);
+  });
+
   it('draws a blocked link round on the grid, and cuts a walled one for another way', () => {
     // A 6 x 2 street grid 20 m apart; the link 2-3 (z = 0, x 40..60) is blocked on the grid.
     const router = new StreetRouter(gridGraph(6, 2));

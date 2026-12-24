@@ -264,18 +264,34 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
   // off any node that only makes the route double back on itself.
   let first = 0;
   if (grid && gridAt(a.x, a.z)) {
-    for (let k = Math.min(nodes.length - 1, PLAN.skipAhead); k > 0; k--) {
-      const n = nodes[k];
-      if (Math.hypot(X[n] - a.x, Z[n] - a.z) > PLAN.leadMax || !gridAt(X[n], Z[n])) continue;
-      if (clear(a.x, a.z, X[n], Z[n])) {
-        first = k;
-        break;
+    const straightTo = (list: number[]) => {
+      for (let k = Math.min(list.length - 1, PLAN.skipAhead); k >= 0; k--) {
+        const n = list[k];
+        if (Math.hypot(X[n] - a.x, Z[n] - a.z) > PLAN.leadMax || !gridAt(X[n], Z[n])) continue;
+        if (clear(a.x, a.z, X[n], Z[n])) return k;
+      }
+      return -1;
+    };
+    const roundTo = (n: number) => (gridAt(X[n], Z[n]) ? grid.findPath(a.x, a.z, X[n], Z[n], PLAN.gridExpand) : null);
+    let k = straightTo(nodes);
+    let p = k < 0 ? roundTo(nodes[0]) : null;
+    if (k < 0 && !p && grid.walks) {
+      // The nearest street is behind the houses and nothing says how to get to it: start from one that is
+      // really walked to (a back lane with one mouth).
+      const walk = grid.walks(a.x, a.z, PLAN.walkCells);
+      const entryCost = (n: number) => {
+        const w = walk(X[n], Z[n]);
+        return w < Infinity ? Math.max(1, w / Math.max(1, Math.hypot(X[n] - a.x, Z[n] - a.z))) : PLAN.exitBlocked * 2;
+      };
+      const again = router.routeBetween(a.x, a.z, b.x, b.z, PLAN.walkReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost, entryCost });
+      if (again && again.length) {
+        nodes = again;
+        k = straightTo(nodes);
+        p = k < 0 ? roundTo(nodes[0]) : null;
       }
     }
-    if (first === 0 && gridAt(X[nodes[0]], Z[nodes[0]]) && !clear(a.x, a.z, X[nodes[0]], Z[nodes[0]])) {
-      const p = grid.findPath(a.x, a.z, X[nodes[0]], Z[nodes[0]], PLAN.gridExpand);
-      if (p) for (let k = 0; k < p.length - 1; k++) out.push(p[k].x, NaN, p[k].z);
-    }
+    first = Math.max(0, k);
+    if (p) for (let j = 0; j < p.length - 1; j++) out.push(p[j].x, NaN, p[j].z);
   } else {
     while (first < nodes.length - 1 && doublesBack(a.x, a.z, X[nodes[first]], Z[nodes[first]], X[nodes[first + 1]], Z[nodes[first + 1]])) first++;
   }
