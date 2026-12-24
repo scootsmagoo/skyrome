@@ -152,6 +152,7 @@
 }
 .bk-flow p { margin: 0 0 0.75em; text-indent: 1.4em; white-space: pre-line; }
 .bk-flow p.first { text-indent: 0; }
+.bk-flow p.lines { text-indent: 0; text-align: left; hyphens: none; -webkit-hyphens: none; }
 .bk-flow p.first::first-letter { font-family: var(--sr-display); font-weight: 700; font-size: 3.1em; float: left; line-height: 0.8; margin: 0.1em 0.1em 0 0; color: var(--sr-parch-red); }
 .bk-head { text-align: center; margin-bottom: 1.1rem; break-inside: avoid; }
 .bk-title { font-family: var(--sr-display); font-weight: 700; font-size: 1.55rem; letter-spacing: 0.1em; line-height: 1.2; color: var(--sr-parch-ink); }
