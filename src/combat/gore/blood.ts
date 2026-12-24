@@ -16,6 +16,20 @@ const MAX_DECALS = 420;
 const GRAVITY = -9.8;
 const DOWN = { x: 0, y: -1, z: 0 };
 
+/**
+ * Droplets (and sparks) that fly at the camera: no bigger than at 2.3 m, and gone just before it, or
+ * a drop half a metre from the eye is a red disc across the fight. (three's points.glsl: `scale` is half
+ * the canvas' height, `size` metres.)
+ */
+export function smallAtTheEye(m: THREE.PointsMaterial): THREE.PointsMaterial {
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, size * scale / 2.3) * smoothstep(0.45, 1.1, -mvPosition.z);
+	#include <logdepthbuf_vertex>`);
+  };
+  m.customProgramCacheKey = () => 'small-at-the-eye';
+  return m;
+}
+
 export interface Spurt {
   anchor: THREE.Object3D;
   until: number;
@@ -80,7 +94,7 @@ export class BloodFx {
     geo.setDrawRange(0, 0);
     this.points = new THREE.Points(
       geo,
-      new THREE.PointsMaterial({ color: 0x8c0b08, size: 0.05, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false }),
+      smallAtTheEye(new THREE.PointsMaterial({ color: 0x8c0b08, size: 0.05, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false })),
     );
     this.points.frustumCulled = false;
     this.points.name = 'blood:drops';

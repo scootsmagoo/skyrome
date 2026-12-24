@@ -4,6 +4,7 @@
  * hit-stop holds the fighters still.
  */
 import * as THREE from 'three';
+import { smallAtTheEye } from './blood';
 
 const MAX = 120;
 const STEEL = new THREE.Color(3.2, 2.1, 0.9);
@@ -27,7 +28,7 @@ export class SparkFx {
       geo.setAttribute(name, attr);
     }
     geo.setDrawRange(0, 0);
-    this.points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.035, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.points = new THREE.Points(geo, smallAtTheEye(new THREE.PointsMaterial({ size: 0.035, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.points.name = 'combat:sparks';
     this.points.frustumCulled = false;
     this.points.visible = false;
