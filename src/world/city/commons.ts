@@ -5,7 +5,8 @@
  *
  * - level ground: plots fitted square to the street, each let to somebody (`USES`): never the same use twice within
  *   `APART` m while there is another that fits;
- * - slopes: scrub, rock and a dry-stone terrace where the ground allows one;
+ * - along the street a wall or a fence closes it off, with a way in at every path (`Fence`);
+ * - slopes: scrub, rock and dry-stone terraces where the ground allows them, a wall at the foot of a bank;
  * - trodden ways from the streets to every plot and across; what lies off them is weeds (`worn`, read by roads.ts
  *   `townGround`: the terrain draws it, nothing is laid on it).
  *
