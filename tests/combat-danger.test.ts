@@ -6,7 +6,7 @@
  */
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { MUGGING, NIGHT, StreetDanger } from '../src/combat/danger';
+import { ALONE_YIELDS_AT, MUGGING, NIGHT, StreetDanger, haggled } from '../src/combat/danger';
 import type { CombatSystem } from '../src/combat/CombatSystem';
 import type { Game } from '../src/core/Game';
 import { toGame } from '../src/world/coords';
@@ -170,5 +170,45 @@ describe('night muggers on the golden path (§13.3, §17.2)', () => {
     expect(w.danger.state).toBeNull();
     expect(w.subtitles.at(-1)).toContain('Leave it');
     expect(MUGGING.demand).toBeLessThanOrEqual(5);
+  });
+
+  it('beaten down once: haggling takes two fifths off, and never to nothing', () => {
+    expect(haggled(15)).toBe(9);
+    expect(haggled(1)).toBe(1);
+  });
+
+  it('the last of the pair gives up instead of running, and holds out the purse', () => {
+    const w = fakeWorld();
+    const notes: number[] = [];
+    Object.assign(w.player, { inventory: { denarii: 0, addDenarii: (n: number) => notes.push(n) } });
+    w.game.elapsed = 100;
+    w.danger.trigger('circus-north-capena', { x: 0, z: -6 });
+    const [a, b] = w.foes as unknown as { active: boolean; lastHitBy: string; tags: string[]; target: unknown; brain: { state: string; profile: { prefersFlee: boolean; yieldAt: number; fleeAt: number } } }[];
+    for (const f of [a, b]) Object.assign(f, { target: w.player, tags: ['street-danger'], brain: { state: 'engage', profile: { prefersFlee: true, yieldAt: 0.25, fleeAt: 0.15 } } });
+    a.lastHitBy = 'player';
+    w.danger.update(); // struck while they wait: a fight
+    w.danger.update();
+    expect(b.brain.profile.prefersFlee).toBe(true);
+    a.brain.state = 'flee';
+    w.danger.update();
+    expect(b.brain.profile).toMatchObject({ prefersFlee: false, yieldAt: ALONE_YIELDS_AT });
+    expect(a.brain.profile.prefersFlee).toBe(true);
+    // What he holds out is the same however often it is asked, and his own coins can be left to him.
+    const c = b as unknown as Parameters<typeof w.danger.surrender>[0];
+    let spared = 0;
+    const scene = w.danger.surrender(c, () => spared++)!;
+    expect(w.danger.surrender(c, () => spared++)!.text).toBe(scene.text);
+    const [total, his] = scene.text.match(/\d+/g)!.map(Number);
+    scene.opts[1].act();
+    expect([spared, notes]).toEqual([1, [total - his]]);
+    // Robbed before: it is the player's own purse, a denarius short, and all of it if asked for.
+    w.danger.robbed(30.25);
+    const own = w.danger.surrender(c, () => spared++)!;
+    expect(own.opts[0].text).toContain('29');
+    own.opts[1].act();
+    expect(notes.at(-1)).toBe(30.25);
+    // Anyone else on his knees has no purse to hold out.
+    b.tags = [];
+    expect(w.danger.surrender(c, () => {})).toBeNull();
   });
 });

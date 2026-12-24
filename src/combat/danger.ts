@@ -469,28 +469,28 @@ export class StreetDanger {
     const ui = g.ui;
     if (!ui) return this.fight(e);
     const refuse = () => this.fight(e, REFUSED);
-    const ask = (text: string, opts: ChoiceOption[], none: () => void) => ui.openDialogue(new ChoiceView(lead.id, lead.name, lead.title, text, opts, none, 'npc'));
+    const ask = (text: string, opts: ChoiceOption[], who: 'npc' | 'narrator' = 'npc') => ui.openDialogue(new ChoiceView(lead.id, lead.name, lead.title, text, opts, refuse, who));
     if (e.price <= 0) {
-      ask('“Nothing? What, nothing at all? We’ve been here since it got dark.”', [
+      ask('Nothing? What, nothing at all? We’ve been here since it got dark.', [
         { text: '“Sorry.”', act: () => this.letGo(e, 'No, it’s all right. Mind the step there, it’s loose.') },
         { text: '“Then come and take it.” (Fight)', act: refuse },
-      ], refuse);
+      ]);
       return;
     }
     const pay = (price: number) => ({ text: `Pay ${price} denarii`, act: () => this.pay(e, price) });
     const no = { text: 'Refuse (fight)', act: refuse };
     const less = haggled(e.price);
-    ask(`“It’s ${e.price} denarii. Put it on the ground and step back, and then you go that way and we go this way.”`, [
+    ask(`It’s ${e.price} denarii. Put it on the ground and step back, and then you go that way and we go this way.`, [
       pay(e.price),
       ...(less < e.price
         ? [{
             text: `“${less}?”`,
             // (the panel this one closes must be gone before the next opens)
-            act: () => queueMicrotask(() => e.phase === 'demand' && ask(`He looks at the other man. The other man shrugs. “${less}, then. It’s late.”`, [pay(less), no], refuse)),
+            act: () => queueMicrotask(() => e.phase === 'demand' && ask(`He looks at the other man. The other man shrugs. “${less}, then. It’s late.”`, [pay(less), no], 'narrator')),
           }]
         : []),
       no,
-    ], refuse);
+    ]);
   }
 
   private pay(e: Encounter, price: number) {
