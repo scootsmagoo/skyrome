@@ -69,7 +69,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }],
       footwear: 'calcei',
     },
-    barks: ['I could do it with one hand.', 'Give me a leg up. …Not now.', 'Is that my father?'],
+    barks: ['I could do it with one hand. I could do it now, only it’s nearly dinner.', 'Give me a leg up. …Not now.', 'Is that my father?'],
     tags: ['puer', 'dignitas:civis'],
   },
   {
@@ -112,7 +112,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'subligaculum', color: '#cfc4ad' }, { kind: 'balteus', color: '#5a4632' }],
       footwear: 'barefoot', weapon: 'pugio',
     },
-    barks: ['Who’s got the rope?', 'Mind, it’s sharp. I don’t know what it is.', 'Is that a hat?', 'Has anybody lost a sandal? A left one?'],
+    barks: ['What? Come round this side!', 'Mind, it’s sharp. I don’t know what it is.', 'Who’s got the rope? Has somebody got the rope?', 'Has anybody lost a sandal? A left one?'],
     tags: ['plebs', 'dignitas:peregrinus'],
   },
 ];

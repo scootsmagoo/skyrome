@@ -1195,7 +1195,7 @@ describe('lud-01-sacramentum: The Oath', () => {
   it('swearing the oath costs Infamia +20 and makes a tiro; a spared player is paid half and the quest ends', () => {
     const w = ludusWorld();
     w.rpg.quests.start('lud-01-sacramentum');
-    talk(w, 'npc-glaucus', 'To fight on your sand.', 'I’ll swear the oath.', 'Uri, vinciri');
+    talk(w, 'npc-glaucus', 'To fight on your sand.', 'I’ll swear the oath.', 'To be burned, bound');
     close(w);
     expect(flag(w, 'ludus-status')).toBe('auctoratus');
     expect(w.rpg.standing.infamia).toBeGreaterThanOrEqual(20);

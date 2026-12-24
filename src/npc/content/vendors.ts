@@ -76,7 +76,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#cc9a35' }, { kind: 'apron', color: '#e2dac6' }],
       footwear: 'soleae',
     },
-    barks: ['Chickpeas, hot.', 'Bucco. Two asses. I can see you.', 'An as for the wine, two for the better.', 'Who’s had the big ladle?', 'You’re sitting there and you’re not eating.'],
+    barks: ['Hot chickpeas, my lovelies! Come and sit!', 'Bucco. Two asses. I can see you.', 'An as for the wine, two for the better.', 'Who’s had the big ladle?', 'You with the lovely shoulders! You’re sitting there and you’re not eating!'],
     tags: ['vendor:popina', 'plebs', 'dignitas:libertus'],
   },
   {
@@ -102,7 +102,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }],
       footwear: 'soleae',
     },
-    barks: ['Mind the step!', 'Not there, I’ve done there.', 'Whose cake is this?', 'Out! …It’s that pigeon.'],
+    barks: ['Morning! Mind the step, it’s wet!', 'Who’s walked on that? I only did that this minute!', 'Whose cake is this?', 'Out! …It’s that pigeon.'],
     tags: ['vendor:aedituus', 'pious', 'dignitas:libertus'],
   },
   {
@@ -125,7 +125,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#f2eee4' }, { kind: 'palla', color: '#a5916c' }],
       footwear: 'soleae',
     },
-    barks: ['Next! Who’s next? Who’s worst?', 'Keep it up. Higher than your head.', 'Somebody hold his feet.'],
+    barks: ['“Patient, shouting. Outside.” Next!', 'Keep it up. Higher than your head.', 'Somebody hold his feet.'],
     tags: ['vendor:medicus', 'greek'],
   },
   {
@@ -342,7 +342,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#c77b83' }, { kind: 'palla', color: '#6b3a6e' }],
       footwear: 'soleae',
     },
-    barks: ['Shut that door!', 'Rose oil! Nard! It’s mostly nard!', 'Who’s been eating onions?'],
+    barks: ['Come in, dear, and shut that door.', 'Rose oil! Nard! It’s mostly nard!', 'Who’s been eating onions?'],
     tags: ['vendor:seplasiarius', 'dignitas:libertus'],
   },
   {
@@ -419,7 +419,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#5e9a8a' }],
       footwear: 'calcei',
     },
-    barks: ['Hold still.', 'Has anybody seen a grey thread?', 'It’ll drop. Give it a day.', 'Don’t sit down in it!'],
+    barks: ['Would you be so very kind as to keep still?', 'Has anybody seen a grey thread?', 'It will drop, I do assure you. One gives it a day.', 'Please, please don’t sit down in it.'],
     tags: ['vendor:vestiarius', 'dignitas:libertus'],
   },
 ];

@@ -47,7 +47,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#e2dac6' }, { kind: 'balteus', color: '#3b2a1c' }],
       footwear: 'barefoot', weapon: 'fustis',
     },
-    barks: ['Whose foot is that?', 'Elbow! Elbow!', 'Again. …No. Again.', 'Put that down, you’ll hurt the post.', 'Who taught you that? Was it me?'],
+    barks: ['Whose foot is that?', 'Elbow! Elbow!', 'Again. …No. Again. And the foot. …And again.', 'Put that down, you’ll hurt the post.', 'Who taught you that? Was it me?'],
     tags: ['gladiator', 'arena-fan', 'rudiarius'],
   },
   {
@@ -95,7 +95,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#f2eee4' }, { kind: 'apron', color: '#cfc4ad' }],
       footwear: 'soleae',
     },
-    barks: ['Next! Bring the bit with you!', 'Don’t pick at it!', 'Who moved my saw?', 'Shut the curtain, he’s shy.'],
+    barks: ['Next! Bring the bit with you!', 'Don’t pick at it!', 'Look at the door! …There. All done.', 'Shut the curtain, he’s shy.'],
     tags: ['vendor:medicus', 'greek'],
   },
   {
@@ -151,7 +151,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4', trim: '#9e3b2e' }],
       footwear: 'soleae', weapon: 'fustis',
     },
-    barks: ['Apart!', 'One more like that and you’re out!', 'Who’s bleeding? Put your hand up!', 'That’s a finger! He’s put a finger up! Stop!'],
+    barks: ['Apart!', 'One more like that and you’re out!', 'Eighteen wins! …No, that’s him. Who are you?', 'That’s a finger! He’s put a finger up! Stop!'],
     tags: ['rudiarius', 'arena-fan'],
   },
   {
@@ -221,7 +221,7 @@ const npcs: NpcDef[] = [
     combat: NEREUS_PROFILE,
     services: [],
     trainer: { skill: 'spear', maxLevel: 40 }, // after lud-01 completes (his dialogue gates it)
-    barks: ['After you.', 'I do beg your pardon.', 'Has anybody seen the other end of this?', 'Good morning, Pullus. Good morning, Auctus.'],
+    barks: ['After you.', 'I do beg your pardon.', 'Has anybody seen the other end of this?', 'Good day, Pullus. Good day, Auctus. After you.'],
     tags: ['gladiator', 'retiarius', 'boss-nereus'],
   },
 ];
