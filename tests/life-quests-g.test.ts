@@ -688,6 +688,16 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     expect(w.unstaged).toEqual(expect.arrayContaining(['npc-stichus-actor']));
   });
 
+  it('the steward comes to whoever has waited on the bridge since before the third hour', () => {
+    const w = world();
+    toBridge(w);
+    waitUntil(w, 5);
+    goTo(w, 'pons-fabricius');
+    expect(w.staged.map((s) => s.id)).not.toContain('npc-stichus-actor');
+    waitUntil(w, 7); // the clock strikes; it is eight before anybody asks again
+    expect(w.staged.map((s) => s.id)).toContain('npc-stichus-actor');
+  });
+
   it('two proofs and a bribe of 10 den.', () => {
     const w = world();
     toBridge(w);

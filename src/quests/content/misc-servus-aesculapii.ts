@@ -77,8 +77,14 @@ function addProof(q: QuestContext, who: Witness) {
   else if (have.length >= 3) q.completeObjective('more');
 }
 
-/** Third hour to about the fifth: the steward is on the bridge. */
-const bridgeHours = (q: QuestContext) => between(q.game.time?.hour ?? 12, 'h3', 'h5');
+/**
+ * Third hour to about the fifth: the steward is on the bridge. He is there half an hour early, because this is asked
+ * when the clock strikes: whoever waited on the bridge until 07:15 stood there alone until 08:00.
+ */
+const bridgeHours = (q: QuestContext) => {
+  const h = q.game.time?.hour ?? 12;
+  return between(h, 'h3', 'h5') || between(h + 0.5, 'h3', 'h5');
+};
 
 function stageSteward(q: QuestContext) {
   const heading = Math.PI * 0.85;

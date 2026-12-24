@@ -37,8 +37,8 @@ const REX = ['npc-rex-cloacae', 'npc-rex-cloacae~foe'];
 const LANDING = 'cloaca-maxima-outlet';
 
 const hour = (q: QuestContext) => q.game.time?.hour ?? 12;
-/** After the second watch begins and before it is nearly dawn. */
-const bathThievesAbout = (q: QuestContext) => hour(q) >= 21.55 || hour(q) < 2.45;
+/** The second watch until it is nearly dawn; from the clock's 21, for whoever is standing there already (it is asked on the hour). */
+const bathThievesAbout = (q: QuestContext) => hour(q) >= 21 || hour(q) < 2.45;
 
 function watched(q: QuestContext) {
   if (q.stage === 'start' && bathThievesAbout(q) && q.game.locations?.isInside?.('shrine-venus-cloacina')) {
