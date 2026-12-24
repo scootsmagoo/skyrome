@@ -415,7 +415,7 @@ const eye = defineDialogue({
   nodes: {
     ey0: { speaker: 'narrator', text: 'Everybody has put a hand up over one eye.', choices: eyes() },
     eyNew: { speaker: 'narrator', text: 'Modestus is looking at you. He has a hand ready.', choices: eyes() },
-    eyMard: { speaker: 'narrator', text: 'Mardonius is across the aisle. He taps with one finger, so that you’ll see which. It’s his left.', effects: (c) => c.setFlag('mq07-shown', true), choices: eyes() },
+    eyMard: { speaker: 'narrator', text: 'Mardonius is further along. He has turned round to look for you, and he taps with one finger, so that you’ll see which. It’s his left.', effects: (c) => c.setFlag('mq07-shown', true), choices: eyes() },
     eyL: { speaker: 'narrator', text: 'You cover the left. Modestus covers his left.', end: true },
     eyR: { speaker: 'narrator', text: 'You cover the right. Modestus covers his right. Nobody else has.', end: true },
     eyB: { speaker: 'narrator', text: 'It goes dark. Somebody beside you whispers, “Is it over?”', end: true },

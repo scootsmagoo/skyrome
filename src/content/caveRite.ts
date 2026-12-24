@@ -5,7 +5,7 @@
  * beside them (Modestus) has not been told either, and does whatever the player does, right or wrong.
  *
  * Each beat gives the others their pose at once; the player has WINDOW seconds, and what they are doing
- * at the end of it counts. The eye is a question (dialogue mq07-eye): Mardonius, across the aisle, shows
+ * at the end of it counts. The eye is a question (dialogue mq07-eye): Mardonius, further along, shows
  * them. Three mistakes and the Father stops, and it is Mardonius who says "They're with me." Nothing here
  * can be failed; how it went is the flag mq07-rite ('clean' | 'near' | 'vouched').
  *
@@ -67,7 +67,7 @@ const rites = new WeakMap<Game, CaveRite>();
 export const currentRite = (g: Game): CaveRite | undefined => rites.get(g);
 
 /** The bench beside Modestus: where the player stands (world), and the way to the relief. */
-export function ritePlace(g: Game): { at: THREE.Vector3; ahead: THREE.Vector3 } | null {
+export function ritePlace(g: Game): { at: THREE.Vector3; ahead: THREE.Vector3; /** The aisle's middle, on the floor. */ axis: THREE.Vector3 } | null {
   const spot = (n: string) => g.interiors?.spot(MITHRAEUM, n)?.position ?? null;
   const father = spot('father');
   const entry = spot('entry');
@@ -80,7 +80,7 @@ export function ritePlace(g: Game): { at: THREE.Vector3; ahead: THREE.Vector3 } 
   const along = (by.x - entry.x) * ahead.x + (by.z - entry.z) * ahead.z + 1.2;
   const side = new THREE.Vector3(by.x - entry.x, 0, by.z - entry.z).addScaledVector(ahead, -((by.x - entry.x) * ahead.x + (by.z - entry.z) * ahead.z));
   if (side.lengthSq() > 0) side.normalize();
-  return { at: entry.clone().addScaledVector(ahead, along).addScaledVector(side, 0.45), ahead };
+  return { at: entry.clone().addScaledVector(ahead, along).addScaledVector(side, 0.45), ahead, axis: entry.clone() };
 }
 
 export class CaveRite {
@@ -153,9 +153,12 @@ export class CaveRite {
     const s = this.q.game.interiors?.spot(MITHRAEUM, spot);
     const place = ritePlace(this.q.game);
     if (!s || !place) return;
-    // On their feet they face the god, not each other; on their benches they face the aisle.
+    // On their feet they are down in the aisle, off the bench, and face the god, not each other.
+    const at = s.position.clone().sub(place.axis).setY(0);
+    const off = at.addScaledVector(place.ahead, -at.dot(place.ahead));
+    const on = s.position.clone().addScaledVector(off, off.length() > 0.75 ? 0.75 / off.length() - 1 : 0).setY(place.axis.y);
     const h = Math.atan2(place.ahead.x, place.ahead.z);
-    stage(this.q.game, id, s.position, h + (p.turned ? Math.PI : 0), p.loop);
+    stage(this.q.game, id, on, h + (p.turned ? Math.PI : 0), p.loop);
   }
 
   /** What the player is doing now, as one of the poses. */

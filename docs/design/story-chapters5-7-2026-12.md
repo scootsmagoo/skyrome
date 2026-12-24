@@ -257,7 +257,7 @@ happens in all of them is in `docs/STORY.md`.
 |---|---|
 | (An old man with a soldier's back is trimming the lamps under the painted bull.) This is the god's house, stranger. You're not one of his. | You want the baths. They're next door. I say next door. It's the door after. |
 | Mardonius. A Lion of this cave. He brought guests to the god's table: a Syrian with rings and a Chaldaean. […] And now I hear men in the Forum calling Mithras a Persian god, a god for traitors. | Mardonius. I've not seen it done. I've seen the pepper man hand him a purse, and I've heard him say, you shouldn't have. / He makes the others laugh. He has made me laugh, twice, and I didn't want to. |
-| *(You go to him and he draws a knife.)* | *You have to sit through the supper first. Nobody has told you the rite. They all go down; so you go down, and the new man beside you goes down because you did.* **Modestus:** Which eye? Which eye is it? *Mardonius is across the aisle. He taps with one finger, so that you'll see which.* |
+| *(You go to him and he draws a knife.)* | *You have to sit through the supper first. Nobody has told you the rite. They all go down; so you go down, and the new man beside you goes down because you did.* **Modestus:** Which eye? Which eye is it? *Mardonius is further along. He has turned round to look for you, and he taps with one finger, so that you'll see which.* |
 | | *Three mistakes.* **Cassius Ursus:** Who brought these two? **Mardonius:** They're with me, Father. It's their first. |
 
 ## 18. Mardonius
