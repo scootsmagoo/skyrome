@@ -314,6 +314,59 @@ interface PaveShape {
   core?: Conv[];
 }
 
+/** Footprints unpacked at once (PackedShape): a few cells' worth. */
+const UNPACKED_MAX = 400;
+const unpacked = new Set<PackedShape>();
+
+/**
+ * A surface's convex pieces as one array of numbers, made into Convs again only while something near it is built or asked
+ * about. As objects the footprints of every street of the city were 40 MB of small arrays.
+ */
+class PackedShape implements PaveShape {
+  readonly id: number;
+  readonly order: number;
+  readonly pts: Vec2[];
+  readonly w: number;
+  readonly poly: boolean;
+  readonly minX: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxZ: number;
+  private readonly xz: Float64Array;
+  /** Corners of each piece, the core's after the whole's. */
+  private readonly sizes: Uint8Array;
+  private readonly whole: number;
+  private live: { pieces: Conv[]; core?: Conv[] } | null = null;
+
+  constructor(s: PaveShape) {
+    ({ id: this.id, order: this.order, pts: this.pts, w: this.w, poly: this.poly, minX: this.minX, minZ: this.minZ, maxX: this.maxX, maxZ: this.maxZ } = s);
+    const all = [...s.pieces!, ...(s.core ?? [])];
+    this.whole = s.core ? s.pieces!.length : -1;
+    this.sizes = Uint8Array.from(all, (c) => c.pts.length);
+    this.xz = Float64Array.from(all.flatMap((c) => c.pts.flat()));
+  }
+
+  private open() {
+    if (this.live) return this.live;
+    if (unpacked.size >= UNPACKED_MAX) {
+      for (const s of unpacked) s.live = null;
+      unpacked.clear();
+    }
+    unpacked.add(this);
+    let k = 0;
+    const all = Array.from(this.sizes, (n) => makeConv(Array.from({ length: n }, (): Vec2 => [this.xz[k++], this.xz[k++]])));
+    return (this.live = this.whole < 0 ? { pieces: all } : { pieces: all.slice(0, this.whole), core: all.slice(this.whole) });
+  }
+
+  get pieces(): Conv[] {
+    return this.open().pieces;
+  }
+
+  get core(): Conv[] | undefined {
+    return this.open().core;
+  }
+}
+
 /** The footprints of every street surface of the city (2D), bucketed for point queries. */
 export class PavingIndex {
   readonly shapes: PaveShape[] = [];
@@ -358,6 +411,7 @@ export class PavingIndex {
   extend(id: number, polys: readonly Vec2[][]) {
     const s = this.shapes[id];
     if (!s?.pieces) return;
+    if (s instanceof PackedShape) throw new Error('PavingIndex: extend after pack');
     for (const q of polys) {
       const c = makeConv(q);
       s.pieces.push(c);
@@ -367,6 +421,13 @@ export class PavingIndex {
       s.maxZ = Math.max(s.maxZ, c.maxZ);
     }
     this.bucket(s);
+  }
+
+  /** Every surface is registered (no `extend` after this): keep the footprints packed. */
+  pack() {
+    this.shapes.forEach((s, i) => {
+      if (s.pieces && !(s instanceof PackedShape) && s.pieces.every((c) => c.pts.length < 256)) this.shapes[i] = new PackedShape(s);
+    });
   }
 
   private bucket(s: PaveShape) {
@@ -928,6 +989,12 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     const worldAt = (lx: number, lz: number): [number, number] => [pz.center[0] + Math.cos(rot) * lx + Math.sin(rot) * lz, pz.center[1] + Math.cos(rot) * lz - Math.sin(rot) * lx];
     const level = (lx: number, lz: number, h = 1.2) => {
       const g = (a: number, b: number) => { const [wx, wz] = worldAt(a, b); return H(wx, wz); };
+      // (Nor does it stand in a house: a square's edge cells may lie just inside the next block's outline.)
+      const [x, z] = worldAt(lx, lz);
+      for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) {
+        const own = plan.grid.owner[Math.max(0, plan.grid.index(x + dx, z + dz))] - 2_000_000;
+        if (own >= 0 && plan.blocks[own]?.kind === 'built' && pointInPoly(x, z, plan.blocks[own].outline)) return false;
+      }
       return Math.abs(g(lx + h, lz) - g(lx - h, lz)) <= 0.5 && Math.abs(g(lx, lz + h) - g(lx, lz - h)) <= 0.5;
     };
     const fixture = fixHi - fixLo <= 0.8;
@@ -1004,6 +1071,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     spec.apronStart = start;
     spec.apronEnd = end;
   }
+  pave.pack();
 
   return { cells, junctions, spots, runs, lamps, carts, stairPaths };
 }

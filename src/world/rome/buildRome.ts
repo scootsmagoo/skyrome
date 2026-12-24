@@ -167,7 +167,9 @@ export async function buildRome(game: Game, opts: BuildRomeOptions = {}) {
   const lmShare = 0.55 / (1 + extraWeight);
   report(0.3, 'Raising the monuments');
   await buildLandmarks(game, terrainLandmarks(hm.profile), hm, {
-    bounds: landmarkBounds,
+    // Those at the city's edge as well (the player can walk to them): their plots were left empty. They stand on the ground as
+    // it is: levelling it for them (pads) would deal the whole plan's plots out anew.
+    bounds: lite.area ? landmarkBounds : atlas.CITY_BOUNDS,
     // Phones build the priority-2 landmarks at their low detail too (gfx/mobileLite: boot memory).
     highDetailPriority: extent === 'core' && !lite.detail ? 2 : 1,
     onProgress: (d, t, name) => report(0.3 + lmShare * (d / t), name),
