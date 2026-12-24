@@ -1,7 +1,7 @@
 /**
  * CityBlockFiller: fills a city block (polygon in game coordinates) with lots facing the streets
- * around it — insulae, domus, small shop rows, the odd horrea — leaving interior yards, alleys and
- * small piazzas with fountains and shrines. Works on sloping terrain (each lot gets its own floor
+ * around it, wall to wall (ring.ts) — insulae, domus, small shop rows, the odd horrea — and closes
+ * the court behind them with walls and gates (enclosure.ts). Works on sloping terrain (each lot gets its own floor
  * level at the highest sidewalk point of its frontage, with plinths/stepped foundations below).
  *
  *   const r = new CityBlockFiller().fill(poly, { density: 0.8, wealth: 0.3, seed: 7, heightAt });

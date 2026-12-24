@@ -69,8 +69,10 @@ placeAndRegister(game, 'subura3', r.builder.build('subura3'), r.builder.collider
 ```
 
 - The polygon is the block's **property line**, which is the outer edge of the sidewalks. Pass `streetWidth` if the polygon is street centrelines instead. Any orientation works; `frontEdges` and `sidewalkHeight` refer to the edges in the order you pass them.
-- Lots are walked along each frontage, longest edge first. Corners go to the first edge. Each lot is an insula, domus (more often when rich), a small `shops` row, `horrea` (`allowHorrea`), an `alley` gap or a small `piazza` (with a lacus or a compital shrine, benches, trees and a market-stall spot). Lots get their own floor level at the highest sidewalk point of their frontage, so slopes produce plinths and stepped foundations and nothing floats.
-- Party walls (lots touching each other) get no windows. Free sides on the block outline become corner lots with side-street shops. Leftover yards get wells, stacked amphorae, carts, troughs and `tree` spots. None of these, nor the yard surface, enter an `avoid` polygon (yard props stay their own radius away from it).
+- **The ring** (`ring.ts`): every street edge is filled from end to end with lots that share their side lines, so houses stand wall to wall. Where the street bends the line between two houses halves the angle; at a corner one house takes both streets. What no house can cover (too shallow, no street in front, a garden) is closed by a wall from house to house (`enclosure.ts`), and the court behind is reached through a gate. No yard lies open to the street and no wall ends in the air.
+- **Lots are quads** (`quad.ts`), not rectangles: a building is generated straight, then bent into its lot (`bendBuilding`). The front keeps its length, so doors and shops stay as built.
+- Each lot is an insula, domus (more often when rich), a small `shops` row or `horrea` (`allowHorrea`), with its own floor level at the highest sidewalk point of its frontage, so slopes produce plinths and stepped foundations and nothing floats.
+- Party walls get no windows. Corner houses have shops or shutters on the side street too. Sides into a court have bare windows without shutters, sills or stains (`InsulaSpec.court`). Leftover yards get wells, stacked amphorae, carts, troughs and `tree` spots. None of these, nor the yard surface, enter an `avoid` polygon (yard props stay their own radius away from it).
 - `planLots(polygon, opts)` is the pure, geometry-free layout, and it is unit-tested.
 
 ### LOD: `CityLOD` (`lod.ts`)
