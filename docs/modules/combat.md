@@ -162,8 +162,14 @@ game.combat.danger.trigger('vicus-tuscus-south'); // stage a night mugging now
   scatters and nearby guards fight you. With a bounty, a guard who sees you walks up ("Stop right
   there!") and talks: pay the fine, a word (bounty under 200), a bribe (a corruptible guard, 200 or
   less), the Carcer (days pass, you walk out at its door), or resist (+50 %, guards attack on
-  sight). Walking away from the talk is resisting; running from the guard adds 10 %. At 1,000 or
-  more guards attack on sight; hold Y while they fight you to give up into the same talk. The
+  sight for a game hour, `CRIME.resistHours`, then come to arrest again). Walking away from the talk is resisting; running from the guard adds 10 %. At 1,000 or
+  more guards attack on sight; hold Y while they fight you to give up into the same talk.
+  **Accidents:** a stray blow on a bystander while a real enemy is on you (`CombatCore.accident`,
+  `TIMING.graze`) is a scratch and a yelp (`combat:graze`: they swear and run), no assault. Aimed at
+  them (lock or aim assist), the same person again after 1.5 s, or a fourth mishap in a minute is one.
+  **It ends:** the watch fighting over a bounty under 1,000 lowers its arms once you have struck nobody
+  for 5 s and comes to talk (`LAW.standOff`); you stop being "the aggressor" 20 s after the last blow on
+  an innocent, once out of the fight; an NPC who loses you and gives up the search is no longer your enemy. The
   condemnation *ad ludum* has no bouts yet, so a murderer serves the longest Carcer term instead.
 - **Gore** (`src/combat/gore/`, Settings → Gameplay → Gore: *Ultra* by default, *Normal*, *Off*).
   Every blow that draws blood sprays droplets and leaves splats (more for a blade than a club); the

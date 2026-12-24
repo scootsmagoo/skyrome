@@ -774,7 +774,9 @@ export class CombatCore {
     // sneak bonus unless the player was deliberately sneaking.
     const bystander = att.isPlayer && !def.isPlayer && !this.hostile(att, def);
     if (bystander && def.active) {
+      if (this.accident(att, def)) return this.graze(att, def);
       att.aggressor = true;
+      this.lastAssaultAt = now;
       this.env.emit('combat:assault', { attackerId: att.id, victimId: def.id, lawfulVictim: def.lawful });
     }
     if (now < def.iframesUntil) {
@@ -963,6 +965,45 @@ export class CombatCore {
       this.engage(def, att);
       if (wasIdle) this.callHelp(def);
     }
+  }
+
+  /** The mishaps of the last minute (their times) and who was hit in them, and when first. */
+  private readonly mishaps: number[] = [];
+  private readonly grazed = new Map<string, number>();
+  private lastAssaultAt = -Infinity;
+
+  /** Was this blow on a bystander a stray one in a fight with real enemies (TIMING.graze)? Records it if so. */
+  private accident(att: Combatant, def: Combatant): boolean {
+    const G = TIMING.graze;
+    const now = this.now;
+    // Meant for them, from hiding, or by someone who already set upon people here: no accident.
+    if (att.aggressor || att.sneaking || att.assist === def || att.lockTarget === def) return false;
+    if (!this.list.some((o) => o !== def && !o.isPlayer && o.active && o.target === att && dist2D(o.position, att.position) <= G.foeWithin)) return false;
+    while (this.mishaps.length && now - this.mishaps[0] > G.memory) this.mishaps.shift();
+    for (const [id, t] of this.grazed) if (now - t > G.memory) this.grazed.delete(id);
+    const first = this.grazed.get(def.id);
+    if (first !== undefined && now - first > G.spree) return false;
+    const last = this.mishaps[this.mishaps.length - 1];
+    if (last === undefined || now - last > G.spree) {
+      if (this.mishaps.length >= G.most) return false;
+      this.mishaps.push(now);
+    }
+    if (first === undefined) this.grazed.set(def.id, now);
+    return true;
+  }
+
+  /** A scratch and a fright: they yelp and flinch, and the NPC module sees them off ('combat:graze'). No fight, no crime. */
+  private graze(att: Combatant, def: Combatant) {
+    const v = def.vitals;
+    const hurt = Math.min(v.health.max * TIMING.graze.damage, v.health.current * 0.5);
+    if (hurt > 0 && !v.invulnerable) v.damage(hurt, att.id);
+    def.lastHitAt = this.now;
+    const toAtt = angleTo(def.heading, att.position.x - def.position.x, att.position.z - def.position.z);
+    if (!def.action) def.view?.play(hitClipFor(toAtt));
+    def.view?.impact?.(def.position.x - att.position.x, def.position.z - att.position.z, 0.4);
+    this.env.sfx('hit.punch', this.chest(def), 0.6);
+    this.env.sfx(this.voice(def, 'pain'), this.chest(def), 1);
+    this.env.emit('combat:graze', { attackerId: att.id, victimId: def.id });
   }
 
   /**
@@ -1363,6 +1404,8 @@ export class CombatCore {
     }
     // Bosses fight alone (adds are scripted, §13.2).
     if (I.shout && c.profile?.tier !== 'boss') this.callHelp(c);
+    // He lost his foe and gave up the search: not someone's enemy for the rest of the day (nor held by the fight).
+    if (b.givenUp && !c.keepDriven && c.target && !c.action) this.disengage(c);
     if (I.phase) this.env.emit('combat:phase', { actorId: c.id, phase: I.phase });
     if (c.target && !c.drawn && !c.action && b.state !== 'flee') this.setDrawn(c, true);
     // An archer done shooting takes up its melee weapon again.
@@ -1954,6 +1997,8 @@ export class CombatCore {
       }
     } else if (now >= this.playerCombatUntil) this.recentFoes.clear();
     const inC = p.active && now < this.playerCombatUntil;
+    // The trouble the player started is over: the next fight is judged on its own (what the law is owed, the bounty keeps).
+    if (p.aggressor && !inC && now - this.lastAssaultAt > TIMING.aggressorMemory) p.aggressor = false;
     if (!p.ownsVitals) p.vitals.inCombat = inC;
     if (inC !== this.wasInCombat) {
       this.wasInCombat = inC;

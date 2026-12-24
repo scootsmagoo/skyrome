@@ -937,12 +937,12 @@ export class CombatSystem implements System, PlayerCombatHost {
     return this.core.playerInCombat;
   }
 
-  /** Did the player start the current trouble (an assault on someone who wasn't an enemy)? */
   /** The combat module's seeded random number (0..1). */
   rngNext(): number {
     return this.rng.next();
   }
 
+  /** Did the player start the current trouble (an assault on someone who wasn't an enemy)? */
   get playerAggressor(): boolean {
     return !!this.playerC?.aggressor;
   }

@@ -262,6 +262,8 @@ export const BARTER = {
 /** §14.1 Crime and bounty. */
 export const CRIME = {
   attackOnSight: 1000,
+  /** After resisting arrest the watch attacks on sight this long (game hours: 20 to the real hour); below attackOnSight it then comes to arrest again. */
+  resistHours: 1,
   /** Fugitivarii (3 hunters and a Molossian hound) come for you at or above this. */
   hunters: 2000,
   /** Carcer: ceil(bounty / 100) days, at most 10; citizens serve 25% less. */

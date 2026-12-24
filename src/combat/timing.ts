@@ -94,6 +94,15 @@ export const TIMING = {
   playerKnockout: 6,
   /** inCombat: a hostile aware of the player within 40 m at any moment in the last 8 s (§6). */
   inCombat: { radius: 40, memory: 8 },
+  /**
+   * A stray blow on a bystander in a fight with real enemies is an accident (CombatCore.accident):
+   * `foeWithin` m of a foe who has the player, not aimed at. Blows within `spree` s of each other are
+   * one mishap; the same person again, or more than `most` mishaps within `memory` s, is an assault.
+   * It takes `damage` of their health and never more than leaves them on their feet.
+   */
+  graze: { foeWithin: 8, spree: 1.5, memory: 60, most: 3, damage: 0.12 },
+  /** The player stops being the one who started it this long after the last blow on an innocent, once out of the fight (s). */
+  aggressorMemory: 20,
   /** Code displacement (no root motion, §6.15), metres over the clip's active part. */
   steps: { light: 0.3, power: 0.5, lunge: 1.5, back: -1.5, riposte: 0.6, bash: 0.4, staggerShort: -0.5, staggerLong: -1, blockImpact: -0.2, knockdown: -1, knockLight: -0.3, knockPower: -0.8 },
   /**

@@ -125,6 +125,10 @@ export class CombatBrain {
   private waitForOpening = false;
   private lastStruck = -Infinity;
   private gaveUp = false;
+  /** Lost sight of the foe and gave up the search. */
+  get givenUp(): boolean {
+    return this.gaveUp;
+  }
   private hopRolled = false;
   private dart = false;
   private hopBackAt = Infinity;
