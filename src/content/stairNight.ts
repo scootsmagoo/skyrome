@@ -502,7 +502,7 @@ export class StairNight {
    */
   private lights(on: boolean) {
     const lamps = cellLamps(this.q.game, STAIR_CELL);
-    const lit = on ? [4, 4, 0.24, 5] : [2.6, 1.5, 7, 0];
+    const lit = on ? [4, 4, 0.24, 5] : [2.6, 1, 7, 0];
     lamps.forEach((l, i) => l.setIntensity(lit[i] ?? 0));
   }
 
