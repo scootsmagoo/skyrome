@@ -32,7 +32,7 @@ import type { Game } from '../../core/Game';
 import { createDedication, type Dedication } from '../../content/dedication';
 import { actorExists, hint, holdPose, hourOf, placeExamine, placePosition, removeExamine, say, spawnEnemyAt, stage, unstage, walkTo } from '../../content/director';
 import { BITUS_PROFILE, DACIAN_KNIFE_PROFILE } from '../../content/profiles';
-import { carryBier, dropBier } from '../../content/bier-carry';
+import { carryBier, dropBier, holdBier } from '../../content/bier-carry';
 import { FUNUS_PLAYER, createFunus, gateHeading, gatePoint, type Funus, type FunusPart } from '../../content/funus';
 import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
@@ -606,8 +606,12 @@ function stageFuneral(q: QuestContext, part: FunusPart): boolean {
   if (!funusFor(g).set(part, { gemellus: !!q.flag('gemellus-home'), wreath: !q.vars.wreathGone })) return false;
   q.vars.part = part;
   if (part === 'wait' && q.isObjectiveDone('bier')) placeBier(q);
+  if (part === 'arch') holdBier(g);
   // (a save from before he was carried past the oxen on foot)
-  if (part === 'grave') q.completeObjective('left');
+  if (part === 'grave') {
+    dropBier();
+    q.completeObjective('left');
+  }
   return true;
 }
 

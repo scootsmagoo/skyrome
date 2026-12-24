@@ -47,12 +47,15 @@ const OX = { x: -0.95, z: -5.05 };
 
 let owner: Game | null = null;
 let stop: (() => void) | null = null;
+let holding: (() => void)[] = [];
 
 export const carrying = (g: Game) => owner === g && !!stop;
 
 export function dropBier() {
   stop?.();
   stop = null;
+  for (const f of holding) f();
+  holding = [];
   owner = null;
 }
 
@@ -308,12 +311,20 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
   return true;
 }
 
+/** Stopped behind the cart: it stays on their shoulders while they argue (the player's too, unless they walk off). */
+export function holdBier(g: Game) {
+  dropBier();
+  const at = gatePoint(g, FUNUS_PLAYER.arch.x, FUNUS_PLAYER.arch.z);
+  const near = () => !!at && Math.hypot(g.player.position.x - at.x, g.player.position.z - at.z) < 1;
+  holding = handsOn(g, g.actors?.get?.('tableau:aquarius') ? 'tableau:aquarius' : 'npc-gemellus', () => true, near);
+}
+
 /** The four hands on the poles, wherever the bearers are. */
-export function handsOn(g: Game, fourth: string, on: () => boolean): (() => void)[] {
+function handsOn(g: Game, fourth: string, on: () => boolean, mine = on): (() => void)[] {
   const pole = UP + 0.02;
   const right = { R: { at: [-0.12, pole, 0.24], along: [0, 0, 1] } } as const;
   const left = { L: { at: [0.12, pole, 0.24], along: [0, 0, 1] } } as const;
   const avatar = (id: string) => () => (id === 'player' ? g.player?.avatar : g.actors?.get?.(id)?.avatar);
   // (the two on the left have it on the right shoulder)
-  return [['player', right], [fourth, right], ['npc-marius-fuscus', left], ['npc-mardonius', left]].map(([id, arms]) => holdUp(g, avatar(id as string), () => (on() ? (arms as typeof right) : null)));
+  return [['player', right], [fourth, right], ['npc-marius-fuscus', left], ['npc-mardonius', left]].map(([id, arms]) => holdUp(g, avatar(id as string), () => ((id === 'player' ? mine() : on()) ? (arms as typeof right) : null)));
 }
