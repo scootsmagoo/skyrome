@@ -810,7 +810,10 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
         for (let j = 0; j < st.points.length - 1; j++) {
           if (segs[j].s0 < s0 - 1e-6 || segs[j].s1 > s1 + 1e-6) continue;
           const a = st.points[j], c = st.points[j + 1];
-          add((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, T(`street-stairs:${st.id}`, (bld) => buildStairs(bld, a as Vec2, c as Vec2, Math.max(2.6, st.width - 0.4), (x, z) => H(x, z) + 0.04, { material: st.wealth > 0.5 ? 'travertine' : 'tufa', riser: 0.17, parapet: null })));
+          // On the higher of its two sides, so that neither goes under the bank.
+          const w = Math.max(2.6, st.width - 0.4), l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, ox = (-(c[1] - a[1]) / l) * (w / 2), oz = ((c[0] - a[0]) / l) * (w / 2);
+          const lie = (x: number, z: number) => Math.min(H(x, z) + 0.3, Math.max(H(x, z), H(x + ox, z + oz), H(x - ox, z - oz))) + 0.04;
+          add((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, T(`street-stairs:${st.id}`, (bld) => buildStairs(bld, a as Vec2, c as Vec2, w, lie, { material: st.wealth > 0.5 ? 'travertine' : 'tufa', riser: 0.17, parapet: null })));
         }
         continue;
       }

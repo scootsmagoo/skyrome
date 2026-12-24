@@ -1194,6 +1194,11 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         else if (cls !== K.STREET && cls !== K.ROAD && cls !== K.PIAZZA) { open = false; break; }
       }
     }
+    // (an alley is earth: steps in it only between houses, not up an open hillside)
+    if (open && f.kind === 'alley') {
+      const [ax, az] = f.points[0], [bx, bz] = f.points[f.points.length - 1], L = Math.hypot(bx - ax, bz - az) || 1, r = f.width / 2 + 3;
+      open = [-r, r].some((s) => g.cls[g.index((ax + bx) / 2 - ((bz - az) / L) * s, (az + bz) / 2 + ((bx - ax) / L) * s)] === K.FREE);
+    }
     if (!open) continue;
     const index = streets.length;
     streets.push({ ...f, id: `st${index}`, index });
@@ -1328,6 +1333,8 @@ export const STREET_MAX_GROUND_DEG = 35;
 const STREET_MIN_PIECE = 6;
 /** The steepest flight of steps in a street (a riser of 17 cm on a tread of 27), and the longest (m). */
 const FLIGHT_MAX_GRADE = 0.64, FLIGHT_MAX_LENGTH = 32;
+/** How much the ground may lean across one: more, and the steps go under the bank on one side. */
+const FLIGHT_MAX_CROSS = 0.15;
 
 /**
  * Cuts every minor street where it would climb too steeply: wherever its grade over 4 m (sampled
@@ -1433,11 +1440,11 @@ export function trimSteepStreets(streets: PlanStreet[], H: (x: number, z: number
         const [ax, az] = p[i], [bx, bz] = p[i + 1], L = Math.hypot(bx - ax, bz - az);
         if (L < 0.5 || Math.abs(H(bx, bz) - H(ax, az)) / L > FLIGHT_MAX_GRADE) return;
         const mx = (ax + bx) / 2, mz = (az + bz) / 2, nx = (-(bz - az) / L) * 1.5, nz = ((bx - ax) / L) * 1.5;
-        if (Math.abs(H(mx + nx, mz + nz) - H(mx - nx, mz - nz)) / 3 > 0.38) return;
+        if (Math.abs(H(mx + nx, mz + nz) - H(mx - nx, mz - nz)) / 3 > FLIGHT_MAX_CROSS) return;
         // (the ground may not stand out of the middle of a flight, nor fall away under it)
         if (Math.abs(H(mx, mz) - (H(ax, az) + H(bx, bz)) / 2) > 0.45) return;
       }
-      stairs.push({ ...st, kind: 'lane', width: Math.min(st.width, 3.4), points: p, steps: p.slice(1).map(() => true) });
+      stairs.push({ ...st, width: Math.min(st.kind === 'vicus' ? st.width - 1.7 : st.width, 4), points: p, steps: p.slice(1).map(() => true) });
     };
     keep.forEach(([s0, s1], k) => {
       const p = slice(s0, s1);

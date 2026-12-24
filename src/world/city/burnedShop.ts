@@ -64,13 +64,19 @@ export function brokenWall(f: Draw, len: number, top: Profile, plaster: Material
     }
     for (let i = 0; i < n; i++) {
       const xa = i * w, xb = xa + w, a = Math.min(line[i], edge[i]), b = Math.min(line[i + 1], edge[i + 1]);
-      quad(plaster, z, xa, xb, FOOT, FOOT, a, b);
-      quad('plaster_dark', z, xa, xb, a, b, edge[i], edge[i + 1]);
-      // The soot below its line: three coats, each shorter and further on along the sheet.
+      // Black for certain only in the upper half of the smoke: what the coats below have made dark already hides where it starts.
+      const ma = a + (edge[i] - a) * 0.5, mb = b + (edge[i + 1] - b) * 0.5;
+      quad(plaster, z, xa, xb, FOOT, FOOT, ma, mb);
+      quad('plaster_dark', z, xa, xb, ma, mb, edge[i], edge[i + 1]);
+      // The soot: coats from the broken edge down, each longer and further on along the sheet, so it thins out over a metre and a half.
       if (edge[i] - a > 0.02 || edge[i + 1] - b > 0.02) {
         const F = side ? f.at(len, 0, TH / 2, Math.PI) : f.at(0, 0, -TH / 2);
-        const [x0, x1, y0, y1] = side ? [len - xb, len - xa, b, a] : [xa, xb, a, b];
-        [1.0, 0.7, 0.45].forEach((l, c) => { const h = Math.min(l, Math.min(a, b) - 0.02); if (h > 0.1) sootRun(F, x0, x1, y0 + 0.02, y1 + 0.02, h, c * 1.37, -0.012 - c * 0.003); });
+        const [x0, x1, y0, y1] = side ? [len - xb, len - xa, edge[i + 1], edge[i]] : [xa, xb, edge[i], edge[i + 1]];
+        const deep = soot[side], full = along(top, len / 2) - deep;
+        [[0.65, 0.1], [0.75, 0.2], [0.85, 0.3], [1, 0.3], [1, 0.5], [1, 0.8], [1, 1.2], [1, 1.6]].forEach(([k, l], c) => {
+          const h = Math.min(Math.max(0.3, full * k) + l, Math.min(y0, y1) - 0.02);
+          if (h > 0.1) sootRun(F, x0, x1, y0, y1, h, c * 1.37, -0.01 - c * 0.002);
+        });
       }
       quad('brick', z * 0.94, xa, xb, edge[i] - 0.05, edge[i + 1] - 0.05, h[i], h[i]);
     }

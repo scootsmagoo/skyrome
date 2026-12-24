@@ -116,7 +116,7 @@ describe('street mouths', () => {
 describe('steep vici', () => {
   it('have flights of steps on open ground, ends on the pieces they join, none steeper than a stair', () => {
     const flights = plan.streets.filter((s) => s.steps.length && s.steps.every(Boolean));
-    expect(flights.length).toBeGreaterThan(80);
+    expect(flights.length).toBeGreaterThan(45);
     for (const f of flights.slice(-(plan.stats.streetFlights as number))) {
       for (let i = 0; i + 1 < f.points.length; i++) {
         const [a, b] = [f.points[i], f.points[i + 1]];
