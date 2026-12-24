@@ -3,7 +3,7 @@
  * One finger on the attack key gets by an ordinary mugger, hurt; not a trained man. On Tiro nobody learns anything.
  */
 import { describe, expect, it } from 'vitest';
-import { simulate, type BotKind } from '../scripts/fight-sim';
+import { simulate, type BotKind } from '../scripts/fight-sim.ts';
 import type { Difficulty } from '../src/rpg/data/tuning';
 
 const N = 60;
