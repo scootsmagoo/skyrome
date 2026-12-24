@@ -93,6 +93,11 @@ export const STORY_GROUND: { id: string; at: P2; r: number }[] = [
   { id: 'forum-holitorium', at: [-285.6, 126.2], r: 3.5 },
   { id: 'ctn-moneta-metae', at: [533, 260.3], r: 2.5 },
   { id: 'ctn-moneta-velabri', at: [-140.3, 379], r: 2.5 },
+  // (stations of the crowd: the lamp-seller, the popina's keeper, the baker at the mill, the end of the dole's queue)
+  { id: 'st-circus-figlinae', at: [352.4, 790.8], r: 2 },
+  { id: 'st-subura-thermopolium', at: [300, -131], r: 2.5 },
+  { id: 'st-subura-pistrinum', at: [1009.3, -701.5], r: 2.5 },
+  { id: 'st-minucia-frumentatio', at: [-529.6, -318.1], r: 1.5 },
 ];
 
 /**

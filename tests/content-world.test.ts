@@ -27,6 +27,7 @@ import { WORLD_SCALE } from '../src/world/coords';
 import { installContent, type ContentService } from '../src/content/install';
 import { CONTENT_LOCATIONS, OPENING_SPOTS } from '../src/content/places';
 import { isSolidLandmark } from '../src/content/ground';
+import { STATIONS, stationAnchor, stationPoint } from '../src/npc/crowd/stations';
 import { loadNpcContent } from '../src/npc/registry';
 import { loadQuestContent } from '../src/quests/QuestSystem';
 import { installRpg } from '../src/rpg/install';
@@ -137,6 +138,12 @@ describe('content in the built world', () => {
     const inHouse = (x: number, z: number) => at(x, z).some(({ l }) => [...l.lots, ...l.back].some((f) => pointInLot([x, z], f, -0.3)));
     expect(items.length).toBeGreaterThan(100);
     expect(items.filter((it) => inHouse(it.position().x, it.position().z)).map((it) => it.id)).toEqual([]);
+    // The crowd's stations: a keeper, a customer or a stall in a house or behind a garden wall is out of reach.
+    const shut = (x: number, z: number) => plan.blocks.some((b) => (b.kind === 'built' || b.walled) && Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius && signedDistPoly(x, z, b.outline) < -0.3);
+    expect(STATIONS.filter((d) => {
+      const a = stationAnchor(d);
+      return a && [...d.members, ...(d.dressing ?? [])].map((m) => stationPoint(a, m.out, m.side)).some((p) => shut(p.x, p.z));
+    }).map((d) => d.id)).toEqual([]);
     expect(CONTENT_LOCATIONS.filter((l) => at(l.position.x, l.position.z).some(({ b }) => signedDistPoly(l.position.x, l.position.z, b.outline) < -0.3)).map((l) => l.id)).toEqual([]);
   });
 
