@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { HumanoidAvatar } from '../actors/avatar/HumanoidAvatar';
 import type { PropKind } from './crowd/roles';
+import { Quadruped } from './animals';
+
+export { Quadruped };
 
 let mats: Record<string, THREE.MeshStandardMaterial> | null = null;
 function M() {
@@ -24,9 +27,6 @@ function M() {
     horn: m(0xffd9a0, 0.6, 0, { emissive: 0xffa040, emissiveIntensity: 1.6 }),
     marble: m(0xe8e1d2, 0.5),
     fire: m(0xffb050, 0.9, 0, { emissive: 0xff8020, emissiveIntensity: 2.5 }),
-    dog: m(0x8a6440, 0.9),
-    dogDark: m(0x4e3826, 0.9),
-    mule: m(0x6e5a48, 0.9),
     sausage: m(0x7a3a24, 0.7),
     papyrus: m(0xe9dcb8, 0.9),
     bread: m(0xc08a4a, 0.9),
@@ -288,92 +288,6 @@ export function makeWorkBlock(): THREE.Mesh {
   const b = mesh(geo('workBlock', () => new THREE.BoxGeometry(0.7, 0.72, 0.5)), M().stone);
   b.position.y = 0.36;
   return b;
-}
-
-/** A simple quadruped (dog or mule): a body, head, tail and four swinging legs. */
-export class Quadruped {
-  readonly root = new THREE.Group();
-  private legs: THREE.Object3D[] = [];
-  private head: THREE.Object3D;
-  private tail: THREE.Object3D;
-  private phase = 0;
-  /** Mouth socket (the dog carries a sausage here). */
-  readonly mouth = new THREE.Object3D();
-
-  constructor(readonly kind: 'dog' | 'mule') {
-    const m = M();
-    const dog = kind === 'dog';
-    // Proportions in metres (a street dog; a mule with a long face and long ears).
-    const P = dog
-      ? { bodyR: 0.12, bodyLen: 0.42, legH: 0.32, legR: 0.026, legX: 0.08, legZ: 0.19, headW: 0.13, headH: 0.13, headL: 0.17, snoutL: 0.12, snoutW: 0.07, neckUp: 0.13, neckFwd: 0.33, earL: 0.08, earW: 0.035, tailL: 0.24, tailR: 0.022 }
-      : { bodyR: 0.27, bodyLen: 0.9, legH: 0.74, legR: 0.055, legX: 0.16, legZ: 0.5, headW: 0.17, headH: 0.2, headL: 0.26, snoutL: 0.3, snoutW: 0.13, neckUp: 0.62, neckFwd: 0.86, earL: 0.27, earW: 0.045, tailL: 0.55, tailR: 0.035 };
-    const mat = dog ? m.dog : m.mule;
-    const dark = dog ? m.dogDark : m.woodDark;
-    const body = mesh(geo(`${kind}Body`, () => new THREE.CapsuleGeometry(P.bodyR, P.bodyLen, 3, 8).rotateX(Math.PI / 2)), mat);
-    const bodyY = P.legH + P.bodyR * 0.75;
-    body.position.y = bodyY;
-    this.root.add(body);
-    if (!dog) {
-      // A thick neck rising forward from the shoulders.
-      const neck = mesh(geo('muleNeck', () => new THREE.BoxGeometry(0.17, 0.62, 0.26)), mat);
-      neck.position.set(0, bodyY + 0.3, P.bodyLen / 2 + 0.12);
-      neck.rotation.x = 0.75;
-      this.root.add(neck);
-    }
-    const head = new THREE.Group();
-    const skull = mesh(geo(`${kind}Head`, () => new THREE.BoxGeometry(P.headW, P.headH, P.headL)), mat);
-    const snout = mesh(geo(`${kind}Snout`, () => new THREE.BoxGeometry(P.snoutW, P.headH * 0.65, P.snoutL)), dog ? dark : mat);
-    snout.position.set(0, -P.headH * 0.15, (P.headL + P.snoutL) / 2 - 0.01);
-    const ear = geo(`${kind}Ear`, () => new THREE.ConeGeometry(P.earW, P.earL, 4));
-    const e1 = mesh(ear, dark, false);
-    const e2 = mesh(ear, dark, false);
-    e1.position.set(P.headW * 0.35, P.headH / 2 + P.earL * 0.4, -P.headL * 0.25);
-    e2.position.set(-P.headW * 0.35, P.headH / 2 + P.earL * 0.4, -P.headL * 0.25);
-    e1.rotation.set(-0.35, 0, -0.25);
-    e2.rotation.set(-0.35, 0, 0.25);
-    head.add(skull, snout, e1, e2);
-    head.position.set(0, bodyY + P.neckUp, P.neckFwd);
-    // The mule carries its long face angled down.
-    if (!dog) head.rotation.x = 0.55;
-    this.mouth.position.set(0, -P.headH * 0.4, P.headL / 2 + P.snoutL * 0.8);
-    head.add(this.mouth);
-    this.head = head;
-    this.root.add(head);
-    const tail = mesh(geo(`${kind}Tail`, () => new THREE.CylinderGeometry(P.tailR * 0.6, P.tailR, P.tailL, 4).translate(0, P.tailL / 2, 0)), dog ? mat : dark, false);
-    tail.position.set(0, bodyY + P.bodyR * 0.4, -(P.bodyLen / 2 + P.bodyR * 0.8));
-    tail.rotation.x = dog ? -0.9 : -2.7;
-    this.tail = tail;
-    this.root.add(tail);
-    const legG = geo(`${kind}Leg`, () => new THREE.CylinderGeometry(P.legR, P.legR * 0.8, P.legH + P.bodyR * 0.5, 5).translate(0, -(P.legH + P.bodyR * 0.5) / 2, 0));
-    for (const [x, z] of [
-      [P.legX, P.legZ],
-      [-P.legX, P.legZ],
-      [P.legX, -P.legZ],
-      [-P.legX, -P.legZ],
-    ]) {
-      const l = mesh(legG, mat, false);
-      l.position.set(x, P.legH + P.bodyR * 0.5, z);
-      this.legs.push(l);
-      this.root.add(l);
-    }
-  }
-
-  /** Animate legs for a ground speed (m/s). */
-  animate(dt: number, speed: number) {
-    const stride = this.kind === 'dog' ? 0.5 : 1.3;
-    this.phase += (dt * speed) / stride * Math.PI * 2;
-    const amp = Math.min(0.7, speed * 0.25);
-    for (let i = 0; i < 4; i++) {
-      const p = this.phase + (i === 0 || i === 3 ? 0 : Math.PI);
-      this.legs[i].rotation.x = Math.sin(p) * amp;
-    }
-    this.tail.rotation.z = Math.sin(this.phase * 0.5 + 1) * (speed > 0.1 ? 0.5 : 0.25);
-    this.head.rotation.x = speed > 2 ? 0.15 : Math.sin(this.phase * 0.25) * 0.05;
-  }
-
-  dispose() {
-    this.root.removeFromParent();
-  }
 }
 
 /** A Roman heavy cart (plaustrum) loaded with amphorae or a marble block. Front is +Z. */
