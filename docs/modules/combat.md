@@ -322,7 +322,9 @@ to right, and holding X for 0.5 s releases. The lock breaks at 20 m or after 2 s
 Third person turns the camera a little off the line to the foe so the player never hides him, and
 stands 3.1–5 m off, a little further out over the shoulder (`FRAME` in `CombatSystem.ts`). With no lock and
 no hand on the camera for 1.1 s, a softer version of the same turns until the nearest foe stands
-beside the player's back instead of behind it (`frameLoose`). First person tracks the target's chest with a
+beside the player's back instead of behind it (`frameLoose`). With a wall or a parapet close behind the
+player both look for an angle with room for the camera, on either side of the line to the foe, and hold it
+(`fightView.ts`, `roomy`); `CameraRig` keeps the shoulder on this side of a wall beside it. First person tracks the target's chest with a
 0.15 s lag. With a weapon drawn, the body squares up to the target.
 
 **Non-lethal rules (§6.9, §6.10).** Fists and the caestus always knock humans out at 0. The fustis,

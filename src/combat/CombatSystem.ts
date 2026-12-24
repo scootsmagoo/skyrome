@@ -33,7 +33,7 @@ import { byDevice, controlName } from '../ui/prompts';
 import { DEG, clamp, damp, wrapAngle } from '../core/math';
 import { Layer } from '../core/Physics';
 import { Rng } from '../core/Rng';
-import type { CameraRig } from '../player/CameraRig';
+import { CAMERA, type CameraRig } from '../player/CameraRig';
 import type { PlayerController } from '../player/PlayerController';
 import { armorFamilyOf, effectiveArmorRating, flatStats, FISTS } from '../rpg/combat-math';
 import { ITEMS } from '../rpg/data/items';
@@ -57,6 +57,7 @@ import { GoreSystem } from './gore/GoreSystem';
 import { adoptProfile, resolveSpawn, type NpcLike } from './spawnSpec';
 import { Combatant, type CombatView } from './Combatant';
 import { CombatCore, type Blow, type CombatEnv, type Projectile } from './CombatCore';
+import { ROOM, roomyAngle } from './fightView';
 import { BODY, HEIGHT, angleTo, dist2D, dy } from './geometry';
 import { CombatHud, type CombatHudState, type SwingTell } from './hud/CombatHud';
 import { PlayerCombat, type PlayerCombatHost } from './PlayerCombat';
@@ -64,10 +65,10 @@ import { combatSettings, type CombatSettings } from './settings';
 import { TIMING } from './timing';
 
 const BODY_HAND = BODY.handDist;
-/** Aim assist: how far beyond reach (m) and how far off the facing it looks for whom to hit. */
 /** The fight camera: turned off the line to the foe by `off` / distance (rad), at most `maxOff`. */
 const FRAME = { off: 0.62, maxOff: 0.4, pitch: -0.2, shoulder: 0.16, near: 7, handsOff: 1.1, ease: 0.45 } as const;
 
+/** Aim assist: how far beyond reach (m) and how far off the facing it looks for whom to hit. */
 const ASSIST = { extra: 1.9, cone: 55 * DEG };
 import './events';
 
@@ -1090,11 +1091,60 @@ export class CombatSystem implements System, PlayerCombatHost {
     } else {
       // Third person frames both: the yaw turns a little off the line to the foe so the camera
       // orbits beside the player instead of hiding the foe behind it; pull back to 3.5–5 m.
-      const off = this.lockOrbit * (rig?.shoulderSide ?? 1) * clamp(FRAME.off / d, 0.12, FRAME.maxOff);
+      const line = Math.atan2(-dx, -dz);
+      const nominal = this.lockOrbit * (rig?.shoulderSide ?? 1) * clamp(FRAME.off / d, 0.12, FRAME.maxOff);
+      const want = this.roomy(rig, line, nominal);
+      this.lockOff = this.lockOffFor === t ? this.lockOff + (want - this.lockOff) * damp(1 / FRAME.ease, dt) : nominal;
+      this.lockOffFor = t;
+      const off = want === nominal && Math.abs(this.lockOff - nominal) < 0.02 ? nominal : this.lockOff;
       p.yaw += wrapAngle(Math.atan2(-dx, -dz) + off - p.yaw) * k;
       p.pitch += (FRAME.pitch - p.pitch) * k * 0.5;
       if (rig) rig.framingDistance = clamp(3.1 + d * 0.3, 3.1, 5);
     }
+  }
+
+  /** The locked view's angle off the line to the foe, eased when it goes looking for room. */
+  private lockOff = 0;
+  private lockOffFor: Combatant | null = null;
+  /** The angle with room behind the player found last (fightView.ts), and when. */
+  private roomOff: number | null = null;
+  private roomAt = -Infinity;
+
+  /** `want` (an angle off the line to the foe), or one near it with room for the camera when that one is against a wall. */
+  private roomy(rig: CameraRig | null, line: number, want: number): number {
+    const now = this.game.elapsed;
+    if (now - this.roomAt < ROOM.every && now >= this.roomAt) return this.roomOff ?? want;
+    if (now - this.roomAt > 2) this.roomOff = null;
+    this.roomAt = now;
+    const p = this.game.player;
+    const side = (CAMERA.shoulder + (rig?.shoulderExtra ?? 0)) * (rig?.shoulderSide ?? 1);
+    // As far back as the rig will want to stand (a parapet hides more from further off).
+    const len = Math.max(p.zoom, 3.8) + CAMERA.collisionPadding;
+    const down = Math.sin(p.pitch);
+    const flat = Math.cos(p.pitch);
+    this.roomOff = roomyAngle(want, this.roomOff, (off) => {
+      const yaw = line + off;
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      // As CameraRig places it: over the shoulder (this side of a wall), then straight back from the view.
+      const y = p.position.y + CAMERA.pivotHeight;
+      const s = Math.sign(side) || 1;
+      const wall = this.game.physics.raycast({ x: p.position.x, y, z: p.position.z }, { x: cos * s, y: 0, z: -sin * s }, Math.abs(side) + CAMERA.collisionPadding, Layer.World | Layer.CameraBlock);
+      const by = wall ? s * clamp(wall.distance - CAMERA.collisionPadding, 0, Math.abs(side)) : side;
+      const px = p.position.x + cos * by;
+      const pz = p.position.z - sin * by;
+      const hit = this.game.physics.raycast(
+        { x: px, y, z: pz },
+        { x: sin * flat, y: -down, z: cos * flat }, len, Layer.World | Layer.CameraBlock);
+      const free = (hit ? hit.distance : len) - CAMERA.collisionPadding;
+      // From behind a parapet the player would be cut off at the chest: no better than against a wall.
+      const at = { x: px + sin * flat * free, y: y - down * free, z: pz + cos * flat * free };
+      const to = { x: p.position.x - at.x, y: p.position.y + 0.8 - at.y, z: p.position.z - at.z };
+      const l = Math.hypot(to.x, to.y, to.z);
+      if (l < 0.5) return free;
+      return this.game.physics.raycast(at, { x: to.x / l, y: to.y / l, z: to.z / l }, l - 0.4, Layer.World) ? Math.min(free, 0.8) : free;
+    });
+    return this.roomOff ?? want;
   }
 
   /** When a hand last turned the camera (game.elapsed). */
@@ -1131,11 +1181,13 @@ export class CombatSystem implements System, PlayerCombatHost {
     const dz = t.position.z - p.position.z;
     const d = Math.hypot(dx, dz) || 1;
     // How far the view is turned off the line to him; inside the band nothing moves.
-    const off = wrapAngle(p.yaw - Math.atan2(-dx, -dz));
+    const line = Math.atan2(-dx, -dz);
+    const off = wrapAngle(p.yaw - line);
     const least = clamp(FRAME.off / d, 0.1, FRAME.maxOff) * 0.8;
     const most = Math.max(0.5, least + 0.15);
     const side = Math.abs(off) > 0.05 && Math.abs(off) < 1.2 ? Math.sign(off) : this.lockOrbit * (rig?.shoulderSide ?? 1);
-    const want = Math.abs(off) < least ? side * least : Math.abs(off) > most ? Math.sign(off) * most : off;
+    const band = Math.abs(off) < least ? side * least : Math.abs(off) > most ? Math.sign(off) * most : off;
+    const want = this.roomy(rig, line, band);
     p.yaw += wrapAngle(want - off) * damp(1 / FRAME.ease, dt);
     if (p.pitch < -0.42 || p.pitch > 0.02) p.pitch += (FRAME.pitch - p.pitch) * damp(1.5, dt);
     if (rig) rig.framingDistance = clamp(3.1 + d * 0.3, 3.1, 4.6);
