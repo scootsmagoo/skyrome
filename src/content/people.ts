@@ -79,7 +79,7 @@ export interface PersonSpec {
 /** A node the player sees happen: no name over it, in italics. */
 export const sees = (text: Text, next?: string): DialogueNode => ({ speaker: 'narrator', text, next });
 
-const AGAIN = ['Yes? I have a moment.', 'Back again? Ask, then.', 'Quid vis?', 'Well?'];
+const AGAIN = ['Yes?', 'You’re back.', 'What was it?', 'Go on, then.'];
 
 /** Build a DialogueDef from a PersonSpec. */
 export function person(spec: PersonSpec): DialogueDef {
@@ -125,7 +125,7 @@ export function person(spec: PersonSpec): DialogueDef {
     }
     const extra = (spec.choices ?? []).map((ch, i) => place(`c${i}`, ch));
     const answers = (spec.answers ?? []).map((ch, i) => place(`a${i}`, ch));
-    const bye: DialogueChoice = { text: spec.bye ?? 'Vale.', end: true };
+    const bye: DialogueChoice = { text: spec.bye ?? 'Goodbye.', end: true };
     return spec.flow ? [...answers, ...trade, ...asked, ...extra, ...news, ...haggle, ...persuade, bye] : [...asked, ...news, ...trade, ...haggle, ...persuade, ...extra, bye];
   };
   const hub = hubChoices();
@@ -150,10 +150,10 @@ export function person(spec: PersonSpec): DialogueDef {
         spec.haggleSay
           ? say(spec.haggleSay[c.memory._haggle === 'pass' ? 'pass' : c.memory._haggle === 'fail' ? 'fail' : 'done'], c)
           : c.memory._haggle === 'pass'
-          ? 'Ha! You drive a hard bargain. All right: a friend’s price, today only. Don’t tell the others.'
+          ? 'All right. A bit off, but only for today.'
           : c.memory._haggle === 'fail'
-            ? 'Haggle? In my shop? The price is the price, and today it is a little more, for the insult.'
-            : 'We have haggled once today, and my wife says that is plenty. Tomorrow.',
+            ? 'No. And it’s gone up, now I’ve had to think about it.'
+            : 'We’ve been through that once today. Try me tomorrow.',
       next: 'hub',
     };
   }

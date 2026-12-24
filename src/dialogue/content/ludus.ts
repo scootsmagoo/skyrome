@@ -213,14 +213,6 @@ const successus = defineDialogue({
 
 // ------------------------------------------------------------------ Asiaticus (the referee)
 
-/** Who it is today, as he tells it (the regulars themselves: src/life/jobs/lusio.ts). */
-const LUSIO_CALLS: Record<string, string> = {
-  'npc-pullus': '“Pullus! In his fifth week!” He’s learned to keep his shield up, and he’s very proud of it, so do me a kindness and don’t go under it straight away.',
-  'npc-auctus': '“Auctus! Eighteen wins!” He asked for you specially. He says he can hear in that ear again, so if you could leave the ear.',
-  'lusio-ursio': '“Ursio! The long spear, and the short knife!” Far off, he’s got you. Close up, he’s got you. There’s a bit in the middle. I’d go and stand in that.',
-  'lusio-callinicus': '“Callinicus! The man with no face!” He can hardly see out of that helmet, so he just keeps walking till he comes to somebody. Don’t call out.',
-};
-
 const asiaticus = defineDialogue({
   id: 'npc-asiaticus',
   npcs: ['npc-asiaticus'],
@@ -240,10 +232,7 @@ const asiaticus = defineDialogue({
   },
   nodes: {
     lusio: {
-      text: (c) => {
-        const foe = lusioFoe(c.game.time?.dayIndex ?? 0);
-        return LUSIO_CALLS[foe.id] ?? foe.call;
-      },
+      text: (c) => lusioFoe(c.game.time?.dayIndex ?? 0).call,
       choices: [{ text: 'Ready.', goto: 'lusioBegin' }, { text: 'One moment.', end: true }],
     },
     lusioBegin: { text: 'Wait for the horn. …That was it. Go on!', end: true },
