@@ -185,7 +185,7 @@ ${STONE_COLOR}
     float skN2 = skN1;
   #endif
   // (Softened and a shade darker, as the terrain's own mix of its samples, grit and damp comes out.)
-  vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 0.5 ).rgb * skEarthK.rgb * ( 0.74 + 0.2 * skN1 );
+  vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 0.5 ).rgb * skEarthK.rgb * ( 0.8 + 0.2 * skN1 );
   // Joints are dark in the paving's own picture and hollow in its occlusion: together they tell a joint from a dark stone.
   float skTop = 0.5;
   #ifdef USE_MAP
@@ -266,7 +266,7 @@ const EDGE_AO = `#ifdef SK_EDGE
 #endif
 ${THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity', '* aoMapIntensity * SK_AO_KEEP')}
 #ifdef SK_EDGE
-  reflectedLight.indirectDiffuse *= 1.0 - 0.27 * skEdgeK;
+  reflectedLight.indirectDiffuse *= 1.0 - 0.31 * skEdgeK;
   reflectedLight.indirectSpecular *= 1.0 - 0.46 * skEdgeK;
 #endif`;
 
@@ -490,5 +490,5 @@ export function applyShaderPatch(
       .replace('#include <normal_fragment_maps>', normalFragmentMaps())
       .replace('#include <aomap_fragment>', EDGE_AO);
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v13';
+  material.customProgramCacheKey = () => 'skyrome-macro-v14';
 }
