@@ -156,18 +156,7 @@ class Pack implements System {
       const make = (hilara: boolean, i: number) => {
         const size = hilara ? 1.5 : 0.95 + 0.1 * (i % 3);
         const body = new Quadruped('dog', { size, coat: hilara ? 1 : [0, 2, 3][i % 3] });
-        if (hilara) {
-          const bulla = new THREE.Mesh(BULLA_GEO(), BULLA_MAT());
-          bulla.castShadow = false;
-          bulla.scale.setScalar(size);
-          // On a strap round her neck.
-          const strap = new THREE.Mesh(STRAP_GEO(), STRAP_MAT());
-          strap.position.set(0, 0.053 * size, -0.05 * size);
-          strap.rotation.x = -0.8;
-          strap.scale.set(size * 0.95, size * 1.22, size * 1.6);
-          strap.castShadow = false;
-          body.neck.add(bulla, strap);
-        }
+        if (hilara) putBulla(body, size);
         const a = this.rnd() * Math.PI * 2;
         const r = hilara && !onlyHilara ? 2 : 1 + this.rnd() * 5;
         // On ground the nav grid calls walkable (the yard is a tight lane between walls).
@@ -382,6 +371,18 @@ function setup(q: QuestContext) {
   const mode: Mode = q.stage === 'follow' ? 'follow' : 'pack';
   const p = ensurePack(q.game);
   if (mode === 'follow') p.tempt();
+}
+
+/** Her bronze bulla, on a strap round her neck. */
+export function putBulla(body: { neck: THREE.Object3D }, size: number) {
+  const bulla = new THREE.Mesh(BULLA_GEO(), BULLA_MAT());
+  bulla.scale.setScalar(size);
+  const strap = new THREE.Mesh(STRAP_GEO(), STRAP_MAT());
+  strap.position.set(0, 0.053 * size, -0.05 * size);
+  strap.rotation.x = -0.8;
+  strap.scale.set(size * 0.95, size * 1.22, size * 1.6);
+  bulla.castShadow = strap.castShadow = false;
+  body.neck.add(bulla, strap);
 }
 
 export default defineQuest({

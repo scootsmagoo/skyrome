@@ -17,6 +17,7 @@ import { CART_FOR, placeProp } from '../arch/props';
 import { MeshBuilder } from '../gfx/MeshBuilder';
 import { makeCart, makeMill } from '../npc/props';
 import { Livestock } from '../world/landmarks/livestock';
+import { putBulla } from '../quests/content/misc-hilara';
 import { setupPlayer } from './common';
 import type { SceneDef } from './types';
 
@@ -58,6 +59,12 @@ const scene: SceneDef = {
       all.push({ name: `${kind}-walk`, animal: w });
       walkers.push({ a: w, x: -6, z, r: 3, v: kind === 'dog' ? 2.2 : 1.25, t: 0 });
     });
+    // Hilara, the barber's Molossian, with her bulla.
+    const hilara = new Quadruped('dog', { size: 1.5, coat: 1 });
+    hilara.root.position.set(6, 0, -18);
+    putBulla(hilara, 1.5);
+    game.scene.add(hilara.root);
+    all.push({ name: 'hilara', animal: hilara });
     // At work. The yoked pair faces +z with its cart behind.
     const b = new MeshBuilder();
     const d = new Draw(b);
