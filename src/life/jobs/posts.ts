@@ -7,7 +7,7 @@
  *    crowd's own `st-portus-saccarii` anchors 23 real metres out from the landmark's facade, which
  *    puts its porters in the river, so the job does not use it.
  *  - The storekeeper stands at the storeroom door under the painted HORREA sign
- *    ('portus-tiberinus:horrea'), about 34 m down the quay.
+ *    ('portus-tiberinus:horrea'), about 26 m down the quay.
  *
  * Both posts are `point` anchors (real metres and a compass bearing) so that their positions are
  * known without the game: job steps put their quest markers on them (a keeper is not a named NPC of
@@ -23,7 +23,10 @@ import type { Game } from '../../core/Game';
 import { STATIONS, stationAnchor, stationPoint, type StationDef } from '../../npc/crowd/stations';
 import type { MarkerTarget } from '../../quests/types';
 
-/** The quay is under the harbour office's counter: 'out' faces the river (233°), 'side' runs south-west along the quay. */
+/**
+ * The point is under the harbour office's counter: 'out' faces the river (233°), 'side' runs along the quay toward the
+ * storeroom. Clerk and heap stand on that side of the office: between its counter and the parapet nobody gets a jar through.
+ */
 export const ST_TABULARIUS: StationDef = {
   id: 'st-life-portus-tabularius',
   point: [-414.7, 227.2],
@@ -31,11 +34,11 @@ export const ST_TABULARIUS: StationDef = {
   when: ['salutatio', 'morning', 'afternoon'],
   // The porter waits a few steps beyond the heap, so that E on the heap isn't E on him.
   members: [
-    { role: 'merchant', out: 0.2, side: -2.6, loop: 'stand', face: 'center', prop: 'scroll', label: 'Tally clerk' },
-    { role: 'porter', out: 0.7, side: -7.4, loop: 'stand', face: 'center', prop: 'amphora', label: 'Dock porter' },
+    { role: 'merchant', out: -1.6, side: 4.8, loop: 'stand', face: 'center', prop: 'scroll', label: 'Tally clerk' },
+    { role: 'porter', out: -1.4, side: 9.6, loop: 'stand', face: 'center', prop: 'amphora', label: 'Dock porter' },
   ],
   // The barge's oil, landed on the quay; the job's amphorae are taken from it.
-  dressing: [{ kind: 'amphorae', out: 0.2, side: -4.8 }],
+  dressing: [{ kind: 'amphorae', out: -1.8, side: 7.0 }],
 };
 
 /** The storeroom door under the HORREA sign: 'out' faces the river (216°), the facade is 1.6 m inland. */
