@@ -12,7 +12,7 @@ const all: Record<string, () => THREE.Mesh> = {
   leanTo: P.makeLeanTo,
   pot: () => P.makePot(0.27, true),
   'pot for banging': () => P.makePot(0.13, false),
-  corner: () => P.makeBurntCorner(false),
+  'burnt beam': () => P.makeBurntBeam(false),
   beam: () => P.makeBeam(4),
   door: P.makeDoor,
   shoes: () => P.makeShoes(6),
