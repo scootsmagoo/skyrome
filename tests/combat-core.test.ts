@@ -551,6 +551,23 @@ describe('brawls (§6.9, AC-09)', () => {
     expect((env.of('combat:playerDefeated')[0] as { outcome: string }).outcome).toBe('brawl-lost');
   });
 
+  it('a fist that finds somebody on the player’s own side of a brawl is no assault; on a passer-by it is', () => {
+    const env = fakeEnv();
+    const core = makeCore(env);
+    const p = addPlayer(core);
+    p.weapon = { class: 'unarmed', skill: 'brawling', damage: 4, damageType: 'blunt', speed: 1.4, reach: 0.5, stagger: 8 };
+    const fan = addNpc(core, 'fan', archetypeProfile('ebrius-rixator', items), { team: 'rixa-scutarii' });
+    p.brawl = fan.brawl = true;
+    core.applyHit(p, fan, light(1));
+    core.applyHit(p, fan, light(1));
+    expect(env.of('combat:assault')).toHaveLength(0);
+    const baker = addNpc(core, 'baker', { ...combatProfileFor('civilian', { kit: 0 }), health: 500 }, { x: 1, team: 'npc:baker' });
+    p.lockTarget = baker;
+    core.applyHit(p, baker, light(1));
+    core.applyHit(p, baker, light(1));
+    expect(env.of('combat:assault').length).toBeGreaterThan(0);
+  });
+
   it('drawing a blade in a brawl makes it an assault', () => {
     const env = fakeEnv();
     const core = makeCore(env);
