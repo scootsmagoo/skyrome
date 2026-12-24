@@ -125,6 +125,7 @@ export function person(spec: PersonSpec): DialogueDef {
     const bye: DialogueChoice = { text: spec.bye ?? 'Vale.', end: true };
     return spec.flow ? [...trade, ...asked, ...extra, ...news, ...haggle, ...persuade, bye] : [...asked, ...news, ...trade, ...haggle, ...persuade, ...extra, bye];
   };
+  const hub = hubChoices();
   // One node serves the greeting and every return to the hub: the effect runs before the text is
   // rendered, so it can tell the first visit from the later ones.
   nodes.hub = {
@@ -133,7 +134,7 @@ export function person(spec: PersonSpec): DialogueDef {
       c.memory._hello = !c.memory.met;
       c.memory.met = true;
     },
-    choices: hubChoices(),
+    choices: hub,
   };
   topics.forEach((t, i) => {
     nodes[`t${i}`] = { text: t.say, effects: t.effects, next: 'hub' };
@@ -159,7 +160,7 @@ export function person(spec: PersonSpec): DialogueDef {
   }
   if (spec.flow) {
     for (const [id, n] of Object.entries(nodes)) {
-      if (id !== 'hub' && !n.choices && !n.end && (!n.next || n.next === 'hub')) nodes[id] = { ...n, next: undefined, choices: hubChoices() };
+      if (id !== 'hub' && !n.choices && !n.end && (!n.next || n.next === 'hub')) nodes[id] = { ...n, next: undefined, choices: hub };
     }
   }
   return { id: spec.id, npcs: spec.npcs ?? [spec.id], priority: spec.priority, start: () => 'hub', nodes };

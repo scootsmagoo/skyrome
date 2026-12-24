@@ -205,12 +205,16 @@ describe('dialogue', () => {
     const fg = fakeGame();
     const rpg = installRpg(fg.game, { storage: new MemoryStorage(), background: 'hispanus' });
     const render = () => {
+      // The answers of a person() in flow share one array of choices: once a round is enough.
+      const seen = new Set<unknown>();
       for (const d of dialogues) {
         const npc = d.npcs.find((n) => n !== '*') ?? 'crowd-1';
         const ctx = rpg.dialogue.context(npc);
         for (const [nid, node] of Object.entries(d.nodes)) {
           const at = `${d.id}/${nid}`;
           expect(() => (typeof node.text === 'function' ? node.text(ctx) : node.text), at).not.toThrow();
+          if (seen.has(node.choices)) continue;
+          seen.add(node.choices);
           for (const ch of node.choices ?? []) {
             expect(() => (typeof ch.text === 'function' ? ch.text(ctx) : ch.text), at).not.toThrow();
             expect(() => ch.if?.(ctx), at).not.toThrow();
