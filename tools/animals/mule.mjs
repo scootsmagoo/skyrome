@@ -117,7 +117,7 @@ export const shapes = [
   ball({ at: V.add(EYE, [0.01, 0, 0]), r: [0.028, 0.018, 0.026], rot: hr, cut: true, k: 0.01 }),
   ball({ at: H(0.532, -0.035, 0.052), r: [0.013, 0.012, 0.026], rot: [hr[0] - 0.25, 0.25, 0], cut: true, k: 0.012 }),
   tube({ name: 'mouth', cut: true, k: 0.012, up: HU, sub: 3, st: [{ p: H(0.47, -0.1, 0.058), r: [0.01, 0.006, 0.006] }, { p: H(0.53, -0.102, 0.063), r: [0.015, 0.007, 0.007] }, { p: H(0.585, -0.104, 0.045), r: [0.016, 0.007, 0.007] }, { p: H(0.612, -0.104, 0), r: [0.016, 0.007, 0.007] }] }),
-  ball({ at: V.add(EYE, V.add(V.mul(HU, 0.019), [-0.004, 0, 0])), r: [0.022, 0.007, 0.03], rot: hr, bone: 'head', k: 0.011, hair: V.mul(HD, -1) }),
+  ball({ at: V.add(EYE, V.add(V.mul(HU, 0.021), [-0.003, 0, 0])), r: [0.024, 0.0095, 0.032], rot: hr, bone: 'head', k: 0.011, hair: V.mul(HD, -1) }),
   ball({ at: V.add(EYE, V.add(V.mul(HU, -0.02), [-0.006, 0, 0])), r: [0.022, 0.007, 0.028], rot: hr, bone: 'head', k: 0.011, hair: V.mul(HD, -1) }),
   // The ears: as long as a hand and a half, a scoop open to the front and side.
   tube({
@@ -196,9 +196,10 @@ export function paint(p, n) {
   if (onHead) {
     // Mealy muzzle and rings round the eyes, a dark tip to the nose.
     light = smooth(0.38, 0.52, s) * 0.8;
-    dark = smooth(0.555, 0.6, s) * 0.85;
+    dark = smooth(0.51, 0.59, s) * 0.8;
     if (dark > 0.3) ((light *= 0.4), (rough = 0.5), (hair = 0.4));
     dark = Math.max(dark, (1 - smooth(0.004, 0.012, Math.abs(u + 0.103))) * smooth(0.46, 0.5, s));
+    dark = Math.max(dark, 1 - smooth(0.012, 0.026, V.len(V.sub([Math.abs(x), y, z], H(0.532, -0.035, 0.052)))));
     const e = V.len(V.sub([Math.abs(x), y, z], EYE));
     light = Math.max(light, (1 - smooth(0.03, 0.062, e)) * 0.3);
     dark = Math.max(dark, (1 - smooth(0.02, 0.034, e)) * 0.95);
@@ -247,10 +248,10 @@ export function harness(kit) {
   };
   kit.strap({ name: 'breast', n: 22, width: 0.07, thick: 0.012, path: round(1.02, 0.24, Math.PI / 2, 0.06), reach: 0.9 });
   // Far off the broad straps are enough.
-  if (kit.seg >= 5) kit.strap({ name: 'collar', n: 22, width: 0.03, path: (u) => {
-    const a = (u - 0.5) * 3.75;
-    const d = V.norm([Math.sin(a), Math.cos(a), 0.15]);
-    return { from: V.add([0, 1.12, 0.5 - Math.abs(u - 0.5) * 0.02], V.mul(d, 0.8)), dir: V.mul(d, -1) };
+  if (kit.seg >= 5) for (const sx of [1, -1]) kit.strap({ name: 'collar', n: 11, width: 0.03, flip: sx < 0, path: (u) => {
+    const a = 0.19 + u * 1.68; // comes out from under the mane
+    const d = V.norm([Math.sin(a) * sx, Math.cos(a), 0.15]);
+    return { from: V.add([0, 1.12, 0.5 - u * 0.01], V.mul(d, 0.8)), dir: V.mul(d, -1) };
   } });
   // Breeching round the quarters and the strap that carries it.
   kit.strap({ name: 'breech', n: 22, width: 0.045, thick: 0.013, path: (u) => {

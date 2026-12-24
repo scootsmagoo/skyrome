@@ -23,25 +23,25 @@ export const COATS: Record<string, Coat[]> = {
     // The white-grey of the Umbrian and Campanian herds, a smokier one, the red, the dun.
     { base: 0xcfc8ba, points: 0x4a443f, light: 0xe9e4d8 },
     { base: 0xa39c91, points: 0x2f2b29, light: 0xd8d2c5 },
-    { base: 0x8a4c2a, points: 0x3a1f14, light: 0xb98556 },
-    { base: 0xb08a5c, points: 0x4c3524, light: 0xd9c19a },
-    { base: 0xd6cfc1, points: 0x54483f, light: 0xebe5d8, patch: 0x6b3b24, patched: 0.45 },
+    { base: 0x6f4530, points: 0x33201a, light: 0xa98667 },
+    { base: 0x9c8264, points: 0x46352a, light: 0xcfbea2 },
+    { base: 0xd6cfc1, points: 0x54483f, light: 0xebe5d8, patch: 0x5c3a2a, patched: 0.45 },
   ],
   mule: [
-    { base: 0x5b3d29, points: 0x1c1512, light: 0xb39372, cloth: 0x7c2f22 },
-    { base: 0x3a2a20, points: 0x120e0c, light: 0x9a7a5c, cloth: 0x6a5a34 },
+    { base: 0x523c2d, points: 0x1c1613, light: 0xa9917a, cloth: 0x7c2f22 },
+    { base: 0x382b24, points: 0x120e0c, light: 0x8f7762, cloth: 0x6a5a34 },
     { base: 0x7d7468, points: 0x2c2826, light: 0xc9c0b0, cloth: 0x7c2f22 },
-    { base: 0x8a6a48, points: 0x2a1c14, light: 0xcdb592, cloth: 0x3f4a5a },
+    { base: 0x7e6950, points: 0x2a1f18, light: 0xc4b397, cloth: 0x3f4a5a },
   ],
   donkey: [
     { base: 0x857c71, points: 0x2e2825, light: 0xd6cdbd, cloth: 0x6a5a34 },
     { base: 0x6a5445, points: 0x231a16, light: 0xcbb99f, cloth: 0x6a5a34 },
   ],
   dog: [
-    { base: 0x9a6c3f, points: 0x3a261a, light: 0xd9bd90 },
-    { base: 0x4a3a30, points: 0x17110f, light: 0xa07a52 },
+    { base: 0x8a6a4a, points: 0x382820, light: 0xcdb997 },
+    { base: 0x4a3a30, points: 0x17110f, light: 0x94785c },
     { base: 0xb9a383, points: 0x6a543c, light: 0xe2d6bd, patch: 0x3c2a20, patched: 0.4 },
-    { base: 0x2b2522, points: 0x120f0e, light: 0x94683c },
+    { base: 0x2b2522, points: 0x120f0e, light: 0x84664a },
   ],
 };
 
@@ -80,6 +80,9 @@ export function writeCoat(out: Float32Array, c: Coat, tint = 1) {
 
 // ------------------------------------------------------------------ hair
 
+/** Metres of animal one tile of the hair covers: hairs of 1 to 3 mm. */
+const HAIR_TILE = 0.13;
+
 let hair: THREE.DataTexture | null = null;
 
 /** 256², tiling: R how light the hair is, GB its slope (a normal's x and y), A slow clumps for the edges of patches. */
@@ -104,9 +107,9 @@ function hairTexture(): THREE.DataTexture {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const v = y / N;
     // The hairs wander a little on their way.
-    const u = x / N + (noise(x / N, v, 5, 7, 1) - 0.5) * 0.05 + (noise(x / N, v, 16, 11, 2) - 0.5) * 0.014;
+    const u = x / N + (noise(x / N, v, 5, 5, 1) - 0.5) * 0.022 + (noise(x / N, v, 16, 13, 2) - 0.5) * 0.012;
     C[y * N + x] = noise(x / N, v, 6, 4, 3) * 0.6 + noise(x / N, v, 14, 9, 4) * 0.4;
-    H[y * N + x] = noise(u, v, 100, 9, 5) * 0.42 + noise(u, v, 52, 6, 6) * 0.33 + noise(u, v, 24, 4, 7) * 0.25;
+    H[y * N + x] = noise(u, v, 100, 17, 5) * 0.46 + noise(u, v, 60, 11, 6) * 0.34 + noise(u, v, 26, 7, 7) * 0.2;
   }
   const d = new Uint8Array(N * N * 4);
   const at = (x: number, y: number) => H[((y + N) % N) * N + ((x + N) % N)];
@@ -181,7 +184,7 @@ const vec3 FIXED[${PALETTE.length * 2}] = vec3[${PALETTE.length * 2}](${PALETTE.
     vFur = vec4( 0.0, 0.0, fixedAt == 8 ? 0.8 : 0.0, coatKind.y / 255.0 );
   }
   vShade = vec2( coatMask.w, fixedAt == 3 ? 1.0 : fixedAt == 4 ? 0.25 : 0.0 );
-  vHairUv = uv * ${(4 / 0.36).toFixed(4)};
+  vHairUv = uv * ${(4 / HAIR_TILE).toFixed(4)};
 }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -192,9 +195,10 @@ varying vec4 vFur;
 varying vec2 vHairUv;
 varying vec2 vShade;`)
       .replace('#include <color_fragment>', `vec4 hairs = texture2D( hairMap, vHairUv );
-  float patchy = smoothstep( -0.035, 0.035, vFur.x + ( hairs.a - 0.5 ) * 0.16 + ( hairs.r - 0.5 ) * 0.08 - ( 1.0 - vFur.y ) ) * step( 0.01, vFur.y );
+  float clump = texture2D( hairMap, vHairUv * 0.23 ).a;
+  float patchy = smoothstep( -0.035, 0.035, vFur.x + ( clump - 0.5 ) * 0.16 + ( hairs.r - 0.5 ) * 0.08 - ( 1.0 - vFur.y ) ) * step( 0.01, vFur.y );
   diffuseColor.rgb = mix( vCoat, vPatch, patchy );
-  diffuseColor.rgb *= 1.0 + ( ( hairs.r - 0.5 ) * 0.9 + ( hairs.a - 0.5 ) * 0.35 ) * vFur.z;
+  diffuseColor.rgb *= 1.0 + ( ( hairs.r - 0.5 ) * 0.42 + ( hairs.a - 0.5 ) * 0.12 + ( clump - 0.5 ) * 0.22 ) * vFur.z;
   diffuseColor.rgb *= 0.55 + 0.45 * vShade.x;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( vFur.w + ( 0.5 - hairs.r ) * 0.35 * vFur.z, 0.05, 1.0 );`)
       .replace('#include <normal_fragment_maps>', near ? `#include <normal_fragment_maps>
@@ -204,7 +208,7 @@ varying vec2 vShade;`)
   vec3 r1 = cross( py, normal ), r2 = cross( normal, px );
   vec3 tU = r1 * ux.x + r2 * uy.x, tV = r1 * ux.y + r2 * uy.y;
   float inv = max( dot( tU, tU ), dot( tV, tV ) );
-  vec2 slope = ( hairs.gb - 0.5 ) * 1.1 * vFur.z;
+  vec2 slope = ( hairs.gb - 0.5 ) * 0.5 * vFur.z;
   if ( inv > 0.0 ) normal = normalize( normal + ( tU * slope.x + tV * slope.y ) * inversesqrt( inv ) * faceDirection );
 }` : '#include <normal_fragment_maps>')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -217,8 +221,10 @@ varying vec2 vShade;`)
     reflectedLight.indirectDiffuse *= 1.0 + 0.7 * vFur.z * edge * edge * edge;
     if ( vShade.y > 0.1 ) {
       vec3 up = normalize( ( viewMatrix * vec4( 0.25, 1.0, 0.1, 0.0 ) ).xyz + toEye * 1.2 );
-      float glint = pow( max( dot( reflect( - toEye, normal ), up ), 0.0 ), mix( 14.0, 90.0, vShade.y ) );
-      reflectedLight.indirectSpecular += ( ambientLightColor + 0.35 * vec3( dot( reflectedLight.directDiffuse, vec3( 6.0 ) ) ) ) * glint * vShade.y * 0.9;
+      float glint = pow( max( dot( reflect( - toEye, normal ), up ), 0.0 ), mix( 14.0, 26.0, vShade.y ) );
+      // What falls on it, whatever its own colour: the sky and the lamps are both in the eye.
+      vec3 falls = reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) + reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) );
+      reflectedLight.indirectSpecular += min( falls, vec3( 3.0 ) ) * glint * vShade.y * 0.8;
     }
   }`);
   };

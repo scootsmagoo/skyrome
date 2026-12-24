@@ -29,9 +29,12 @@ for (const kind of kinds.length ? kinds : ['ox', 'mule', 'dog']) {
   const { bones } = rigOf(A);
   const planes = [];
   const lods = [];
-  const [lo, hi] = A.box;
-  for (const [li, L] of (A.levels ?? LEVELS).entries()) {
-    const m = order(await assemble(A, { voxel: A.voxel ?? 0.009, ...L }));
+  const made = [];
+  for (const L of A.levels ?? LEVELS) made.push(order(await assemble(A, { voxel: A.voxel ?? 0.009, ...L })));
+  // The box of all that was made, not of the skin alone: horns and ears stand out of that.
+  const lo = [0, 1, 2].map((j) => Math.min(...made.map((m) => m.v.reduce((a, v) => Math.min(a, v.p[j]), Infinity))));
+  const hi = [0, 1, 2].map((j) => Math.max(...made.map((m) => m.v.reduce((a, v) => Math.max(a, v.p[j]), -Infinity))));
+  for (const [li, m] of made.entries()) {
     if (process.argv.includes('--pictures')) save(m, A, kind, `${kind}-lod${li}`, { views: VIEWS(A) });
     const n = m.v.length;
     if (n > 65535) throw new Error('too many vertices');

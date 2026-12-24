@@ -164,9 +164,9 @@ export async function assemble(A, { voxel, tris, seg, strapSeg }) {
         if (seg < 8) return;
         // Upper lid, folded back under the brow until the bone turns it down.
         kit.grid(4, 8, (u, v) => {
-          const a = (0.62 + u * 1.25) * 1, b = (v - 0.5) * Math.PI * 0.98;
+          const a = 0.62 + u * 0.95, b = (v - 0.5) * Math.PI * 0.98;
           const e = V.add(V.mul(A2, Math.sin(b)), V.add(V.mul(U, Math.cos(b) * Math.sin(a)), V.mul(X, Math.cos(b) * Math.cos(a))));
-          return { p: m(V.add(c, V.mul(e, o.r * 1.09))), n: m(e), uv: [v * 0.05, u * 0.04], w: top4({ lid: 1 }), dark: 1, light: 0, patch: 0, ao: 0.7, pal: -1, rough: 0.7, hair: 0.5 };
+          return { p: m(V.add(c, V.mul(e, o.r * 1.06))), n: m(e), uv: [v * 0.05, u * 0.04], w: top4({ lid: 1 }), dark: 1, light: 0, patch: 0, ao: 0.7, pal: -1, rough: 0.7, hair: 0.5 };
         }, sx < 0);
       });
     },
