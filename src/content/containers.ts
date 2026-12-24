@@ -13,6 +13,7 @@
  * listed here with `interior: true` and placed only when the world registers the place for them.
  */
 import type { LockTier } from '../rpg/thievery';
+import { fromSeat } from '../world/city/data';
 import { onPath } from './route';
 
 export type ContainerKind =
@@ -121,8 +122,8 @@ export const CONTAINERS: ContainerSpec[] = [
   unowned('ctn-sarcina-nutantis', 'sarcina-abiecta', 'insula-nutans', 'cache.street', { dx: 6, dz: 6 }),
   unowned('ctn-sarcina-astrologi', 'sarcina-abiecta', 'astrologi-circi', 'cache.street', { dx: -5, dz: 3 }),
   unowned('ctn-sarcina-carcerum', 'sarcina-abiecta', 'caupona-carcerum', 'cache.street', { dx: 4, dz: -4 }),
-  unowned('ctn-amphora-combusta', 'amphora-stack', 'taberna-collapsa', 'amphora.wine', { dx: 2, dz: 1 }),
-  unowned('ctn-cista-muris', 'cista-muris', 'taberna-collapsa', 'cista-muris', { dx: -2, dz: -2, key: 'clavis-cellae-muris' }),
+  unowned('ctn-amphora-combusta', 'amphora-stack', 'taberna-collapsa', 'amphora.wine', fromSeat(3.2, 3.3)),
+  unowned('ctn-cista-muris', 'cista-muris', 'taberna-collapsa', 'cista-muris', { ...fromSeat(-0.5, 6.1), key: 'clavis-cellae-muris' }),
   // the Cloaca's landing (misc-venus-cloacina)
   unowned('ctn-silt-1', 'silt-niche', 'cloaca-maxima-outlet', 'cloaca.silt', { dx: -3, dz: 6 }),
   unowned('ctn-silt-2', 'silt-niche', 'cloaca-maxima-outlet', 'cloaca.silt', { dx: 0, dz: 7 }),

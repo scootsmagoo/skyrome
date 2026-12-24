@@ -22,7 +22,7 @@
  * src/content/burned-shop.ts.
  * Gratus keeps the strongrooms from the first hour through the night while the story needs him there.
  */
-import { attendShop, goesOut, inHearing, leaveShop, lookingAtNoise, staged } from '../../content/burned-shop';
+import { attendShop, goesOut, inHearing, leaveShop, lookingAtNoise, staged, standUp } from '../../content/burned-shop';
 import { fight, hint, isDusk, placeExamine, removeExamine, say, spawnEnemy } from '../../content/director';
 import { MUS_PROFILE, PULLUS_PROFILE } from '../../content/profiles';
 import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
@@ -30,6 +30,7 @@ import type { Game } from '../../core/Game';
 import { Rng } from '../../core/Rng';
 import { LUSIO_CURE } from '../../life/jobs/runtime';
 import { rollLoot } from '../../rpg/loot';
+import { fromSeat } from '../../world/city/data';
 import { defineQuest, type QuestContext } from '../types';
 import { lendKit, returnKit } from './job-ludus-lusio';
 
@@ -301,8 +302,10 @@ export default defineQuest({
     // The fight in the burned taberna: Mus and two knife-men.
     'dialogue:attack': (q, e) => {
       if (e.npcId !== 'npc-mus' || q.flag('mus-fate')) return;
+      standUp(q.game);
       addFoe(q, 'musfoes', fight(q.game, 'npc-mus', 'grassator', 'taberna-collapsa', { quest: QUEST_ID, tags: [QUEST_ID, 'mus'], name: 'The Mouse', yieldAt: 0.2, profile: MUS_PROFILE }));
-      KNIFEMEN.forEach((id, i) => addFoe(q, 'musfoes', spawnEnemy(q.game, 'grassator', 'taberna-collapsa', { id, name: i ? 'Man from the cellar' : 'Bassus', tags: [QUEST_ID, 'mus'], quest: QUEST_ID }, { x: i ? 3 : -3, z: 2 })));
+      // Bassus comes in from the yard, the other one up out of the cellar.
+      KNIFEMEN.map((id, i) => ({ id, i, from: i ? fromSeat(-2.4, 5.6) : fromSeat(2.5, 9.8) })).forEach(({ id, i, from }) => addFoe(q, 'musfoes', spawnEnemy(q.game, 'grassator', 'taberna-collapsa', { id, name: i ? 'Man from the cellar' : 'Bassus', tags: [QUEST_ID, 'mus'], quest: QUEST_ID }, { x: from.dx, z: from.dz })));
       say(q.game, 'Bassus', 'Are we being paid for this?', 4);
     },
     'actor:killed': (q, e) => {

@@ -741,7 +741,8 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   // Ground the story stands on stays open (no house on the spot where Mus waits), whatever the streets did.
   for (const pin of PINNED_OPEN) {
     const c = g2(pin.at);
-    g.fillBand([c, c], pin.r, K.SCRAP, (v) => v === K.FREE);
+    if (pin.poly) g.scanPolygon(pin.poly as Pt[], (i) => { if (cls[i] === K.FREE) cls[i] = K.SCRAP; });
+    else g.fillBand([c, c], pin.r, K.SCRAP, (v) => v === K.FREE);
   }
   stats.roadEnds = 0;
   // A road that ends in the open (the atlas stops some at a hill's top or a gate that is gone) is carried on to the next road, street, square or building (after the streets are planned: the audit counts them).
@@ -973,7 +974,11 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     }
   }
   // The story's places: a square from the place out to the nearest street.
-  for (const pin of [...PINNED_OPEN, ...STORY_GROUND]) {
+  for (const pin of [...PINNED_OPEN, ...STORY_GROUND] as readonly { at: readonly [number, number]; r: number; poly?: readonly (readonly [number, number])[] }[]) {
+    if (pin.poly) {
+      pave(pin.poly as Pt[]);
+      continue;
+    }
     const c = g2(pin.at);
     let to = null as Pt | null, bd = 30;
     const near = (pts: readonly Pt[], half: number) => {
@@ -989,8 +994,10 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     if (!to) continue;
     const L = Math.hypot(to[0] - c[0], to[1] - c[1]) || 1, u: Pt = [(to[0] - c[0]) / L, (to[1] - c[1]) / L], v: Pt = [-u[1], u[0]];
     const at = (a: number, b: number): Pt => [c[0] + u[0] * a + v[0] * b, c[1] + u[1] * a + v[1] * b];
-    const poly = [at(-pin.r, -pin.r), at(L, -pin.r), at(L, pin.r), at(-pin.r, pin.r)];
-    const k = outworks.push(poly) - 1;
+    pave([at(-pin.r, -pin.r), at(L, -pin.r), at(L, pin.r), at(-pin.r, pin.r)]);
+  }
+  function pave(poly: Pt[]) {
+    const k = outworks.push(signedArea(poly) > 0 ? poly : poly.slice().reverse()) - 1;
     g.scanPolygon(poly, (i) => {
       if (cls[i] === K.FREE) cls[i] = K.SCRAP;
       if (cls[i] === K.SCRAP && !squareOf.has(i)) outworkOf.set(i, k);

@@ -31,6 +31,8 @@ import { buildMonuments } from './monuments';
 import { buildStreetGraph, type StreetGraph } from './network';
 import { detailArea, inRects, planCity, rectsBounds, scaleBounds, type Bounds, type CityPlan } from './plan';
 import { K } from './raster';
+import { drawBurnedShop } from './burnedShop';
+import { BURNED_SHOP, shopPoint } from './data';
 import { cellAdder, cellKey, pavedLines, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
 import { lifeWork, torchFlames, torchLamp } from './life';
@@ -157,8 +159,13 @@ export async function buildCity(
   const work = streetWork(plan, H, area, STREET_CELL);
   // Street life: stalls, goods, benches, statues and trees on the landmark frontages, washing
   // lines over the lanes (built with the street cells).
-  const life = lifeWork(plan, H, inPlan, cellAdder(work.cells, STREET_CELL, inPlan));
+  const addWork = cellAdder(work.cells, STREET_CELL, inPlan);
+  const life = lifeWork(plan, H, inPlan, addWork);
   work.spots.push(...life.spots);
+  { // The burned shop of chapter 2 is no house of the blocks: a shell drawn with the street.
+    const [x, z] = shopPoint(0, BURNED_SHOP.d / 2);
+    if (inPlan(x, z)) addWork(x, z, (b) => drawBurnedShop(b, H), 'base');
+  }
   stats.lifeItems = Object.values(life.counts).reduce((a, b) => a + b, 0);
   const cells: CellRec[] = [];
   const size = STREET_CELL;
