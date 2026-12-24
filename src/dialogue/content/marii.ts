@@ -215,8 +215,8 @@ const fuscus = defineDialogue({
     return s ? 'before' : 'greet';
   },
   nodes: {
-    greet: { text: 'Two for an as. Not those, those are wet.', end: true },
-    before: { text: 'Talk to my wife.', end: true },
+    greet: { text: 'Two for an as! Not those! Those are wet!', end: true },
+    before: { text: 'Talk to my wife! In there!', end: true },
 
     // ---- told, and waiting for midnight
     f0: { text: 'You were with him. Had he still got his boots on?', choices: [{ text: 'Yes.', goto: 'f1' }] },
@@ -292,7 +292,7 @@ const fuscus = defineDialogue({
     },
     b2: { text: 'He was minding it for you, then.', next: 'f6' },
     beans: {
-      text: 'I’ve these to sort. It’s to be black ones, and she’s put them in with the cooking beans again.',
+      text: 'I’ve these to sort! Black ones! It’s to be black ones, and she’s put them in with the cooking beans again!',
       effects: (c) => {
         c.memory.asked = true;
       },
@@ -314,7 +314,7 @@ const fuscus = defineDialogue({
     a1: { text: (c) => (c.flag('pot-banged') ? 'No. …You were banging a pot at him.' : 'No. …We banged a pot at him.'), end: true },
     a2: { text: 'I’ll put my shoes on.', end: true },
     shop: {
-      text: (c) => rotate(c, 'fuscusShop', ['Don’t lean on that, it’s wet.', 'She says you want feeding.', 'Hold this. No, by the edge.']),
+      text: (c) => rotate(c, 'fuscusShop', ['Don’t lean on that! It’s wet!', 'Sit down! She says you want feeding! Sit!', 'Hold this! No! By the edge! By the edge!']),
       choices: [
         { text: '(Show him your lamp. There’s oil all down it.)', if: (c) => completed(c, MQ3) && c.hasItem('lucerna') && !c.memory.lamp, goto: 'lamp1' },
         { text: 'Goodbye.', end: true },
@@ -329,14 +329,14 @@ const fuscus = defineDialogue({
       next: 'lamp2',
     },
     lamp2: {
-      text: 'That’s one of mine. What about it?',
+      text: 'That’s one of mine! What about it?',
       choices: [
         { text: 'It’s a good lamp.', goto: 'lamp3' },
         { text: 'Is it meant to be wet?', goto: 'lamp4' },
       ],
     },
-    lamp3: { text: 'It’s the clay. I told the other shop where I get it, and they laughed.', end: true },
-    lamp4: { text: 'That’s how you can tell there’s oil in it.', end: true },
+    lamp3: { text: 'It’s the clay! I told the other shop where I get it, I gave them the man’s name, and they laughed!', end: true },
+    lamp4: { text: 'Of course it’s wet! That’s how you can tell there’s oil in it!', end: true },
     ...FUSCUS_FUNUS,
   },
 });
@@ -375,39 +375,39 @@ const gemellus = defineDialogue({
     return c.hasItem('quest-clavis-cifrae') || completed(c, MQ3) ? 'later' : 'g0';
   },
   nodes: {
-    g0: { text: (c) => (c.flag('pot-banged') ? 'You’re the one with the pot.' : 'You were at the door. When they were doing the pot.'), next: 'g0b' },
+    g0: { text: (c) => (c.flag('pot-banged') ? 'You are the person with the pot. Who had the pot, I should say. It’s my father’s pot.' : 'You were at the door, while they were doing the pot. While she was doing the pot. He did the beans.'), next: 'g0b' },
     g0b: {
-      text: 'He never let us touch that pot. We asked every year.',
+      text: 'He never let either of us touch it. We asked every year. Or Festus asked, and I stood next to him, so that it would count as both.',
       choices: [
         { text: 'He thought you were Festus.', goto: 'g0c' },
         { text: 'You look just like him.', goto: 'g0d' },
         { text: 'Festus is dead.', goto: 'g0e' },
       ],
     },
-    g0c: { text: 'I know. I heard what he shouted.', next: 'g1' },
-    g0d: { text: 'I’m older. It’s an hour. He always said it was less.', next: 'g1' },
-    g0e: { text: 'The water man told Tryphon. By noon, that was. Tryphon told me to sit down, and then he gave me something to copy.', next: 'g1' },
+    g0c: { text: 'Yes, I know he did. I was at the corner, or just short of the corner, and I could hear what he shouted.', next: 'g1' },
+    g0d: { text: 'It’s the other way about, strictly. I’m the elder, by an hour, so he looked like me. He always said it was less than an hour.', next: 'g1' },
+    g0e: { text: 'The water man told Tryphon. That was by noon, or a little before noon. And Tryphon told me to sit down, and then he gave me something to copy.', next: 'g1' },
     g1: {
-      text: 'What is it you want? Only I’ve this page to do by the morning.',
+      text: 'What was it that you wanted? Only I have this page to finish by the morning, and I’ve written the same line twice, and I can’t see which of them to take out.',
       choices: [
         { text: 'He wrote to your mother. “Four is still the number.”', if: (c) => !!c.flag('letter-given') || c.hasItem(LETTER), goto: 'g3' },
         { text: 'He left a message, and nobody can read it.', goto: 'g2' },
         { text: 'Give me the key to your code, or I’ll tell the street where you sleep.', check: { skill: 'rhetoric', difficulty: 25, kind: 'intimidate', label: 'Intimidate', pass: 'g4', fail: 'g2t' } },
       ],
     },
-    g2: { text: 'No. Well, they wouldn’t. They’ll have started at the wrong end.', next: 'g3' },
-    g2t: { text: 'They know. They bring me soup.', next: 'g3' },
-    g4: { text: 'It isn’t a secret. It’s a game. …You only had to ask.', effects: (c) => c.changeDisposition(-10), next: 'g3' },
+    g2: { text: 'No, they wouldn’t be able to. They’ll have tried it backwards, people always do, and it isn’t backwards, it’s only… Well, you would have to know.', next: 'g3' },
+    g2t: { text: 'They know where I sleep. They’ve been very good about it. The woman opposite brings me soup, or not soup, exactly, it has things in it.', next: 'g3' },
+    g4: { text: 'It isn’t a secret. It’s a game, or it was a game. You only had to ask, you know. You needn’t have put it like that.', effects: (c) => c.changeDisposition(-10), next: 'g3' },
     g3: {
-      text: 'It’s four. You move every letter four along. We did it so our mother couldn’t read our notes.',
+      text: 'It’s four. You move each letter four along, so that A is E, and B is F, and so on. We did it so that our mother wouldn’t be able to read our notes.',
       effects: giveKey,
       choices: [
         { text: 'She can’t read.', goto: 'g3a' },
         { text: 'I haven’t got the message with me. It’s locked in a box.', goto: 'gw' },
       ],
     },
-    g3a: { text: 'What do you mean, she can’t? She used to hold them up to the light. She used to say, very nice.', next: 'g3b' },
-    g3b: { text: '…That’s the key. Mind the X, it goes round to D.', choices: [{ text: 'I haven’t got the message with me. It’s locked in a box.', goto: 'gw' }] },
+    g3a: { text: 'What do you mean, she can’t? She used to take them off us, and hold them up to the light, and she’d say, very nice. She said it every time.', next: 'g3b' },
+    g3b: { text: '…Well. That is the key, at any rate. You have to be careful with X, because it runs out of letters, and goes round to C. To D. It goes round to D.', choices: [{ text: 'I haven’t got the message with me. It’s locked in a box.', goto: 'gw' }] },
     gw: {
       speaker: 'narrator',
       text: 'He turns over the page he is copying, writes three lines on the back of it, and gives it to you.',
@@ -417,7 +417,7 @@ const gemellus = defineDialogue({
       next: 'gw2',
     },
     gw2: {
-      text: '“In the high place.” He doesn’t say which high place. He always left something out.',
+      text: '“In the high place.” He doesn’t say which high place, and he should have done, there must be, well, a great many. He always left something out. I used to put it in for him.',
       choices: [
         { text: 'I never showed it to you.', goto: 'gt' },
         { text: 'Thank you.', goto: 'gtDoor' },
@@ -449,15 +449,15 @@ const gemellus = defineDialogue({
     },
     // ---- the letter in April. He does not answer whether he copied it (chapter 6 does).
     g5: {
-      text: 'A man brought me a letter to copy, in April. It was from Caesar, only it wasn’t.',
+      text: 'A man brought me a letter to copy, in April, on the Nones, or the day before the Nones. It was from Caesar. It said that it was from Caesar, I should say.',
       effects: (c) => {
         c.memory.letter = true;
       },
       choices: [{ text: 'How could you tell?', goto: 'g5a' }],
     },
-    g5a: { text: 'Caesar never says “furthermore”. And it had the wrong name in it. I told him so. I thought he’d want to know.', next: 'g5e' },
-    g5e: { text: 'He paid me double. Then he stood across the road from our door for two days.', choices: gemellusHub },
-    g5b: { text: 'I don’t know. I’d know his ink. There was cedar in it. That’s for books, it keeps the worms off. You don’t put it in a letter.', effects: (c) => c.setFlag('gemellus-saw-forger', true), choices: gemellusHub },
+    g5a: { text: 'Caesar never writes “furthermore”. I have copied a good deal of Caesar. And it had the wrong name in it, and I told him so, because I thought he would want to know.', next: 'g5e' },
+    g5e: { text: 'He paid me double, and he told me I had a very good eye. And after that he stood across the road from our door for two days.', choices: gemellusHub },
+    g5b: { text: 'I don’t know, he didn’t say, and I didn’t like to ask. I would know his ink. There was cedar in it, and that’s for books, it keeps the worms off. You wouldn’t put it in a letter.', effects: (c) => c.setFlag('gemellus-saw-forger', true), choices: gemellusHub },
     g5c: {
       text: 'It had the wrong name in it. I said.',
       effects: (c) => {
@@ -481,15 +481,15 @@ const gemellus = defineDialogue({
         { text: 'Nothing.', goto: 'g8', effects: (c) => c.setFlag('gemellus-revealed', false) },
       ],
     },
-    g7: { text: 'Tell her I’ll come when it’s light. I’ve this page to finish.', next: 'keyEnd' },
+    g7: { text: 'Would you tell her that I’ll come when it’s light? I have this page to finish. This line, at least, I ought to finish the line.', next: 'keyEnd' },
     g7m: { text: 'No. …No. I’ll come home, and I’ll tell her.', next: 'keyEnd' },
     g8: { text: 'No. All right.', next: 'keyEnd' },
     keyEnd: { speaker: 'narrator', text: 'He turns the lamp down. It is one of his father’s. He has stood it on a dish.', end: true },
     later: {
       text: (c) =>
         c.flag('gemellus-home')
-          ? rotate(c, 'gemellusHome', ['I’m only here for the page. I’m sleeping at home.', 'She keeps giving me his dinner as well.', 'Don’t lean on that. …No, it’s all right. This one’s Tryphon’s.'])
-          : rotate(c, 'gemellusLater', ['Is there somebody with you?', 'I’m working.', 'Did you see if she was all right?']),
+          ? rotate(c, 'gemellusHome', ['I’m only here to finish the page. I sleep at home now. I’ve slept there once.', 'She gives me his dinner as well as mine, and I don’t like to say anything, so I’ve been eating both.', 'Would you mind not leaning on that? …No, I beg your pardon, you can. That one’s Tryphon’s.'])
+          : rotate(c, 'gemellusLater', ['Is there somebody with you? I thought I heard two people. Or one person, twice.', 'I’m working, or I’m trying to. I’ve done this line before.', 'Did you see if she was all right?']),
       end: true,
     },
     ...GEMELLUS_AURUM,

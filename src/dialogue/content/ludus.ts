@@ -70,22 +70,22 @@ const glaucus = defineDialogue({
   nodes: {
     // ---- mq-02: whose stroke was it? He does not mind the murder. He minds the elbow.
     mq0: {
-      text: drill('Shield up, that man! You’re not carrying a tray!', 'You, stop there. Whose foot is that, the left one? Is it yours? Then put it with the other one.'),
+      text: 'Stop there! Whose foot is that, the left one? Is that yours? Put it with the other one! Pullus, I can see you! …Now, what is it?',
       choices: [{ text: 'A man was killed this morning, at the Capena Gate.', goto: 'mq1' }],
     },
-    mq1: { text: 'Go on, I’m listening, I’m only watching them. Where did it go in?', choices: [{ text: 'Low. Under the ribs, and up.', goto: 'mq1b' }] },
+    mq1: { text: 'Was he? Where did it go in? No, not you, Pullus, I didn’t say stop! Show me on yourself where it went in.', choices: [{ text: 'Low. Under the ribs, and up.', goto: 'mq1b' }] },
     mq1b: {
-      text: drill('You, at the post! It won’t hit you back! Stand nearer!', 'Low, and up. And the elbow? Was it in, or out?'),
+      text: 'Under the ribs. Yes, that’s the right place for it, I can’t fault that. And the elbow? When he pushed, was the elbow in or out?',
       choices: [
         { text: 'I wasn’t looking at his elbow.', goto: 'mqShow' },
         { text: 'Out. It stuck out.', goto: 'mqOut' },
         { text: 'In.', goto: 'mqIn' },
       ],
     },
-    mqIn: { text: 'In? Then he was good. With it in, you’ve got your whole back behind it, it’s a lovely stroke. I’ve only ever taught it to two, and they’re both dead. …Are you sure it was in?', choices: [{ text: 'I wasn’t looking at his elbow.', goto: 'mqShow' }] },
+    mqIn: { text: 'In? Then he was good, and I don’t know anybody that good who’d do it in a gateway, in the wet, in the dark. He’d have a school of his own by now. Are you sure it was in?', choices: [{ text: 'I wasn’t looking at his elbow.', goto: 'mqShow' }] },
     // In drill hours Pullus can show it, on the player: a practice bout (mq-02 'demo').
     mqShow: {
-      text: (c) => (sandClear(c) ? 'Nobody ever does, and it’s the whole thing, the elbow! Pullus! Put that down, and come and murder this visitor.' : 'Nobody ever does, and it’s the whole thing, the elbow! Think. He’s come in low, he’s pushed, he’s close enough to smell you. Where’s his arm?'),
+      text: (c) => (sandClear(c) ? 'Nobody ever does! They all come and tell me about the blood! It’s the arm, you want to watch the arm. Pullus! Put that down, and come and murder this visitor!' : 'Nobody ever does! They all come and tell me about the blood! Now, think. He’s come in low, he’s got his weight on the front foot, and he’s pushed. Where’s his arm?'),
       choices: [
         { text: '(Wait for Pullus.)', if: sandClear, goto: 'mqPullus' },
         { text: 'Out. His elbow stuck out.', goto: 'mqOut' },
@@ -93,28 +93,28 @@ const glaucus = defineDialogue({
     },
     mqPullus: { speaker: 'npc-pullus', text: 'What, properly?', next: 'mqHow' },
     mqHow: {
-      text: 'With the wooden one! Low, and up, and let your elbow go wherever it wants. And you, stand like he stood, and don’t help him. Tell me when it looks right.',
+      text: 'With the wooden one! Low, and up, and don’t fall over him. And you, stand like he stood. Tireder than that. Tell me when it looks right.',
       choices: [
         { text: '(Let him try.)', goto: 'demo' },
         { text: 'I remember now. His elbow stuck out.', goto: 'mqOut' },
       ],
     },
-    demo: { text: 'Go on, then, Pullus. As if you meant it.', end: true },
-    mqOn: { text: 'Don’t talk to me, you’re being murdered. Keep still for him! He can’t do it if you keep turning round.', choices: [{ text: 'It was the elbow. It stuck out.', goto: 'mqOut' }, { text: '(Go on being murdered.)', end: true }] },
+    demo: { text: (c) => `Go on, then, Pullus. Kill ${female(c) ? 'her' : 'him'}.`, end: true },
+    mqOn: { text: 'Don’t talk to me. You’re being murdered.', choices: [{ text: 'It was the elbow. It stuck out.', goto: 'mqOut' }, { text: '(Go on being murdered.)', end: true }] },
     mqAfter: {
-      text: (c) => (c.flag('glaucus-demo') === 'won' ? 'You weren’t meant to win! You were meant to be murdered! That boy’s just lost to a dead man, it’ll put him back a month. …Well? Was that how he did it?' : 'That was very good. You went down just right, off the back foot, I’d like them all to see that. …Well? Was that how he did it?'),
+      text: (c) => (c.flag('glaucus-demo') === 'won' ? 'You weren’t meant to win! You were meant to be murdered! I’ve fourteen men here who can win! …Well? Was that how he did it?' : 'That was very good. Did everybody see that? Knees first, and then the rest, that’s how you go down! …Well? Was that how he did it?'),
       choices: [{ text: 'No. The other man’s elbow stuck out.', goto: 'mqOut' }],
     },
     mqOut: { speaker: 'narrator', text: 'He walks off a little way across the sand, and comes back.', next: 'mqOut2' },
-    mqOut2: { text: 'Eleven years I told him about that elbow.', next: 'named' },
+    mqOut2: { text: 'Eleven years I told him about that elbow! I tied it to him! A whole winter he had it tied to his side with a strap, and the day I took the strap off, out it came!', next: 'named' },
     named: {
       text: 'Dizas. He calls himself the Mouse. Thirty-one fights he had, with that elbow hanging out like washing. Then he stole a cloak out of the sick-room, and there was a man under it.',
       effects: (c) => c.setFlag('clue-mus', true),
       next: 'mq2',
     },
-    mq2: { text: 'He’s in the burned shop, off the Vicus Tuscus. He sends a boy round here for liniment, for the shoulder. If you let the elbow go, you see, it gets the shoulder. I told him that as well.', next: 'mq2b' },
+    mq2: { text: 'He’s in the burned shop, off the Vicus Tuscus. He sends a boy round here for liniment, and I let him have it. It’ll be the elbow, it’ll be giving him pain by now.', next: 'mq2b' },
     mq2b: {
-      text: 'If it comes to it, keep to his left. He has to bring it all the way round to you on that side, you’ll have time to sneeze. And tell him I asked after the elbow.',
+      text: 'If it comes to it, stay on his left, he can’t get round to you there. And tell him I asked after it, will you? Feet, Pullus! Feet!',
       effects: (c) => c.setFlag('mus-elbow', true),
       end: true,
     },

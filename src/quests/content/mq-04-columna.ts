@@ -77,6 +77,8 @@ interface Services {
   population?: {
     holdNamed?(id: string): () => void;
     crowdBoost?: ((x: number, z: number) => number) | null;
+    /** The crowd's small talk waits this long (s). */
+    hush?(seconds: number): void;
   };
   combat?: {
     get?(id: string): { id: string } | undefined;
@@ -334,6 +336,8 @@ function tick(q: QuestContext) {
   if (q.stage === 'climb') tryLandings(q);
   bringBackFoes(q);
   if (isClimbing(q.stage)) checkCrito(q);
+  // Nobody sells cakes through the dedication, or round a man with an arrow in him.
+  if ((q.stage === 'ceremony' && q.vars.ceremonyStarted) || isClimbing(q.stage)) svc(q.game).population?.hush?.(2);
   if (q.stage === 'funeral') tryFuneral(q);
 }
 

@@ -108,11 +108,11 @@ describe('mq-04 Gratus: the morning of 12 May', () => {
     expect(v!.choices.map((c) => c.text)).not.toContain('What about your men on the roofs?');
     pick(w, 'about the message');
     w.rpg.dialogue.advance();
-    pick(w, 'up there now');
+    pick(w, 'nobody up there');
     w.rpg.dialogue.advance();
     expect(w.rpg.dialogue.view!.nodeId).toBe('d12more');
-    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).toEqual(['So what am I doing here?']);
-    v = pick(w, 'what am I doing here');
+    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).toEqual(['I came to Rome with a shopping list. What am I doing here?']);
+    v = pick(w, 'What am I doing here');
     expect(v!.nodeId).toBe('d12post');
     close(w);
     expect(visited(w, 'npc-gratus').at(-1)).toBe('postEnd');
@@ -123,13 +123,13 @@ describe('mq-04 Gratus: the morning of 12 May', () => {
     setHour(w, 4);
     let v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('d12cer');
-    expect(v!.text).toContain('early yet');
+    expect(v!.text).toContain('early');
     close(w);
     setHour(w, 9);
     v = talk(w, 'npc-gratus');
     expect(v!.text).toContain('second hour');
-    expect(v!.text).toContain('You’re the door');
-    expect(v!.text).not.toContain('early yet');
+    expect(v!.text).toContain('you’re the door');
+    expect(v!.text).not.toContain('early');
     close(w);
   });
 

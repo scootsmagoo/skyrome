@@ -482,7 +482,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
 
     v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('day0');
-    pick(w, 'In my belt.');
+    pick(w, 'in my belt');
     pick(w, 'He’s dead.');
     pick(w, 'three of them, under the arch');
     pick(w, 'a bent knife');
@@ -1055,7 +1055,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       const n = said.length;
       vi.advanceTimersByTime(30_000);
       expect(said.length).toBe(n);
-      expect(talk(w, 'npc-gemellus')!.text).toContain('the one with the pot');
+      expect(talk(w, 'npc-gemellus')!.text).toContain('the person with the pot');
       close(w);
     } finally {
       vi.useRealTimers();
