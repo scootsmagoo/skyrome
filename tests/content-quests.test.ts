@@ -619,6 +619,46 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     }
   });
 
+  it('Pullus beaten gets up again by himself, and hearing the name from Glaucus or walking off ends the bout: no crowd for the rest of the story', () => {
+    vi.useFakeTimers();
+    try {
+      for (const how of ['yields', 'named', 'walk'] as const) {
+        const w = afterArrival({ actors: ['npc-glaucus'] });
+        w.rpg.quests.setStage('mq-02-tabella', 'ludus');
+        waitUntil(w, 9);
+        const pullus = { id: 'npc-pullus', status: 'active' };
+        const core = {
+          bout: null as null | { over: boolean; foes: Set<string> },
+          get: (id: string) => (id === pullus.id ? pullus : undefined),
+          disengage: vi.fn(),
+          decideYielded: vi.fn((c: typeof pullus) => {
+            c.status = 'active';
+            core.bout!.over = true;
+            w.events.emit('combat:bout', { phase: 'end', lusio: true, winner: 'player', favor: 50 });
+          }),
+        };
+        (w.game.combat as unknown as { core: unknown }).core = core;
+        talk(w, 'npc-glaucus', 'A man was killed', 'Low.', 'I wasn’t looking', 'Wait for Pullus', '(Let him try.)');
+        close(w);
+        core.bout = { over: false, foes: new Set([pullus.id]) };
+        if (how === 'yields') {
+          pullus.status = 'yielded';
+          yieldTo(w, pullus.id);
+          expect(core.decideYielded).not.toHaveBeenCalled();
+          vi.advanceTimersByTime(2000);
+          expect(core.decideYielded).toHaveBeenCalledOnce();
+          expect(flag(w, 'glaucus-demo')).toBe('won');
+        } else if (how === 'named') setFlag(w, 'clue-mus', true);
+        else w.events.emit('location:exited', { locationId: 'ludus-magnus' } as never);
+        expect(core.bout === null || core.bout.over).toBe(true);
+        expect(w.rpg.inventory.count('rudis')).toBe(0);
+        expect(status(w, 'mq-02-tabella')!.stage).toBe(how === 'named' ? 'mus' : 'ludus');
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('walking off the sand, or loading a save made in the demonstration, gives the sword back and leaves Glaucus to be told', () => {
     for (const how of ['walk', 'load'] as const) {
       const w = afterArrival({ actors: ['npc-glaucus'] });
