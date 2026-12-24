@@ -63,8 +63,8 @@ export const TALK_CAMERA = {
   /** By day the picture is opened up so much for somebody who stands in the shade (exposure). */
   shade: 1.7,
   /** After dark it is closed again for a face that lamps throw more than this on (a torch at arm's length burns it out), down to `least`. */
-  glare: 3,
-  least: 0.4,
+  glare: 2.2,
+  least: 0.3,
   /**
    * The light on the speaker's face: `night` after dark (a street is nearly black without it), a little paler
    * light by `day` in the shade. What falls on them already (a lamp on the table) is taken off it. It hangs so far
