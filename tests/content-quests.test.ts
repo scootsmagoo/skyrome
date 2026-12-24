@@ -977,14 +977,28 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       // Gemellus: the letter is proof enough; the key, and the decoded message.
       v = talk(w, 'npc-gemellus');
       expect(v!.nodeId).toBe('g0');
-      pick(w, 'four is still the number');
+      pick(w, 'He thought you were Festus');
+      pick(w, 'Four is still the number');
       expect(w.rpg.inventory.count('quest-clavis-cifrae')).toBe(1);
+      pick(w, 'She can’t read');
+      // He writes out a message he has not been shown: he had one too, and told nobody.
+      pick(w, 'locked in a box');
+      pick(w, 'I never showed it to you');
+      pick(w, 'Who did you tell?');
+      pick(w, 'Did you go?');
+      expect(flag(w, 'gemellus-confessed')).toBe(true);
+      pick(w, 'Who was he?');
+      pick(w, '(Say nothing.)');
+      pick(w, 'What are you hiding from?');
+      pick(w, 'How could you tell?');
       pick(w, 'Who was the man?');
       expect(flag(w, 'gemellus-saw-forger')).toBe(true);
-      pick(w, 'What should I tell your mother?');
-      pick(w, 'That you’re alive.');
+      pick(w, 'Did you copy it?');
+      pick(w, 'made your bed up');
+      pick(w, 'That you’re all right.');
       close(w);
       expect(flag(w, 'gemellus-revealed')).toBe(true);
+      expect(flag(w, 'gemellus-home')).toBe(true);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('warn');
       expect(w.rpg.inventory.count('quest-nuntius-festi')).toBe(1);
 
@@ -993,10 +1007,56 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       v = talk(w, 'npc-gratus');
       expect(v!.nodeId).toBe('warn0');
       pick(w, 'Show him Festus’ message');
+      pick(w, 'Which one?');
+      pick(w, 'Where will Caesar be standing?');
+      pick(w, 'How high');
+      pick(w, 'How much have you got?');
+      pick(w, 'All right.');
+      expect(w.rpg.inventory.count('piper')).toBe(1);
       close(w);
       expect(status(w, 'mq-03-lemuria')).toMatchObject({ completed: true, stage: 'done' });
       expect(lastJournal(w, 'mq-03-lemuria')).toContain('Column');
       expect(w.rpg.inventory.denarii).toBe(before + 40);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the pot: three bangs bring him to the corner; it rests between them; the street answers', () => {
+    vi.useFakeTimers();
+    try {
+      const w = lemuria();
+      const said = record(w.events, ['ui:subtitle']);
+      waitUntil(w, 21);
+      goTo(w, 'insula-mariorum');
+      w.rpg.quests.setStage('mq-03-lemuria', 'rite');
+      waitUntil(w, 23.5);
+      const pot = () => w.placed.find((p) => p.id === 'content:mq03-pot');
+      vi.advanceTimersByTime(17_000);
+      expect(pot()).toBeUndefined();
+      vi.advanceTimersByTime(1_500);
+      expect(pot()).toBeDefined();
+      pot()!.interact(w.game);
+      pot()!.interact(w.game); // too soon: the pot is still ringing
+      expect(w.rpg.quests.state('mq-03-lemuria')!.vars.bangs).toBe(1);
+      expect(flag(w, 'pot-banged')).toBe(true);
+      vi.advanceTimersByTime(2_300);
+      pot()!.interact(w.game);
+      vi.advanceTimersByTime(2_300);
+      pot()!.interact(w.game);
+      // He is at the corner, and nobody is banging anything.
+      expect(pot()).toBeUndefined();
+      const texts = said.map((x) => (x.e as { text: string }).text);
+      expect(texts).toContain('Not over here! I’ve only just got rid of mine!');
+      expect(texts.at(-1)).toBe('Go on. Go on, get out!');
+      vi.advanceTimersByTime(8_500);
+      expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
+      // The timers of the slow version do nothing now.
+      const n = said.length;
+      vi.advanceTimersByTime(30_000);
+      expect(said.length).toBe(n);
+      expect(talk(w, 'npc-gemellus')!.text).toContain('the one with the pot');
+      close(w);
     } finally {
       vi.useRealTimers();
     }
@@ -1016,7 +1076,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
       for (const id of ['clue-beans', 'clue-ink']) w.placed.find((p) => p.id === `content:${id}`)!.interact(w.game);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('gemellus');
-      talk(w, 'npc-gemellus', 'Give me the key');
+      talk(w, 'npc-gemellus', 'You look just like him', 'Give me the key');
       close(w);
       expect(w.rpg.inventory.count('quest-clavis-cifrae')).toBe(1);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('warn');

@@ -44,7 +44,7 @@ export const QUEST_ITEMS: ItemDef[] = [
   q('quest-tabula-siderum', 'A Star Table', 'tabula siderum', 'A Chaldaean’s table of the planets’ places, copied by Zenon for a client from Seleucia. The numbers don’t fit any sky.', { icon: '✶', tags: ['clue'] }),
   q('quest-genitura-caesaris', 'Caesar’s Nativity', 'genitura', 'The emperor’s stars, cast by Asclepiodotus: October marked, and one word in Greek, “the departure”. Casting it is treason.', { icon: '✶', tags: ['clue', 'contraband'] }),
   q('quest-epistula-mardonii', 'Mardonius’s Letter', 'epistula', 'From Mardonius’s box, in the planet cipher, with a purse of drachms. Gemellus read it: “Festus comes by the Appian Way on the eleventh, at dawn, to the Capena gate.”', { icon: '✉', tags: ['clue'] }),
-  q('quest-sagitta-dacica', 'Dacian Arrow', 'sagitta', 'Crito pulled it out of Gratus’s shoulder: barbed, the shaft painted with red bands. He gave it to you without a word.', { icon: '➶' }),
+  q('quest-sagitta-dacica', 'Dacian Arrow', 'sagitta', 'It came out of Gratus’ shoulder: barbed, with red bands painted on the shaft. Officially there isn’t one.', { icon: '➶' }),
   // mq-05 (docs/STORY.md chapter 5): what the sicarius under the Arch of Dolabella carried.
   q('quest-tabula-sicarii', 'The Knife-Man’s Tablet', 'tabella', 'A small wax tablet from the man in the dark cloak. Scratched in the wax: THE NEW ONE. CAELIAN. BEFORE THE CAMP. The wax is red, and a horseman with a spear is stamped on the frame: the couriers’ own tablets.', { icon: '▭', tags: ['clue'] }),
 ];

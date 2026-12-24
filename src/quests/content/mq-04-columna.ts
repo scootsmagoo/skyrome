@@ -7,8 +7,10 @@
  *   ceremony          take the post at the Column's door; the dedication plays; the arrow → climb (onShot)
  *   climb             enter the stair (two knife-men on the landings); the top          → archer
  *   archer            stop Bitus: spare (→ aftermath) or kill (→ aftermath-killed)
- *   aftermath         go down to Gratus; speak to Pudens (summonsEnd)                  → done
+ *   aftermath         go down to Gratus; speak to Pudens (summonsEnd)                  → funeral
  *   aftermath-killed  the same objectives, after a kill
+ *   funeral           Festus' funeral at the Capena Gate, from 17:00 (content/funus.ts):
+ *                     evening, bier, lift, arch, others, helpis, back                  → done
  *   done              the banner; end 'complete'
  *
  * The quest starts from mq-03-lemuria at 'dawn'. `start` is the same stage object as `dawn`, so the
@@ -19,16 +21,18 @@
  * the game-time Sequence, each guarded by the stage it was set in, so pause and load are safe.
  *
  * Hooks: npc-gratus 'postEnd' and 'w0' (auto-opened 1.5 s after the shot), npc-bitus 'bitusEnd',
- * npc-pudens 'summonsEnd', the flag 'mq04-apollodorus-door', the examines 'mq04-seal' and
+ * npc-pudens 'summonsEnd', npc-marius-fuscus 'fuLift' / 'gaWreath' / 'gaEnd', npc-dromo 'fdEnd',
+ * npc-helpis 'hgEnd' / 'hgEgg2', the examine 'mq04-bier', the flag 'mq04-apollodorus-door', the examines 'mq04-seal' and
  * 'mq04-chamber', the interior events, and combat:yieldChoice / actor:yielded / actor:killed for
  * npc-bitus and mq04-dacian-a / mq04-dacian-b. The dialogue itself gives the arrow (Crito) and the
- * courier's ring (Pudens); the quest gives neither, so nothing is given twice.
+ * courier's ring (Pudens); the quest gives the arrow only to a player who never spoke to Crito.
  */
 import type { IdleLoop } from '../../actors/Actor';
 import type { Game } from '../../core/Game';
 import { createDedication, type Dedication } from '../../content/dedication';
 import { actorExists, hint, holdPose, hourOf, placeExamine, placePosition, removeExamine, say, spawnEnemyAt, stage, unstage, walkTo } from '../../content/director';
 import { BITUS_PROFILE, DACIAN_KNIFE_PROFILE } from '../../content/profiles';
+import { FUNUS_PLAYER, createFunus, gateHeading, gatePoint, type Funus, type FunusPart } from '../../content/funus';
 import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
 import { COLUMN_LOCAL, columnHeading, columnLocalToWorld, columnWorldToLocal } from '../../world/landmarks/columnFrame';
@@ -39,7 +43,7 @@ export const QUEST_ID = 'mq-04-columna';
 const BITUS = 'npc-bitus';
 /** The bone token the archer carries (given by his dialogue when spared, looted when killed). */
 const TOKEN = 'quest-tessera-mucaporis';
-/** The Dacian arrow Crito pulled from Gratus (given once, by the first talk with Crito or Pudens in aftermath). */
+/** The Dacian arrow Crito pulled from Gratus (given once, by Crito in the aftermath, or on the way out). */
 const ARROW = 'quest-sagitta-dacica';
 /** The courier's ring (spec §1.2 item 7). Pudens's psummons gives it; done only gives it if the player no longer has it. */
 const RING = 'anulus-peregrinorum';
@@ -48,10 +52,11 @@ const STAIR_FOES = [
   { id: 'mq04-dacian-b', landing: 'landing-2' },
 ] as const;
 
-const SEAL_TEXT = 'The lead seal has been cut through and pressed back together to look whole. Someone has been inside since dawn.';
-const CHAMBER_TEXT = 'A square room cut into the pedestal, with a marble shelf and nothing on it. The workmen call it the tomb. Nobody says whose.';
+const SEAL_TEXT = 'The lead has been cut through, and pressed together again so that it looks whole. Somebody has been in since it was sealed.';
+const CHAMBER_TEXT = 'A square room, with a marble shelf along one side and nothing on it. It’s about the length of a man.';
 const CRITO_LINE = 'Lay him flat. Press there. No, harder. Good.';
-const BITUS_TAKEN = 'Pudens’s men came up the stair and took Bitus down in chains.';
+const ARROW_LATE = 'Crito comes after you, puts an arrow in your hand, and tells you it isn’t there.';
+const BITUS_TAKEN = 'Pudens’ men come up, and take Bitus down the stair.';
 
 /** Column-local points (x, z in metres; the floor is COLUMN_LOCAL.door.y). */
 type Pt = { x: number; z: number };
@@ -178,6 +183,7 @@ function checkCrito(q: QuestContext) {
 /** Stage this quest's people for the current stage. False only when the Column is not placed yet. */
 function applyStaging(q: QuestContext): boolean {
   const g = q.game;
+  if (q.stage === 'funeral') return true; // (staged by the evening, not by the stage: tryFuneral)
   if (!columnLocalToWorld(g, COLUMN_LOCAL.door)) return false;
   const door: Pt = { x: COLUMN_LOCAL.door.x, z: COLUMN_LOCAL.door.z };
   const gratusFace = face(GRATUS_POST, door);
@@ -322,12 +328,13 @@ function tick(q: QuestContext) {
   const d = dedications.get(q.game);
   if (d && d.phase === 'over') dropDedication(q.game);
   // The Forum may not be placed yet on dawn entry: retry the crowd until it is.
-  if (q.stage !== 'done' && !crowdBoosts.has(q.game)) forumCrowd(q.game);
+  if (q.stage !== 'done' && q.stage !== 'funeral' && !crowdBoosts.has(q.game)) forumCrowd(q.game);
   checkDawn(q);
   if (q.stage === 'ceremony') tryCeremony(q);
   if (q.stage === 'climb') tryLandings(q);
   bringBackFoes(q);
   if (isClimbing(q.stage)) checkCrito(q);
+  if (q.stage === 'funeral') tryFuneral(q);
 }
 
 const isClimbing = (s: string) => s === 'climb' || s === 'archer' || isAftermath(s);
@@ -393,9 +400,13 @@ function enterStair(q: QuestContext) {
   placeCellExamine(q.game, 'mq04-chamber', 'chamber', 'The empty chamber');
 }
 
-/** The Dacian arrow goes to the player at the first talk with Crito or Pudens in aftermath (spec §3.8). */
-function giveArrow(q: QuestContext) {
+/**
+ * The Dacian arrow: Crito's dialogue hands it over (c1gift). If the player goes straight to Pudens,
+ * Crito catches them on the way out: the board of mq-05 wants it.
+ */
+function giveArrow(q: QuestContext, late = false) {
   if (q.flag('mq04-arrow-given')) return;
+  if (late) q.notify(ARROW_LATE);
   q.setFlag('mq04-arrow-given', true);
   if (!hasItem(q, ARROW)) giveItem(q, ARROW);
 }
@@ -517,6 +528,162 @@ function takeBitusDown(q: QuestContext) {
   q.notify(BITUS_TAKEN);
 }
 
+// ------------------------------------------------------------------ the funeral
+
+const funera = new WeakMap<Game, Funus>();
+const gratusHold = new WeakMap<Game, () => void>();
+/** Far enough from the grave to have left it (m; the gate is 22 m off). */
+const LEAVE = 14;
+/** The funeral waits for the evening, whatever day the player comes: from 17:00 until first light. */
+const evening = (h: number) => h >= 17 || h < 5;
+
+const funusFor = (g: Game): Funus => {
+  let f = funera.get(g);
+  if (!f) funera.set(g, (f = createFunus(g)));
+  return f;
+};
+
+/** Gratus is on a litter somewhere on the Caelian, not on his feet at the strongrooms. */
+function holdGratus(g: Game) {
+  if (gratusHold.has(g)) return;
+  const off = svc(g).population?.holdNamed?.('npc-gratus');
+  if (off) gratusHold.set(g, off);
+}
+
+function endFuneral(g: Game) {
+  leaving.get(g)?.();
+  leaving.delete(g);
+  funera.get(g)?.dispose();
+  funera.delete(g);
+  removeExamine('mq04-bier');
+  gratusHold.get(g)?.();
+  gratusHold.delete(g);
+}
+
+/** How far the player is from a point of the gate's frame (m); null without a gate or a player. */
+function fromGate(g: Game, x: number, z: number): number | null {
+  const at = gatePoint(g, x, z);
+  const p = g.player?.position;
+  return at && p ? Math.hypot(p.x - at.x, p.z - at.z) : null;
+}
+
+const leaving = new WeakMap<Game, () => void>();
+/** They have gone home once the player is this far off (m). */
+const OUT_OF_SIGHT = 60;
+
+/**
+ * The chapter ends while the others are still at the grave: they and the stone stay until the player is
+ * out of sight. Mardonius goes at once (mq-05 needs him at the camp).
+ */
+function leaveFuneral(g: Game) {
+  const f = funera.get(g);
+  if (!f?.part) return endFuneral(g);
+  f.release('npc-mardonius');
+  leaving.get(g)?.();
+  let acc = 0;
+  leaving.set(
+    g,
+    stageTicker(g).add({
+      update(dt: number) {
+        if ((acc += dt) < 1) return;
+        acc = 0;
+        if ((fromGate(g, FUNUS_PLAYER.grave.x, FUNUS_PLAYER.grave.z) ?? Infinity) > OUT_OF_SIGHT) endFuneral(g);
+      },
+    }),
+  );
+}
+
+/** Put on the part of the funeral that `vars.part` says, once the evening has come and the gate is there. */
+function stageFuneral(q: QuestContext, part: FunusPart): boolean {
+  const g = q.game;
+  if (!funusFor(g).set(part, { gemellus: !!q.flag('gemellus-home'), wreath: !q.vars.wreathGone })) return false;
+  q.vars.part = part;
+  if (part === 'wait' && q.isObjectiveDone('bier')) placeBier(q);
+  return true;
+}
+
+function placeBier(q: QuestContext) {
+  const at = funusFor(q.game).bier();
+  if (at) placeExamine(q.game, { id: 'mq04-bier', at: { x: at.x, y: at.y, z: at.z }, verb: 'Lift', label: 'Your corner of the bier', height: 0.8 });
+}
+
+function tryFuneral(q: QuestContext) {
+  if (q.stage !== 'funeral') return;
+  const f = funusFor(q.game);
+  if (f.part) {
+    if (f.part === 'wait' && !q.isObjectiveDone('evening') && (fromGate(q.game, 0, 8) ?? Infinity) < 20) {
+      q.completeObjective('evening');
+      q.reveal('bier');
+    }
+    // Walked away from the grave, back towards the city: that is the end of it.
+    if (f.part === 'grave' && q.isObjectiveDone('others') && q.isObjectiveDone('helpis') && (fromGate(q.game, FUNUS_PLAYER.grave.x, FUNUS_PLAYER.grave.z) ?? 0) > LEAVE) {
+      q.completeObjective('back');
+      q.setStage('done');
+    }
+    return;
+  }
+  const part = (q.vars.part as FunusPart | undefined) ?? 'wait';
+  // Not begun: only in the evening. Begun: it goes on (after a load) whatever the hour.
+  if (part === 'wait' && !evening(hourOf(q.game))) return;
+  stageFuneral(q, part);
+}
+
+/** Through a fade: the next part, the player in their place in it, and somebody already talking. */
+function funeralFade(q: QuestContext, part: 'arch' | 'grave', then?: () => void) {
+  const g = q.game;
+  const go = () => {
+    if (q.stage !== 'funeral' || q.vars.part === part) return;
+    stageFuneral(q, part);
+    const me = FUNUS_PLAYER[part];
+    const p = gatePoint(g, me.x, me.z);
+    if (p) g.player?.teleport?.({ x: p.x, y: p.y + 0.05, z: p.z }, gateHeading(g, me.face));
+    if (then) afterIn(q, 1, then);
+  };
+  const faded = svc(g).getSystem?.('ui')?.fade?.() as Promise<void> | undefined;
+  if (faded?.then) void faded.then(go);
+  else go();
+}
+
+/** The cart is in the way: Fuscus' conversation opens by itself, and again from him if it is broken off. */
+function openArch(q: QuestContext) {
+  if (q.vars.part !== 'arch' || q.vars.archOpened) return;
+  if (q.game.dialogue?.active) return afterIn(q, 1, () => openArch(q));
+  q.vars.archOpened = true;
+  q.game.dialogue?.start('npc-marius-fuscus');
+}
+
+function funeralNode(q: QuestContext, dialogueId: string, nodeId: string) {
+  if (q.stage !== 'funeral') return;
+  switch (`${dialogueId}/${nodeId}`) {
+    case 'npc-marius-fuscus/fuLift':
+      q.completeObjective('bier');
+      q.reveal('lift');
+      placeBier(q);
+      break;
+    case 'npc-marius-fuscus/gaWreath':
+      q.vars.wreathGone = true;
+      funusFor(q.game).eatWreath();
+      break;
+    case 'npc-marius-fuscus/gaEnd':
+      q.completeObjective('arch');
+      q.reveal('others');
+      funeralFade(q, 'grave');
+      break;
+    case 'npc-dromo/fdEnd':
+      q.completeObjective('others');
+      if (q.isObjectiveDone('helpis')) q.reveal('back');
+      else q.reveal('helpis');
+      break;
+    case 'npc-helpis/hgEnd':
+    case 'npc-helpis/hgEgg2':
+      q.completeObjective('helpis');
+      if (q.isObjectiveDone('others')) q.reveal('back');
+      break;
+    default:
+      break;
+  }
+}
+
 // ------------------------------------------------------------------ the quest
 
 const AFTERMATH_OBJECTIVES = [
@@ -526,7 +693,7 @@ const AFTERMATH_OBJECTIVES = [
 
 const dawn: QuestStageDef = {
   journal:
-    'Gratus had told me to be in the Forum of Trajan at first light. It was the day of the dedication: Caesar would stand at the foot of his Column before all Rome, and somewhere there was a bow on a high place.',
+    'Caesar dedicates his Column this morning, standing at the foot of it. Festus’ message says there will be a man up there with a bow. Gratus wants me in the Forum of Trajan at first light.',
   objectives: [{ id: 'forum', text: 'Be in the Forum of Trajan at first light', target: { kind: 'location', id: 'forum-trajan' } }],
   onEnter: (q) => {
     const g = q.game;
@@ -543,7 +710,7 @@ const dawn: QuestStageDef = {
 
 const post: QuestStageDef = {
   journal:
-    'The Forum of Trajan was full before the sun was up: senators, soldiers, half the city on the gallery roofs. Gratus was in the little court behind the basilica, at the Column’s foot.',
+    'The Forum was full before the sun was up. Gratus is in the little court behind the basilica, at the foot of the Column. He said he would have men on every roof. I can’t see any of them.',
   objectives: [
     { id: 'brief', text: 'Speak to Gratus in the Column court', target: { kind: 'npc', id: 'npc-gratus' } },
     { id: 'ask-door', text: 'Ask Apollodorus about the door', optional: true, target: { kind: 'npc', id: 'npc-apollodorus' } },
@@ -554,7 +721,7 @@ const post: QuestStageDef = {
 
 const ceremony: QuestStageDef = {
   journal:
-    'Gratus put me at the Column’s door. It had been sealed with lead at first light, after the stair was swept. Nobody was to go in or out.',
+    'The guard has sent Gratus’ men home. He got me in by telling them I was the doorman. The door is sealed with lead. I’m to stand in front of it, and nobody goes in or comes out.',
   objectives: [
     { id: 'post', text: 'Take your post at the Column’s door', target: { kind: 'location', id: 'column-door' } },
     { id: 'seal', text: 'Look at the seal on the door', optional: true, target: { kind: 'location', id: 'column-door' } },
@@ -574,7 +741,7 @@ const ceremony: QuestStageDef = {
 
 const climb: QuestStageDef = {
   journal:
-    'The arrow came from the top of the Column and took Gratus in the shoulder. Caesar’s guards closed round him and hurried him away. The seal on the door had been cut. The archer was up there, a hundred feet over the Forum, and the only way up was the stair inside.',
+    'The arrow came from the top of the Column, and it hit Gratus. He was walking over to me. The man who shot him is still up there. There is one stair, and I’ve been standing in front of it all morning.',
   objectives: [
     { id: 'door', text: 'Enter the stair', target: { kind: 'location', id: 'column-door' } },
     { id: 'land1', text: 'Climb to the first landing', hidden: true, target: { kind: 'location', id: 'interior:dun-columna:landing-1' } },
@@ -595,7 +762,7 @@ const climb: QuestStageDef = {
 
 const archer: QuestStageDef = {
   journal:
-    'One hundred and eighty-five steps in the dark, with slits of daylight to climb by. Two of his friends were waiting on the stair. At the top, a little door opened onto the sky.',
+    'The stair goes round and round in the dark, with a slit of daylight at each turn. There were two men waiting on it. At the top there is a small door, and he is on the other side of it.',
   objectives: [
     { id: 'archer', text: 'Stop the archer', target: { kind: 'npc', id: BITUS } },
     { id: 'search', text: 'Search the archer', optional: true, hidden: true, target: { kind: 'npc', id: BITUS } },
@@ -608,24 +775,51 @@ const archer: QuestStageDef = {
 
 const aftermath: QuestStageDef = {
   journal:
-    'The archer was a Dacian called Bitus, son of Dida. I spared him. He said the bow came from a falx-man called Mucapor, and the silver from a man who smelled of pepper. And he said he was never sent to kill Caesar: only Gratus. Caesar, they told him, was for later.',
+    'He is a Dacian, called Bitus, and he carried stone for the Column for six years. I didn’t kill him. Somebody called Mucapor gave him the bow, and a man with rings, who smells of pepper, gave him the silver.',
   objectives: [...AFTERMATH_OBJECTIVES],
   onEnter: (q) => stageNow(q),
 };
 
 const aftermathKilled: QuestStageDef = {
   journal:
-    'The archer was a Dacian. He died on the platform under Caesar’s statue, with three Parthian drachms in his belt and a bone token scratched with a falx and a name: MVCAPOR.',
+    'I killed the man on the Column. He was a Dacian, not much over twenty. He had three Parthian coins in his belt, and a bone token with a name scratched on it: MVCAPOR.',
   objectives: [...AFTERMATH_OBJECTIVES, { id: 'search', text: 'Search the archer', optional: true, target: { kind: 'npc', id: BITUS } }],
   onEnter: (q) => stageNow(q),
 };
 
-const done: QuestStageDef = {
+const funeral: QuestStageDef = {
   journal:
-    'Pudens, chief of the couriers, told me what had happened: a centurion fainted in the heat, and a hawk was seen over the Column, a fine omen for the war. Gratus will live. I am to go to the Castra Peregrina tomorrow.',
+    'Pudens keeps the couriers. He has told me what I saw: a centurion was taken ill in the sun, and there was a hawk. I’ve been paid for the hawk. I am to go to his camp on the Caelian tomorrow. Festus’ funeral is this evening, at the Capena Gate.',
+  objectives: [
+    { id: 'evening', text: 'Be at the Capena Gate this evening, for Festus’ funeral', target: { kind: 'location', id: 'porta-capena' } },
+    { id: 'bier', text: 'See what Fuscus wants doing', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
+    { id: 'lift', text: 'Lift your corner of the bier', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
+    { id: 'arch', text: 'Get the bier through the gate', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
+    { id: 'others', text: 'Go and stand with the others', hidden: true, target: { kind: 'npc', id: 'npc-dromo' } },
+    { id: 'helpis', text: 'Speak to Helpis', hidden: true, target: { kind: 'npc', id: 'npc-helpis' } },
+    { id: 'back', text: 'Leave them to it: go back through the gate', hidden: true, target: { kind: 'location', id: 'porta-capena' } },
+  ],
   onEnter: (q) => {
     const g = q.game;
     dropDedication(g);
+    for (const id of ['npc-gratus', 'npc-crito', 'npc-pudens', 'npc-apollodorus']) unstage(g, id);
+    holdGratus(g);
+    if (q.flag('bitus-fate') === 'spared') takeBitusDown(q);
+    releaseTrajan(g);
+    releaseCrowd(g);
+    ensurePoll(q);
+    if (!evening(hourOf(g))) hint(g, 'The funeral is this evening, at the Capena Gate. Press T to wait until about 17:00.');
+    tryFuneral(q);
+  },
+};
+
+const done: QuestStageDef = {
+  journal:
+    'We got Festus through the gate, once we had moved over. His father cut the stone himself, and it wants an S. I have a bed now. It is Festus’, over the lamp shop, and it’s short. Gratus will live. I’m to go to the Castra Peregrina, on the Caelian, tomorrow.',
+  onEnter: (q) => {
+    const g = q.game;
+    dropDedication(g);
+    leaveFuneral(g);
     for (const id of ['npc-gratus', 'npc-crito', 'npc-pudens', 'npc-apollodorus']) unstage(g, id);
     removeExamine('mq04-seal');
     removeCellExamine(g, 'mq04-chamber');
@@ -634,7 +828,7 @@ const done: QuestStageDef = {
     releaseTrajan(g);
     releaseCrowd(g);
     stopPoll(g);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act I continues', title: 'The Board', subtitle: 'Pudens waits at the Castra Peregrina, on the Caelian, on 13 May.', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act I continues', title: 'The Board', subtitle: 'Pudens wants to see you at the Castra Peregrina, on the Caelian, tomorrow.', duration: 7 });
   },
   end: 'complete',
 };
@@ -645,7 +839,7 @@ export default defineQuest({
   latin: 'Centum Pedes',
   category: 'main',
   giver: 'npc-gratus',
-  summary: 'Caesar dedicates Trajan’s Column at dawn on 12 May. Gratus has put me at its door, and someone is shooting from the top.',
+  summary: 'Caesar dedicates Trajan’s Column at dawn on 12 May. Gratus has put me on the door.',
   stages: {
     start: dawn,
     dawn,
@@ -655,6 +849,7 @@ export default defineQuest({
     archer,
     aftermath,
     'aftermath-killed': aftermathKilled,
+    funeral,
     done,
   },
   triggers: {
@@ -675,20 +870,32 @@ export default defineQuest({
       if (q.stage === 'dawn' && e.hour === 0) stepCalendar(q);
       checkDawn(q);
       tryCeremony(q);
+      tryFuneral(q);
     },
     'dialogue:node': (q, e) => {
       if (e.dialogueId === 'npc-gratus' && e.nodeId === 'postEnd' && q.stage === 'post') q.completeObjective('brief');
       if (e.dialogueId === 'npc-bitus' && e.nodeId === 'bitusEnd' && q.flag('bitus-fate') === 'spared') takeBitusDown(q);
-      if ((e.dialogueId === 'npc-crito' || e.dialogueId === 'npc-pudens') && isAftermath(q.stage)) giveArrow(q);
+      if (e.dialogueId === 'npc-crito' && e.nodeId === 'c1gift') giveArrow(q);
       if (e.dialogueId === 'npc-pudens' && isAftermath(q.stage)) {
         q.completeObjective('pudens');
-        if (e.nodeId === 'summonsEnd') q.setStage('done');
+        if (e.nodeId === 'summonsEnd') {
+          giveArrow(q, true);
+          q.setStage('funeral');
+        }
       }
+      funeralNode(q, e.dialogueId, e.nodeId);
     },
     'flag:changed': (q, e) => {
       if (e.name === 'mq04-apollodorus-door' && e.value === true && (q.stage === 'dawn' || q.stage === 'post')) q.completeObjective('ask-door');
     },
     'content:interact': (q, e) => {
+      if (e.id === 'mq04-bier') {
+        if (q.stage !== 'funeral') return;
+        q.completeObjective('lift');
+        q.reveal('arch');
+        funeralFade(q, 'arch', () => openArch(q));
+        return;
+      }
       if (e.id === 'mq04-chamber') {
         q.notify(CHAMBER_TEXT);
         return;
@@ -745,8 +952,16 @@ export default defineQuest({
       q.vars.sealOn = false;
       q.vars.bitusSpawned = false;
       ensurePoll(q);
-      holdTrajan(g);
-      if (q.stage !== 'done') forumCrowd(g);
+      endFuneral(g);
+      if (q.stage === 'funeral') {
+        holdGratus(g);
+        tryFuneral(q);
+        if (q.vars.part === 'arch') {
+          q.vars.archOpened = false;
+          afterIn(q, 1, () => openArch(q));
+        }
+      } else holdTrajan(g);
+      if (q.stage !== 'done' && q.stage !== 'funeral') forumCrowd(g);
       // The body is not saved: a killed archer cannot be searched any more.
       if (q.stage === 'aftermath-killed' && !q.isObjectiveDone('search')) q.completeObjective('search');
       // (whatever the stage: one still running from before the load would play on, and shoot, in an earlier stage)

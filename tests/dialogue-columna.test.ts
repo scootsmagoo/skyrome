@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DialogueView } from '../src/dialogue/DialogueSystem';
+import type { DialogueDef } from '../src/dialogue/types';
 import { installRpg } from '../src/rpg/install';
 import { MemoryStorage } from '../src/save/storage';
 import { fakeGame, record } from './rpg-fakes';
@@ -100,30 +101,24 @@ describe('mq-04 Gratus: the morning of 12 May', () => {
     const w = world({ stage: 'post' });
     let v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('d12a');
-    v = pick(w, 'plan');
+    v = pick(w, 'men on the roofs');
     expect(v!.nodeId).toBe('d12plan');
     v = w.rpg.dialogue.advance();
     expect(v!.nodeId).toBe('d12more');
-    expect(v!.choices.map((c) => c.text)).not.toContain('What’s the plan?');
-    pick(w, 'Who else');
-    expect(w.rpg.dialogue.view!.nodeId).toBe('d12who');
+    expect(v!.choices.map((c) => c.text)).not.toContain('What about your men on the roofs?');
+    pick(w, 'about the message');
     w.rpg.dialogue.advance();
-    pick(w, 'What if');
+    pick(w, 'up there now');
     w.rpg.dialogue.advance();
     expect(w.rpg.dialogue.view!.nodeId).toBe('d12more');
-    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).toEqual(['Where do you want me?']);
-    v = pick(w, 'Where do you want me');
+    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).toEqual(['So what am I doing here?']);
+    v = pick(w, 'what am I doing here');
     expect(v!.nodeId).toBe('d12post');
-    v = w.rpg.dialogue.advance();
-    expect(v!.nodeId).toBe('postEnd');
-    expect(v!.speaker).toBe('player');
-    expect(v!.willEnd).toBe(true);
-    w.rpg.dialogue.advance();
-    expect(w.rpg.dialogue.active).toBe(false);
-    expect(visited(w, 'npc-gratus')).toContain('postEnd');
+    close(w);
+    expect(visited(w, 'npc-gratus').at(-1)).toBe('postEnd');
   });
 
-  it('at the ceremony: before six it is early yet; after six, the second hour and the door', () => {
+  it('at the ceremony: before six you can lean on it; after six, the second hour and the door', () => {
     const w = world({ stage: 'ceremony' });
     setHour(w, 4);
     let v = talk(w, 'npc-gratus');
@@ -133,7 +128,7 @@ describe('mq-04 Gratus: the morning of 12 May', () => {
     setHour(w, 9);
     v = talk(w, 'npc-gratus');
     expect(v!.text).toContain('second hour');
-    expect(v!.text).toContain('Your post is the door');
+    expect(v!.text).toContain('You’re the door');
     expect(v!.text).not.toContain('early yet');
     close(w);
   });
@@ -142,13 +137,12 @@ describe('mq-04 Gratus: the morning of 12 May', () => {
     const w = world({ stage: 'climb' });
     let v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('w0');
-    expect(v!.text).toContain('Alive if you can');
+    expect(v!.text).toContain('He’s on the top');
     expect(v!.willEnd).toBe(true);
     close(w);
-    expect(w.rpg.dialogue.active).toBe(false);
     v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('w0again');
-    expect(v!.text).toContain('He can’t talk');
+    expect(v!.speaker).toBe('npc-crito');
     close(w);
   });
 
@@ -157,52 +151,48 @@ describe('mq-04 Gratus: the morning of 12 May', () => {
     let v = talk(spared, 'npc-gratus');
     expect(v!.nodeId).toBe('a0');
     const texts = v!.choices.map((c) => c.text);
-    expect(texts.some((t) => t.includes('alive, and'))).toBe(true);
-    expect(texts.some((t) => t.includes('aiming at you'))).toBe(true);
-    expect(texts).toContain('Rest.');
-    expect(v!.choices.map((c) => c.text).some((t) => t.includes('He’s dead'))).toBe(false);
-    v = pick(spared, 'aiming at you');
-    expect(v!.nodeId).toBe('a3');
-    expect(v!.text).toContain('Tell Pudens');
+    expect(texts.some((t) => t.includes('He’s alive'))).toBe(true);
+    expect(texts.some((t) => t.includes('shooting at you'))).toBe(true);
+    expect(texts).toContain('Lie still.');
+    expect(texts.some((t) => t.includes('He’s dead'))).toBe(false);
+    pick(spared, 'shooting at you');
+    v = pick(spared, 'asking about pepper');
+    expect(v!.nodeId).toBe('a3b');
     close(spared);
+    // (Pudens asks who else has been told.)
+    expect(flag(spared, 'gratus-knows-target')).toBe(true);
 
     const killed = world({ stage: 'aftermath-killed', flags: { 'bitus-fate': 'killed' } });
     v = talk(killed, 'npc-gratus');
-    expect(v!.choices.map((c) => c.text)).toContain('He’s dead.');
-    expect(v!.choices.map((c) => c.text).some((t) => t.includes('alive'))).toBe(false);
-    expect(v!.choices.map((c) => c.text).some((t) => t.includes('aiming at you'))).toBe(false);
+    expect(v!.choices.map((c) => c.text)).toEqual(['He’s dead.', 'Lie still.']);
     pick(killed, 'dead.');
-    expect(killed.rpg.dialogue.view!.text).toContain('Pity');
+    expect(killed.rpg.dialogue.view!.text).toContain('able to talk');
     close(killed);
   });
 
-  it('after the dedication he has one line, and the crowd and Pudens take over', () => {
+  it('after the dedication he is officially ill, from the sun', () => {
     const w = world({ completed: true });
     const v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('mq4after');
-    expect(v!.text).toContain('still on my feet');
+    expect(v!.text).toContain('ill in the sun');
     close(w);
   });
 });
 
 describe('npc-crito', () => {
-  it('climbing: keeps the pressure on and sends you up', () => {
+  it('climbing: sends you up', () => {
     const w = world({ stage: 'climb' });
     const v = talk(w, 'npc-crito');
     expect(v!.nodeId).toBe('c0');
-    expect(v!.text).toContain('Go and do what he told you');
+    expect(v!.text).toContain('go up');
     close(w);
     expect(w.rpg.dialogue.active).toBe(false);
   });
 
-  it('in the aftermath: the arrow is put in your hand once', () => {
+  it('in the aftermath: he has nothing in his hand, and gives it to you, once', () => {
     const w = world({ stage: 'aftermath' });
-    let v = talk(w, 'npc-crito');
-    expect(v!.nodeId).toBe('c1');
-    expect(v!.text).toContain('missed the great vessel');
-    v = w.rpg.dialogue.advance();
+    let v = talk(w, 'npc-crito', 'isn’t very sunny', 'in your hand');
     expect(v!.nodeId).toBe('c1gift');
-    expect(v!.speaker).toBe('player');
     expectGiven(w, 'quest-sagitta-dacica');
     close(w);
 
@@ -224,106 +214,126 @@ describe('npc-bitus: spared, he talks', () => {
     const w = world({ stage: 'archer', flags: { 'bitus-fate': 'spared' } });
     let v = talk(w, 'npc-bitus');
     expect(v!.nodeId).toBe('b0');
-    expect(v!.text).toContain('One hundred and eighty-five steps');
     pick(w, 'Who paid');
     expect(w.rpg.dialogue.view!.nodeId).toBe('bpaid');
+    v = w.rpg.dialogue.advance();
+    expect(v!.nodeId).toBe('bpaid2');
     expectGiven(w, 'quest-tessera-mucaporis');
     v = w.rpg.dialogue.advance();
     expect(v!.nodeId).toBe('bmore');
     expect(v!.choices.map((c) => c.text)).not.toContain('Who paid you?');
     pick(w, 'shooting at');
     expect(flag(w, 'mq04-bitus-target')).toBe(true);
-    v = w.rpg.dialogue.advance();
-    expect(v!.nodeId).toBe('bmore');
-    v = pick(w, 'Who are you');
-    expect(v!.nodeId).toBe('bwho');
-    expect(v!.text).toContain('Sarmizegetusa');
-    v = w.rpg.dialogue.advance();
-    expect(v!.nodeId).toBe('bmore');
+    pick(w, 'Who are you');
+    pick(w, 'Why?');
+    expect(w.rpg.dialogue.view!.text).toContain('two doors');
     v = pick(w, 'Get up');
     expect(v!.nodeId).toBe('bitusEnd');
     expect(v!.willEnd).toBe(true);
-    w.rpg.dialogue.advance();
-    expect(w.rpg.dialogue.active).toBe(false);
+    close(w);
     expect(visited(w, 'npc-bitus')).toContain('bitusEnd');
-    expectGiven(w, 'quest-tessera-mucaporis');
-  });
-
-  it('the token is not handed over again when he is asked twice', () => {
-    const w = world({ stage: 'archer', flags: { 'bitus-fate': 'spared' } });
-    talk(w, 'npc-bitus', 'Who paid');
-    close(w);
-    talk(w, 'npc-bitus');
-    expect(w.rpg.dialogue.view!.choices.map((c) => c.text).some((t) => t.includes('Who paid'))).toBe(false);
-    close(w);
     expectGiven(w, 'quest-tessera-mucaporis');
   });
 });
 
-describe('npc-pudens: the aftermath and the summons', () => {
-  it('spared: a live Dacian; the official story; the summons; the ring once; the hook summonsEnd', () => {
-    const w = world({ stage: 'aftermath', sex: 'male', flags: { 'bitus-fate': 'spared' } });
-    let v = talk(w, 'npc-pudens');
-    expect(v!.nodeId).toBe('p0');
-    expect(v!.text).toContain('a live Dacian');
-    expect(v!.text).toContain('my boy');
-    pick(w, 'What happens now');
-    expect(w.rpg.dialogue.view!.nodeId).toBe('pomen');
-    expect(w.rpg.dialogue.view!.text).toContain('There was no arrow');
-    v = pick(w, 'A hawk over the Column');
-    expect(v!.nodeId).toBe('psummons');
-    expect(v!.text).toContain('Castra Peregrina tomorrow');
-    v = w.rpg.dialogue.advance();
-    expect(v!.nodeId).toBe('summonsEnd');
-    expect(v!.speaker).toBe('player');
-    w.rpg.dialogue.advance();
-    expect(w.rpg.dialogue.active).toBe(false);
-    expect(visited(w, 'npc-pudens')).toContain('summonsEnd');
-    expectGiven(w, 'anulus-peregrinorum');
-
-    talk(w, 'npc-pudens');
-    close(w);
-    expectGiven(w, 'anulus-peregrinorum');
-  });
-
-  it('the omen answer through "Rome will hear the truth" also reaches the summons', () => {
+describe('npc-pudens: the aftermath, the hawk and the summons', () => {
+  it('spared: he leads you to the hawk, pays for it once, gives the ring once; the hook summonsEnd', () => {
     const w = world({ stage: 'aftermath', flags: { 'bitus-fate': 'spared' } });
-    talk(w, 'npc-pudens', 'What happens now');
-    pick(w, 'Rome will hear the truth');
-    expect(w.rpg.dialogue.view!.nodeId).toBe('pwarn');
+    let v = talk(w, 'npc-pudens', 'Who are you?', 'It was sealed');
+    expect(v!.nodeId).toBe('p1s');
+    expect(w.rpg.dialogue.advance()!.text).toContain('brought him down alive');
+    const before = w.rpg.inventory.denarii;
+    pick(w, 'What happens now');
+    // He never says the word himself.
+    v = pick(w, 'An arrow.');
+    expect(v!.text).not.toMatch(/hawk|bird/);
+    v = pick(w, 'It was an arrow.');
+    expect(v!.text).not.toMatch(/hawk|bird/);
+    pick(w, 'A bird');
+    pick(w, 'A pigeon');
+    pick(w, 'A hawk.');
+    pick(w, 'It had a lamb');
+    expect(flag(w, 'hawk-saw')).toBe('lamb');
+    pick(w, 'Aren’t you going');
+    close(w);
+    expect(visited(w, 'npc-pudens').at(-1)).toBe('summonsEnd');
+    expect(w.rpg.inventory.denarii).toBe(before + 20);
+    expectGiven(w, 'anulus-peregrinorum');
+
+    talk(w, 'npc-pudens', 'Yes.', 'It was sealed', 'What happens now', 'What should I have seen', 'A bird', 'A hawk.', 'East.', 'I’ll be there');
+    close(w);
+    expect(w.rpg.inventory.denarii).toBe(before + 20);
+    expectGiven(w, 'anulus-peregrinorum');
+  });
+
+  it('asked whether he knew Festus’ road, he looks for a fig, and says you must be tired', () => {
+    const w = world({ stage: 'aftermath', flags: { 'bitus-fate': 'spared' } });
+    let v = talk(w, 'npc-pudens', 'Yes.', 'It was sealed', 'what road Festus');
+    expect(v!.speaker).toBe('narrator');
+    v = w.rpg.dialogue.advance();
+    expect(v!.text).toContain('You must be tired');
+    close(w);
+  });
+
+  it('who else knows that Gratus was the target: two of you, or three', () => {
+    for (const [told, n] of [[false, 'two of us'], [true, 'three of us']] as const) {
+      const flags: Record<string, boolean | string> = { 'bitus-fate': 'spared', 'mq04-bitus-target': true };
+      if (told) flags['gratus-knows-target'] = true;
+      const w = world({ stage: 'aftermath', flags });
+      expect(talk(w, 'npc-pudens', 'Yes.', 'It was sealed', 'shooting at Gratus', told ? 'Gratus.' : 'Nobody.')!.text).toContain(n);
+      close(w);
+    }
+  });
+
+  it('the cut seal is only mentioned by somebody who saw it; the target only by somebody who heard', () => {
+    const w = world({ stage: 'aftermath-killed', flags: { 'bitus-fate': 'killed' } });
+    expect(talk(w, 'npc-pudens', 'Yes.')!.choices.map((c) => c.text)).toEqual(['It was sealed.']);
+    pick(w, 'It was sealed');
     const v = w.rpg.dialogue.advance();
-    expect(v!.nodeId).toBe('psummons');
+    expect(v!.text).toContain('now he’s dead');
+    expect(v!.choices.some((c) => c.text.includes('shooting at Gratus'))).toBe(false);
     close(w);
-    expect(visited(w, 'npc-pudens')).toContain('summonsEnd');
+    const saw = world({ stage: 'aftermath-killed', flags: { 'bitus-fate': 'killed', 'mq04-seal-seen': true } });
+    expect(talk(saw, 'npc-pudens', 'Yes.', 'I tried to tell them')!.nodeId).toBe('p1c');
+    close(saw);
   });
 
-  it('killed: a dead Dacian, and the archer’s target line appears only when it was heard', () => {
-    const w = world({ stage: 'aftermath-killed', sex: 'male', flags: { 'bitus-fate': 'killed' } });
-    const v = talk(w, 'npc-pudens');
-    expect(v!.text).toContain('a dead Dacian');
-    expect(v!.text).not.toContain('a live Dacian');
-    expect(v!.choices.map((c) => c.text).some((t) => t.includes('shooting at Caesar'))).toBe(false);
-    close(w);
-
-    const heard = world({ stage: 'aftermath-killed', flags: { 'bitus-fate': 'killed', 'mq04-bitus-target': true } });
-    talk(heard, 'npc-pudens', 'shooting at Caesar');
-    expect(heard.rpg.dialogue.view!.nodeId).toBe('ptarget');
-    expect(heard.rpg.dialogue.view!.text).toContain('my camp leaks');
-    close(heard);
-  });
-
-  it('a woman of the couriers is “my girl”', () => {
-    const w = world({ stage: 'aftermath', sex: 'female', flags: { 'bitus-fate': 'spared' } });
-    expect(talk(w, 'npc-pudens')!.text).toContain('my girl');
-    close(w);
-  });
-
-  it('outside the aftermath he only names the place for tomorrow', () => {
-    const w = world();
+  it('outside the aftermath he only names the place for tomorrow, with his word for you', () => {
+    const w = world({ sex: 'female' });
     const v = talk(w, 'npc-pudens');
     expect(v!.nodeId).toBe('pout');
     expect(v!.text).toContain('Castra Peregrina');
+    expect(v!.text).toContain('my girl');
     close(w);
+  });
+});
+
+describe('the lines of chapters 3 and 4', () => {
+  it('are short enough for a phone, and nobody acts in brackets', () => {
+    const w = world();
+    const defs = [...(w.rpg.dialogue as unknown as { defs: Map<string, DialogueDef> }).defs.values()];
+    const own: Record<string, RegExp> = {
+      'npc-gratus': /^(d12|w0|a[0-3]|warn|pep|mq4after|waitKey)/,
+      'npc-gemellus': /^(g[0-9]|gt|gw|gf|keyEnd|later)/,
+      'npc-marius-fuscus': /^(fu|st|ga|gk|gw|gpush|gunhitch|gt|fg)/,
+      'npc-helpis': /^hg/,
+      'npc-dromo': /^fd/,
+      'npc-bitus': /./,
+      'npc-crito': /./,
+      'npc-verecundus': /./,
+      'npc-pudens': /^p(0|1|2|more|gratus|target|knew|omen|warn|hawk|pigeon|which|east|lamb|plain|pay|summons|funeral|fig|tonight|out)/,
+    };
+    let n = 0;
+    for (const [id, re] of Object.entries(own)) {
+      const def = defs.find((d) => d.id === id)!;
+      for (const [node, x] of Object.entries(def.nodes)) {
+        if (!re.test(node) || typeof x.text !== 'string') continue;
+        n++;
+        expect(x.text.length, `${id}/${node}`).toBeLessThanOrEqual(200);
+        expect(x.text, `${id}/${node}`).not.toMatch(/^\(|\(.*\)|Salve|Vale\b|Mehercle|citizen/);
+      }
+    }
+    expect(n).toBeGreaterThan(150);
   });
 });
 

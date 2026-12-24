@@ -1,0 +1,345 @@
+/**
+ * Festus' funeral at the Capena Gate (mq-04 'funeral', the evening of 12 May): where everybody
+ * stands, the bier, the wreath and the stone. The quest says which part it is ('wait' by the gate,
+ * 'arch' half-way through with a cart in front, 'grave' by the Appian Way); this file only stages it.
+ *
+ * Positions are in the Porta Capena's own frame (landmarks/builders/palcirc-capena.ts): x to the
+ * right of somebody walking out, the city at +z, the road out at -z. The night cart's oxen stand with
+ * their noses at about z = -7, x 0.4 to 1.6, so there is room to pass on the left (-x), which is
+ * what Festus' father always said.
+ *
+ * HOOK (quests lane, carrying): the bier is carried by standing still between two fades. A carry
+ * with four bearers would run from 'wait' to 'arch' in place of the fade.
+ */
+import * as THREE from 'three';
+import type { IdleLoop } from '../actors/Actor';
+import type { Appearance } from '../actors/appearance';
+import type { Game } from '../core/Game';
+import { stage, unstage } from './director';
+import { Tableau } from './tableau';
+
+export type FunusPart = 'wait' | 'arch' | 'grave';
+
+interface Place {
+  x: number;
+  z: number;
+  /** Heading in the gate's frame: 0 faces the city, PI faces the road out. */
+  face: number;
+  loop?: IdleLoop;
+}
+
+const OUT = Math.PI;
+
+/** Who stands where in each part (npc ids, and the two figures nobody has a name for). */
+export const FUNUS_PLACES: Record<FunusPart, Record<string, Place>> = {
+  wait: {
+    'npc-marius-fuscus': { x: 0.5, z: 8.7, face: 0 },
+    'npc-mardonius': { x: 0.7, z: 6.7, face: 0 },
+    'npc-helpis': { x: 1.7, z: 9.7, face: -1.9 },
+    'npc-gemellus': { x: -1.7, z: 6.6, face: 0.4 },
+    aquarius: { x: -1.7, z: 6.6, face: 0.4 },
+    tibicen: { x: 1.9, z: 7.6, face: -1.6 },
+  },
+  arch: {
+    'npc-marius-fuscus': { x: 0.95, z: -6.1, face: OUT },
+    'npc-gemellus': { x: 0.05, z: -6.1, face: OUT },
+    aquarius: { x: 0.05, z: -6.1, face: OUT },
+    'npc-mardonius': { x: 0.95, z: -3.6, face: OUT },
+    'npc-helpis': { x: -1.3, z: -4.2, face: OUT },
+    'npc-dromo': { x: -0.6, z: -7.9, face: 0 },
+    tibicen: { x: 2.0, z: -4.4, face: OUT },
+  },
+  grave: {
+    'npc-marius-fuscus': { x: -8.4, z: -22.9, face: 2.5, loop: 'work' },
+    'npc-gemellus': { x: -9.6, z: -23.0, face: -2.7 },
+    'npc-helpis': { x: -6.4, z: -20.4, face: 1.9 },
+    'npc-mardonius': { x: -5.6, z: -25.2, face: -0.6 },
+    'npc-dromo': { x: -6.9, z: -24.4, face: 1.2, loop: 'talk' },
+    tibicen: { x: -5.5, z: -23.6, face: -1.9 },
+    aquarius: { x: -7.0, z: -26.0, face: 0.3 },
+  },
+};
+
+/** Where the player is put down at the start of a part (the back corner on the left; by the stone). */
+export const FUNUS_PLAYER: Record<'arch' | 'grave', Place> = {
+  arch: { x: 0.05, z: -3.6, face: OUT },
+  grave: { x: -5.0, z: -21.6, face: -2.2 },
+};
+
+/** The bier (its middle) and the stone in each part. */
+export const FUNUS_BIER: Record<FunusPart, { x: number; z: number; height: number }> = {
+  wait: { x: -0.7, z: 8.0, height: 0.62 },
+  arch: { x: 0.5, z: -4.85, height: 1.36 },
+  grave: { x: -10.4, z: -21.0, height: 0.14 },
+};
+export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
+  wait: { x: -2.1, z: 9.6, face: 1.2 },
+  grave: { x: -9.0, z: -23.9, face: 0.3 },
+};
+/** Half the distance between the front bearers and the back ones. */
+const HALF_CARRY = 1.25;
+
+const GATE = 'porta-capena';
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** A point of the gate's frame in the world, standing on the ground there; null until the gate is placed. */
+export function gatePoint(game: Game, x: number, z: number): THREE.Vector3 | null {
+  const lm = game.landmarks?.get(GATE);
+  if (!lm) return null;
+  const p = new THREE.Vector3(x, 0, z).applyAxisAngle(UP, lm.rotationY).add(lm.position);
+  // From under the gate's vault inside the passage; from above head height on the road, which climbs.
+  const from = z > -3.4 && z < 3.4 ? 3 : 7;
+  p.y = game.physics?.groundHeight?.(p.x, p.z, lm.position.y + from, 14) ?? p.y;
+  return p;
+}
+
+export function gateHeading(game: Game, face: number): number {
+  return face + (game.landmarks?.get(GATE)?.rotationY ?? 0);
+}
+
+// ------------------------------------------------------------------ who has no name
+
+const TIBICEN: Appearance = {
+  sex: 'male', age: 'middle', build: 'slight', height: 1.63, skin: '#b07d58',
+  hair: { style: 'receding', color: '#4a3424' }, beard: 'none',
+  garments: [{ kind: 'tunica-long', color: '#b08a4a' }],
+  footwear: 'soleae',
+};
+const AQUARIUS: Appearance = {
+  sex: 'male', age: 'adult', build: 'stocky', height: 1.58, skin: '#a87650',
+  hair: { style: 'curly-short', color: '#1b1612' }, beard: 'short',
+  garments: [{ kind: 'tunica-short', color: '#6f7a6a' }],
+  footwear: 'barefoot',
+};
+
+// ------------------------------------------------------------------ the bier and the stone
+
+const box = (w: number, h: number, d: number, m: THREE.Material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+
+/** A board on two poles, somebody under a brown cloak, and a wreath. Feet first: +z is the way out. */
+function buildBier() {
+  const g = new THREE.Group();
+  g.name = 'funus-bier';
+  const wood = new THREE.MeshStandardMaterial({ color: '#6b4d30', roughness: 0.9 });
+  const cloak = new THREE.MeshStandardMaterial({ color: '#6b5236', roughness: 1 });
+  const leaf = new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 0.9 });
+  const board = box(0.62, 0.05, 1.95, wood);
+  g.add(board);
+  const poleGeo = new THREE.CylinderGeometry(0.032, 0.032, 3.0, 8).rotateX(Math.PI / 2);
+  for (const s of [-1, 1]) {
+    const pole = new THREE.Mesh(poleGeo, wood);
+    pole.position.set(s * 0.34, -0.04, 0);
+    g.add(pole);
+  }
+  // The body, under the cloak: feet, legs, chest, head.
+  const lump = (rx: number, ry: number, rz: number, z: number) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), cloak);
+    m.scale.set(rx, ry, rz);
+    m.position.set(0, 0.02, z);
+    g.add(m);
+  };
+  lump(0.15, 0.24, 0.13, 0.78);
+  lump(0.2, 0.17, 0.6, 0.35);
+  lump(0.27, 0.23, 0.45, -0.3);
+  lump(0.13, 0.22, 0.17, -0.76);
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 6, 16), leaf);
+  wreath.rotation.x = Math.PI / 2;
+  wreath.position.set(0, 0.26, 0.42);
+  g.add(wreath);
+  const trestles = new THREE.Group();
+  for (const z of [-0.7, 0.7]) {
+    const top = box(0.8, 0.06, 0.08, wood);
+    top.position.set(0, -0.1, z);
+    trestles.add(top);
+    for (const s of [-1, 1]) {
+      const leg = box(0.05, 0.56, 0.05, wood);
+      leg.position.set(s * 0.32, -0.36, z);
+      leg.rotation.z = s * 0.14;
+      trestles.add(leg);
+    }
+  }
+  g.add(trestles);
+  g.traverse((o) => {
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+  return { group: g, wreath, trestles };
+}
+
+/** FESTV: he began at the left-hand edge, in good big letters. */
+function stoneFace(): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 256;
+  cv.height = 320;
+  const x = cv.getContext('2d');
+  if (!x) return null;
+  x.fillStyle = '#cfc6b2';
+  x.fillRect(0, 0, 256, 320);
+  x.font = '700 74px "Times New Roman", Georgia, serif';
+  x.textBaseline = 'middle';
+  const letters = 'FESTV';
+  let at = 14;
+  for (const l of letters) {
+    x.fillStyle = '#efe8d8';
+    x.fillText(l, at + 2, 92);
+    x.fillStyle = '#5d5142';
+    x.fillText(l, at, 90);
+    at += x.measureText(l).width + 1;
+  }
+  x.strokeStyle = 'rgba(93,81,66,.45)';
+  x.beginPath();
+  x.moveTo(8, 128);
+  x.lineTo(248, 128);
+  x.stroke();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildStone() {
+  const g = new THREE.Group();
+  g.name = 'funus-stone';
+  const side = new THREE.MeshStandardMaterial({ color: '#c4bba6', roughness: 0.95 });
+  const map = stoneFace();
+  const front = map ? new THREE.MeshStandardMaterial({ map, roughness: 0.95 }) : side;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.12), [side, side, side, side, front, side]);
+  m.position.y = 0.35;
+  m.castShadow = true;
+  m.receiveShadow = true;
+  g.add(m);
+  return g;
+}
+
+function dispose(o: THREE.Object3D) {
+  o.removeFromParent();
+  o.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.geometry.dispose();
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      (mat as THREE.MeshStandardMaterial).map?.dispose();
+      mat.dispose();
+    }
+  });
+}
+
+// ------------------------------------------------------------------ the stage
+
+export interface Funus {
+  readonly part: FunusPart | null;
+  /** Put everybody and everything in their places. False while the gate is not in the world. */
+  set(part: FunusPart, who: { gemellus: boolean; wreath: boolean }): boolean;
+  /** The ox has had it. */
+  eatWreath(): void;
+  /** Where the bier is, for the prompt on it; null when there is none. */
+  bier(): THREE.Vector3 | null;
+  /** Give one of them back to their own life before the rest (mq-05 wants Mardonius). */
+  release(id: string): void;
+  dispose(): void;
+}
+
+const NAMED = ['npc-marius-fuscus', 'npc-helpis', 'npc-mardonius', 'npc-dromo', 'npc-gemellus'];
+
+export function createFunus(game: Game): Funus {
+  let part: FunusPart | null = null;
+  let tableau: Tableau | null = null;
+  let bier: ReturnType<typeof buildBier> | null = null;
+  let stone: THREE.Group | null = null;
+  let offNoGo: (() => void) | null = null;
+  const released = new Set<string>();
+
+  const ring = (): (() => void) | null => {
+    const pop = (game as unknown as { population?: { addNoGo?(t: (x: number, z: number) => boolean): () => void } }).population;
+    const c = part ? gatePoint(game, FUNUS_BIER[part].x, FUNUS_BIER[part].z) : null;
+    return c ? (pop?.addNoGo?.((x, z) => Math.hypot(x - c.x, z - c.z) < 5) ?? null) : null;
+  };
+
+  return {
+    get part() {
+      return part;
+    },
+
+    set(next, who) {
+      if (!gatePoint(game, 0, 0)) return false;
+      part = next;
+      const places = FUNUS_PLACES[next];
+      for (const id of NAMED) {
+        const pl = places[id];
+        const p = pl && (id !== 'npc-gemellus' || who.gemellus) ? gatePoint(game, pl.x, pl.z) : null;
+        if (p) stage(game, id, p, gateHeading(game, pl.face), pl.loop ?? 'stand');
+        else if (id !== 'npc-gemellus' || who.gemellus) unstage(game, id);
+      }
+      tableau?.dispose();
+      tableau = new Tableau(game);
+      const figure = (id: string, appearance: Appearance) => {
+        const pl = places[id];
+        const p = gatePoint(game, pl.x, pl.z);
+        return p ? tableau!.add({ id, appearance, x: p.x, y: p.y, z: p.z, heading: gateHeading(game, pl.face), loop: 'stand' }) : null;
+      };
+      const player = figure('tibicen', TIBICEN);
+      const hand = (player?.avatar as { getSocket?(n: string): THREE.Object3D } | null | undefined)?.getSocket?.('handR');
+      if (hand) {
+        // The double pipe, in one hand while he waits to be told.
+        const m = new THREE.MeshStandardMaterial({ color: '#8a6a3c', roughness: 0.6 });
+        for (const s of [-1, 1]) {
+          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.013, 0.42, 8), m);
+          pipe.position.set(s * 0.016, 0.06, 0.03);
+          hand.add(pipe);
+        }
+      }
+      // The water man takes the fourth corner when the brother isn't there to.
+      if (!who.gemellus) figure('aquarius', AQUARIUS);
+
+      if (game.scene?.add) {
+        if (!bier) game.scene.add((bier = buildBier()).group);
+        const b = FUNUS_BIER[next];
+        const front = gatePoint(game, b.x, b.z - HALF_CARRY)!;
+        const back = gatePoint(game, b.x, b.z + HALF_CARRY)!;
+        bier.group.position.set((front.x + back.x) / 2, (front.y + back.y) / 2 + b.height, (front.z + back.z) / 2);
+        bier.group.rotation.set(-Math.atan2(front.y - back.y, 2 * HALF_CARRY), gateHeading(game, OUT), 0, 'YXZ');
+        bier.trestles.visible = next === 'wait';
+        bier.wreath.visible = who.wreath;
+        if (next !== 'arch') {
+          if (!stone) game.scene.add((stone = buildStone()));
+          const s = FUNUS_STONE[next];
+          const at = gatePoint(game, s.x, s.z)!;
+          stone.position.set(at.x, at.y - (next === 'grave' ? 0.08 : 0), at.z);
+          stone.rotation.set(next === 'wait' ? -0.12 : 0, gateHeading(game, s.face), next === 'grave' ? 0.05 : 0, 'YXZ');
+          stone.visible = true;
+        } else if (stone) stone.visible = false;
+      }
+      offNoGo?.();
+      offNoGo = ring();
+      return true;
+    },
+
+    eatWreath() {
+      if (bier) bier.wreath.visible = false;
+    },
+
+    bier() {
+      if (!part) return null;
+      const p = gatePoint(game, FUNUS_BIER[part].x, FUNUS_BIER[part].z);
+      return p ? p.setY(p.y + FUNUS_BIER[part].height) : null;
+    },
+
+    release(id) {
+      unstage(game, id);
+      released.add(id);
+    },
+
+    dispose() {
+      part = null;
+      for (const id of NAMED) if (!released.has(id)) unstage(game, id);
+      tableau?.dispose();
+      tableau = null;
+      if (bier) dispose(bier.group);
+      if (stone) dispose(stone);
+      bier = null;
+      stone = null;
+      offNoGo?.();
+      offNoGo = null;
+    },
+  };
+}
