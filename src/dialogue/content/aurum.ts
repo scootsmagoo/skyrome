@@ -541,8 +541,10 @@ const malchus = defineDialogue({
       effects: (c) => {
         c.memory.drachm = true;
       },
-      choices: [{ text: 'It was in a dead man’s sock.', goto: 'mDrachm2' }, { text: 'I thought it might be one of yours.', goto: 'mDrachm2' }],
+      choices: [{ text: 'It was in a dead man’s sock.', goto: 'mDrachmD' }, { text: 'I thought it might be one of yours.', goto: 'mDrachmM' }],
     },
+    mDrachmD: { text: 'Oh, the poor man! In his sock? Had he a family? Give them something from me. No, don’t say it’s from me.', next: 'mDrachm2' },
+    mDrachmM: { text: 'Mine? No! No, no, no! What would I want with one of those? Where would I keep it?', next: 'mDrachm2' },
     mDrachm2: { speaker: 'narrator', text: 'He goes and stands next to one of the sacks. He puts his hand on it, as you would on a dog.', effects: (c) => c.setFlag('mq07-pepper-cheap', true), next: 'mMore' },
     mUnmasked: { text: 'You could have just asked! I’d have given you some! I’d have given you a bag for it!', end: true },
     mIdle: { text: 'Come in, come in! No? Another day, then! Take a cinnamon stick, take two! I’m always here!', end: true },

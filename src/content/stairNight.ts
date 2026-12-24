@@ -268,8 +268,8 @@ export class StairNight {
       this.figures?.loop('lodger', 'stand');
       this.walkLodger();
     }
-    if (at > AT.lamps.z - 0.4) this.lodgerMeets('lamps', '…That’s oil.');
-    if (at > AT.landing.z - 0.7) this.lodgerMeets('beans', this.q.vars.hitLodger ? '…And beans.' : 'Beans.');
+    if (at > AT.lamps.z - 0.4) this.lodgerMeets('lamps', 'Sorry! Sorry. …That’s oil.');
+    if (at > AT.landing.z - 0.7) this.lodgerMeets('beans', this.q.vars.hitLodger ? 'And beans! Sorry!' : 'Sorry! It’s beans! I’m all right!');
     if (this.downUntil > this.t) return;
     const p = g.player?.position;
     const close = !!a && !!p && Math.hypot(p.x - a.position.x, p.z - a.position.z) < 1.5 && Math.abs(p.y - a.position.y) < 1.2;
@@ -391,7 +391,7 @@ export class StairNight {
       this.t = 0;
     }
     if (this.t < 2.4) return;
-    if (where === 'bed') say(g, 'Man from Brundisium', 'This one’s taken.', 3);
+    if (where === 'bed') say(g, 'Man from Brundisium', 'Sorry. This one’s taken.', 3);
     else if (where === 'under') say(g, 'Under the bed', 'Has he been?', 3);
     this.found();
   }
@@ -417,7 +417,7 @@ export class StairNight {
     core?.dealDamage?.(null, c, trap === 'lamps' ? 24 : trap === 'beans' ? 12 : 5);
     if (trap === 'lamps') {
       this.q.vars.hitLamps = true;
-      say(g, 'Fuscus', 'Who’s that on my lamps?', 3);
+      say(g, 'Fuscus', 'You! Get off my lamps!', 3);
     }
   }
 

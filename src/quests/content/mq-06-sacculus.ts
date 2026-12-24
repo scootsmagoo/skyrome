@@ -253,8 +253,8 @@ function warn(q: QuestContext) {
   q.vars.warned = true;
   const night = !daytime(hourOf(q.game));
   const who = night ? 'Night porter' : 'Primigenius';
-  say(q.game, who, night ? 'He’s in there now, with the lamp lit. He’s got two with him that aren’t porters.' : 'He’s come in to do his sums. He’s got two with him, and neither of them’s asked me for work.', 6);
-  if (q.flag('mq05-told-mardonius') === true) later(q, 6.2, () => say(q.game, who, 'And there was a man from the Caelian here yesterday, wanting to know what you look like. I said, busy.', 5));
+  say(q.game, who, night ? 'He’s in there now, with a light lit! You could see that from above! And he’s got two with him, and they’re no porters.' : 'He’s come in to do his sums. He’s got two with him, and I said, are you the porters? And they walked straight by me.', 6);
+  if (q.flag('mq05-told-mardonius') === true) later(q, 6.2, () => say(q.game, who, 'And there was a man from the Caelian here yesterday, a very nice man, he made me laugh. He wanted to know what you look like.', 5));
 }
 
 /** The two knife-men come out of the back room, either side of the counting-room. */

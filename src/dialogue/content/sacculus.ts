@@ -704,7 +704,8 @@ const avitus = defineDialogue({
     },
     // He haggles over it, and gets it down.
     aHag1: { text: 'What for?', choices: [{ text: 'Treason.', goto: 'aHag2' }] },
-    aHag2: { text: 'No. No, I can’t do treason. What about receiving?', choices: [{ text: 'It’s treason.', goto: 'aHag3' }, { text: 'It isn’t a market.', goto: 'aHag3' }] },
+    aHag2: { text: 'No. No, I can’t do treason. What about receiving?', choices: [{ text: 'It’s treason.', goto: 'aHag3' }, { text: 'It isn’t a market.', goto: 'aHagM' }] },
+    aHagM: { text: 'It’s Rome, isn’t it? What do you call it, then, me asking and you saying no?', next: 'aHag3' },
     aHag3: { text: 'Who’s going to carry me? Look at me. It’s uphill all the way to the Caelian. False measure, and I’ll walk.', choices: [
       { text: 'False measure.', effects: (c) => c.setFlag('mq06-charge', 'measure'), goto: 'aArrested' },
       { text: 'Treason, and you’ll walk.', effects: (c) => c.setFlag('mq06-charge', 'treason'), goto: 'aHag4' },
