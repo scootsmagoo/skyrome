@@ -134,15 +134,15 @@ twin, and the bed he promised you. What you find out, in order:
 - *Goes wrong:* he looks exactly like the man you saw die. He is also faster than he looks, until he meets a mule.
 - *Turn:* he read the warning two days ago. If he had walked to the gate, his brother might have lived. He knows it.
 - *Leaves you asking:* do I tell his mother that? And who picked up the beans?
-- *Cost:* small now; the chase is **new**. Until it exists he runs, and is found at Tryphon's as at present.
+- *Cost:* done, but for the chase, which is **new**. Until it exists he runs, and is found at Tryphon's.
 
 **4. One Hundred Feet**
-- *Hands:* carry one corner of the bier. Four bearers of four heights, a flute-player who only knows a wedding tune, and
-  the Capena Gate, which is narrower than the bier. Then the Column, the stair and the archer, as built.
+- *Hands:* be the door. The Column, the stair and the archer, as built. Then, in the evening, one corner of the bier: a
+  flute-player who only knows a wedding tune, and two oxen in the Capena Gate that don't go back.
 - *Goes wrong:* the stone. Fuscus will not have the mason touch it. He has cut FESTV and there is no room for the S.
 - *Turn:* there was no arrow. You are paid to have seen a hawk. (The plant, for later: "Three, I heard.")
 - *Leaves you asking:* who is Pudens protecting?
-- *Cost:* medium for the funeral; carrying the bier is **new** (something awkward). Until then, walk beside it.
+- *Cost:* done (`story-chapter4-2026-12.md`). Carrying the bier is **new** (something awkward); until then it is a fade.
 
 **5. The Board**
 - *Hands:* a man with a knife is coming to the lamp shop tonight. You have an hour, a staircase, oil, dried beans, a

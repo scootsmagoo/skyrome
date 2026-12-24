@@ -3,7 +3,7 @@
 This is the story as the player meets it. `docs/GDD.md` §10 is the design of the whole main quest, and `docs/CONTENT.md` §3 has the quest specs. Where this file and those two disagree, this file wins: it was written after a playtest found the opening murky ("why was I attacked? why am I fighting gladiators?").
 
 ## The rules this story keeps
-1. **Every scene has somebody who wants something.** The player can always tell what to do next from the marker, the tracker and the journal, so the characters don't have to say it. How people talk, and what is banned: `docs/design/story-edit-2026-12.md`, section 5. (The old rule, "each character says it in plain words", is what made everyone explain the plot. Chapter 1, the family scene of Chapter 3, Chreste and Capito follow the new one; the rest is still to be rewritten.)
+1. **Every scene has somebody who wants something.** The player can always tell what to do next from the marker, the tracker and the journal, so the characters don't have to say it. How people talk, and what is banned: `docs/design/story-edit-2026-12.md`, section 5. (The old rule, "each character says it in plain words", is what made everyone explain the plot. Chapters 1 to 4, Chreste and Capito follow the new one.)
 2. **Nothing happens at random in the opening.** The first fight is set up beforehand: Festus mentions two riders and won't say why he wants company. The killer is seen, and he runs with something. Street muggers stay off the streets until Act I's opening night is over.
 3. **One thread at a time.** The main quest never needs a side quest to go on. Side quests show up as offers and never take over the tracker.
 4. **The next step is always on screen.**
@@ -78,44 +78,40 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
    - On Gemellus: gone since the Ides of April. On the cipher: the boys' game, letters shifted along so that she couldn't read their notes.
    - She won't talk about where he might be until the beans are done at midnight.
    - **Fuscus**, his father, a veteran who makes lamps, asks about Festus's boots, the coin in his mouth and his pay. He pays the denarius Festus still owed, if the player haggled, and hears that he wouldn't let go of the bag. What he does depends on Chapter 1 and on whether the player searched the body; the player can lie.
-2. **The rite** (Ovid, *Fasti* 5.429–44). At midnight Fuscus, barefoot, washes his hands and throws black beans behind him without looking round: "With these beans I buy back me and mine." He beats on a bronze pot and tells the ghosts of his fathers to go out, and then just shouts. A man in a brown cloak is at the end of the street, and runs.
+2. **The rite** (Ovid, *Fasti* 5.429–44). At midnight Fuscus, barefoot, washes his hands and throws black beans behind him without looking round: "With these beans I buy back me and mine." Helpis gives the player the bronze pot to bang. The street complains. At the third bang (or if Helpis has to do it herself) a man in a brown cloak is at the end of the street, and runs.
 3. **Clues** (two of three are enough):
    - the beans gone from the step;
    - two named pegs by the door, and nothing on Festus's;
    - ink on the doorpost at shoulder height.
 
    Helpis knows it was Gemellus and says so; Fuscus believes it was Festus, and the player can tell him or not. She sends the player to Tryphon's, by the statue of Vertumnus.
-4. **Gemellus** is in Tryphon's back room, wearing his brother's cloak. He's frightened and suspicious. With truth, persuasion or a threat he gives up the key: "Four. Every letter four along. We did it as boys."
+4. **Gemellus** is in Tryphon's back room with a page to finish. He gives the key away at once: it was a game, "you move every letter four along". Then he writes the message out, **without having been shown it**: Festus had sent him the same one two days before, and asked him to come to the gate. He told nobody. He set out, and turned back because of a man behind him, who was a baker. The player can catch him in it, or be told at the door.
+   - In April he was given a letter to copy "from Caesar, only it wasn't", with the wrong name in it. Asked whether he copied it, he doesn't answer (Chapter 6 does).
+   - What the player says about his mother decides whether he comes home, and so whether he carries his brother in Chapter 4 (`gemellus-home`).
 5. **The message**, decoded:
    - IN DEDICATIONE ARCVS IN LOCO ALTO: "At the dedication, a bow on the high place."
    - EX ORIENTE PECVNIA PER HORREA PIPERATARIA: "Money from the East, through the Pepper Warehouses."
    - MONE GRATVM: "Warn Gratus."
 
    The player warns Gratus at the strongrooms.
-6. **End of chapter 3.**
-   - Gratus: "A bow on the high place. Tomorrow Caesar stands at the foot of his Column, and the high place is the Column itself. I'll have men on every roof. Be in the Forum of Trajan at dawn."
-   - The journal closes the chapter. Chapter 4 begins at once.
+6. **End of chapter 3.** Gratus reads "Warn Gratus" as an address, and misses that it is about him. They work out the high place together: Caesar will stand at the foot of the Column, and it is a hundred feet high. He has been buying pepper for a month to ask questions in the Pepper Warehouses. Chapter 4 begins at once.
 
 ## Chapter 4: One Hundred Feet (`mq-04-columna`)
 *Forum of Trajan, 12 May AD 113, from first light.*
 
 1. **Dawn.** The Forum is fuller than it was, and Trajan's daily walk is held. The Column's bronze door is sealed with lead.
    - **Objective:** **Be in the Forum of Trajan at first light.** Before 05:30 the journal says to wait (T) until then.
-2. **Gratus's briefing.** Gratus stands in the Column court by the altar. He has moved his men onto the library roofs and into the gallery, and he has put the praetorians thirty paces deep round Caesar.
-   - **Objective:** **Speak to Gratus in the Column court.**
-   - Gratus: "Men on both library roofs and in the gallery." Apollodorus had the Column's door sealed with lead at first light, "after his men swept the stair." Nobody is up there but the statue.
-   - Gratus on who else knows: "Pudens: he's my chief." Pudens had told him, "Then let them shoot, and we'll see who hands them the bow."
-   - If the player asks what happens if the bow isn't on the Column: "Then I'm a fool on the wrong roof. The message said a high place. Look up. There's nothing higher in Rome today."
-   - Gratus gives the post: "Stand at the Column's door. Nobody goes in or out. … If anything feels wrong, shout, and don't wait for my leave."
+2. **Gratus's briefing.** Similis, who has the guard, has sent Gratus's men home, and thinks he hasn't slept. Gratus got the player in by saying that he had somebody to see to the door.
+   - **Objective:** **Speak to Gratus in the Column court.** He walks the player to the door and stands them in front of it: nobody goes in, and nobody comes out.
    - **Optional:** ask Apollodorus, the builder, about the door. He says the scaffold gang, Dacian captives, was in the stair before dawn taking down the last hoist ropes, and that his foreman sealed the door behind them. He assumes they all came out.
 3. **The ceremony.**
    - **Objective:** **Take your post at the Column's door.** The ceremony starts when the player is at the door between 06:00 and 18:00. Earlier, Gratus says Caesar comes "at the second hour", and the journal says to wait.
-   - Caesar's party comes out onto the back steps of the Basilica Ulpia. Horns sound. The herald calls "Favete linguis!" ("Keep holy silence!") and reads the dedication from the pedestal. Trajan pours the libation at the altar.
-   - **Optional:** look at the seal on the door. The lead has been cut and pressed back together to look whole. Someone has been inside since dawn. Gratus sees the player looking and starts over. The arrow follows four seconds later. If the player never looks, Gratus walks over at about the time of the herald and the arrow comes when he is halfway there.
+   - Caesar's party comes out onto the back steps of the Basilica Ulpia. The herald reads the dedication, which goes on, and Plotina asks whether there is much more of it. Trajan pours the wine at the altar.
+   - **Optional:** look at the seal on the door. The lead has been cut and pressed back together to look whole. While they are reading, Gratus only shakes his head. At 42 s, when the reading is over, he starts over, and the arrow follows four seconds later. If the player never looks, something scrapes inside the Column at 47 s, Gratus asks if they heard it, and the arrow comes when he is half-way there. Nobody is funny from that noise until the player is down again.
 4. **The arrow.**
    - A figure stands up on the Column's platform: Bitus, small and high, with a bow. The arrow strikes Gratus in the shoulder and he falls.
    - The court panics. A woman screams, the praetorians hurry Caesar back into the basilica, and the crowd scatters. Crito, Caesar's physician, kneels by Gratus.
-   - Gratus, from the ground: "On top. He's on the top. The seal… Go! Alive if you can. I want the hand that paid him."
+   - Gratus, from the ground: "On top. He's on the top. …Go on. I want him able to talk."
    - The Column's door opens.
 5. **The stair.**
    - **Objective:** **Climb the Column: stop the archer.** The player goes in through the door into a vestibule and a small chamber under the court, then up 185 steps of spiral stair lit by slit windows.
@@ -125,19 +121,19 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 6. **The archer.** The platform is a marble slab round the drum that carries Caesar's gilded statue, about a hundred feet over the Forum.
    - Bitus starts on the far side of the drum, shoots up to six arrows (a shield blocks them), then fights with a sica. He yields at a quarter of his health.
    - **Objective:** **Stop the archer.**
-   - Bitus, when asked: "Mucapor gave me the bow." The silver came from "a man with Syrian rings who smelled of pepper". Bitus, son of Dida, a captive from the hills above Sarmizegetusa, carried stone for this forum for six years. His target was "the centurion in the grey cloak, the one going about asking questions at the pepper house. Caesar, they said, is for later."
-   - Bitus on why: "Your stone says we lost. I wanted it to say one more thing."
+   - Bitus has carried stone for the Column for six years, and his own house is carved on it. Mucapor, at the Dacian school, gave him the bow; the silver came from a man with rings who smells of pepper. He was not sent for Caesar ("Caesar is later. They said.") but for "the grey one, who goes round and asks about pepper".
    - When he yields, the player chooses. **Spare** (or rob or arrest) and Bitus talks, then Pudens's men come up the stair and take him down. **Kill** and the body is searched: **optional objective "Search the archer"**.
    - Either way the bone token scratched with MVCAPOR goes to the player: Bitus gives it up when asked who paid, or it is on his body.
 7. **Aftermath.**
-   - **Objective:** **Go down to Gratus.** Crito, by Gratus, says the arrow missed the great vessel by a finger: "He'll live, if he lies still, which he won't." Crito gives the player the Dacian arrow that came out of Gratus.
-   - **Objective:** **Speak to Pudens.** Pudens, chief of the couriers, is beside Gratus and Crito. He says: "Titus Aufidius Pudens. I keep the couriers, and the couriers keep the secrets." He reacts to Bitus's fate ("A live one talks" or, for a dead archer, "Dead men are poor company and worse witnesses"). He says Gratus will live, then gives the official story: "There was no arrow." A centurion was taken ill in the sun, and a hawk was seen over the Column. The player is to say it back.
-   - Pudens summons the player: "Come to the Castra Peregrina tomorrow, on the Caelian. Show the guard Gratus's token." He gives the player a ring that opens doors.
-   - **Rewards:** 80 denarii and skill XP in blades and athletics (the quest), and the couriers' ring and the Dacian arrow (given in conversation by Pudens and Crito).
-8. **Done.**
-   - Banner: "Act I continues" / **The Board**: "Pudens waits at the Castra Peregrina, on the Caelian, on 13 May." Chapter 5 begins at once.
-   - The calendar runs on to 13 May at the next midnight.
-   - Folk in the city carry a rumour about the omen at the Column.
+   - **Objective:** **Go down to Gratus.** Crito has been told to write that he was taken ill in the sun. The arrow in his hand is nothing, and the player had better have it. Gratus, told that he was the target, says he only ever talked about pepper at the camp.
+   - **Objective:** **Speak to Pudens**, who keeps the couriers, and is eating figs. He asks the player what they saw, and waits until it is a hawk; which way it was going is the player's to say (`hawk-saw`), and the city repeats it. He gives them twenty denarii and doesn't say what for, and a ring that gets them in to most places. Asked whether he knew what road Festus was on, he looks in the bag of figs.
+8. **The funeral** (stage `funeral`; the Capena Gate, from 17:00 on 12 May).
+   - **By the gate.** Fuscus measures the player with his stick: they are the back corner, on the left, and it is to go level. He cut the stone himself. It says FESTV. **Mardonius**, a man from the camp, has another corner, and is good company.
+   - **Under the arch.** Dromo's cart is coming in, and oxen don't go back. The ox eats the wreath. The player remembers what Festus said here: keep left under the arch, it leaks. It was his father who told him.
+   - **By the road.** Dromo has told everybody there were nine men. Mardonius says, "Three, I heard. But they were big", and everybody laughs. (Only the killers' side knows it was three. Nobody points it out before Chapter 7: `mardonius-three`.) The flute-player has heard about the hawk.
+   - Helpis gives the player an egg, and Festus's bed (`bed-festus`). Gemellus is there to argue about the letters, or he stands by the next tomb and she leaves him an egg on the wall.
+   - **Rewards:** 80 denarii and skill XP in blades and athletics.
+9. **Done**, when the player walks away from the grave. Banner: "Act I continues" / **The Board**. The calendar runs on to 13 May at the next midnight.
 
 ## Chapter 5: The Board (`mq-05-tabula`)
 *The Caelian, 13 May AD 113, the day after the Column.*
