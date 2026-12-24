@@ -90,19 +90,19 @@ const STREETS = ['the Vicus Longus', 'the Clivus Suburanus', 'the Vicus Patriciu
 
 /** Trades by station bark table (crowd/trades.ts) or role, as the person would name them. */
 export const TRADE_LABELS: Record<string, string> = {
-  pistor: 'a baker', tonsor: 'a barber', fullo: 'a fuller', librarius: 'a bookseller', sutor: 'a cobbler', thermopolium: 'keeper of a hot-food counter',
+  pistor: 'a baker', tonsor: 'a barber', fullo: 'a fuller', librarius: 'a bookseller', sutor: 'a cobbler', thermopolium: 'at the hot-food counter',
   vinarius: 'a wine-seller', caseus: 'a cheese-seller', lanius: 'a butcher', piscator: 'a fishmonger', balneator: 'a bath attendant', magister: 'a schoolmaster',
-  scriba: 'a scribe for hire', margaritarius: 'a pearl-dealer', piperarius: 'a spice-dealer', saepta: 'a dealer in fine goods', nauta: 'a sailor of the Misenum fleet',
-  libelli: 'a programme-seller at the games', botularius: 'a sausage-seller', frumentum: 'a clerk of the grain dole', haruspex: 'a haruspex', tibicen: 'a flute-player at the sacrifices',
-  ostiarius: 'a doorkeeper', portitor: 'a customs officer', sortilega: 'a fortune-teller', argentarius: 'a money-changer', factio: 'a fan of the Greens',
+  scriba: 'a scribe for hire', margaritarius: 'a pearl-dealer', piperarius: 'a spice-dealer', saepta: 'a dealer in fine goods', nauta: 'a sailor, from the fleet at Misenum',
+  libelli: 'a programme-seller at the games', botularius: 'a sausage-seller', frumentum: 'a clerk of the grain dole', haruspex: 'a reader of livers', tibicen: 'a flute-player at the sacrifices',
+  ostiarius: 'a doorkeeper', portitor: 'a customs officer', sortilega: 'a fortune-teller', argentarius: 'a money-changer', factio: 'with the Greens, at the Circus',
   smith: 'a smith', carpenter: 'a carpenter', mason: 'a mason on the emperor’s works', potter: 'a potter', tanner: 'a tanner', dyer: 'a dyer', lampmaker: 'a lamp-maker',
   oil: 'an oil-seller', wine: 'a wine-seller', cloth: 'a cloth-seller', fruit: 'a fruit-seller', pottery: 'a seller of pots and lamps', perfume: 'a perfumer',
   weaver: 'a weaver', midwife: 'a midwife', seamstress: 'a seamstress', laundress: 'a laundress', nurse: 'a wet-nurse', barmaid: 'a barmaid', greens: 'a vegetable-seller',
   porter: 'a porter', stevedore: 'a porter on the river wharves', litter: 'a litter-bearer', water: 'a water-carrier', pedisequus: 'a footman', ornatrix: 'a lady’s maid', cook: 'a cook', copyist: 'a copyist',
-  clerk: 'a clerk', dole: 'nobody’s man: the dole and a patron', client: 'a client of a great house', carter: 'a carter', farmer: 'a market gardener',
+  clerk: 'a clerk', dole: 'on the grain list, and looking for work', client: 'a client of a big house on the Esquiline', carter: 'a carter', farmer: 'a market gardener',
   merchant: 'a merchant', tutor: 'a tutor of Greek', doctor: 'a doctor', astrologer: 'an astrologer', trader: 'a trader', pilgrim: 'a pilgrim', courier: 'a courier',
-  senator: 'a senator', matron: 'mistress of a great house', priest: 'a priest', vestal: 'a Vestal Virgin', soldier: 'a soldier of the urban cohorts', vigil: 'a vigil of the night watch',
-  beggar: 'a beggar', child: 'nobody yet', veteran: 'a veteran', gladiator: 'a gladiator', idler: 'a gentleman of leisure', reveler: 'thirsty',
+  senator: 'a senator', matron: 'mistress of a big house', priest: 'a priest', vestal: 'a Vestal Virgin', soldier: 'with the city cohorts', vigil: 'with the night watch',
+  beggar: 'a beggar', child: 'seven', veteran: 'a veteran', gladiator: 'a gladiator', idler: 'not working just now', reveler: 'on my way home',
 };
 
 const ROLE_TRADES: Record<string, string[]> = {
@@ -263,22 +263,22 @@ function nameOf(status: Status, female: boolean, label: string, rng: Rng): { nam
 }
 
 function homeOf(status: Status, rng: Rng, trade: string): string {
-  const floor = rng.pick(['on the third floor of an insula', 'on the fifth floor, under the tiles, of an insula', 'in two rooms over a cookshop', 'in a back room of the shop', 'in a cenaculum on the second floor of an insula']);
+  const floor = rng.pick(['on the third floor', 'on the fifth floor, under the tiles', 'in two rooms over a cookshop', 'in the back of the shop', 'up two flights, at the back,']);
   switch (status) {
     case 'elite':
       return rng.pick(['in a house on the Caelian, with a garden', 'on the Esquiline, near the gardens of Maecenas', 'on the Quirinal, among the old families', 'on the slope of the Palatine', 'on the Aventine, above the river']);
     case 'slave':
-      return rng.pick(['in my master’s house, under the stairs', 'in the slave quarters behind my master’s shop', 'in a cell off my master’s kitchen', 'wherever my master sleeps, at the foot of his door']);
+      return rng.pick(['at my master’s, under the stairs', 'in the back, behind my master’s shop', 'off the kitchen, at my master’s', 'at my master’s. I sleep across his door']);
     case 'poor':
-      return rng.pick(['under the arches of the Circus', 'on the steps of the Temple of Saturn, when the aedile’s men let me', 'by the Pons Sublicius, where the beggars sit', 'in a stairwell in the Subura', 'in a tomb on the Appian Way, with the dead for neighbours']);
+      return rng.pick(['under the arches, at the Circus', 'on the steps at Saturn’s temple, till they move us', 'down by the Sublician bridge', 'in a stairwell in the Subura. They know me there', 'in one of the old tombs on the Appian Way']);
     case 'foreign':
-      return rng.pick(['at an inn by the Porta Capena', 'with cousins in Transtiberim', 'in a room near the Emporium, where the ships unload', 'in a lodging-house in the Subura full of my countrymen']);
+      return rng.pick(['at an inn by the Porta Capena', 'with cousins in Transtiberim', 'in a room near the Emporium, where the ships unload', 'in a lodging-house in the Subura, with nine others from home']);
     case 'rural':
       return rng.pick(['on a farm out past the third milestone', 'in a village in the Alban hills', 'on a smallholding by the Via Labicana', 'in the Sabine country, two days’ walk']);
     case 'soldier':
-      return 'in the Castra Praetoria, with the cohorts';
+      return 'up at the camp, with the cohorts';
     case 'watch':
-      return rng.pick(['at the station house of the cohort', 'in a room by our watch-post']);
+      return rng.pick(['at the station house', 'in a room by the watch-post']);
     case 'religious':
       return 'in the priests’ house by the temple';
     case 'vestal':
@@ -286,9 +286,9 @@ function homeOf(status: Status, rng: Rng, trade: string): string {
     case 'gladiator':
       return 'in a cell in the Ludus Magnus';
     case 'child':
-      return `${floor} on ${rng.pick(STREETS)}, with my mother`;
+      return `${floor.replace(/,$/, '')}, with my mother`;
     default:
-      return trade === 'dole' || trade === 'client' ? `${floor} on ${rng.pick(STREETS)}` : `${floor} on ${rng.pick(STREETS)}`;
+      return `${floor} on ${rng.pick(STREETS)}`;
   }
 }
 
@@ -297,24 +297,24 @@ function originOf(status: Status, label: string, rng: Rng): string {
     const kind = label === 'Syrian' ? 'syrian' : label === 'Egyptian' ? 'egyptian' : label === 'Greek' ? 'greek' : rng.pick(['greek', 'other']);
     return rng.pick(FOREIGN_HOMES[kind]);
   }
-  if (status === 'slave' || status === 'freed' || status === 'gladiator') return rng.pick(['Syria', 'Phrygia', 'Cappadocia', 'Thrace', 'Dacia, taken in the war', 'Egypt', 'Bithynia', 'Germany, beyond the Rhine', 'born a slave in this very house', 'born a slave on a farm in Campania']);
+  if (status === 'slave' || status === 'freed' || status === 'gladiator') return rng.pick(['Syria', 'Phrygia', 'Cappadocia', 'Thrace', 'Dacia, taken in the war', 'Egypt', 'Bithynia', 'Germany, beyond the Rhine', 'born in the house', 'born on a farm in Campania']);
   if (status === 'rural') return rng.pick(ITALY);
-  if (status === 'religious') return rng.pick(['a wife and sons; one of them will serve the god after me', 'nobody but the god and the temple slaves', 'a wife who thinks the god asks too much of me']);
   if (status === 'soldier' || status === 'watch') return rng.pick(ITALY.concat(['here, in Rome']));
   return rng.chance(0.65) ? `here, in ${rng.pick(ROMAN_HOMES)}` : rng.pick(ITALY);
 }
 
 function familyOf(status: Status, female: boolean, rng: Rng, old = false): string {
   if (status === 'vestal' || status === 'child') return '';
-  if (status === 'slave') return rng.pick(['a woman in the same household; our master lets us call it a marriage', 'nobody. My mother was sold to Capua when I was small', 'a little boy, born in the house. He belongs to the master too', 'nobody, and I like it that way', 'a sweetheart in the house across the street. We wave']);
-  if (status === 'gladiator') return rng.pick(['a woman in the Subura who waits outside on bout days', 'nobody. Gladiators shouldn’t', 'a son I haven’t seen since the oath']);
-  if (status === 'poor') return rng.pick(['nobody, not any more. Fever took them', 'a daughter in service in a big house. She doesn’t come', 'a dog. He’s more loyal than my brothers were']);
-  if (status === 'soldier' || status === 'watch') return rng.pick(['no wife: soldiers may not marry. A woman, though, and a boy', 'a mother in the country who thinks I guard the emperor himself', 'nobody but the century']);
-  if (old || status === 'elder') return rng.pick([female ? 'a husband in the ground and two sons who visit at the Parentalia' : 'a wife in the ground and two sons who visit at the Parentalia', 'grandchildren, five of them, all loud', 'nobody left but a cat and the neighbours', female ? 'a daughter who married well and forgot her mother' : 'a son with the legions on the Danube']);
+  if (status === 'slave') return rng.pick(['there’s a woman in the same house. Our master lets us call it married', 'no. My mother was sold to Capua when I was small', 'a little boy. He was born in the house, so he belongs to the master too', 'there’s somebody in the house across the street. We wave']);
+  if (status === 'gladiator') return rng.pick(['there’s a woman in the Subura. She waits outside, on the days I’m on', 'no. They ask you that when you sign', 'a son. I haven’t seen him since I took the oath']);
+  if (status === 'poor') return rng.pick(['not now. It was the fever', 'a daughter, in service in a big house. I don’t go to the door, it wouldn’t be right', 'no. There’s a dog comes and sits with me']);
+  if (status === 'soldier' || status === 'watch') return rng.pick(['we’re not allowed to marry. There’s a girl, though, and a boy, and he’s four', 'my mother, in the country. She thinks I stand next to the emperor', 'no. There’s eight of us in the one room, that’s enough']);
+  if (status === 'religious') return rng.pick(['a wife and two boys. The elder one is to serve after me, if he can learn to stand still', 'a sister, who keeps house for me, and very strictly', 'a wife. She would like me home for a feast day, and I have explained to her about feast days']);
+  if (old || status === 'elder') return rng.pick(['two sons. They come at the Parentalia, and they bring a wreath and a pie', 'five grandchildren, and they’re all very loud, and I wouldn’t be without them', 'no, they’ve all gone now. I’ve got good neighbours', 'a son with the legions, on the Danube. He writes, and the baker reads it to me']);
   const kids = rng.int(0, 4);
-  const kidsTxt = kids === 0 ? 'no children yet' : kids === 1 ? 'one child' : `${['', '', 'two', 'three', 'four'][kids]} children`;
-  if (female) return rng.pick([`a husband and ${kidsTxt}`, `${kidsTxt}, and a husband who drinks`, 'a husband at sea, on the grain ships', `I’m a widow, with ${kidsTxt}`]);
-  return rng.pick([`a wife and ${kidsTxt}`, 'a wife who runs the shop better than I do', 'no wife yet; my mother is looking', `a wife, ${kidsTxt}, and her mother`, 'I buried my wife at the Kalends of March']);
+  const kidsTxt = kids === 1 ? 'one little girl' : `${['', '', 'two', 'three', 'four'][kids]} children`;
+  if (female) return rng.pick([kids ? `a husband, and ${kidsTxt}` : 'a husband. No children yet', 'my husband’s at sea, on the grain ships. He’s home in the autumn', kids ? `I’m a widow. I’ve got ${kidsTxt}, and my mother helps` : 'I’m a widow. I live with my sister', 'a husband and his mother and his brother, and the brother’s only stopping till he finds work, and that was two years ago']);
+  return rng.pick([kids ? `a wife, and ${kidsTxt}` : 'a wife. No children yet', 'a wife, and she does the money, and I do as I’m told', 'not yet. My mother’s looking, and she’s had two of them round to dinner already', kids ? `a wife, and ${kidsTxt}, and her mother, in two rooms` : 'a wife, and her mother, in two rooms', 'I lost my wife in March']);
 }
 
 export function makePersona(i: PersonaInput): Persona {
