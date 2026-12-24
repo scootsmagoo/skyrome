@@ -75,10 +75,10 @@ describe('§6.2 damage through the core', () => {
     const thug = addNpc(core, 'thug', { ...combatProfileFor('thug', { kit: 0 }), health: 1000, yieldAt: 0, fleeAt: 0 });
     core.engage(thug, p);
     core.applyHit(p, thug, light(1));
-    expect(1000 - thug.vitals.health.current).toBeCloseTo(14.625 * 1.5, 3);
+    expect(1000 - thug.vitals.health.current).toBeCloseTo(14.625 * 1.9, 3);
     core.applyHit(thug, p, light(1));
     const npcHit = 10 * (1 + 15 / 200) * 0.9; // fustis, skill 15, dmgMult 0.9
-    expect(1000 - p.vitals.health.current).toBeCloseTo(npcHit * 0.5, 3);
+    expect(1000 - p.vitals.health.current).toBeCloseTo(npcHit * 0.4, 3);
   });
 
   it('an unaware enemy takes ×3 (sneak attack, §6.7)', () => {

@@ -162,7 +162,8 @@ export const COMBAT = {
 /** §6.12 Difficulty. `taken` applies only to damage dealt to the player. */
 export const DIFFICULTY = {
   // Normalis is Skyrim's Adept (blows land as written both ways); Difficilis is its Expert.
-  tiro: { name: 'Tiro', dealt: 1.5, taken: 0.5, parryWindow: 0.4, tokens: 1 },
+  // Tiro also makes up for the sturdier street thugs and quicker guards of the ways of fighting (ai/combat/types.ts).
+  tiro: { name: 'Tiro', dealt: 1.9, taken: 0.4, parryWindow: 0.4, tokens: 1 },
   facilis: { name: 'Facilis', dealt: 1.25, taken: 0.75, parryWindow: 0.32, tokens: 2 },
   normalis: { name: 'Normalis', dealt: 1, taken: 1, parryWindow: 0.26, tokens: 2 },
   difficilis: { name: 'Difficilis', dealt: 0.85, taken: 1.5, parryWindow: 0.18, tokens: 3 },
