@@ -100,7 +100,7 @@
 @media (max-height: 500px) {
   .touch-side { flex-direction: row-reverse; bottom: calc(var(--touch-b) + 176px); }
   /* Between the stick and Use. */
-  .touch-on .hud-subtitle { max-width: 41vw; padding: 0.4rem 1.4rem; box-sizing: border-box; }
+  .touch-on .hud-subtitle { max-width: 37vw; padding: 0.4rem 1.4rem; box-sizing: border-box; }
 }
 
 /*

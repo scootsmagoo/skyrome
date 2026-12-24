@@ -147,6 +147,17 @@ describe('The Sealed Tablet: the burned shop', () => {
     expect(thingPlaced('mus-beam')).toBe(false);
   });
 
+  it('on his way he has eyes for the beam: there is time to walk round him', () => {
+    const w = world();
+    w.player.position.set(0, 0, -25);
+    w.run(1);
+    w.things.get('thing:mus-beam')!.interact(w.game);
+    w.player.position.set(5, 0, -7);
+    w.run(7.5);
+    expect(w.rpg.dialogue.active).toBe(false);
+    expect(w.things.get('thing:mus-key')!.enabled!()).toBe(true);
+  });
+
   it('caught with his key in hand is not the fourth man', () => {
     const w = world();
     w.player.position.set(0, 0, -25);

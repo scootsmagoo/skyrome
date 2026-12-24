@@ -129,8 +129,8 @@ function settle(g: Game, hooks: ShopHooks) {
   undo.push(
     stealthOf(g).watch({
       npcId: MOUSE,
-      // He is listening to Bassus with most of his head.
-      scale: () => (away === 1 || away === 3 ? 1 : 0.45),
+      // He is listening to Bassus with most of his head; and on the way to the beam it is the beam he looks at.
+      scale: () => (away === 3 ? 1 : away ? 0.3 : 0.45),
       onSuspicious: () => !away && say(g, 'The Mouse', 'What was that?', 2),
       onNoticed: () => {
         stealthOf(g).reset(MOUSE);
