@@ -32,7 +32,7 @@ const npcs: NpcDef[] = [
       footwear: 'barefoot',
     },
     combat: archetype('collegium-bruiser', { kit: 0 }, { name: 'Leader of the scutarii' }),
-    barks: ['Big shield, big heart! Scutarii!', 'A thraex is a rat with a hat.', 'The murmillo stands. The thraex runs. Which would you marry?'],
+    barks: ['You can sleep under a big shield!', 'He’s married to my sister!', 'Say that again! Say it louder, he’s deaf on that side!'],
     tags: ['plebs', 'arena-fan', 'scutarii'],
   },
   {
@@ -56,7 +56,7 @@ const npcs: NpcDef[] = [
       footwear: 'barefoot',
     },
     combat: archetype('collegium-bruiser', { kit: 0 }, { name: 'Leader of the parmularii' }),
-    barks: ['Small shield, quick feet! Parmularii!', 'The murmillo is a fish in a pot. We eat fish.', 'Did you see Auctus today? Robbed, I tell you. Robbed!'],
+    barks: ['Auctus had the sun in his eyes!', 'You can see over a small one! See!', 'I’m not shouting! He’s shouting!'],
     tags: ['plebs', 'arena-fan', 'parmularii'],
   },
   // ---------------------------------------------------------------- misc-lemuria-fabae
@@ -186,7 +186,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#4f6e6a' }, { kind: 'palla', color: '#8e8a80' }],
       footwear: 'soleae',
     },
-    barks: ['Another crack. Sleep easy, says Callistus. I’ll sleep easy in my tomb.', 'My husband built half the Forum. He couldn’t afford to live in a wall that stands.', 'Children! Away from that wall!'],
+    barks: ['Walk on the left. The left!', 'Sh. It’s listening.', 'Who’s over there? Then one of you come back.'],
     tags: ['plebs', 'dignitas:civis'],
   },
   // The other three households of the Leaning Insula (the evacuation counts four with Prima's): minor extras [G].
@@ -204,7 +204,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7a6248' }, { kind: 'apron', color: '#5a4632' }],
       footwear: 'barefoot',
     },
-    barks: ['Eleven pairs by the Ludi, and the lasts have all gone missing.', 'Mind the nails. I spit them, I don’t sweep them.', 'It creaks. Houses creak.'],
+    barks: ['Mm. Nails.', 'Left. Left. Left. That’s another left.', 'It’s only plaster.'],
     tags: ['plebs', 'faber', 'dignitas:libertus'],
   },
   {
@@ -221,7 +221,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#8e8a80' }, { kind: 'palla', color: '#7a6248' }],
       footwear: 'soleae',
     },
-    barks: ['Forty years on this stair, and it has never once been level.', 'Gnaeus! The lamp! Gnaeus, you old goat!', 'The third step is not a step so much as a suggestion.'],
+    barks: ['Gnaeus! The lamp!', 'He’s not deaf. He’s resting.', 'Not the third step, dear.'],
     tags: ['plebs', 'dignitas:civis'],
   },
   {
@@ -239,7 +239,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#cc9a35', trim: '#6b3a6e' }],
       footwear: 'soleae',
     },
-    barks: ['Wall? What wall? We stay.', 'Antioch has wide streets. Rome has the stairs.', 'Good water, bad stairs. Everything comes with something.'],
+    barks: ['This is nothing. This is a good floor.', 'In Antioch, the whole street!', 'No, no, eat, there is more.'],
     tags: ['plebs', 'syrian', 'dignitas:peregrinus'],
   },
   {
@@ -261,7 +261,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#7a6248' }],
       footwear: 'calcei',
     },
-    barks: ['Sleep easy, sleep easy. The props are oak.', 'The rent is due on the Kalends. The repairs are due on the Greek Kalends.', 'The master is a senator. Senators don’t do walls.'],
+    barks: ['It’s settling.', 'There’s a man coming on market day.', 'You get a better view from over here.'],
     tags: ['servus'],
   },
   {
@@ -284,7 +284,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'toga', color: '#efe8d8' }],
       footwear: 'calcei',
     },
-    barks: ['Short measure? Show me. No, show me with witnesses.', 'Taverns, brothels, weights and walls. The aediles do everything, and I do it for them.', 'If it falls down, it’s my aedile’s fault. If it’s my aedile’s fault, it’s mine.'],
+    barks: ['Is it down? Then it’s not mine.', 'I’ve only just sat down.', 'No. No. After lunch.'],
     tags: ['official', 'dignitas:civis'],
   },
   // ---------------------------------------------------------------- misc-venus-cloacina
@@ -307,7 +307,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7a6248' }, { kind: 'braccae', color: '#5a4632' }],
       footwear: 'barefoot', weapon: 'torch',
     },
-    barks: ['The old lady’s been here since the kings. She’ll outlast the lot of us.', 'Someone’s been lifting my grate. My grate!', 'Venus of the drains, they call her. Laugh, but she’s never had a flood she didn’t forgive.'],
+    barks: ['You can come closer!', 'Somebody’s oiled her bolt.', 'Listen to that. That’s the Subura coming through.'],
     tags: ['servus', 'publicus'],
   },
   {
@@ -328,7 +328,7 @@ const npcs: NpcDef[] = [
       weapon: 'gladius',
     },
     combat: REX_CLOACAE_PROFILE,
-    barks: ['Welcome to my kingdom. Mind the floor; it moves.', 'Above, Caesar. Below, me.', 'Every toga in Rome ends up here eventually. So does every senator.', 'Open the sluice and we’ll all go swimming!'],
+    barks: ['Mind your hair, it drips.', 'Who’s been standing on the carpet?', 'You bow. I said you bow!'],
     tags: ['underworld', 'boss-rex-cloacae', 'dun-cloaca-maxima'],
   },
   // ---------------------------------------------------------------- misc-facies-columnae (v0.1-Could)
@@ -351,7 +351,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#e2dac6' }, { kind: 'apron', color: '#cfc4ad' }],
       footwear: 'barefoot', weapon: 'hammer',
     },
-    barks: ['Four hundred soldiers on that spiral, and one of them is my brother.', 'Marble remembers everything. That’s the trouble with it.', 'The master wants a hundred identical faces. The army didn’t have identical faces.'],
+    barks: ['Hold still. No, you moved.', 'Look at that chin. Who’d believe that chin?', 'I need one more ear.'],
     tags: ['greek', 'faber', 'dignitas:peregrinus'],
   },
   {
@@ -372,7 +372,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#cfc4ad' }],
       footwear: 'soleae', weapon: 'hammer',
     },
-    barks: ['Recut by dawn. Those are the orders, and orders don’t have brothers.', 'The dedication waits for no chisel.', 'Every face the same height, every shield the same size. That’s discipline.'],
+    barks: ['Same height! All of them!', 'Who gave that one a smile?', 'It’s a spear.'],
     tags: ['faber', 'dignitas:libertus'],
   },
 ];

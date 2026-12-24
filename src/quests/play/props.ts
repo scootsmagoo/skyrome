@@ -165,3 +165,33 @@ export function makePot(r: number, shine: boolean): THREE.Mesh {
   if (shine) m.material = bronze ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.85, side: THREE.DoubleSide });
   return m;
 }
+
+/**
+ * What is left of the burned shop: a corner of wall, sooty to the top, with the stumps of its joists, and one
+ * charred beam leaning on it, or lying in front of it once somebody has pushed it. Goes a metre into the ground (slopes).
+ */
+export function makeBurntCorner(down: boolean): THREE.Mesh {
+  const soot = 0x2b2420;
+  const char = 0x1d1815;
+  const plaster = 0x8d7a66;
+  const parts: THREE.BufferGeometry[] = [];
+  // The back wall in courses, each shorter than the one under it, plaster low down and soot above.
+  const course = (w: number, x: number, y: number, h: number, c: number) => parts.push(part(new THREE.BoxGeometry(w, h, 0.42), c, x, y, -0.75));
+  course(3.6, 0, -0.35, 1.5, plaster);
+  course(3.5, -0.05, 0.7, 0.6, 0x5d5047);
+  course(3.0, -0.28, 1.25, 0.5, 0x40362f);
+  course(2.3, -0.6, 1.7, 0.4, soot);
+  course(1.2, -1.1, 2.08, 0.36, soot);
+  // The side wall, lower.
+  parts.push(part(new THREE.BoxGeometry(0.42, 1.5, 2.0), plaster, -1.6, -0.35, 0.3));
+  parts.push(part(new THREE.BoxGeometry(0.42, 0.55, 1.5), 0x5d5047, -1.6, 0.67, 0.05));
+  parts.push(part(new THREE.BoxGeometry(0.42, 0.5, 0.8), soot, -1.6, 1.2, -0.3));
+  // Joists burnt off short, bricks, and ash on the floor.
+  for (const x of [-1.0, -0.3]) parts.push(part(new THREE.BoxGeometry(0.16, 0.16, 0.5), char, x, 1.62, -0.42));
+  for (const [x, z, r] of [[1.3, -0.2, 0.4], [0.9, 0.5, 1.2], [-0.9, 0.7, 2.1], [1.7, 0.4, 0.9], [-0.4, 0.1, 2.8]]) parts.push(part(new THREE.BoxGeometry(0.34, 0.16, 0.2), r > 1 ? 0x6e4636 : soot, x, 0.1, z, r));
+  parts.push(part(new THREE.CylinderGeometry(1.35, 1.55, 0.1, 14), 0x35302c, 0, 0.03, 0.15));
+  const beam = new THREE.BoxGeometry(0.24, 2.7, 0.2);
+  if (down) parts.push(part(beam.rotateZ(Math.PI / 2), char, 0.2, 0.18, 0.95, 0.25));
+  else parts.push(part(beam.translate(0, 1.33, 0).rotateX(-0.3), char, 0.75, 0, 0.3));
+  return solid(parts);
+}

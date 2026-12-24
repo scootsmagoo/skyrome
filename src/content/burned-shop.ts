@@ -16,7 +16,8 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import { body, placeThing, removeThing, stealthOf, walkable, type Point } from '../quests/play';
 import { Walker } from '../quests/play/walker';
-import { release, say } from './director';
+import { makeBurntCorner } from '../quests/play/props';
+import { groundAt, release, say } from './director';
 import { stageTicker } from './sequence';
 
 export const MOUSE = 'npc-mus';
@@ -55,20 +56,6 @@ const apart = (g: Game, p: Point | null | undefined) => (p && g.player?.position
 /** The Mouse sits within hearing of the player. */
 export const inHearing = (g: Game) => apart(g, body(g, MOUSE)?.position) < HEARING;
 export const lookingAtNoise = () => away > 0;
-
-/** A charred beam on end, and the same beam lying down. */
-function makeBeam(down: boolean): THREE.Mesh {
-  const g = new THREE.BoxGeometry(0.24, 2.7, 0.2);
-  if (down) g.rotateZ(Math.PI / 2).translate(0, 0.12, 0);
-  else g.translate(0, 1.33, 0).rotateX(-0.2);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x241d19, roughness: 0.95 }));
-  m.castShadow = true;
-  m.addEventListener('removed', () => {
-    g.dispose();
-    (m.material as THREE.Material).dispose();
-  });
-  return m;
-}
 
 export function leaveShop() {
   for (const f of undo) f();
@@ -131,29 +118,28 @@ function settle(g: Game, hooks: ShopHooks) {
       },
     }),
   );
-  // Behind him, eight or nine metres off, where a wall is near.
+  // Behind him, seven metres off, on ground as high as his: what is left of the shop.
   let best: Point | null = null;
-  let worst = -Infinity;
+  let least = Infinity;
+  const floor = groundAt(g, { x: seat.x, z: seat.z }).y;
   for (let i = 0; i < 12; i++) {
     const a = seatHeading + Math.PI + (i - 5.5) * 0.35;
-    const p = walkable(g, { x: seat.x + Math.sin(a) * 8.5, z: seat.z + Math.cos(a) * 8.5 }, 2);
-    const d = Math.hypot(p.x - seat.x, p.z - seat.z);
-    // The farther the ground had to be looked for, the nearer the wall.
-    const moved = Math.hypot(p.x - (seat.x + Math.sin(a) * 8.5), p.z - (seat.z + Math.cos(a) * 8.5));
-    const score = moved - Math.abs(d - 8.5) - Math.abs(i - 5.5) * 0.05;
-    if (d > 5.5 && score > worst) {
-      worst = score;
-      best = p;
-    }
+    const want = { x: seat.x + Math.sin(a) * 7, z: seat.z + Math.cos(a) * 7 };
+    const p = walkable(g, want, 2);
+    if (Math.hypot(p.x - seat.x, p.z - seat.z) < 5) continue;
+    const score = Math.abs(groundAt(g, { x: p.x, z: p.z }).y - floor) * 2 + Math.hypot(p.x - want.x, p.z - want.z) + Math.abs(i - 5.5) * 0.12;
+    if (score >= least) continue;
+    least = score;
+    best = p;
   }
   if (!best) return;
   noise = best;
   const face = Math.atan2(seat.x - best.x, seat.z - best.z);
   placeThing(g, {
-    id: 'mus-beam', at: best, heading: face, object: () => makeBeam(false), height: 1.2, reach: 2.2, verb: 'Push', label: 'A burnt beam',
+    id: 'mus-beam', at: best, heading: face, object: () => makeBurntCorner(false), height: 1.2, reach: 2.2, verb: 'Push', label: 'A burnt beam',
     enabled: () => !away && hooks.live(),
     use: () => {
-      placeThing(g, { id: 'mus-beam', at: best, heading: face + 0.4, object: () => makeBeam(true), height: 0.2, reach: 0.1, verb: 'Look at', label: 'A burnt beam', enabled: () => false, use: () => {} });
+      placeThing(g, { id: 'mus-beam', at: best, heading: face, object: () => makeBurntCorner(true), height: 0.2, reach: 0.1, verb: 'Look at', label: 'A burnt beam', enabled: () => false, use: () => {} });
       g.audio?.play?.('body.fall', { rate: 0.6, volume: 0.9, position: groundOf(g, best) });
       g.audio?.play?.('block.shield', { rate: 0.5, volume: 0.9, position: groundOf(g, best) });
       sent(g, hooks);

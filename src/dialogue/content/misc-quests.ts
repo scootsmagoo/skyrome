@@ -39,24 +39,24 @@ const rixa = defineDialogue({
     return outcome(c, RIXA) ? 'after' : 'idle';
   },
   nodes: {
+    // Bassulus the butcher and Anicetus the tanner are brothers-in-law, and have to eat together afterwards.
     n0: {
       text: (c) =>
         bassulus(c)
-          ? '(A big man in a blood-stained tunic, a painted rectangular shield tied round his arm.) You! You fought at the Ludus today. Tell this tanner the big shield wins. Scutarii!'
-          : '(A thin man in a brown tunic that stinks of the tannery, a little square shield painted on a board at his neck.) Don’t listen to the butcher. Tell him Auctus was robbed! Parmularii!',
+          ? 'You! It’s you, you fought today! Tell him! He’s my sister’s husband and he likes the small shield! What’s it for? You can’t even get under it in the rain!'
+          : 'Don’t ask him. He cuts up cows, they don’t hit back. You were in there today. If you’ve got a small one you can see, haven’t you? Isn’t that so? You can see!',
       choices: [
-        { text: 'The big shield wins. Scutarii!', goto: 'sideScutarii' },
-        { text: 'Auctus was robbed. Parmularii!', goto: 'sideParmularii' },
-        { text: 'Both shields lost to me today. Drink to the winner, not the shield.', check: { skill: 'rhetoric', difficulty: 25, pass: 'peace', fail: 'cupThrown' } },
-        { text: 'Shut up, both of you, or I’ll show you how I won.', check: { skill: 'rhetoric', difficulty: 40, kind: 'intimidate', label: 'Intimidate', pass: 'peace', fail: 'cupThrown' } },
-        { text: 'Not my fight.', goto: 'walked' },
+        { text: 'The big shield wins.', goto: 'sideScutarii' },
+        { text: 'The small one. You can see.', goto: 'sideParmularii' },
+        { text: 'Who’s cooking tonight, if you two have black eyes?', check: { skill: 'rhetoric', difficulty: 25, pass: 'peace', fail: 'cupThrown' } },
+        { text: 'I hit people for a living. Go home.', check: { skill: 'rhetoric', difficulty: 40, kind: 'intimidate', label: 'Intimidate', pass: 'peace', fail: 'cupThrown' } },
+        { text: 'I’m not in this.', goto: 'walked' },
       ],
     },
-    sideScutarii: { text: 'Ha! Then let’s teach them! Scutarii, to me!', effects: (c) => c.setFlag('rixa-side', 'scutarii'), end: true },
-    sideParmularii: { text: 'Ha! Then let’s teach them! Parmularii, to me!', effects: (c) => c.setFlag('rixa-side', 'parmularii'), end: true },
+    sideScutarii: { text: 'There! There! Did you hear that? Right. Hold my belt, somebody.', effects: (c) => c.setFlag('rixa-side', 'scutarii'), end: true },
+    sideParmularii: { text: 'Thank you! Years I’ve been saying it. Now I’m going to hit him, and I want everybody to remember that I was right first.', effects: (c) => c.setFlag('rixa-side', 'parmularii'), end: true },
     peace: {
-      speaker: 'player',
-      text: '(A pause. Then Bassulus laughs and slaps Anicetus on the back.) “The winner! Wine for the winner!”',
+      text: (c) => (bassulus(c) ? 'My sister. …She’s doing the lamb. She said not to be late, she said it twice. What time is it? What time is it?' : 'My wife. …She’s doing the lamb. If he’s got a black eye, it’ll be my fault. It’ll be my fault till the Saturnalia! What time is it?'),
       effects: (c) => {
         c.game.factions?.addReputation('plebs', 3);
         c.setFlag('rixa-outcome', 'peace');
@@ -64,24 +64,24 @@ const rixa = defineDialogue({
       end: true,
     },
     cupThrown: {
-      text: 'Who asked you? (Someone throws a cup. The brawl starts around you.)',
+      text: 'Who asked you? Who threw that? Who threw that cup?',
       effects: (c) => c.setFlag('rixa-side', bassulus(c) ? 'parmularii' : 'scutarii'),
       end: true,
     },
-    walked: { text: '(They shrug, spit on their hands and start without you.)', effects: (c) => c.setFlag('rixa-outcome', 'walked'), end: true },
-    fighting: { text: 'Get out of the way or get in it!', end: true },
+    walked: { speaker: 'narrator', text: 'They look at each other. One of them spits on his hands, and then has to wait while the other one finds somewhere to put his hat.', effects: (c) => c.setFlag('rixa-outcome', 'walked'), end: true },
+    fighting: { text: 'Not now! I’ve got him by the ear!', end: true },
     after: {
       text: (c) =>
         c.flag('rixa-outcome') === 'won'
-          ? bassulus(c) ? 'Scutarius! Wine for the scutarius!' : 'The parmularii owe you a drink. And a cheer.'
-          : 'Big shield, small shield. It doesn’t matter. It’s Rome.',
+          ? bassulus(c) ? 'My sister saw his face, and then she saw mine. We had to eat outside.' : 'I can’t hear on this side. Was I right? What did you say?'
+          : bassulus(c) ? 'He still likes the small one. He passed me the salt, though.' : 'We got there in time. He talked about shields till the lamb was cold.',
       end: true,
     },
     idle: {
       text: (c) =>
         bassulus(c)
-          ? rotate(c, 'bassulusIdle', ['Big shield, big heart! Scutarii!', 'A thraex is a rat with a hat.', 'The murmillo stands. The thraex runs. Which would you marry?'])
-          : rotate(c, 'anicetusIdle', ['Small shield, quick feet! Parmularii!', 'The murmillo is a fish in a pot. We eat fish.', 'Did you see Auctus today? Robbed, I tell you. Robbed!']),
+          ? rotate(c, 'bassulusIdle', ['You could sleep under a big shield. You could keep a family under it.', 'Have you met Anicetus? My sister married him. We were all surprised.', 'He’s bringing it up at dinner. I know he is.'])
+          : rotate(c, 'anicetusIdle', ['Auctus was robbed. He was robbed! He had the sun in his eyes.', 'I’m in hides. You get used to it. My wife got used to it. Her brother never has.', 'Look at him. He’s holding his bread like a shield.']),
       end: true,
     },
   },
@@ -95,15 +95,15 @@ const rixaLaw = defineDialogue({
   start: (c) => (stage(c, RIXA) === 'after' ? 'law0' : ''),
   nodes: {
     law0: {
-      text: 'Brawling at the Meta. In front of the amphitheatre. Who started it?',
+      text: 'Who started it? Don’t all talk. You. You’re the only one standing up.',
       choices: [
         { text: 'I did.', if: (c) => !!c.flag('threw-first-punch'), goto: 'lawFine' },
-        { text: 'They did. Ask anyone.', if: (c) => !c.flag('threw-first-punch'), goto: 'lawClear' },
-        { text: 'Fans being fans, officer. Nobody’s hurt.', check: { skill: 'rhetoric', difficulty: 25, pass: 'lawClear', fail: 'lawFine' } },
+        { text: 'They did. Ask anybody.', if: (c) => !c.flag('threw-first-punch'), goto: 'lawClear' },
+        { text: 'It was about shields. They’re all friends now.', check: { skill: 'rhetoric', difficulty: 25, pass: 'lawClear', fail: 'lawFine' } },
       ],
     },
-    lawFine: { text: 'Ten denarii for the peace of the city. Pay, or walk with me.', end: true },
-    lawClear: { text: 'Fine. Go home. All of you.', end: true },
+    lawFine: { text: 'Ten denarii. Or you can walk down with me and tell it to somebody who writes slowly.', end: true },
+    lawClear: { text: 'Shields? Again? Go home. And somebody fish that one out of the fountain.', end: true },
   },
 });
 
@@ -378,6 +378,7 @@ const leanTo = defineDialogue({
 
 // ------------------------------------------------------------------ the Leaning Insula
 
+// Iulia Prima talks low, because the house does not like noise, and has moved everybody to the good side of the room.
 const prima = defineDialogue({
   id: 'npc-prima',
   npcs: ['npc-prima'],
@@ -391,26 +392,28 @@ const prima = defineDialogue({
   },
   nodes: {
     offer: {
-      text: '(A slight woman in a blue-green tunic, a grey palla over her head, stands on the stair with a distaff and a look that could crack plaster.) Another crack. Sleep easy, says Callistus. I’ll sleep easy in my tomb. Children! Away from that wall!',
+      text: 'Could you talk a bit lower? It doesn’t like noise. No, it’s not the baby. It’s the wall.',
       choices: [
-        { text: 'This wall is cracked?', goto: 'o1' },
-        { text: 'Vale.', end: true },
+        { text: 'What’s wrong with the wall?', goto: 'o1' },
+        { text: 'I’ll be quiet, then.', end: true },
       ],
     },
     o1: {
-      text: 'From the cellar to the roof. The floors slope. The props are oak and the oak is bowing. My husband built half the Forum; he couldn’t afford to live in a wall that stands. Callistus says it has been like this since Domitian. I say that’s exactly the trouble.',
+      text: 'It goes out. We all eat on this side now, and if one of the children goes over there, somebody has to come back. My husband was a builder. He propped it with his own beam, and he said, two years. That’s four years ago.',
       choices: [
+        { text: 'Have you told anybody?', goto: 'o2', once: true },
         { text: 'Let me look.', goto: 'offerAccept' },
-        { text: 'It’s not my business.', end: true },
+        { text: 'You should move.', end: true },
       ],
     },
-    offerAccept: { text: 'Then look. Find me something I can carry to the aediles. The ground-floor wall behind the taberna, the bowed prop on the stair, the crack in the top flat you can put a hand into. Find three, and I’ll find the nerve.', end: true },
-    'p-start': { text: 'The wall behind the taberna, the prop on the stair, the crack on the top floor. Three, and we have something to show. Please hurry; it’s getting worse.', end: true },
-    'p-callistus': { text: 'You found enough? Then take it to Callistus. He’ll laugh. Let him.', end: true },
-    'p-aedile': { text: 'Dento, the aediles’ man, in the Forum by the Rostra. He hates scandal more than he hates work. Tell him everything.', end: true },
-    'p-evacuate': { text: 'They won’t believe me. They won’t believe you. But they will move, if it’s dusk and the plaster’s coming down. Hurry!', end: true },
+    o2: { text: 'I tell Callistus, he takes the rent. He says that it’s settling. I say, where is it settling to?', next: 'o1' },
+    offerAccept: { text: 'Would you? Look at it from the street: behind the shop, and the prop under the stair, and the crack at the top. Three things. They might listen to three things. Don’t lean on any of them.', end: true },
+    'p-start': { text: 'Behind the shop, under the stair, the crack at the top. And my floor, if you’ve got a coin. Put it down and see where it goes.', end: true },
+    'p-callistus': { text: 'You’ve seen it. So it isn’t me. Go and tell Callistus, he’ll be across the road. He’s always across the road. He won’t stand on this side.', end: true },
+    'p-aedile': { text: 'There’s an aediles’ man in the Forum, Dento, by the Rostra. I went once. He was having his lunch.', end: true },
+    'p-evacuate': { text: 'Today? Before dark? …Get your shoes. No, not that way round. One at a time, and go down on the left. I’ve practised this with them. We called it the cat game.', end: true },
     thanks: {
-      text: '(Her eyes are red but her voice is steady.) The back of the insula came down in the first watch, and nobody was under it. You did that. Take this: my husband’s fascinum. He wore it every day he worked on the Forum. It never helped. It might help you.',
+      text: 'It came down at supper time. I stood in the street and I heard our side go. There was nobody in it. He’d have been so cross, he put that beam in himself. Here, this was his, he wore it to work. I’m shouting! Listen to me! I can shout!',
       effects: (c) => {
         if (!c.flag('prima-fascinum')) {
           c.giveItem('fascinum');
@@ -419,10 +422,11 @@ const prima = defineDialogue({
       },
       end: true,
     },
-    cursed: { text: '(She turns her back. A child coughs, somewhere in the dust.)', end: true },
+    cursed: { speaker: 'narrator', text: 'She sees you, and picks up the smaller child, and goes in. She does not say anything, not even quietly.', end: true },
   },
 });
 
+// Callistus takes the rent. It is always settling, somebody is always coming on market day, and he always stands across the road.
 const callistus = defineDialogue({
   id: 'npc-callistus',
   npcs: ['npc-callistus'],
@@ -430,32 +434,33 @@ const callistus = defineDialogue({
   start: (c) => (stage(c, NUTANS) === 'callistus' ? 'n0' : outcome(c, NUTANS) ? 'after' : 'idle'),
   nodes: {
     n0: {
-      text: 'Cracks? Every wall in Rome has cracks. It’s how you know it’s a wall. Sleep easy.',
+      text: 'Lovely old house. It’s settling, that’s all. They all settle. Come over here, you get a much better view of it from here.',
       choices: [
-        { text: 'Fix it now, before you’re explaining corpses to the aediles.', check: { skill: 'rhetoric', difficulty: 40, pass: 'n1', fail: 'n2' } },
-        { text: 'Fix it, or I’ll fix you.', check: { skill: 'rhetoric', difficulty: 40, kind: 'intimidate', label: 'Intimidate', pass: 'n1', fail: 'n2' } },
-        { text: 'I’m taking this to the aediles.', goto: 'n3' },
+        { text: 'It’s coming down. Get somebody in now.', check: { skill: 'rhetoric', difficulty: 40, pass: 'n1', fail: 'n2' } },
+        { text: 'Come and stand under it with me.', check: { skill: 'rhetoric', difficulty: 40, kind: 'intimidate', label: 'Intimidate', pass: 'n1', fail: 'n2' } },
+        { text: 'I’m telling the aediles.', goto: 'n3' },
       ],
     },
-    n1: { text: '…I’ll send for the builders. After the Ides. Possibly.', next: 'n3' },
-    n2: { text: 'Do. The aediles love a story.', next: 'n3' },
+    n1: { text: 'There’s a man coming on market day. He’s very good. He was coming last market day, but he hurt his back, on another house.', next: 'n3' },
+    n2: { text: 'No, no. I’ve got a knee. You go, if you like, I’ll watch.', next: 'n3' },
     n3: {
-      text: 'Listen. Ten denarii, and you never climbed these stairs. The master is a senator; you don’t want to know which.',
+      text: 'You don’t want to bother the aediles with it. They’ll shut it, and then where do they all go? Ten denarii. That’s from me, out of my own pocket. Well, out of theirs.',
       choices: [
         { text: '(Take the money.)', goto: 'bribed', effects: (c) => { c.receive(10); c.setFlag('nutans-bribed', true); } },
         { text: 'Keep it.', goto: 'confronted' },
       ],
     },
-    confronted: { text: 'Suit yourself. Nobody likes a hero. They get hurt at the wrong end of the stair.', end: true },
-    bribed: { text: 'A sensible person. Sleep easy.', end: true },
-    after: { text: (c) => (outcome(c, NUTANS) === 'bribed' ? 'Sleep easy. Sleep easy. The master is a senator.' : '(He looks past you, at the dust, and keeps walking.)'), end: true },
+    confronted: { text: 'Well, you’ve got to do what you think. Would you go round by the back? If you slam that door it sets it off.', end: true },
+    bribed: { text: 'There. Now we can all sleep. I don’t sleep here, myself, I’m over by the river.', end: true },
+    after: { text: (c) => (outcome(c, NUTANS) === 'bribed' ? 'I said market day. Everybody heard me say market day.' : 'I’m not Callistus. He’s moved.'), end: true },
     idle: {
-      text: (c) => rotate(c, 'callistusIdle', ['Sleep easy, sleep easy. The props are oak.', 'The rent is due on the Kalends. The repairs are due on the Greek Kalends.', 'The master is a senator. Senators don’t do walls.']),
+      text: (c) => rotate(c, 'callistusIdle', ['Are you looking for a room? There’s one free at the top. Very airy.', 'It’s settling. You can hear it settle, at night, when it’s quiet.', 'There’s a man coming on market day.']),
       end: true,
     },
   },
 });
 
+// Dento, the aediles' man, is trying to eat. A wall is his once it is in the street, and not before.
 const dento = defineDialogue({
   id: 'npc-dento',
   npcs: ['npc-dento'],
@@ -463,25 +468,26 @@ const dento = defineDialogue({
   start: (c) => (stage(c, NUTANS) === 'aedile' ? 'report' : 'idle'),
   nodes: {
     report: {
-      text: (c) => `Short measure? … No. The Leaning Insula, you say. (He sighs like a man being asked to lift something.) I’ve eleven walls to inspect and a toga to keep clean. ${Number(questVar(c, NUTANS, 'evidence')) >= 4 ? 'You’ve brought … a good deal of evidence, citizen.' : 'What have you got?'}`,
+      text: (c) => (Number(questVar(c, NUTANS, 'evidence')) >= 4 ? 'Mm? Wait. …Is it down yet? If it’s in the street, it’s mine. If it’s still up, it’s his. How many cracks? Oh. That’s a lot of cracks. I’ve only just sat down.' : 'Mm? Wait. …Is it down yet? If it’s in the street, it’s mine. If it’s still up, it’s his. I’ve only just sat down.'),
       choices: [
-        { text: 'The ground-floor wall is rubble with no bonding course. Cheap work. I’ve seen better in a pigsty.', if: (c) => !!c.flag('nutans-fabrica'), goto: 'ordered' },
-        { text: 'I’ve found more than three cracks, and the owner’s man tried to pay me off. Do you want that on your aedile’s tablet?', if: (c) => Number(questVar(c, NUTANS, 'evidence')) >= 4 && !c.flag('nutans-fabrica'), check: { skill: 'rhetoric', difficulty: 10, pass: 'ordered', fail: 'refused' } },
-        { text: 'It will fall on the public. The aediles answer for that.', if: (c) => Number(questVar(c, NUTANS, 'evidence')) < 4 && !c.flag('nutans-fabrica'), check: { skill: 'rhetoric', difficulty: 25, pass: 'ordered', fail: 'refused' } },
-        { text: 'The Prefect of the City has taken an interest in the insula. (A lie.)', check: { skill: 'rhetoric', difficulty: 40, kind: 'lie', label: 'Lie', pass: 'ordered', fail: 'refused' } },
-        { text: 'For the paperwork. (Bribe)', bribe: { amount: 5, goto: 'ordered' } },
+        { text: 'There’s no brick in that wall. It’s rubble, with plaster on.', if: (c) => !!c.flag('nutans-fabrica'), goto: 'ordered' },
+        { text: 'I counted them. And his man offered me ten denarii not to tell you.', if: (c) => Number(questVar(c, NUTANS, 'evidence')) >= 4 && !c.flag('nutans-fabrica'), check: { skill: 'rhetoric', difficulty: 10, pass: 'ordered', fail: 'refused' } },
+        { text: 'It’s going to be in the street tonight.', if: (c) => Number(questVar(c, NUTANS, 'evidence')) < 4 && !c.flag('nutans-fabrica'), check: { skill: 'rhetoric', difficulty: 25, pass: 'ordered', fail: 'refused' } },
+        { text: 'The Prefect of the City asked me to look at it.', check: { skill: 'rhetoric', difficulty: 40, kind: 'lie', label: 'Lie', pass: 'ordered', fail: 'refused' } },
+        { text: 'Have your lunch on me.', bribe: { amount: 5, goto: 'ordered' } },
       ],
     },
-    ordered: { text: '…All right, all right. I’ll see the order cut. Empty it before dark. The tenants won’t believe it; they never do. (He writes, grimacing.) If it falls down, it’s my aedile’s fault. If it’s my aedile’s fault, it’s mine.', effects: (c) => c.setFlag('dento-order', true), end: true },
-    refused: { text: 'It’s late, citizen, and a wall has never yet fallen on the day it was reported. Come back with something I can read.', end: true },
+    ordered: { text: 'All right. All right! There. “Everybody out before dark.” That’s cheese on it, it’s still an order. They won’t believe you. I had one who went back in for his hat.', effects: (c) => c.setFlag('dento-order', true), end: true },
+    refused: { text: 'Then it’s up. If it’s up, it’s up. Come back when I’ve finished this.', end: true },
     idle: {
-      text: (c) => rotate(c, 'dentoIdle', ['Short measure? Show me. No, show me with witnesses.', 'Taverns, brothels, weights and walls. The aediles do everything, and I do it for them.', 'If it falls down, it’s my aedile’s fault. If it’s my aedile’s fault, it’s mine.']),
+      text: (c) => rotate(c, 'dentoIdle', ['Is it on fire? That’s the watch. Is it wet? That’s the water board. Is it lunch? Go away.', 'I had a balcony yesterday. It was in the street, so it was mine.', 'Do you want this olive? I’ve gone off them.']),
       end: true,
     },
   },
 });
 
 /** The tenants who must be warned (the evacuation: four households, one of them Prima's own). */
+const cobbler = (c: DialogueContext) => c.npcId === 'npc-sutor-nutans';
 const tenants = defineDialogue({
   id: 'npc-nutans-tenants',
   npcs: ['npc-sutor-nutans', 'npc-senes-nutans', 'npc-syri-nutans'],
@@ -489,29 +495,51 @@ const tenants = defineDialogue({
   start: (c) => (stage(c, NUTANS) === 'evacuate' ? (c.memory.warned ? 'gone' : c.npcId === 'npc-syri-nutans' ? 'syri' : 'warn') : 'idle'),
   nodes: {
     warn: {
-      text: (c) => (c.npcId === 'npc-sutor-nutans' ? '(A cobbler at his last, his mouth full of nails.) Out? Out of where? I’ve eleven pairs to finish by the Ludi. What wall?' : '(An old couple on the stair, a lamp and a bundle between them.) The aedile’s man says empty the building? Wife, did you hear? He says the wall will fall.'),
+      text: (c) =>
+        cobbler(c)
+          ? 'Mm. Wait, I’ve got nails in. Out? I can’t go out. I’ve got eleven left shoes here and I’m just starting on the rights.'
+          : 'Gnaeus! There’s somebody here says we’ve got to go out! He says no. He says he’s been out.',
       choices: [
-        { text: 'The aediles ordered it. Out, before dark.', if: (c) => !!c.flag('dento-order'), goto: 'warned' },
-        { text: 'It’s coming down. Take what matters and go.', check: { skill: 'rhetoric', difficulty: 10, pass: 'warned', fail: 'unconvinced' } },
+        { text: 'It’s an order from the aediles. Before dark.', if: (c) => !!c.flag('dento-order'), goto: 'warned' },
+        { text: 'It’s coming down. Take what you can carry.', check: { skill: 'rhetoric', difficulty: 10, pass: 'warned', fail: 'unconvinced' } },
       ],
     },
-    unconvinced: { text: 'Every wall in Rome has a crack. I’m not leaving my last.', next: 'warn' },
+    unconvinced: { text: (c) => (cobbler(c) ? 'That’s just the plaster. It gets in the glue, but you can pick it out.' : 'Gnaeus! He says it’s coming down! …He says, is it the rent?'), next: 'warn' },
+    // Abdes is from Antioch, where the ground itself moves.
     syri: {
-      text: '(A man in a long striped tunic, his wife behind him, two children clinging to her skirts. He speaks little Latin and holds up both hands.) Wall? What wall? We stay.',
+      text: 'Good morning. This? This is nothing. We are from Antioch. In Antioch the street goes up and down. You stand in the door, so, and you wait.',
       choices: [
-        { text: '(Point at the crack, then at the children, then at the street.) Out. Now.', check: { skill: 'rhetoric', difficulty: 10, pass: 'warned', fail: 'unconvinced2' } },
+        { text: 'There won’t be a door. Bring the children.', check: { skill: 'rhetoric', difficulty: 10, pass: 'warned', fail: 'unconvinced2' } },
         { text: '(Show him the aediles’ order.)', if: (c) => !!c.flag('dento-order'), goto: 'warned' },
       ],
     },
-    unconvinced2: { text: '(He shakes his head, but looks at the crack twice.) We… stay.', next: 'syri' },
-    warned: { text: '…All right. All right. Gods keep you.', effects: (c) => (c.memory.warned = true), end: true },
-    gone: { text: 'We’re going. Leave us.', end: true },
-    idle: { text: (c) => rotate(c, 'tenantIdle', ['The stairs are a bit steep, but you get used to them.', 'It creaks. Houses creak. Don’t they?', 'Mind the third step. It’s not a step so much as a suggestion.']), end: true },
+    unconvinced2: { text: 'My wife is asking if the street is moving. No? Then she is making the bread.', next: 'syri' },
+    warned: {
+      text: (c) =>
+        cobbler(c)
+          ? 'Who’s going to want eleven left shoes? All right. All right! Take the other end of this bench.'
+          : c.npcId === 'npc-syri-nutans'
+            ? 'In Antioch it does not come with a letter. We will go. Thank you. She is bringing the bread as it is.'
+            : 'Gnaeus, get up. Get up! We’re going to my sister’s. Yes, you do have to.',
+      effects: (c) => (c.memory.warned = true),
+      end: true,
+    },
+    gone: { text: (c) => (cobbler(c) ? 'I’m going! I’m counting them!' : c.npcId === 'npc-syri-nutans' ? 'We are out. The youngest has gone back for a snail. Now we are out.' : 'We’re on our way. He’s putting on the other shoe.'), end: true },
+    idle: {
+      text: (c) =>
+        cobbler(c)
+          ? rotate(c, 'tenantCobbler', ['Mm. Nails. Sorry.', 'I put a shoe down there last night. It was over here this morning.'])
+          : c.npcId === 'npc-syri-nutans'
+            ? rotate(c, 'tenantSyri', ['It is a good house. It moves very little.', 'My wife asks if you have eaten. She will ask again.'])
+            : rotate(c, 'tenantSenes', ['Forty years on this stair. Gnaeus! How many years? He says it’s the Nones.', 'Miss out the third step, dear. We all miss out the third step.']),
+      end: true,
+    },
   },
 });
 
 // ------------------------------------------------------------------ What Venus Hides
 
+// Ianuarius is in love with a drain, and has stopped noticing the smell.
 const ianuarius = defineDialogue({
   id: 'npc-ianuarius',
   npcs: ['npc-ianuarius'],
@@ -524,32 +552,34 @@ const ianuarius = defineDialogue({
   },
   nodes: {
     greet: {
-      text: '(A stocky man in leather leggings to the thigh with a long iron hook and a lantern.) The old lady’s been here since the kings. She’ll outlast the lot of us. Someone’s been lifting my grate. My grate!',
+      text: 'You can come closer. People stand over there to talk to me, I don’t know what it is. Listen, somebody’s been at my grate!',
       choices: [
-        { text: 'Tell me about the grate.', goto: 'n0' },
-        { text: 'Vale.', end: true },
+        { text: 'What’s happened to it?', goto: 'n0' },
+        { text: 'I’m all right here.', end: true },
       ],
     },
     n0: {
-      text: 'My grate! The one by the little Venus. Scratches on the iron, and the bolt oiled, and I never oil it. Someone’s using my lady as a front door.',
+      text: 'By the little Venus, there. The bolt’s been oiled. I never oil it! She doesn’t like oil. Somebody’s going up and down in the night, and not wiping their feet.',
       choices: [
         { text: 'I’ll watch it tonight.', goto: 'accept' },
         { text: 'What’s down there?', goto: 'n2' },
+        { text: 'You call the drain “she”?', goto: 'n3', once: true },
       ],
     },
-    n2: { text: 'The oldest drain in the world. Kings built it. Venus guards the gate. And lately, somebody’s kingdom.', next: 'n0' },
+    n2: { text: 'Oh, it’s beautiful. It’s all one arch, you could drive a cart through. Three of them come together in the middle and you can hear it from the steps. I took my wife once.', next: 'n0' },
+    n3: { text: 'You go down there every day for nineteen years and call her “it”.', next: 'n0' },
     accept: {
-      text: 'Second watch is when the bath-thieves come home. Take my key if you go down. And a torch. The rats respect a torch.',
+      text: 'They’ll come in the second watch, when the baths have shut. This is my key. It’s my only key, I’ve had it since I started. And a torch. Say good evening to her when you go in. You needn’t, but I do.',
       effects: (c) => {
         if (!c.hasItem('clavis-cloacae')) c.giveItem('clavis-cloacae');
         if (!c.hasItem('fax')) c.giveItem('fax', 2);
       },
       end: true,
     },
-    busy: { text: 'Mind the rats. And the king. They say there’s a king down there, can you imagine.', end: true },
-    after: { text: 'The old lady’s quiet. Bless you, whoever you are. Mind the grate when you pass.', end: true },
+    busy: { text: 'Have you seen them? Is she all right? There’s no hurry. I’ll just stand here.', end: true },
+    after: { text: (c) => rotate(c, 'cloacinaAfter', ['She’s running lovely. I was down there till noon.', 'You can come closer, you know. You of all people.']), end: true },
     d0: {
-      text: 'You came up out of her mouth in one piece? Then she let you out. She doesn’t always.',
+      text: 'A throne? Out of benches? In my junction? And he’s had all that wool in the water, no wonder she’s been so slow. Here’s thirty. I was going to buy her a new grate, but there’s nothing wrong with the old one, is there?',
       effects: (c) => {
         if (!c.flag('cloacina-paid')) {
           c.receive(30);
@@ -562,6 +592,7 @@ const ianuarius = defineDialogue({
   },
 });
 
+// The king of the drain has manners, three subjects and a cold.
 const rex = defineDialogue({
   id: 'npc-rex-cloacae',
   npcs: ['npc-rex-cloacae'],
@@ -569,33 +600,43 @@ const rex = defineDialogue({
   start: () => 'n0',
   nodes: {
     n0: {
-      text: 'Welcome to my kingdom. Leave the way you came and keep your purse, or stay and lose both.',
+      text: 'You bow. Not that low, mind your hair, it drips. Saturninus the First. Have you brought anything? People bring something. Socks are good.',
       choices: [
-        { text: 'You’ll hand over the stolen clothes and the king’s crown, or I’ll take them.', check: { skill: 'rhetoric', difficulty: 55, kind: 'intimidate', label: 'Intimidate', pass: 'leave', fail: 'fight' } },
-        { text: 'The curators want their drain back. Surrender, and you’ll live.', check: { skill: 'rhetoric', difficulty: 55, pass: 'leave', fail: 'fight' } },
+        { text: 'I want the clothes back, and that crown.', check: { skill: 'rhetoric', difficulty: 55, kind: 'intimidate', label: 'Intimidate', pass: 'leave', fail: 'fight' } },
+        { text: 'They’re going to flush it at dawn. All of it. Go up now.', check: { skill: 'rhetoric', difficulty: 55, pass: 'leave', fail: 'fight' } },
         { text: '(Draw steel.)', goto: 'fight' },
       ],
     },
-    leave: { text: 'Above, Caesar. Below, me. Take the key and go, and tell the old lady I paid my rent.', effects: (c) => c.setFlag('rex-cloacae-fate', 'parleyed'), end: true },
-    fight: { text: 'Open the sluice and we’ll all go swimming!', effects: (c) => c.attack(), end: true },
+    leave: { text: 'Can I tell you something? I’ve had this cough since the Kalends. Take it, take the lot, there’s a key in the box. Is it sunny up there?', effects: (c) => c.setFlag('rex-cloacae-fate', 'parleyed'), end: true },
+    fight: { text: 'In my own throne room! With your boots on!', effects: (c) => c.attack(), end: true },
   },
 });
 
 // ------------------------------------------------------------------ the Column (v0.1-Could)
 
+// Antiochus looks at everybody as something to carve; Moschus wants them all the same height.
 const antiochus = person({
   id: 'npc-antiochus',
-  greet: '(A slight man with marble dust in his grey-flecked curls and a drill bow.) Four hundred soldiers on that spiral, and one of them is my brother. Antiochus of Aphrodisias. Marble remembers everything. That’s the trouble with it.',
+  flow: true,
+  greet: 'Turn your head. No, the other way. Who gave you that ear? I could use that ear. There’s a Dacian on the ninth turn who hasn’t got one yet.',
+  again: ['It’s you. It’s the ear.', 'Hold still a moment. No, it’s gone, you moved.'],
   topics: [
-    { ask: 'You carved the frieze?', say: 'I carve faces. The master wants a hundred identical faces. The army didn’t have identical faces. Mine is a good one. It’s the third from the left on the fourth turn, and he is not going to survive the recut.' },
-    { ask: 'Your brother?', say: 'Philon. A carter, once. He joined the army to see the world and the world gave him a spear. He’s carved in the marble now, and the foreman wants him recut by dawn.', once: true },
+    { ask: 'Did you carve the Column?', say: 'Some of the faces. They want them all alike, and I start out like that, and then it’s a man I bought a melon off.' },
+    { ask: 'Is anybody you know up there?', say: 'My brother. Fourth turn, third from the left, he’s got a mule. You can’t see him from down here. Moschus can’t either, so don’t point.', once: true },
   ],
+  bye: 'Goodbye.',
 });
 
 const moschus = person({
   id: 'npc-moschus',
-  greet: '(A heavy man with a chalk line and a mallet.) Recut by dawn. Those are the orders, and orders don’t have brothers. The dedication waits for no chisel.',
-  topics: [{ ask: 'What are you recutting?', say: 'A face. One of four hundred. Too individual, they say. Every face the same height, every shield the same size. That’s discipline. That’s Rome.' }],
+  flow: true,
+  greet: 'One of them’s laughing. I was up there with the string this morning, and there’s a man on the fourth turn, and he’s laughing. Nobody laughs in Dacia!',
+  again: ['Same height. Is that so hard? Same height!', 'It isn’t a leg. It’s a spear.'],
+  topics: [
+    { ask: 'What will you do about him?', say: 'Have his mouth done again. Then he’ll look as if he’s got toothache, and that’s allowed.' },
+    { ask: 'How do you know it’s straight?', say: 'String. I’ve got a hundred feet of string and I’ve never been out by more than a thumb. Look at it. Don’t put your head on one side!' },
+  ],
+  bye: 'Goodbye.',
 });
 
 

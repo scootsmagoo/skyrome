@@ -441,7 +441,9 @@ const LUCIUS = 'keeper-boarium-olearius';
 /** The quest started on 11 May, then the Ides at dawn at the spring: the stage is `clerk`. */
 function toClerk(w: World) {
   waitUntil(w, 9);
-  talk(w, 'npc-clericus-aedilium', 'I’d like to see a measure proved');
+  talk(w, 'npc-clericus-aedilium', 'What do you want?');
+    pick(w, 'And they don’t know me');
+    pick(w, 'I’ll be there');
   close(w);
   waitUntilDay(w, 15, 5.5);
   goTo(w, 'mercury-spring-crowd');
@@ -453,7 +455,9 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     waitUntil(w, 9);
     expect(w.game.time.date().day).toBe(11);
     expect(talk(w, 'npc-clericus-aedilium')!.nodeId).toBe('m0');
-    pick(w, 'I’d like to see a measure proved');
+    pick(w, 'What do you want?');
+    pick(w, 'And they don’t know me');
+    pick(w, 'I’ll be there');
     close(w);
     expect(status(w, MERC)).toMatchObject({ running: true, stage: 'start' });
     expect(w.rpg.quests.tracked).toBe(MAIN);
@@ -479,17 +483,17 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     toClerk(w);
     expect(status(w, MERC)!.stage).toBe('clerk'); // the prayer was overheard
     waitUntil(w, 9);
-    talk(w, 'npc-clericus-aedilium', 'Lend me the aediles’ sextarius');
+    talk(w, 'npc-clericus-aedilium', 'How do I prove it?');
     close(w);
     expect(w.rpg.inventory.count('mensura-aedilicia')).toBe(1);
     expect(status(w, MERC)!.stage).toBe('test');
-    talk(w, LUCIUS, 'fill this sextarius');
+    talk(w, LUCIUS, 'This.');
     through(w);
     expect(flag(w, 'merc-short')).toBe(true);
     expect(status(w, MERC)!.stage).toBe('choose');
     close(w);
     const before = w.rpg.inventory.denarii;
-    talk(w, 'npc-clericus-aedilium', 'I’ll report him');
+    talk(w, 'npc-clericus-aedilium', 'a sixth short');
     close(w);
     expect(status(w, MERC)).toMatchObject({ completed: true, stage: 'done-report' });
     expect(w.rpg.inventory.denarii).toBe(before + 10);
@@ -506,9 +510,9 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     const w = world();
     toClerk(w);
     waitUntil(w, 9);
-    talk(w, 'npc-clericus-aedilium', 'Lend me the aediles’ sextarius');
+    talk(w, 'npc-clericus-aedilium', 'How do I prove it?');
     close(w);
-    talk(w, LUCIUS, 'fill this sextarius');
+    talk(w, LUCIUS, 'This.');
     const before = w.rpg.inventory.denarii;
     const infamia = w.rpg.standing.infamia;
     pick(w, 'Fifteen denarii');
@@ -524,18 +528,18 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     const w = world();
     toClerk(w);
     waitUntil(w, 9);
-    talk(w, 'npc-clericus-aedilium', 'Lend me the aediles’ sextarius');
+    talk(w, 'npc-clericus-aedilium', 'How do I prove it?');
     close(w);
     fail(w);
-    talk(w, LUCIUS, 'fill this sextarius');
-    pick(w, 'Mercury heard you');
+    talk(w, LUCIUS, 'This.');
+    pick(w, 'I heard you tell him');
     expect(status(w, MERC)!.stage).toBe('choose'); // the warning failed
     close(w);
     pass(w);
     // A failed approach is locked with this person for a day; the clerk is the other way. Wait it out.
     w.game.time.advanceHours(25);
     const pietas = w.rpg.sheet.vitals.pietas.current;
-    talk(w, LUCIUS, 'Mercury heard you');
+    talk(w, LUCIUS, 'I heard you tell him');
     close(w);
     expect(status(w, MERC)).toMatchObject({ completed: true, stage: 'done-warn' });
     expect(flag(w, 'septimius-at-cost')).toBe(true);
@@ -546,14 +550,16 @@ describe('misc-mercuralia: Mercury’s Water', () => {
   it('arriving after the third hour: the clerk tells what Lucius prayed', () => {
     const w = world();
     waitUntil(w, 9);
-    talk(w, 'npc-clericus-aedilium', 'I’d like to see a measure proved');
+    talk(w, 'npc-clericus-aedilium', 'What do you want?');
+    pick(w, 'And they don’t know me');
+    pick(w, 'I’ll be there');
     close(w);
     waitUntilDay(w, 15, 9.5);
     expect(status(w, MERC)!.stage).toBe('spring');
     expect(w.staged).toEqual([]); // the merchants are gone home
     goTo(w, 'mercury-spring-crowd');
     expect(status(w, MERC)!.stage).toBe('spring');
-    talk(w, 'npc-clericus-aedilium', 'Was Lucius Septimius at the spring');
+    talk(w, 'npc-clericus-aedilium', 'Did you hear anything');
     close(w);
     expect(status(w, MERC)!.stage).toBe('clerk');
   });
@@ -561,20 +567,24 @@ describe('misc-mercuralia: Mercury’s Water', () => {
   it('a missed Ides fails the quest with a journal line: the day goes by, or a long rest skips it', () => {
     const w = world();
     waitUntil(w, 9);
-    talk(w, 'npc-clericus-aedilium', 'I’d like to see a measure proved');
+    talk(w, 'npc-clericus-aedilium', 'What do you want?');
+    pick(w, 'And they don’t know me');
+    pick(w, 'I’ll be there');
     close(w);
     waitUntilDay(w, 15, 20);
     expect(status(w, MERC)!.stage).toBe('spring'); // still the Ides: the clerk keeps his table until the tenth hour, but the quest waits for the player
     w.game.time.advanceHours(6); // past midnight: the 16th
     expect(status(w, MERC)).toMatchObject({ failed: true, stage: 'missed' });
-    expect(lastJournal(w, MERC)).toContain('Ides came and went');
+    expect(lastJournal(w, MERC)).toContain('missed the Ides');
     expect(w.unstaged).toEqual(expect.arrayContaining(['npc-mercurialis-a']));
     expect(w.rpg.quests.tracked).toBe(MAIN);
 
     // A long rest over the whole day (five days in one jump).
     const w2 = world();
     waitUntil(w2, 9);
-    talk(w2, 'npc-clericus-aedilium', 'I’d like to see a measure proved');
+    talk(w2, 'npc-clericus-aedilium', 'What do you want?');
+    pick(w2, 'And they don’t know me');
+    pick(w2, 'I’ll be there');
     close(w2);
     w2.game.time.advanceHours(24 * 5 + 1);
     expect(status(w2, MERC)).toMatchObject({ failed: true, stage: 'missed' });
@@ -584,9 +594,9 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     const w = world();
     toClerk(w);
     waitUntil(w, 9);
-    talk(w, 'npc-clericus-aedilium', 'Lend me the aediles’ sextarius');
+    talk(w, 'npc-clericus-aedilium', 'How do I prove it?');
     close(w);
-    talk(w, LUCIUS, 'fill this sextarius');
+    talk(w, LUCIUS, 'This.');
     through(w);
     close(w);
     expect(status(w, MERC)!.stage).toBe('choose');
@@ -607,15 +617,15 @@ function toBridge(w: World, third = false) {
   talk(w, 'npc-daos', 'I’ll help you.');
   close(w);
   expect(status(w, SERVUS)).toMatchObject({ running: true, stage: 'proofs' });
-  talk(w, 'npc-philo-aedituus', 'Will you say so');
+  talk(w, 'npc-philo-aedituus', 'Would you say that');
   close(w);
   expect(status(w, SERVUS)!.stage).toBe('proofs'); // one is not enough
   pass(w);
-  talk(w, 'npc-cleon-aegrotus', 'Say that on the bridge');
+  talk(w, 'npc-cleon-aegrotus', 'Come and say that');
   close(w);
   expect(status(w, SERVUS)!.stage).toBe('bridge');
   if (third) {
-    talk(w, 'npc-bato-carter', '(Give him two denarii');
+    talk(w, 'npc-bato-carter', 'two denarii for the sacks');
     close(w);
     expect(flag(w, 'daos-proofs')).toBe(3);
   }
@@ -642,8 +652,10 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     const rep = w.rpg.factions.reputation('plebs');
     talk(w, 'npc-stichus-actor');
     // Three proofs: the easy persuasion (DC 10) is the one offered.
-    expect(w.rpg.dialogue.view!.choices.some((c) => c.text.includes('three witnesses'))).toBe(true);
-    pick(w, 'three witnesses');
+    expect(w.rpg.dialogue.view!.choices.some((c) => c.text.includes('three people behind me'))).toBe(true);
+    pick(w, 'three people behind me');
+    expect(status(w, SERVUS)!.stage).toBe('bridge'); // he still has to find a column for it
+    pick(w, 'Put “dead”');
     close(w);
     expect(status(w, SERVUS)!.stage).toBe('report');
     expect(flag(w, 'daos-method')).toBe('persuaded');
@@ -680,10 +692,10 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     goTo(w, 'pons-fabricius');
     fail(w);
     talk(w, 'npc-stichus-actor');
-    expect(w.rpg.dialogue.view!.choices.some((c) => c.text.includes('three witnesses'))).toBe(false);
-    pick(w, 'attendant’s word');
+    expect(w.rpg.dialogue.view!.choices.some((c) => c.text.includes('three people behind me'))).toBe(false);
+    pick(w, 'Two people saw you');
     expect(status(w, SERVUS)!.stage).toBe('bridge');
-    pick(w, 'Your men are big');
+    pick(w, 'No.');
     close(w);
     expect(status(w, SERVUS)!.stage).toBe('fight');
     expect(w.engaged).toEqual(['npc-daos-man-a', 'npc-daos-man-b']); // fists: they are in the world, so combat engages them
@@ -699,7 +711,7 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     toBridge(w);
     waitUntil(w, 8);
     goTo(w, 'pons-fabricius');
-    talk(w, 'npc-stichus-actor', 'Your men are big');
+    talk(w, 'npc-stichus-actor', 'No.');
     close(w);
     expect(status(w, SERVUS)!.stage).toBe('fight');
     kill(w, 'npc-daos-man-a', ['dead']);
@@ -709,7 +721,7 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     toBridge(w2);
     waitUntil(w2, 8);
     goTo(w2, 'pons-fabricius');
-    talk(w2, 'npc-stichus-actor', 'Your men are big');
+    talk(w2, 'npc-stichus-actor', 'No.');
     close(w2);
     w2.events.emit('actor:yielded', { actorId: 'player' });
     expect(status(w2, SERVUS)!.stage).toBe('bridge');
@@ -723,10 +735,10 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     talk(w, 'npc-daos', 'I’ll help you.');
     close(w);
     fail(w);
-    talk(w, 'npc-bato-carter', 'carry the truth');
+    talk(w, 'npc-bato-carter', 'Say so to the steward');
     close(w);
     expect(flag(w, 'daos-proofs')).toBeUndefined();
-    talk(w, 'npc-bato-carter', '(Give him two denarii');
+    talk(w, 'npc-bato-carter', 'two denarii for the sacks');
     close(w);
     expect(flag(w, 'daos-proofs')).toBe(1);
     expect(talk(w, 'npc-bato-carter')!.nodeId).toBe('cDone');
