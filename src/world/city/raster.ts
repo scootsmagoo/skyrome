@@ -212,25 +212,29 @@ export function components(g: Grid, member: (i: number) => boolean, labels = new
 /** Split a cell set into 4-connected pieces (cells not in `alive` are ignored). */
 export function splitCells(g: Grid, cells: Int32Array, alive: (i: number) => boolean, mark: Int32Array, stamp: number): Int32Array[] {
   // `mark` is a scratch grid (same size as g); cells of this set get `stamp`, visited ones stamp+1.
-  for (const i of cells) if (alive(i)) mark[i] = stamp;
+  // (By index, as in plan.ts: an iterator makes an object for every cell of the city.)
+  for (let k = 0; k < cells.length; k++) if (alive(cells[k])) mark[cells[k]] = stamp;
   const out: Int32Array[] = [];
   const stack: number[] = [];
   const nx = g.nx;
-  for (const s of cells) {
+  const found = new Int32Array(cells.length); // the pieces, one after the other
+  let end = 0;
+  for (let k = 0; k < cells.length; k++) {
+    const s = cells[k];
     if (mark[s] !== stamp) continue;
-    const buf: number[] = [];
+    const from = end;
     mark[s] = stamp + 1;
     stack.push(s);
     while (stack.length) {
       const i = stack.pop()!;
-      buf.push(i);
+      found[end++] = i;
       const ix = i % nx;
       if (ix > 0 && mark[i - 1] === stamp) { mark[i - 1] = stamp + 1; stack.push(i - 1); }
       if (ix < nx - 1 && mark[i + 1] === stamp) { mark[i + 1] = stamp + 1; stack.push(i + 1); }
       if (i - nx >= 0 && mark[i - nx] === stamp) { mark[i - nx] = stamp + 1; stack.push(i - nx); }
       if (i + nx < mark.length && mark[i + nx] === stamp) { mark[i + nx] = stamp + 1; stack.push(i + nx); }
     }
-    out.push(Int32Array.from(buf));
+    out.push(found.slice(from, end));
   }
   return out;
 }
@@ -253,7 +257,8 @@ export function traceLoops(g: Grid, cells: Int32Array, inSet: (i: number) => boo
     else next.set(a, [b]);
   };
   const isIn = (ix: number, iz: number) => ix >= 0 && iz >= 0 && ix < nx && iz < nz && inSet(iz * nx + ix);
-  for (const i of cells) {
+  for (let k = 0; k < cells.length; k++) {
+    const i = cells[k];
     const ix = i % nx, iz = (i - ix) / nx;
     const v00 = iz * W + ix, v10 = v00 + 1, v01 = v00 + W, v11 = v01 + 1;
     if (!isIn(ix, iz - 1)) add(v00, v10);
@@ -499,4 +504,14 @@ export function borderLines(g: Grid, cells: Iterable<number>, b: (i: number) => 
     out.push(smooth(smooth(line)));
   }
   return out;
+}
+
+/**
+ * The slope (rise / run) of the ground at a cell. Always a number: open ground can reach the plan's edge (on phones it does), and
+ * there is no height beyond it; a search that adds up slopes that are no number never ends.
+ */
+export function gradeOf(plan: { grid: Grid; hy: ArrayLike<number> }): (i: number) => number {
+  const { nx, cell } = plan.grid, h = plan.hy;
+  const hy = (i: number, of: number) => { const y = h[i] ?? h[of]; return Number.isFinite(y) ? y : Number.isFinite(h[of]) ? h[of] : 0; };
+  return (i) => Math.hypot(hy(i + 1, i) - hy(i - 1, i), hy(i + nx, i) - hy(i - nx, i)) / (2 * cell);
 }

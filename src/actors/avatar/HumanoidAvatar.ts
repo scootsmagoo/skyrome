@@ -31,7 +31,7 @@ export type ExtraSocket = SocketName | 'gripR' | 'gripL' | 'shieldL' | 'sheathR'
 export interface HumanoidOptions {
   /** 'auto' keeps a low-detail mesh for distances beyond ~35 m. Default 'high'. */
   lod?: LOD | 'auto';
-  /** Phones (lite.bodies): the real body level to build first for an 'auto' avatar that appears far away (default 2). */
+  /** The real body level to build first for an 'auto' avatar (default 2): 3, the coarsest, has no head to build yet. */
   startLod?: 2 | 3;
   castShadow?: boolean;
   /** Override the appearance's weapon/shield. */
@@ -93,7 +93,7 @@ export class HumanoidAvatar implements CombatAvatar {
   constructor(app: Appearance, opts: HumanoidOptions = {}) {
     this.app = app;
     this.lodMode = opts.lod ?? 'high';
-    this.startLod = lite.bodies && this.lodMode === 'auto' && opts.startLod ? opts.startLod : 2;
+    this.startLod = this.lodMode === 'auto' && opts.startLod ? opts.startLod : 2;
     this.wantsReal = (opts.body ?? 'real') === 'real' && !classicRequested();
     let geometry: THREE.BufferGeometry;
     let material: THREE.Material | THREE.Material[] = avatarMaterial();

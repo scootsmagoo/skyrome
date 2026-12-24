@@ -24,6 +24,7 @@ import { getMaterial } from '../../gfx/materials';
 import { registerColliders } from '../../gfx/MeshBuilder';
 import { WORLD_SCALE } from '../coords';
 import { cityPavedAt } from '../city/roads';
+import { isBare } from './bare';
 import { bodyAt, type WaterBody } from '../water/bodies';
 import { addTerrainGrass } from './grass';
 import { CANAL, type Heightmap, type P2 } from './heightmap';
@@ -340,7 +341,7 @@ export function dressTerrain(game: Game, opts: DressOptions = {}): TerrainDressi
   }
 
   // ---- grass tufts and wildflowers (kept out of anything built)
-  if (opts.grass !== false) dressing.grass = addTerrainGrass(game, terrain, { exclude: (x, z) => onCanal(x, z) || built.at(x, z) });
+  if (opts.grass !== false) dressing.grass = addTerrainGrass(game, terrain, { exclude: (x, z) => onCanal(x, z) || isBare(x, z) || built.at(x, z) });
 
   // ---- stones and rubble
   if (opts.stones !== false) {
@@ -362,7 +363,7 @@ export function dressTerrain(game: Game, opts: DressOptions = {}): TerrainDressi
         splatWeights(inp, w);
         const rule = stoneRule(inp, w);
         if (!rule || r0 > rule.density * step * step) continue;
-        if (built.at(x, z) || onCanal(x, z)) continue;
+        if (built.at(x, z) || onCanal(x, z) || isBare(x, z)) continue;
         const y = hm.heightAt(x, z);
         const r = rnd(i, j, 13);
         e.set((rnd(i, j, 14) - 0.5) * 0.5, r * Math.PI * 2, (rnd(i, j, 15) - 0.5) * 0.5);

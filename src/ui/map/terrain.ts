@@ -78,21 +78,19 @@ export function contourSegments(g: HeightGrid, level: number): number[] {
       if (code === 0 || code === 15) continue;
       const x = x0 + i * cell;
       const z = z0 + j * cell;
-      // Edge points: top, right, bottom, left.
-      const top = () => [x + interp(tl, tr) * cell, z];
-      const right = () => [x + cell, z + interp(tr, br) * cell];
-      const bottom = () => [x + interp(bl, br) * cell, z + cell];
-      const left = () => [x, z + interp(tl, bl) * cell];
-      const seg = (a: number[], b: number[]) => out.push(a[0], a[1], b[0], b[1]);
+      // Where the line crosses the top and bottom edges (x) and the right and left ones (z). Plain numbers:
+      // points as little arrays were 190 MB of garbage while a phone loads.
+      const tx = x + interp(tl, tr) * cell, bx = x + interp(bl, br) * cell;
+      const rz = z + interp(tr, br) * cell, lz = z + interp(tl, bl) * cell;
       switch (code) {
-        case 1: case 14: seg(left(), bottom()); break;
-        case 2: case 13: seg(bottom(), right()); break;
-        case 3: case 12: seg(left(), right()); break;
-        case 4: case 11: seg(top(), right()); break;
-        case 6: case 9: seg(top(), bottom()); break;
-        case 7: case 8: seg(left(), top()); break;
-        case 5: seg(left(), top()); seg(bottom(), right()); break;
-        case 10: seg(top(), right()); seg(left(), bottom()); break;
+        case 1: case 14: out.push(x, lz, bx, z + cell); break; // left, bottom
+        case 2: case 13: out.push(bx, z + cell, x + cell, rz); break; // bottom, right
+        case 3: case 12: out.push(x, lz, x + cell, rz); break; // left, right
+        case 4: case 11: out.push(tx, z, x + cell, rz); break; // top, right
+        case 6: case 9: out.push(tx, z, bx, z + cell); break; // top, bottom
+        case 7: case 8: out.push(x, lz, tx, z); break; // left, top
+        case 5: out.push(x, lz, tx, z, bx, z + cell, x + cell, rz); break;
+        case 10: out.push(tx, z, x + cell, rz, x, lz, bx, z + cell); break;
       }
     }
   }

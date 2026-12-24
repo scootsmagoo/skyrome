@@ -170,17 +170,22 @@ export function bendBuilding(out: BuildingOutput, bend: Bend) {
   }
 }
 
-function bendGeometry(g: THREE.BufferGeometry, bend: Bend) {
+/** `bendPoint` and `jacobian` over every vertex, written out: as calls they were a fifth of all the garbage of a walk through the city (2.4 GB a minute). */
+export function bendGeometry(g: THREE.BufferGeometry, bend: Bend) {
   const pos = g.getAttribute('position').array as Float32Array, nor = g.getAttribute('normal').array as Float32Array;
+  const { hu, hv } = bend, [blx, blz] = bend.bl, [brx, brz] = bend.br;
   for (let i = 0; i < pos.length; i += 3) {
     const x = pos[i], z = pos[i + 2];
-    if (z <= -bend.hv) continue;
-    const [px, pz] = bendPoint(bend, x, z);
-    pos[i] = px;
-    pos[i + 2] = pz;
+    const t = (z + hv) / (2 * hv);
+    if (z <= -hv || t <= 0) continue;
+    const s = (x + hu) / (2 * hu);
+    const bx = blx + (brx - blx) * s, bz = blz + (brz - blz) * s;
+    pos[i] = x + (bx - x) * t;
+    pos[i + 2] = -hv + (bz + hv) * t;
     const nx = nor[i], ny = nor[i + 1], nz = nor[i + 2];
     if (nx === 0 && nz === 0) continue;
-    const [a, b, c, d] = jacobian(bend, x, z);
+    const a = 1 + ((brx - blx) / (2 * hu) - 1) * t, b = (bx - x) / (2 * hv);
+    const c = ((brz - blz) / (2 * hu)) * t, d = (bz + hv) / (2 * hv);
     const mx = d * nx - c * nz, my = (a * d - b * c) * ny, mz = -b * nx + a * nz;
     // (the length of a normal says how open the place is to the sky: kept)
     const k = Math.sqrt((nx * nx + ny * ny + nz * nz) / (mx * mx + my * my + mz * mz || 1));

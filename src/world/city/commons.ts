@@ -18,7 +18,7 @@ import { fbm2 } from '../../arch/vegetation/geom';
 import { landmarkPaved } from './landmarkPaving';
 import type { CityPlan } from './plan';
 import { PAVE_MAX_GRADE, planForecourts } from './forecourts';
-import { borderLines, components, K, type Pt } from './raster';
+import { borderLines, components, gradeOf, K, type Pt } from './raster';
 import type { TreeSpot } from './vegetation';
 
 export const USES = [
@@ -135,7 +135,7 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
   const out: Commons = { grounds: [], plots: [], rocks: [], terraces: [], fences: [], trees: [], worn: new Map(), taken: new Uint8Array(g.cls.length), thin: new Set() };
   const kept = plan.kept;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
-  const grade = (i: number) => Math.hypot(plan.hy[i + 1] - plan.hy[i - 1], plan.hy[i + nx] - plan.hy[i - nx]) / (2 * cell);
+  const grade = gradeOf(plan);
   // (A monument's margin too steep to pave is a slope like the others.)
   const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP || (g.cls[i] === K.MARGIN && !!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && (!kept?.has(i) || (!!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && !plan.forecourts?.paved[i] && !landmarkPaved(X(i), Z(i));
   const N4 = [1, -1, nx, -nx], N8 = [...N4, nx + 1, nx - 1, -nx + 1, -nx - 1];
@@ -178,7 +178,7 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
             const j = i + k, n = at.get(j);
             if (n === undefined || out.taken[j] || grade(j) > 0.45) continue;
             const c = dist[at.get(i)!] + (Math.abs(k) === 1 || Math.abs(k) === nx ? 1 : 1.42) + grade(j) * 3;
-            if (c >= dist[n] - 1e-3) continue;
+            if (!(c < dist[n] - 1e-3)) continue;
             dist[n] = c; from[n] = i; next.push(j);
           }
         }

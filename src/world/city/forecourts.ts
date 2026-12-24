@@ -17,7 +17,7 @@ import { BURNED_SHOP, shopPoint } from './data';
 import { landmarkPaved } from './landmarkPaving';
 import type { HeightFn } from './massing';
 import type { CityPlan } from './plan';
-import { components, K, pointInPoly, type Pt } from './raster';
+import { components, gradeOf, K, pointInPoly, type Pt } from './raster';
 
 /** Steeper ground than this is not paved (rise / run). */
 export const PAVE_MAX_GRADE = 0.3;
@@ -51,7 +51,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
   const paved = new Uint8Array(N);
   const out: Forecourts = { paved, courts: [] };
-  const grade = (i: number) => Math.hypot(plan.hy[i + 1] - plan.hy[i - 1], plan.hy[i + nx] - plan.hy[i - nx]) / (2 * cell);
+  const grade = gradeOf(plan);
   const N4 = [1, -1, nx, -nx];
   const edge = (i: number) => i % nx < 2 || i % nx > nx - 3 || i < 2 * nx || i > N - 2 * nx;
   const ground = (i: number) => {

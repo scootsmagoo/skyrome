@@ -16,7 +16,9 @@ import { landmarkLodStats } from './landmarkLod';
 import { builderFor } from './registry';
 import type { LandmarkData, Spot } from './types';
 import { lite } from '../../gfx/mobileLite';
-import { uploadTexturesNow } from '../city/uploadNow';
+import { clearUp } from '../../gfx/collect';
+import { keepBare } from '../terrain/bare';
+import { uploadTexturesNow, uploadWaitingNow } from '../city/uploadNow';
 
 export interface PlacedLandmark {
   lm: LandmarkData;
@@ -101,6 +103,7 @@ export async function buildLandmarks(
           return mb;
         },
         groundAt: groundLocal,
+        bare: (lx, lz, r) => keepBare(gx + lx * cos + lz * sin, gz - lx * sin + lz * cos, r),
       });
       const obj = built.object;
       obj.name = `landmark:${lm.id}`;
@@ -181,6 +184,8 @@ export async function buildLandmarks(
     if (lite.flush) {
       uploadTexturesNow(game);
       await b.finishAndUpload(game);
+      await uploadWaitingNow(game);
+      await clearUp();
     }
     else b.finish();
     console.info('[landmarks] shelter', JSON.stringify(shelterStats));

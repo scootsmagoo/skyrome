@@ -48,8 +48,16 @@ export class WorkerBaker implements Baker {
   private background: Job[] = [];
   private backgroundInFlight = new Set<number>();
   private broken = false;
+  private worker: Worker | null = null;
+  private resting: ReturnType<typeof setTimeout> | undefined;
 
-  private constructor(private readonly worker: Worker) {
+  /** `rest`: milliseconds without work after which the worker is let go, and its memory with it (0: never); the next job starts another. */
+  private constructor(private readonly make: () => Worker, private readonly rest: number) {
+    this.start();
+  }
+
+  private start(): Worker {
+    const worker = (this.worker = this.make());
     worker.onmessage = (e: MessageEvent<Reply>) => {
       const job = this.waiting.get(e.data.seq);
       if (!job) return;
@@ -57,6 +65,14 @@ export class WorkerBaker implements Baker {
       if (this.backgroundInFlight.delete(e.data.seq)) this.feed();
       if (e.data.error) job.reject(new Error(e.data.error));
       else job.resolve(e.data);
+      if (this.rest && !this.queued) {
+        clearTimeout(this.resting);
+        this.resting = setTimeout(() => {
+          if (this.queued) return;
+          this.worker?.terminate();
+          this.worker = null;
+        }, this.rest);
+      }
     };
     worker.onerror = (e) => {
       // A worker that can't load (CSP, old browser): fail everything; callers bake synchronously.
@@ -66,11 +82,12 @@ export class WorkerBaker implements Baker {
       this.waiting.clear();
       this.background = [];
     };
+    return worker;
   }
 
-  static create(): WorkerBaker | null {
+  static create(rest = 0): WorkerBaker | null {
     try {
-      return new WorkerBaker(new Worker(new URL('./bake.worker.ts', import.meta.url), { type: 'module' }));
+      return new WorkerBaker(() => new Worker(new URL('./bake.worker.ts', import.meta.url), { type: 'module' }), rest);
     } catch {
       return null;
     }
@@ -135,7 +152,7 @@ export class WorkerBaker implements Baker {
 
   private post(job: Job) {
     this.waiting.set(job.seq, job);
-    this.worker.postMessage(job.msg);
+    (this.worker ?? this.start()).postMessage(job.msg);
   }
 
   private feed() {
@@ -147,7 +164,8 @@ export class WorkerBaker implements Baker {
   }
 
   dispose() {
-    this.worker.terminate();
+    clearTimeout(this.resting);
+    this.worker?.terminate();
     for (const j of [...this.waiting.values(), ...this.background]) j.reject(cancelled());
     this.waiting.clear();
     this.background = [];
