@@ -1,7 +1,11 @@
 /** Nobody walls up a bridge: the wall that closes the bank's block lets the ramp through (src/world/city/ramps.ts). */
 import { describe, expect, it } from 'vitest';
 import type { FrontWall } from '../src/arch/fabric/ring';
-import { RAMPS, throughWalls } from '../src/world/city/ramps';
+import * as atlas from '../src/data/atlas';
+import { bridgeLayoutFor } from '../src/world/bridges';
+import { layoutBlock } from '../src/world/city/massing';
+import { rampInside, RAMPS, RUN, throughWalls } from '../src/world/city/ramps';
+import { gameFixture } from './city.fixture';
 
 const wall = (a: [number, number], b: [number, number]): FrontWall => ({ a, b, gate: true, seed: 1, run: 1 });
 
@@ -18,6 +22,19 @@ describe('a wall across a bridge ramp', () => {
     expect(v(cut[0].b)).toBeCloseTo(-r.half, 5);
     expect(v(cut[1].a)).toBeCloseTo(r.half, 5);
     expect(v(cut[1].b)).toBeCloseTo(9, 5);
+  });
+
+  it('is not built round the garden a bridge comes down in, and the ramps are as long as the bridges make them', () => {
+    const { hm, plan } = gameFixture();
+    const gardens = plan.blocks.filter((b) => b.kind === 'garden' && b.walled && rampInside(b.outline));
+    expect(gardens.length).toBeGreaterThan(0);
+    for (const b of gardens) expect(layoutBlock(b, (x, z) => hm.heightAt(x, z)).walls).toEqual([]);
+    atlas.BRIDGES.forEach((br, i) => {
+      const { layout } = bridgeLayoutFor(br as never, hm, atlas.RIVERS[0] as never);
+      const l = RAMPS[i].to - RUN[br.id][1];
+      expect(Math.abs(-layout.start - RUN[br.id][0]), br.id).toBeLessThan(1.5);
+      expect(Math.abs(layout.end - l - RUN[br.id][1]), br.id).toBeLessThan(1.5);
+    });
   });
 
   it('is left alone beside the ramp and beyond its foot', () => {

@@ -17,7 +17,7 @@ import type { Polygon } from '../../arch/fabric/types';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
 import { FLOOR_LIFT, floorSidewalk, SIDEWALK } from './datum';
 import type { PlanBlock } from './plan';
-import { throughWalls } from './ramps';
+import { rampInside, throughWalls } from './ramps';
 import { pointInPoly, polyBounds, type Pt } from './raster';
 import { blockTorches, type Torch } from './life';
 
@@ -343,7 +343,7 @@ export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
 function gardenLayout(blk: PlanBlock, H: HeightFn): BlockLayout {
   const opts = { ...blockFillOptions(blk, H), yard: null };
   const front = blk.outline.map((_, i) => blk.frontEdges.includes(i));
-  const walls = blk.walled ? throughWalls(gardenWalls(blk.outline as Polygon, { density: 0, wealth: blk.wealth, seed: blk.seed, front, avoid: opts.avoid })) : [];
+  const walls = blk.walled && !rampInside(blk.outline) ? throughWalls(gardenWalls(blk.outline as Polygon, { density: 0, wealth: blk.wealth, seed: blk.seed, front, avoid: opts.avoid })) : [];
   return { opts, lots: [], walls, back: [], masses: walls.map((w) => wallMass(w, H, blk.seed)), trees: [], torches: [] };
 }
 

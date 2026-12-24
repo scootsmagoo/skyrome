@@ -1,20 +1,27 @@
 /**
- * A bridge's ramp comes down to the street well inside the bank's block (the Fabrician Bridge's 12 m beyond the
- * bank), and the wall that closes the block ran straight across it: nobody could get on or off. The wall is cut
+ * A bridge's ramp comes down to the street well inside the bank's block (the Fabrician Bridge's 12 m beyond
+ * it), and the wall that closes the block ran straight across it: nobody could get on or off. The wall is cut
  * where the ramp goes through, and ends against its parapets.
  */
 import type { FrontWall } from '../../arch/fabric/ring';
+import { pointInPolygon } from '../../arch/fabric/polygon';
 import { BRIDGES } from '../../data/atlas';
 import { WORLD_SCALE as S } from '../coords';
 
-/** How far a ramp may run on beyond the atlas's end of the bridge (bridges/layout.ts), and what the parapets take. */
-const RUN = 13, PARAPET = 0.35;
+/** How far the ramps run on beyond the atlas's ends, a and b (m; bridges/layout.ts works it out from the ground, tests/city.ramps.test.ts compares). */
+export const RUN: Record<string, readonly [number, number]> = {
+  'pons-mulvius': [8.5, 8.5], 'pons-neronianus': [5.5, 16.5], 'pons-agrippae': [16.5, 16], 'pons-fabricius': [12.5, 17.5],
+  'pons-cestius': [0.5, 5], 'pons-aemilius': [11.5, 1], 'pons-sublicius': [1.5, 2.5],
+};
+/** What the parapets take beside the way (m). */
+const PARAPET = 0.35;
 
 export interface Ramp { x: number; z: number; ux: number; uz: number; from: number; to: number; half: number }
 
 export const RAMPS: readonly Ramp[] = BRIDGES.map((b) => {
   const x = b.a[0] * S, z = b.a[1] * S, dx = b.b[0] * S - x, dz = b.b[1] * S - z, l = Math.hypot(dx, dz);
-  return { x, z, ux: dx / l, uz: dz / l, from: -RUN, to: l + RUN, half: (b.width * S) / 2 + PARAPET };
+  const [ra, rb] = RUN[b.id] ?? [10, 10];
+  return { x, z, ux: dx / l, uz: dz / l, from: -ra, to: l + rb, half: (b.width * S) / 2 + PARAPET };
 });
 
 /** The walls of a block with the bridges' ramps let through; a wall no ramp crosses is handed back as it is. */
@@ -49,4 +56,9 @@ export function atRamp(x: number, z: number): boolean {
     const u = (x - r.x) * r.ux + (z - r.z) * r.uz, v = (z - r.z) * r.ux - (x - r.x) * r.uz;
     return u > r.from - 1 && u < r.to + 1 && Math.abs(v) < r.half + 0.5;
   });
+}
+
+/** Does a bridge come down inside this block? A garden is left open then: the Fabrician Bridge ended in a walled one. */
+export function rampInside(outline: readonly (readonly number[])[]): boolean {
+  return RAMPS.some((r) => [r.from, r.to].some((u) => pointInPolygon([r.x + r.ux * u, r.z + r.uz * u], outline as never)));
 }

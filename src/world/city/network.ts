@@ -638,7 +638,11 @@ export function buildStreetGraph(
   const ends: { id: number; dir: Vec2; reach: number }[] = [];
   for (const br of plan.bridges) {
     if (!inArea(br.a[0], br.a[1]) && !inArea(br.b[0], br.b[1])) continue;
-    const ids = B.polyline([br.a, br.b], br.width, 'road', 24);
+    // From foot to foot: the ramps run on past the atlas's ends (at an end the deck is still 2.5 m over the street).
+    const lay = game?.bridges?.get(br.id)?.layout;
+    const dir = unit(br.b, br.a);
+    const [ua, ub] = lay ? [Math.min(0, lay.start - 1), Math.max(0, lay.end + 1 - Math.hypot(br.b[0] - br.a[0], br.b[1] - br.a[1]))] : [0, 0];
+    const ids = B.polyline([[br.a[0] + dir[0] * ua, br.a[1] + dir[1] * ua], [br.b[0] + dir[0] * ub, br.b[1] + dir[1] * ub]], br.width, 'road', 24);
     for (const id of ids) bridgeNodes.add(id);
     ends.push({ id: ids[0], dir: unit(br.a, br.b), reach: 14 });
     ends.push({ id: ids[ids.length - 1], dir: unit(br.b, br.a), reach: 14 });
