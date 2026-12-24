@@ -305,7 +305,7 @@ export class CombatCore {
     if (c.stun && now >= c.stun.until) c.stun = null;
     if (c.motion && now >= c.motion.until) c.motion = null;
     if (c.action) this.tickAction(c, c.action);
-    const can = c.guardWanted && c.drawn && !c.stunned(now) && !c.attacking() && c.action?.kind !== 'dodge' && c.action?.kind !== 'draw' && c.action?.kind !== 'sheathe';
+    const can = c.guardWanted && now >= c.guardShutUntil && c.drawn && !c.stunned(now) && !c.attacking() && c.action?.kind !== 'dodge' && c.action?.kind !== 'draw' && c.action?.kind !== 'sheathe';
     if (can !== c.guardActive) this.setGuardActive(c, can);
   }
 
@@ -320,7 +320,7 @@ export class CombatCore {
     const now = this.now;
     switch (a.kind) {
       case 'charge': {
-        c.view?.setCharge(chargeFraction(now - a.start));
+        c.view?.setCharge(0.3 + 0.7 * chargeFraction(now - a.start));
         if (now - a.start >= TIMING.power.autoRelease) this.releaseCharge(c, a.direction ?? 'none');
         return;
       }
@@ -335,6 +335,14 @@ export class CombatCore {
     if (a.cancelAt !== undefined && now >= a.cancelAt) {
       c.view?.setCharge(0);
       c.action = null;
+      return;
+    }
+    // The key is still down: the blade waits at the top of the swing.
+    if (a.held && a.hitAt !== undefined && now >= a.hitAt - TIMING.strikeLead) {
+      const wait = now - (a.hitAt - TIMING.strikeLead);
+      a.hitAt += wait;
+      a.end += wait;
+      c.view?.holdAction?.(true);
       return;
     }
     if (!a.resolved && a.hitAt !== undefined && now >= a.hitAt + (a.viewed ? VIEW_GRACE : 0)) this.resolve(c, a);
@@ -355,7 +363,7 @@ export class CombatCore {
   startAttack(
     c: Combatant,
     kind: AttackKind,
-    opts: { sprint?: boolean; minWindup?: number; direction?: 'none' | 'forward' | 'sideways' | 'back'; weapon?: WeaponStats } = {},
+    opts: { sprint?: boolean; held?: boolean; minWindup?: number; direction?: 'none' | 'forward' | 'sideways' | 'back'; weapon?: WeaponStats } = {},
   ): boolean {
     const now = this.now;
     if (!this.free(c) || !c.drawn) return false;
@@ -391,6 +399,7 @@ export class CombatCore {
       unblockable: kind === 'net' || kind === 'sandKick',
       hyperArmor: power && ((c.weaponItem?.weight ?? 0) >= 2 || c.profile?.tier === 'boss'),
       weapon: opts.weapon,
+      held: (opts.held && kind === 'light') || undefined,
     };
     if (kind === 'feint') {
       a.cancelAt = now + phases.windup * TIMING.feintCancel;
@@ -398,7 +407,13 @@ export class CombatCore {
     }
     c.action = a;
     c.lastAttackAt = now;
-    if (kind === 'light') c.lastChain = chain;
+    if (kind === 'light') {
+      c.strung = now - c.lastLightEnd <= TIMING.stringGap ? c.strung + 1 : 1;
+      c.lastChain = chain;
+    } else c.strung = 0;
+    c.caught = 0;
+    const style = c.brain?.profile.style;
+    if (power && (style === 'heavy' || style === 'drunk')) a.shrugs = true;
     if (c.isPlayer) {
       this.bout?.attacked();
       c.assist = kind === 'feint' ? null : (this.env.assistTarget?.(c, weapon) ?? null);
@@ -408,6 +423,48 @@ export class CombatCore {
     if (power || kind === 'net') this.env.sfx(this.voice(c, 'grunt'), this.chest(c), 0.9);
     if (a.unblockable && c.target?.isPlayer) this.env.cue('unblockable', c);
     return true;
+  }
+
+  /** The attack key came up: a swing waiting at the top comes down. */
+  releaseSwing(c: Combatant) {
+    const a = c.action;
+    if (!a?.held) return;
+    a.held = false;
+    c.view?.holdAction?.(false);
+  }
+
+  /** The key stayed down past the hold threshold: the waiting swing becomes a held power attack. */
+  chargeSwing(c: Combatant): boolean {
+    if (!c.action?.held) return false;
+    c.action = null;
+    c.motion = null;
+    c.lastChain = 0;
+    c.view?.holdAction?.(false);
+    c.view?.cancelAction?.();
+    return this.beginCharge(c);
+  }
+
+  /**
+   * May the player call off the swing under way, for a dodge or a guard: before the blade comes
+   * down, and again once half the recovery is over?
+   */
+  canBail(c: Combatant): boolean {
+    const a = c.action;
+    if (!a || !c.isPlayer || a.hitAt === undefined || !a.phases) return false;
+    if (a.kind !== 'light' && a.kind !== 'sprint' && a.kind !== 'power' && a.kind !== 'riposte' && a.kind !== 'bash') return false;
+    if (!a.resolved) return a.kind === 'light' && this.now < a.hitAt - TIMING.bailOut;
+    return this.now >= a.end - a.phases.recovery * (1 - TIMING.recoverEarly);
+  }
+
+  /** Break off the player's own swing (canBail). */
+  private bail(c: Combatant) {
+    const a = c.action;
+    if (!a) return;
+    if (a.resolved && (a.kind === 'light' || a.kind === 'riposte' || a.kind === 'sprint')) c.lastLightEnd = this.now;
+    c.action = null;
+    if (!a.resolved) c.motion = null;
+    c.view?.holdAction?.(false);
+    c.view?.cancelAction?.();
   }
 
   /** Player: start holding a power attack (§6.1). */
@@ -479,12 +536,14 @@ export class CombatCore {
     // A dodge can cancel a charge, an attack's recovery, or the previous dodge's recovery.
     const inRecovery = a && a.hitAt !== undefined && a.resolved && now >= a.hitAt + (a.phases?.active ?? 0);
     const dodgeRecovery = a?.kind === 'dodge' && now >= a.start + TIMING.dodge.move;
-    if (a && a.kind !== 'charge' && !inRecovery && !dodgeRecovery) return false;
+    const bail = this.canBail(c);
+    if (a && a.kind !== 'charge' && !inRecovery && !dodgeRecovery && !bail) return false;
     if (c.winded) {
       this.env.cue('stamina', c);
       return false;
     }
     if (a?.kind === 'charge') this.cancelCharge(c);
+    else if (bail) this.bail(c);
     const recent = c.dodges.filter((t) => now - t < TIMING.dodge.window);
     const cost = STAMINA_COSTS.dodge * (recent.length >= 2 ? 2 : 1);
     c.vitals.drain('stamina', cost);
@@ -502,9 +561,27 @@ export class CombatCore {
     }
     const D = TIMING.dodge;
     c.action = { kind: 'dodge', start: now, end: now + D.move + D.recovery, resolved: true, dx: x, dz: z };
+    c.strung = 0;
+    c.view?.play(dodgeClip(c.heading, x, z));
     c.iframesUntil = now + D.iframes;
     const v = D.distance / D.move;
     c.motion = { vx: x * v, vz: z * v, until: now + D.move, accel: 60 };
+    this.env.sfx('cloth.rustle', this.chest(c), 0.6);
+    return true;
+  }
+
+  /** An NPC hops off the line of a blow: no untouchable moment as in a dodge, only the ground it covers. */
+  hop(c: Combatant, dx: number, dz: number, distance = TIMING.hop.distance): boolean {
+    if (!this.free(c) || c.winded) return false;
+    const now = this.now;
+    const H = TIMING.hop;
+    const len = Math.hypot(dx, dz) || 1;
+    const x = dx / len;
+    const z = dz / len;
+    c.action = { kind: 'dodge', start: now, end: now + H.move + H.settle, resolved: true, dx: x, dz: z };
+    const v = distance / H.move;
+    c.motion = { vx: x * v, vz: z * v, until: now + H.move, accel: 60 };
+    c.view?.play(dodgeClip(c.heading, x, z), { speed: 1.25 });
     this.env.sfx('cloth.rustle', this.chest(c), 0.6);
     return true;
   }
@@ -516,6 +593,7 @@ export class CombatCore {
 
   /** A parry attempt: the window runs from now (§6.4). */
   pressParry(c: Combatant) {
+    if (this.canBail(c)) this.bail(c);
     c.parryAt = this.now;
     c.parryUsed = false;
   }
@@ -582,8 +660,31 @@ export class CombatCore {
     const weapon = a.weapon ?? c.weapon;
     this.env.sfx(weapon.speed >= 1.2 ? 'swing.fast' : weapon.speed >= 0.95 ? 'swing.medium' : 'swing.slow', this.chest(c), c.isPlayer ? 1.1 : 0.8);
     const targets = this.sweepTargets(c, a, weapon);
+    const missed = targets.every((t) => this.now < t.iframesUntil);
     for (const t of targets) this.applyHit(c, t, a, weapon);
+    if (missed && a.shrugs && c.action === a) this.overcommitted(c, a);
     if (c.isPlayer) this.env.emit('combat:swing', { attackerId: c.id, power: a.kind === 'power', hits: targets.length, reach: BODY.handDist + weapon.reach });
+  }
+
+  /** A big swing that met nothing carries the man on: open for a while; a drunk stumbles after it, or goes down. */
+  private overcommitted(c: Combatant, a: Action) {
+    const D = TIMING.drunk;
+    if (c.brain?.profile.style !== 'drunk') {
+      a.end += TIMING.overcommit;
+      return;
+    }
+    if (this.env.rng() < D.fall) {
+      this.knockdown(c, null);
+      this.env.sfx('hit.punch', c.position, 0.9);
+      this.env.sfx(this.voice(c, 'pain'), this.chest(c), 0.7);
+    } else {
+      c.action = null;
+      c.stun = { kind: 'stagger', until: this.now + D.stagger };
+      c.view?.play('lurch');
+      this.env.sfx(this.voice(c, 'grunt'), this.chest(c), 0.7);
+    }
+    // Wherever he is pointing, that is where he goes.
+    c.motion = { vx: Math.sin(c.heading) * 1.9, vz: Math.cos(c.heading) * 1.9, until: this.now + 0.55, accel: 20 };
   }
 
   /** Who the swing touches: the hand-socket sweep (geometry.ts) against every capsule in reach. */
@@ -692,7 +793,10 @@ export class CombatCore {
       now - def.parryAt <= this.parryWindow(def)
     ) {
       def.parryUsed = true;
-      const pr = resolveParry({ attackerPoiseMax: att.poise.max, power, withShield: !!def.shield });
+      // A blade turns a big swing aside too [design; the GDD counts it a block]: most people start with
+      // no shield, and the first lesson is a wound-up cudgel. It costs the arm some strength.
+      const pr = resolveParry({ attackerPoiseMax: att.poise.max, power, withShield: !!def.shield || def.isPlayer });
+      if (power && !def.shield) def.vitals.drain('stamina', TIMING.turnAsideStamina);
       if (pr.parried) {
         this.onParry(att, def, pr.attackerPoiseLoss, pr.attackerStagger, pr.riposteWindow);
         return;
@@ -762,6 +866,7 @@ export class CombatCore {
       } else {
         def.view?.play('blockHit');
         if (!arrow) this.push(def, att, TIMING.steps.blockImpact, 0.15);
+        if (!arrow) this.caughtOnGuard(att, def, a, power, !!shield);
         this.env.sfx(arrow ? (shield ? 'arrow.impact.wood' : 'clash.metal') : shield ? 'block.shield' : weapon.class === 'blade' || weapon.class === 'spear' ? 'clash.metal' : 'hit.punch', this.chest(def));
       }
       if (def.isPlayer) {
@@ -778,7 +883,10 @@ export class CombatCore {
     let stagger = 'none';
     if (def.active && def.status === 'active') {
       const heavy = power || a.kind === 'bash' || a.kind === 'sprint';
-      const immune = !!def.action?.hyperArmor && def.inWindup(now);
+      // A big swing isn't stopped by a light blow; a heavy one stops anybody's but a boss's.
+      const winding = def.inWindup(now);
+      const steady = !!def.action?.hyperArmor && (def.isPlayer || !!def.boss || !heavy);
+      const immune = winding && (steady || (!!def.action?.shrugs && !heavy));
       // A heavy blow that carries nearly the victim's whole poise floors them (combat/knockdown.ts).
       const knockdown = floorsTarget({ heavy, blocked: hit.blocked, poiseDamage: hit.poise, poiseMax: def.poise.max, braced: def.inWindup(now), boss: !!def.boss, isPlayer: def.isPlayer });
       const pr = applyPoiseDamage(def.poise, hit.poise, { heavy, immune, riposte, knockdown });
@@ -787,7 +895,7 @@ export class CombatCore {
         this.stagger(def, pr.seconds, arrow ? null : att, 'stagger');
         if (pr.riposteWindow) def.riposteUntil = now + COMBAT.parry.riposteWindow;
       } else if (pr.result === 'knockdown') this.knockdown(def, arrow ? null : att);
-      else if (pr.result === 'flinch') this.flinch(def, att, toAtt);
+      else if (pr.result === 'flinch') this.flinch(def, att, toAtt, heavy && !def.isPlayer && !def.boss);
       else if (!hit.blocked && !def.action) def.view?.play(hitClipFor(toAtt));
       // The body rocks away from the blow (an additive spring on top of the hit clip), left or right.
       if (hit.damage > 0 || hit.blocked) {
@@ -845,6 +953,33 @@ export class CombatCore {
       this.engage(def, att);
       if (wasIdle) this.callHelp(def);
     }
+  }
+
+  /**
+   * What a guard is worth and what opens it: a light blow springs back off it and leaves the striker
+   * open; an NPC's guard is beaten down by a heavy blow and shoved right aside by a bash (the next
+   * cut is a riposte).
+   */
+  private caughtOnGuard(att: Combatant, def: Combatant, a: Action, power: boolean, shield: boolean) {
+    const now = this.now;
+    if (now - def.caughtAt > 1.6) def.caught = 0;
+    def.caught++;
+    def.caughtAt = now;
+    const O = TIMING.openGuard;
+    if (a.kind === 'bash' && !def.isPlayer && !def.boss) {
+      def.guardShutUntil = now + O.bash;
+      this.stagger(def, O.bash, att, 'guardBreak');
+      def.riposteUntil = now + O.bash;
+      return;
+    }
+    if (power || a.kind === 'sprint') {
+      if (!def.isPlayer) def.guardShutUntil = now + O.power;
+      return;
+    }
+    if (a.kind !== 'light' || att.action !== a) return;
+    a.end = Math.max(a.end, now + (shield ? TIMING.recoil.shield : TIMING.recoil.weapon));
+    att.lastChain = 0;
+    att.view?.play('recoil');
   }
 
   private onParry(att: Combatant, def: Combatant, poiseLoss: number, staggerS: number, window: number) {
@@ -948,10 +1083,10 @@ export class CombatCore {
   }
 
   /** A flinch interrupts only a light wind-up, never a block, a dodge or a recovery (§6.5). */
-  private flinch(c: Combatant, by: Combatant, toAtt: number) {
+  private flinch(c: Combatant, by: Combatant, toAtt: number, heavy = false) {
     const a = c.action;
     const lightish = a && (a.kind === 'light' || a.kind === 'riposte' || a.kind === 'sprint' || a.kind === 'feint' || a.kind === 'shoot') && c.inWindup(this.now);
-    if (lightish) {
+    if (lightish || (heavy && a?.kind === 'power' && c.inWindup(this.now))) {
       c.action = null;
       c.view?.setCharge(0);
       c.stun = { kind: 'flinch', until: this.now + 0.25 };
@@ -1042,6 +1177,7 @@ export class CombatCore {
     if (c.guardActive) this.setGuardActive(c, false);
     c.bleeds.length = 0;
     this.tokens.forget(c.id);
+    if (!c.isPlayer) this.friendDown(c);
     c.target = null;
     c.brain?.setState(c.status === 'yielded' ? 'yield' : 'down');
     for (const o of this.list) {
@@ -1147,6 +1283,7 @@ export class CombatCore {
   startFlee(c: Combatant) {
     if (!c.active) return;
     this.tokens.forget(c.id);
+    this.friendDown(c);
     if (c.action?.kind === 'charge') c.view?.setCharge(0);
     c.action = null;
     c.guardWanted = false;
@@ -1204,6 +1341,7 @@ export class CombatCore {
     // An archer done shooting takes up its melee weapon again.
     if (c.bowOut && b.state !== 'shoot' && !c.action) this.setBow(c, false);
     if (I.attack) this.npcAttack(c, I.attack, I.minWindup);
+    if (I.hop && !this.hop(c, I.hop.x, I.hop.z, I.hop.d)) I.hop = null;
     if (I.special) this.npcSpecial(c, I.special);
     if (I.parry) this.pressParry(c);
     c.guardWanted = I.guard;
@@ -1306,6 +1444,11 @@ export class CombatCore {
     return best;
   }
 
+  /** Its friends in the same fight take note when someone goes down. */
+  private friendDown(c: Combatant) {
+    for (const o of this.list) if (o !== c && !o.isPlayer && o.active && o.group === c.group && o.target && o.target === c.target) o.friendDownAt = this.now;
+  }
+
   private npcAttack(c: Combatant, kind: 'light' | 'power' | 'feint' | 'bash', minWindup?: number) {
     if (!this.free(c)) return;
     // An NPC's bash keeps a readable telegraph (§6.5) and needs the shield.
@@ -1336,6 +1479,7 @@ export class CombatCore {
       p = {
         now,
         self: { x: 0, z: 0, heading: 0, health: 1, stamina: 1, busy: false, canAct: false, reach: 1, guardable: true },
+        partner: null,
         target: null,
         allies: [],
         night: false,
@@ -1358,6 +1502,9 @@ export class CombatCore {
     self.hasNet = c.hasNet;
     self.lastHitAt = c.lastHitAt;
     self.ammo = c.ammo;
+    self.caught = now - c.caughtAt < 1.2 ? c.caught : 0;
+    self.friendDown = c.friendDownAt !== null;
+    p.level = this.difficulty === 'tiro' || this.difficulty === 'facilis' ? 'tiro' : this.difficulty === 'normalis' ? 'normalis' : 'difficilis';
     if (t) {
       const ta = t.action;
       const tp: TargetPerception = (p.target ??= { id: '', x: 0, z: 0, heading: 0, visible: false, reach: 1, attacking: false, power: false, impactIn: Infinity, facingMe: false });
@@ -1378,6 +1525,19 @@ export class CombatCore {
       tp.impactIn = ta && ta.hitAt !== undefined && !ta.resolved ? ta.hitAt - now : Infinity;
       tp.facingMe = Math.abs(angleTo(t.heading, c.position.x - t.position.x, c.position.z - t.position.z)) <= FRONT;
       tp.entangled = t.entangled(now);
+      tp.strung = now - t.lastLightEnd > TIMING.stringGap && !ta ? 0 : t.strung;
+      tp.open = !!ta && ta.resolved && ta.hitAt !== undefined ? Math.max(0, ta.end - now) : 0;
+      // The friend whose turn it is with the same foe: the other one goes round behind.
+      p.partner = null;
+      for (const o of this.list) {
+        if (o === c || !o.active || o.isPlayer || o.target !== t || o.group !== c.group || !this.tokens.holds(o.id, t.id)) continue;
+        const at = (this.partners.get(c) ?? { x: 0, z: 0 });
+        at.x = o.position.x;
+        at.z = o.position.z;
+        this.partners.set(c, at);
+        p.partner = at;
+        break;
+      }
     } else p.target = null;
     // Allies close by, from a pool of points kept with the record.
     const allies = p.allies as { x: number; z: number }[];
@@ -1393,6 +1553,8 @@ export class CombatCore {
     allies.length = n;
     return p;
   }
+
+  private readonly partners = new WeakMap<Combatant, { x: number; z: number }>();
 
   private svc = new WeakMap<Combatant, BrainServices>();
 
@@ -1954,7 +2116,7 @@ export function clipFor(a: Pick<Action, 'kind' | 'chain'>): ActionClip {
     case 'bash':
       return 'bash';
     case 'riposte':
-      return 'attackLight1';
+      return 'riposte';
     case 'sprint':
       return 'attackLight3';
     case 'net':
@@ -1966,6 +2128,14 @@ export function clipFor(a: Pick<Action, 'kind' | 'chain'>): ActionClip {
     default:
       return 'attackLight1';
   }
+}
+
+/** The hop clip for a move toward (x, z) by a body facing `heading`. */
+export function dodgeClip(heading: number, x: number, z: number): ActionClip {
+  const f = x * Math.sin(heading) + z * Math.cos(heading);
+  const left = x * Math.cos(heading) - z * Math.sin(heading);
+  if (Math.abs(f) >= Math.abs(left)) return f > 0 ? 'dodgeForward' : 'dodgeBack';
+  return left > 0 ? 'dodgeLeft' : 'dodgeRight';
 }
 
 const MOTION = { x: 0, z: 0, accel: 0 };

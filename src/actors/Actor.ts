@@ -506,6 +506,17 @@ export type ActionClip =
   | 'hitLeft'
   | 'hitRight'
   | 'stagger'
+  /** The answer to a parry: a long quick lunge. */
+  | 'riposte'
+  /** The weapon springs back off a guard. */
+  | 'recoil'
+  /** A low hop off the line, by the direction it goes in the body's own frame. */
+  | 'dodgeBack'
+  | 'dodgeForward'
+  | 'dodgeLeft'
+  | 'dodgeRight'
+  /** A drunk's swing carries him on, stumbling, after it met nothing. */
+  | 'lurch'
   | 'knockdown'
   | 'death'
   | 'drawWeapon'
@@ -546,6 +557,10 @@ export interface CombatAvatar extends AvatarView {
   /** Hold a charged power-attack wind-up pose (0..1 charge). */
   setCharge?(charge: number): void;
   play(clip: ActionClip, opts?: PlayOptions): void;
+  /** Stop the playing action where it is, or let it run on (a swing whose key is still down). */
+  holdAction?(on: boolean): void;
+  /** Break off the playing action: fade back into the stance. */
+  cancelAction?(): void;
   /** True while a one-shot action that blocks other actions is playing. */
   isBusy(): boolean;
   setIdleLoop?(loop: IdleLoop | null): void;

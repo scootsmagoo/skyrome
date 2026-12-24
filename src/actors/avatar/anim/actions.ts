@@ -643,6 +643,82 @@ function reactions(cls: WeaponClass, stance: Stance): Record<string, ActionDef> 
   };
 }
 
+/**
+ * A riposte is the stance's own lunge with the wind-up taken out: the blade is already in line from
+ * the parry, so it goes straight in, long and low.
+ */
+function riposteFrom(lunge: ActionDef): ActionDef {
+  const w = lunge.windup ?? 0.34;
+  const quick = 0.3;
+  const warp = (t: number) => (t <= w ? t * quick : w * quick + (t - w));
+  return {
+    ...lunge,
+    windup: undefined,
+    fadeIn: 0.05,
+    hit: warp(lunge.hit ?? 0.53),
+    def: { ...lunge.def, name: 'riposte', duration: warp(lunge.def.duration), keys: lunge.def.keys.map((key) => ({ ...key, t: warp(key.t) })) },
+  };
+}
+
+/** Hops off the line, a weapon springing off a guard, and a drunk's stumble after his own swing. */
+function footwork(stance: Stance): Record<string, ActionDef> {
+  const sp = stancePose(stance, true);
+  const base = sp.pose;
+  const F = sp.feet;
+  /** Feet moved by (dx left, dz forward) and lifted. */
+  const at = (dx: number, dz: number, liftL: number, liftR: number, pL = 0, pR = 0): Feet => ({
+    L: [F.L[0] + dx, F.L[1] + dz, liftL, pL, F.L[4]],
+    R: [F.R[0] + dx, F.R[1] + dz, liftR, pR, F.R[4]],
+  });
+  // The body leads and the feet catch up: crouch and lean, both feet off the ground, a low wide landing.
+  const hop = (name: string, x: number, z: number): ClipDef => ({
+    name,
+    duration: 0.52,
+    base,
+    keys: [
+      k(0, {}, F),
+      k(0.05, { hipsPos: [0.05 * x, -0.14, 0.05 * z], hips: [8 + 6 * z, 0, -7 * x], spine: [6 + 6 * z, 0, -5 * x], chest: [4 + 4 * z, 0, -4 * x] }, at(-0.1 * x, -0.12 * z, z < 0 ? 0.05 : 0, z < 0 ? 0 : 0.05, z < 0 ? 0 : -18, z < 0 ? -18 : 0)),
+      k(0.17, { hipsPos: [0.02 * x, 0.02, 0.02 * z], hips: [6 - 10 * z, 0, 8 * x], spine: [8, 0, 5 * x], chest: [8, 0, 3 * x], head: [-8, 0, 0] }, at(0.1 * x, 0.14 * z, 0.13, 0.13, -10, -10)),
+      k(0.3, { hipsPos: [-0.04 * x, -0.19, -0.06 * z], hips: [12, 0, 6 * x], spine: [8, 0, 3 * x], chest: [6, 0, 0], head: [-10, 0, 0] }, at(0.07 * x, 0.1 * z, 0, 0)),
+      k(0.52, pick(base), F),
+    ],
+  });
+  const recoil: ClipDef = {
+    name: 'recoil',
+    duration: 0.55,
+    base,
+    keys: [
+      k(0, {}, F),
+      k(0.09, { hips: [-4, -26, 0], spine: [-6, -10, 0], chest: [-8, -16, 0], neck: [0, 14, 0], head: [-4, 20, 0], hipsPos: [0, -0.06, -0.09], shoulderR: [12, -14], upperArmR: [104, 40, 78, 20], forearmR: [70, 20], handR: [24, 10, 0] }, { R: [F.R[0], F.R[1] - 0.1, 0, 0, F.R[4]] }, true),
+      k(0.26, { hipsPos: [0, -0.08, -0.07], upperArmR: [70, 34, 60, 15] }),
+      k(0.55, pick(base), F),
+    ],
+  };
+  const lurch: ClipDef = {
+    name: 'lurch',
+    duration: 1.5,
+    base,
+    keys: [
+      k(0, {}, F),
+      k(0.16, { hips: [26, 14, -8], spine: [24, 8, -6], chest: [16, 10, -4], neck: [-10, 0, 0], head: [-14, 0, 8], hipsPos: [0.03, -0.12, 0.2], upperArmR: [70, 10, -40, 0], forearmR: [16, 0], upperArmL: [-30, 60, 0, 0], forearmL: [20, 0] }, { L: [F.L[0], F.L[1] + 0.26, 0, 0, F.L[4]] }),
+      k(0.34, { hips: [30, -10, 10], spine: [22, -6, 8], hipsPos: [-0.05, -0.16, 0.26], upperArmL: [40, 74, 0, 0], upperArmR: [30, 70, 0, 0] }, { R: [F.R[0] - 0.05, F.R[1] + 0.42, 0, 0, F.R[4]] }),
+      k(0.56, { hips: [12, 8, -14], spine: [8, 0, -10], chest: [4, 0, -6], head: [-4, 0, 14], hipsPos: [0.08, -0.1, 0.18], upperArmL: [20, 86, 0, 0], upperArmR: [50, 56, 0, 0] }, { L: [F.L[0] + 0.12, F.L[1] + 0.3, 0, 0, F.L[4]] }),
+      k(0.84, { hips: [-4, 0, 12], spine: [-6, 0, 8], chest: [-6, 0, 4], head: [10, 0, -10], hipsPos: [-0.06, -0.06, 0.1], upperArmL: [30, 62, 0, 0], upperArmR: [30, 78, 0, 0] }, { R: [F.R[0] - 0.08, F.R[1] + 0.2, 0, 0, F.R[4]] }),
+      k(1.12, { hips: [8, 0, -5], spine: [8, 0, -4], head: [12, 14, 0], hipsPos: [0.02, -0.06, 0.06], upperArmL: [20, 30, 10, 0], upperArmR: [24, 34, 10, 0] }, {}),
+      k(1.5, pick(base), F),
+    ],
+  };
+  const action = (def: ClipDef, mask: ActionMask, fadeIn = 0.05): ActionDef => ({ def, mask, busy: true, fadeIn });
+  return {
+    dodgeBack: action(hop('dodgeBack', 0, -1), 'full'),
+    dodgeForward: action(hop('dodgeForward', 0, 1), 'full'),
+    dodgeLeft: action(hop('dodgeLeft', 1, 0), 'full'),
+    dodgeRight: action(hop('dodgeRight', -1, 0), 'full'),
+    recoil: action(recoil, 'auto', 0.04),
+    lurch: action(lurch, 'full', 0.08),
+  };
+}
+
 /** Falls (knockdown, death): forward kinematics; the body lies along -Z behind the feet. */
 function falls(): Record<string, ActionDef> {
   const lying: PoseSpec = {
@@ -1199,6 +1275,6 @@ export function actionDefs(stance: Stance): Record<string, ActionDef> {
   const cls = weaponClass(stance);
   const attacks =
     cls === 'blade' ? bladeAttacks(stance) : cls === 'spear' ? spearAttacks(stance) : cls === 'twoHand' ? twoHandAttacks() : unarmedAttacks();
-  return { ...attacks, ...reactions(cls, stance), ...falls(), ...drawSheath(stance), ...gestures(stance) };
+  return { ...attacks, riposte: riposteFrom(attacks['attackPower:lunge']), ...reactions(cls, stance), ...footwork(stance), ...falls(), ...drawSheath(stance), ...gestures(stance) };
 }
 

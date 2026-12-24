@@ -8,6 +8,15 @@ import { clamp } from '../core/math';
 export const TIMING = {
   /** Light attack: wind-up 0.25, active 0.12, recovery 0.30 (§6.1). */
   light: { windup: 0.25, active: 0.12, recovery: 0.3 },
+  /**
+   * The player's swing starts on the press. With the key still down the blade waits at the top, this
+   * long before it would land, until the key comes up (the cut) or the hold makes it a power attack.
+   */
+  strikeLead: 0.075,
+  /** A dodge or a guard still calls the player's own swing off this long before it lands… */
+  bailOut: 0.06,
+  /** …and again once this share of its recovery is over. */
+  recoverEarly: 0.45,
   /** A light press during an attack is remembered this long (§6.1 input buffer; generous, so mashing F chains). */
   buffer: 0.4,
   /** The chain continues if the next light attack starts within this long after the last one ended. */
@@ -33,7 +42,7 @@ export const TIMING = {
   /** Toggle-block rule (§4.2): a press shorter than this is a parry attempt only. */
   togglePress: 0.18,
   /** NPC wind-ups are stretched to these telegraph minimums (§6.5, Normal; the bash [design]). */
-  npcMinWindup: { light: 0.35, power: 0.7, bash: 0.3 },
+  npcMinWindup: { light: 0.42, power: 0.7, bash: 0.36 },
   /** A feint cancels its wind-up at 40 % (§6.13). */
   feintCancel: 0.4,
   /** Nereus' net (§6.8, §13.2): 0.8 s twirl, cast, 0.5 s recovery; 14 m/s, 6 m; entangles 3 s (bosses 1.5 s); −0.4 s per struggle press. */
@@ -85,6 +94,23 @@ export const TIMING = {
   inCombat: { radius: 40, memory: 8 },
   /** Code displacement (no root motion, §6.15), metres over the clip's active part. */
   steps: { light: 0.3, power: 0.5, lunge: 1.5, back: -1.5, riposte: 0.6, bash: 0.4, staggerShort: -0.5, staggerLong: -1, blockImpact: -0.2, knockdown: -1, knockLight: -0.3, knockPower: -0.8 },
+  /**
+   * A light blow caught on a guard springs back: the striker is open this long from the contact
+   * (off a shield, off a blade). That is what a guard buys, on both sides.
+   */
+  recoil: { shield: 0.62, weapon: 0.5 },
+  /** A guard shoved aside by a bash is open this long (a riposte lands in it); one beaten down by a heavy blow, this long. */
+  openGuard: { bash: 1.1, power: 0.9 },
+  /** Parrying a power attack with only a weapon costs this much stamina. */
+  turnAsideStamina: 12,
+  /** An NPC's hop off the line: metres and seconds, then a beat to settle. */
+  hop: { distance: 1.7, move: 0.26, settle: 0.1 },
+  /** A heavy swing that met nothing carries the swinger on: longer to recover. */
+  overcommit: 0.55,
+  /** A drunk's: the chance he goes down with it, else how long he staggers. */
+  drunk: { fall: 0.4, stagger: 1.4 },
+  /** Light swings closer together than this are one string (foes learn to read it). */
+  stringGap: 0.7,
   /** Stagger after a guard break (§6.4). */
   guardBreak: 1.2,
   /** Knocked down for 2 s (§6.5). */

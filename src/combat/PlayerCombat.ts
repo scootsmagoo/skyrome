@@ -2,8 +2,9 @@
  * The player's combat input (docs/GDD.md §4.2, §6.1). Reads actions, never raw keys, once per
  * rendered frame (input edges live for one frame), and turns them into verbs on the core:
  *
- *   F tap            light attack (3-hit chain; presses during a swing are buffered 0.25 s)
- *   F hold ≥ 0.35 s  power attack; direction latched from WASD within 0.25 s before the threshold
+ *   F press          light attack, wound up at once (3-hit chain; presses during a swing are buffered);
+ *                    with the key still down the blade waits at the top for the release
+ *   F hold ≥ 0.35 s  the waiting swing becomes a power attack; direction latched from WASD within 0.25 s before the threshold
  *                    ("simple power": the movement at release); auto-release at 1.0 s
  *   F while guarding shield bash · F while sprinting: sprint attack
  *   Q                block, hold or toggle (§4.2 rule in guardInput.ts); every press is a parry try
@@ -81,6 +82,7 @@ export class PlayerCombat {
       this.attackDownAt = -1;
       this.charging = false;
       this.finishing = null;
+      if (c) core.releaseSwing(c);
       if (c && !c.active) this.guard.reset();
       if (c) core.setGuard(c, false);
       return;
@@ -116,6 +118,7 @@ export class PlayerCombat {
     const { game, core } = this.host;
     const input = game.input;
     if (input.pressed('block')) {
+      this.attackDownAt = -1;
       if (!c.drawn) core.setDrawn(c, true);
       this.guard.press(t);
       if (canParry) core.pressParry(c);
@@ -160,6 +163,8 @@ export class PlayerCombat {
       }
       this.attackDownAt = t;
       this.charging = false;
+      // The swing starts on the press, not on the release: a tap must not wait for the finger.
+      if (!core.startAttack(c, 'light', { held: true }) && !c.winded) this.bufferedAt = t;
     }
 
     // Hold F on a knocked-out body: a deliberate kill (§6.9).
@@ -176,8 +181,9 @@ export class PlayerCombat {
     }
 
     if (this.attackDownAt >= 0 && input.down('attack') && !this.charging && t - this.attackDownAt >= S.powerHold) {
-      if (core.free(c)) {
-        this.charging = core.beginCharge(c);
+      if (c.action?.held || core.free(c)) {
+        this.charging = c.action?.held ? core.chargeSwing(c) : core.beginCharge(c);
+        this.bufferedAt = -Infinity;
         if (this.charging) core.latchDirection(c, S.simplePower ? 'none' : this.latch(this.attackDownAt + S.powerHold));
         else this.attackDownAt = -1; // refused (winded)
       }
@@ -189,7 +195,7 @@ export class PlayerCombat {
     }
     if (input.released('attack') && this.attackDownAt >= 0) {
       if (this.charging) core.releaseCharge(c, S.simplePower ? this.current() : undefined);
-      else if (!core.startAttack(c, 'light') && !c.winded) this.bufferedAt = t;
+      else core.releaseSwing(c);
       this.attackDownAt = -1;
       this.charging = false;
     }
@@ -203,7 +209,7 @@ export class PlayerCombat {
     if (this.bufferedAt > -Infinity) {
       if (t - this.bufferedAt > TIMING.buffer) this.bufferedAt = -Infinity;
       else if (core.free(c)) {
-        core.startAttack(c, 'light');
+        core.startAttack(c, 'light', { held: this.attackDownAt >= 0 && input.down('attack') });
         this.bufferedAt = -Infinity;
       }
     }

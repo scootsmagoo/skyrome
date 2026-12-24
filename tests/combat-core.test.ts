@@ -134,14 +134,14 @@ describe('real swings: timeline, reach, hit frame', () => {
     expect(t.vitals.health.current).toBe(500);
   });
 
-  it('NPC wind-ups are stretched to the 0.35 s telegraph', () => {
+  it('NPC wind-ups are stretched to the telegraph minimum', () => {
     const core = makeCore();
     const p = addPlayer(core, { health: 500 });
     const t = addNpc(core, 't', combatProfileFor('thug', { kit: 0 }), { z: 1.3 });
     core.engage(t, p);
     core.startAttack(t, 'light');
     expect(t.action!.hitAt! - t.action!.start).toBeCloseTo(TIMING.npcMinWindup.light, 5);
-    run(core, 0.3);
+    run(core, TIMING.npcMinWindup.light - 0.05);
     expect(p.vitals.health.current).toBe(500);
     run(core, 0.1);
     expect(p.vitals.health.current).toBeLessThan(500);
@@ -296,8 +296,8 @@ describe('parry and riposte (§6.4, §4.2 window)', () => {
 
   it('a press 0.19 s before impact parries on Normal (0.20 s): no damage, attacker staggers 1 s, riposte window', () => {
     const { env, core, p, thug } = setup();
-    core.startAttack(thug, 'light'); // hits at +0.35
-    run(core, 0.35 - 0.19);
+    core.startAttack(thug, 'light');
+    run(core, TIMING.npcMinWindup.light - 0.19);
     core.pressParry(p);
     run(core, 0.25);
     expect(p.vitals.health.current).toBe(100);
@@ -314,28 +314,36 @@ describe('parry and riposte (§6.4, §4.2 window)', () => {
   it('a press 0.30 s before impact is too early on Normal (0.26 s) but parries on Tiro (0.40 s)', () => {
     const a = setup();
     a.core.startAttack(a.thug, 'light');
-    run(a.core, 0.35 - 0.3);
+    run(a.core, TIMING.npcMinWindup.light - 0.3);
     a.core.pressParry(a.p);
-    run(a.core, 0.3);
+    run(a.core, 0.35);
     expect(a.env.of('combat:parry')).toHaveLength(0);
     const b = setup('tiro');
     b.core.startAttack(b.thug, 'light');
-    run(b.core, 0.35 - 0.3);
+    run(b.core, TIMING.npcMinWindup.light - 0.3);
     b.core.pressParry(b.p);
-    run(b.core, 0.3);
+    run(b.core, 0.35);
     expect(b.env.of('combat:parry')).toHaveLength(1);
   });
 
-  it('a weapon-only parry of a power attack counts as a normal block', () => {
+  it('the player turns a power attack aside with a blade alone, at a cost in stamina; an NPC only blocks it', () => {
     const { env, core, p, thug } = setup();
     p.shield = undefined;
     core.startAttack(thug, 'power'); // 0.7 s wind-up
     run(core, 0.6);
     core.pressParry(p);
     run(core, 0.2);
-    expect(env.of('combat:parry')).toHaveLength(0);
-    const hit = env.of('combat:hit')[0] as { blocked: boolean };
-    expect(hit.blocked).toBe(true);
+    expect(env.of('combat:parry')).toHaveLength(1);
+    expect(thug.riposteUntil).toBeGreaterThan(core.now);
+    expect(p.vitals.health.current).toBe(100);
+    expect(p.vitals.stamina.current).toBeLessThan(100);
+    const b = setup();
+    b.thug.shield = undefined;
+    b.thug.stun = null;
+    b.core.pressParry(b.thug);
+    b.core.applyHit(b.p, b.thug, { kind: 'power', start: 0, end: 1, resolved: true, charge: 0.6, direction: 'none' });
+    expect(b.env.of('combat:parry')).toHaveLength(0);
+    expect((b.env.of('combat:hit')[0] as { blocked: boolean }).blocked).toBe(true);
   });
 
   it('unblockable attacks (the net, the sand) cannot be parried', () => {

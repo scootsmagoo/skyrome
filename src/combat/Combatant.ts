@@ -52,6 +52,10 @@ export interface CombatView {
   setDrawn(drawn: boolean): void;
   setBlocking(on: boolean): void;
   setCharge(c: number): void;
+  /** Stop the playing action where it is (a swing whose key is still down), or let it run on. */
+  holdAction?(on: boolean): void;
+  /** Break off the playing action (a swing called off, or turned into a held power attack). */
+  cancelAction?(): void;
   setDead(dead: boolean): void;
   /** A blow lands: (dx, dz) is the horizontal direction it travels in the world, strength 0..1 (the body rocks away from it). */
   impact?(dx: number, dz: number, strength: number): void;
@@ -86,12 +90,16 @@ export interface Action {
   unblockable?: boolean;
   /** Ignores flinches (heavy-weapon and boss power wind-ups, §6.5). */
   hyperArmor?: boolean;
+  /** A big man's wound-up swing: light blows don't stop it, a heavy one or a bash does. */
+  shrugs?: boolean;
   /** Feints stop here. */
   cancelAt?: number;
   /** A weapon other than the main one (Nereus' practice dagger). */
   weapon?: WeaponStats;
   /** The avatar is playing this attack's clip (its onHit may resolve the hit). */
   viewed?: boolean;
+  /** The player's light swing with its key still down: the blade waits at the top (CombatCore.holdSwing). */
+  held?: boolean;
   /** Dodges: direction (unit, world). */
   dx?: number;
   dz?: number;
@@ -211,6 +219,15 @@ export class Combatant {
   entangledUntil = -Infinity;
   blindUntil = -Infinity;
   lastChain = 0;
+  /** Light swings in a row, each close on the last (TIMING.stringGap); any other verb breaks the string. */
+  strung = 0;
+  /** The guard has been shoved or beaten aside until then. */
+  guardShutUntil = -Infinity;
+  /** Blows caught on the guard since it last struck back, and when the last one came. */
+  caught = 0;
+  caughtAt = -Infinity;
+  /** A friend in the same fight went down (combat clock), or null. */
+  friendDownAt: number | null = null;
   lastLightEnd = -Infinity;
   /** NPC bleeding stacks: end times (2 HP/s each, ×3 max). */
   bleeds: number[] = [];
