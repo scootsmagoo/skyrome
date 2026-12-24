@@ -4,7 +4,8 @@
  * world-life.md §4.8:
  *
  *   misc-hilara          Fuscus, stable-lad at the Inn at the Starting Gates
- *   misc-urna-aenea      Cnaeus the dicer at the Silver Pig; the optio of the vigiles (also Q3)
+ *   misc-urna-aenea      Cnaeus the dicer at the Silver Pig; the dyers' boy (no schedule: the quest stages him);
+ *                        the optio of the vigiles (also Q3)
  *   misc-fur-balnearius  Nicanor the capsarius at the Baths of Titus; the slave he sends out with a
  *                        bundle (no schedule: the quest stages him)
  * (Onesimus, who writes curse tablets among the tombs outside the Porta Capena, is a keeper: src/life/data/keepers/quests-f.ts)
@@ -53,8 +54,24 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#a9987a' }],
       footwear: 'soleae',
     },
-    barks: ['Venus! Venus, you lazy girl! … Dog.', 'One as a die, citizen. The bones are honest. I’m not.'],
+    barks: ['Three to one it rains.', 'Dog. Dog again! What are the odds?', 'Evens, that man drops that jar. …There.'],
     tags: ['plebs', 'gambler'],
+  },
+  {
+    // The dyers' boy, sent round every morning to look at Primus. Staged by the quest, never scheduled.
+    id: 'npc-crocus',
+    name: 'Crocus',
+    title: 'The dyers’ boy',
+    disposition: 'friendly',
+    appearance: {
+      sex: 'male', age: 'young', build: 'slight', height: 1.63, skin: '#b98a66',
+      hair: { style: 'curly-short', color: '#5a3b22' }, beard: 'none',
+      garments: [{ kind: 'tunica-short', color: '#4f5f9a' }],
+      footwear: 'barefoot',
+    },
+    dialogue: 'npc-crocus',
+    barks: ['Have you seen a pot? A big one?', 'Mind my hands, they come off on people.'],
+    tags: ['plebs'],
   },
   {
     id: 'npc-optio-vigilum',
@@ -75,7 +92,7 @@ const npcs: NpcDef[] = [
       armor: { helmet: { kind: 'vigiles-cap' } },
       footwear: 'caligae', weapon: 'fustis',
     },
-    barks: ['Whose lamp is that? Who’s got a lamp lit up there?', 'If it’s a complaint, there’s a bench.'],
+    barks: ['Whose lamp is that? Who’s got a lamp lit up there?', 'Can you smell something?', 'If it’s a complaint, there’s a bench.'],
     tags: ['vigiles', 'dignitas:libertus'],
   },
   // ---------------------------------------------------------------- misc-fur-balnearius

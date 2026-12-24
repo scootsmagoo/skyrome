@@ -10,12 +10,12 @@
  * Node ids the quests listen for, by keeper:
  *   keeper-tuscus-aerarius          urnaAccept, urnaReturned, urnaNamed, urnaCover
  *   keeper-tuscus-aerarius-felix    felixConfession
- *   keeper-subura-receptatrix       potBought, potScared, bundleTold
+ *   keeper-subura-receptatrix       potShow, potBought, potScared, bundleTold
  *   keeper-capena-plumbarius        tabletBought
  */
 import { defineLife } from '../../types';
-import { completed, notStarted, stage } from '../../../content/talk';
-import type { DialogueContext } from '../../../dialogue/types';
+import { completed, notStarted, questVar, stage } from '../../../content/talk';
+import type { DialogueChoice, DialogueContext } from '../../../dialogue/types';
 
 const POT = 'misc-urna-aenea';
 const BATH = 'misc-fur-balnearius';
@@ -29,6 +29,15 @@ export const ONESIMUS = 'keeper-capena-plumbarius';
 
 const at = (c: DialogueContext, s: string) => stage(c, POT) === s;
 const potStage = (c: DialogueContext, ...ss: string[]) => ss.includes(stage(c, POT) ?? '');
+
+/** The dyers' boy is standing there too, and has not been asked to keep quiet about Felix. */
+const boyTells = (c: DialogueContext) => questVar(c, POT, 'boy') === 'with' && !questVar(c, POT, 'hushed');
+
+const potChoices: DialogueChoice[] = [
+  { text: 'Ten denarii. Here.', enabled: (c) => c.denarii() >= 10, goto: 'potBought' },
+  { text: 'There’s a hammer cut under the rim. That’s Primus’s mark.', check: { skill: 'rhetoric', difficulty: 40, kind: 'intimidate', label: 'Intimidate', pass: 'potScared', fail: 'potRefused' } },
+  { text: '(Leave it. For now.)', end: true },
+];
 
 export default defineLife({
   keepers: [
@@ -60,86 +69,93 @@ export default defineLife({
         garments: [{ kind: 'tunica-short', color: '#7a6248' }, { kind: 'apron', color: '#5a4632' }],
         footwear: 'barefoot', weapon: 'hammer',
       },
-      barks: ['Pots, pans, braziers, all in bronze! Mended while you wait!', 'Bronze doesn’t rust, citizen. It just gets honest.', 'If you see a pot that isn’t mine, it’s mine.'],
+      barks: ['Pots! Pans! Hit one, go on!', 'Listen to that. That’s a good one.', 'Who put that down on the stone?'],
       shop: {
         vendor: 'faber-ferrarius',
         stock: [{ id: 'patina', count: 3 }, { id: 'lucerna', count: 4 }, { id: 'clavus', count: 12 }, { id: 'malleus', count: 1 }],
         purse: 30,
       },
+      // He listens: to metal, and to people the same way. Short orders; the pot is "she".
       talk: {
-        greet: '(A thick-armed man with a hammer in his fist and a burn scar up one wrist.) Primus, coppersmith. Pots, pans, braziers, the lamp you dropped. If it’s bronze I’ll beat it back into shape.',
+        flow: true,
+        greet: 'Wait. Listen to this. …Hear it? There’s a crack in that. You can’t see it, you’d buy it off me tomorrow, and there’s a crack in it.',
+        again: ['Listen to that. That’s a good one.', 'Pick it up. Hit it. Go on, hit it!', 'Not on the stone. Put it down on the wood.'],
         topics: [
-          { ask: 'How is trade?', say: 'Bronze goes up, patience goes down. Everyone wants a brazier in May and nobody wants to pay for one till the frost.' },
-          { ask: 'Who works for you?', say: 'My boy Felix, when he’s awake. A good pair of hands and a bad head for anything but dice.' },
+          { ask: 'How is trade?', say: 'They come in and they look. I say, don’t look at it, hit it! And they won’t. They’re shy.' },
+          { ask: 'Who works for you?', say: 'Felix. My sister’s boy. Good hands. He can’t hear a thing.' },
+          {
+            ask: 'How is she?',
+            if: (c) => completed(c, POT),
+            say: (c) => (c.flag('felix-named') ? 'Look at her! He’s had the sand on her since it was light.' : 'She’s on a chain. The other end goes round my bed.'),
+          },
         ],
         news: 'Any news on the Vicus Tuscus?',
+        bye: 'Goodbye.',
         choices: [
           // The offer: a hooked notice and Cerdo's cry bring the player here.
-          {
-            text: 'That notice by your shop: a bronze pot?',
-            if: (c) => completed(c, OPENING) && notStarted(c, POT),
-            goto: 'urnaOffer',
-          },
-          {
-            text: 'About your pot…',
-            if: (c) => potStage(c, 'start', 'fence'),
-            goto: 'urnaWaiting',
-          },
-          {
-            text: 'I have your pot.',
-            if: (c) => at(c, 'return') && c.hasItem('olla-aenea'),
-            goto: 'urnaReturned',
-          },
-          {
-            text: 'About the thief…',
-            if: (c) => at(c, 'thief'),
-            goto: 'urnaThief',
-          },
+          { text: 'That notice by your shop. You’ve lost a pot?', if: (c) => completed(c, OPENING) && notStarted(c, POT), goto: 'urnaOffer' },
+          { text: 'About your pot…', if: (c) => potStage(c, 'start', 'fence'), goto: 'urnaWaiting' },
+          { text: '(Put the pot down in front of him.)', if: (c) => at(c, 'return') && c.hasItem('olla-aenea'), goto: 'urnaReturned' },
+          { text: 'About who took her…', if: (c) => at(c, 'thief'), goto: 'urnaThief' },
         ],
         nodes: {
           urnaOffer: {
-            text: '(He wipes his hands on his apron and points a hammer at a board nailed to his doorpost.) Gone! A bronze pot, a good one, the big one for the dyers’ vats. Walked out of my shop between one hour and the next, and I was here the whole time. Sixty-five sesterces to whoever brings it back, twenty more for the one who took it. That is a lot of sesterces.',
+            text: 'She’s this wide! Two handles, and eleven days’ work. She stood out here in the front where people could see her, with the sun on her, and at the fourth hour I came out and she wasn’t there.',
             choices: [
-              { text: 'I’ll look into it.', goto: 'urnaAccept' },
-              { text: 'Sixty-five? For a pot?', goto: 'urnaAsk' },
-              { text: 'Not my business.', goto: 'hub' },
+              { text: 'How do you lose a pot that size?', goto: 'urnaAsk' },
+              { text: 'I’ll look for her.', goto: 'urnaAccept' },
+              { text: 'Not today.', end: true },
             ],
           },
           urnaAsk: {
-            text: 'It’s the dyers’ pot and the dyers are the sort who send a man round with a stick. Find it, and I keep my teeth. Sixty-five.',
+            text: 'I was round the back. But I’d have heard her. If he’d knocked her on a doorpost, on a step, on anything, I’d have heard that in the Forum. He must have wrapped her up.',
             choices: [
-              { text: 'I’ll look into it.', goto: 'urnaAccept' },
-              { text: 'I’ll think about it.', goto: 'hub' },
+              { text: 'Who was in the front?', goto: 'urnaFront' },
+              { text: 'I’ll look for her.', goto: 'urnaAccept' },
             ],
           },
+          urnaFront: { text: 'Felix. He says he didn’t hear anything. Well, he wouldn’t.', choices: [{ text: 'I’ll look for her.', goto: 'urnaAccept' }, { text: 'Not today.', end: true }] },
           urnaAccept: {
-            text: 'Good. Ask my boy Felix; he was minding the front when it went. He swears he saw nothing, which is more than I’d swear for him. And watch your purse on the Vicus Tuscus. The honest men here would sell their shadows.',
-            next: 'hub',
+            text: 'Sixty-five sesterces, when she’s back. She’s sold, you see. She’s the dyers’, they’ve paid me for her, and every morning they send a boy round to stand there and look at me.',
+            end: true,
           },
           urnaWaiting: {
-            text: (c) => (at(c, 'start') ? 'Felix is round the side. Ask him. Politely first.' : 'Well? Any word of it? My hammer is itching.'),
-            next: 'hub',
+            text: (c) => (at(c, 'start') ? 'Felix was in the front. He’s just there. He’s polishing something that’s clean.' : 'Is that her? …No. That was the smith across the road.'),
+            end: true,
           },
           urnaReturned: {
-            text: '(He turns the pot over, looks inside, knocks it with a knuckle, and a smile breaks over his face.) That’s her! That’s the one. Not a dent. Here: your sixty-five, counted out. Now, whoever took her…',
+            speaker: 'narrator',
+            text: 'He hits her once with the side of his hand, puts his ear down by the rim, and stays there until it has stopped.',
+            next: 'urnaHeard',
+          },
+          urnaHeard: {
+            text: (c) =>
+              c.flag('urna-road') === 'vigiles'
+                ? 'That’s her. The watch have had her, though. They’ve scratched a number on her! Forty, then. I’ve got to pay the watch.'
+                : 'That’s her. There’s nothing wrong with her at all. Sixty-five. Count it, I’m no good at that.',
             next: 'urnaThief',
           },
           urnaThief: {
-            text: 'Who took her, then? Twenty more sesterces for a name. A man needs to know whose hand to watch.',
+            text: 'Who had her? There’s twenty more for that.',
             choices: [
-              { text: 'It was Felix, your apprentice.', goto: 'urnaNamed' },
-              { text: 'I never found who took it. It was gone when I got there.', goto: 'urnaCover' },
-              { text: 'Let me think.', goto: 'hub' },
+              { text: 'Felix. He owed money at dice.', goto: 'urnaNamed' },
+              { text: 'I never found out.', if: (c) => !boyTells(c), goto: 'urnaCover' },
+              { text: 'I never found out.', if: boyTells, goto: 'urnaBoy' },
+              { text: 'I’ll tell you later.', end: true },
             ],
           },
+          // The dyers' boy has come along, and nobody has asked him not to.
+          urnaBoy: { speaker: 'npc-crocus', text: 'It was him! It was Felix! He went past our door with it in a blanket, and I said good morning, and he said good morning!', next: 'urnaNamed' },
           urnaNamed: {
-            text: '(The smile goes out of him. He sets the pot down very gently.) Felix. Of course. The dice. Here, your twenty, and I’ll have a word with the boy. A short one. With the flat of the hammer.',
-            next: 'hub',
+            text: 'Yes. …He told me there was a big man who wanted a nail. I didn’t like the sound of it. I thought, I’ll ask somebody else, and perhaps it’ll be somebody else.',
+            next: 'urnaNamed2',
           },
-          urnaCover: {
-            text: 'Gone when you got there. Pity. A thief like that will be back, you know, once he’s run out of luck. Well. Sixty-five is sixty-five. Drink my health.',
-            next: 'hub',
+          urnaNamed2: {
+            text: 'He’s my sister’s boy. He can polish her, out in the front, every morning till the dyers come. And if people ask him why, he can tell them. Here’s your twenty.',
+            end: true,
           },
+          urnaCover: { text: 'No. Well, people don’t notice things.', next: 'urnaCover2' },
+          urnaCover2: { speaker: 'narrator', text: 'He looks at Felix for a time. Felix goes on polishing a ladle.', end: true },
         },
       },
       period: 'A bronze pot lost from a shop, CIL IV 64 (Pompeii); coppersmiths (aerarii) of the Vicus Tuscus [A, G]. The Vicus Tuscus a street of shops, Hor. Sat. 2.3.228 [A]',
@@ -166,40 +182,47 @@ export default defineLife({
         garments: [{ kind: 'tunica-short', color: '#b8a98c' }],
         footwear: 'barefoot',
       },
-      barks: ['Pots, pans, braziers. Primus is inside. Or somewhere.', 'Don’t ask me, I’m only the boy.'],
+      barks: ['I haven’t touched it.', 'It was like that when I picked it up.', 'Pans! He’s round the back. I’ve been here the whole time.'],
+      // He denies things before anybody has said them.
       talk: {
-        greet: '(A lanky youth rubbing a rag over a ladle, who looks anywhere but at you.) Felix. I mind the front. Primus is the master.',
+        flow: true,
+        greet: 'I’ve been here the whole time. Ask anybody. Did you want a pan?',
+        again: ['I haven’t gone anywhere.', 'It was like that when I picked it up.', 'I’m not doing anything. I’m polishing.'],
         topics: [
-          { ask: 'Do you like the work?', say: 'Bronze is hot and the master’s hammer is heavier than it looks. But it’s a trade, they say. A trade is a life.' },
-          { ask: 'What do you do on your evenings?', say: 'Sleep. Mostly. A little talk at the Silver Pig. Nothing anyone could mind.' },
+          { ask: 'Do you like the work?', if: (c) => !completed(c, POT), say: 'Yes! Who says I don’t?' },
+          { ask: 'What do you do in the evenings?', if: (c) => !completed(c, POT), say: 'I don’t play dice.' },
+          { ask: 'Why are you polishing that?', if: (c) => !!c.flag('felix-named'), say: 'Because I took it. I took it, and I sold it to a woman in a doorway for ten asses. I have to say so to everybody who asks. You’re the ninth.' },
+          { ask: 'Did you tell him?', if: (c) => completed(c, POT) && !c.flag('felix-named'), say: 'I’m going to. I was going to this morning, only he was in a good mood.' },
+          { ask: 'Your thirty asses are paid.', if: (c) => !!c.flag('felix-debt-paid') && completed(c, POT) && !c.memory.paid, effects: (c) => { c.memory.paid = true; }, say: 'I haven’t got any thirty asses. …Was that you? What did you do that for?' },
         ],
-        choices: [
-          {
-            text: 'The missing pot, Felix. Tell me about it.',
-            if: (c) => at(c, 'start'),
-            goto: 'felixAsk',
-          },
-        ],
+        bye: 'Goodbye.',
+        choices: [{ text: 'The missing pot, Felix.', if: (c) => at(c, 'start'), goto: 'felixAsk' }],
         nodes: {
           felixAsk: {
-            text: 'The pot? I didn’t see. The master was out the back and I was sweeping and… a man came in, a big man, asking for a nail, and when I looked round… I don’t know. I didn’t see. Honest.',
+            text: 'I didn’t sell it! I didn’t see it, I mean. A man came in, a big man, and he wanted a nail, and when I looked round it had gone. He had a beard.',
             choices: [
-              { text: 'You’ve been white since I asked. Tell me the truth, Felix.', check: { skill: 'rhetoric', difficulty: 25, kind: 'persuade', label: 'Press him', pass: 'felixCracks', fail: 'felixHolds' } },
-              { text: 'Thirty asses at the dice. Does that sound familiar?', if: (c) => !!c.flag('felix-debt-known'), goto: 'felixCracks' },
-              { text: 'I’ll come back.', goto: 'hub' },
+              { text: 'You said you didn’t sell it.', check: { skill: 'rhetoric', difficulty: 25, kind: 'persuade', label: 'Press him', pass: 'felixCracks', fail: 'felixHolds' } },
+              { text: 'Thirty asses, at the Silver Pig.', if: (c) => !!c.flag('felix-debt-known'), goto: 'felixCracks' },
+              { text: 'How big was he?', goto: 'felixMan', once: true },
+              { text: 'I’ll come back.', end: true },
             ],
           },
-          felixHolds: {
-            text: 'I don’t know what you mean. I was sweeping. Please go away, the master will wonder.',
-            next: 'hub',
+          felixMan: {
+            text: 'As big as the pot! Bigger. I don’t know, I was getting the nail.',
+            choices: [
+              { text: 'So you sold him a nail.', check: { skill: 'rhetoric', difficulty: 25, kind: 'persuade', label: 'Press him', pass: 'felixCracks', fail: 'felixHolds' } },
+              { text: 'Thirty asses, at the Silver Pig.', if: (c) => !!c.flag('felix-debt-known'), goto: 'felixCracks' },
+              { text: 'I’ll come back.', end: true },
+            ],
           },
+          felixHolds: { text: 'I said see. I didn’t see it. You can ask me as often as you like.', end: true },
           felixCracks: {
-            text: '(He looks at the hammer on the bench, at the street, at his own feet, and his shoulders drop.) All right. All right! I owe thirty asses to a man at the Silver Pig. Thirty! He said the boy of a coppersmith could find thirty. I took the pot when the master was out. It went… it went to a woman in the Subura, in a doorway. Crispina. She pays quick and she doesn’t look at your face.',
+            text: 'He said he’d send a friend round! For thirty asses! So I put it in a blanket and I walked out with it, and nobody stopped me. All the way across the Forum. People said good morning.',
             next: 'felixConfession',
           },
           felixConfession: {
-            text: 'Don’t tell him. Please. I’ll pay it back, I swear I will. Every as. Just don’t tell him until I’ve… until I can…',
-            next: 'hub',
+            text: 'There’s a woman in a doorway in the Argiletum, after the ninth hour. Crispina. She gave me ten asses. And I put the ten on the dice, to make it thirty. …Don’t tell him. I’ll tell him. I’ll do it tomorrow.',
+            end: true,
           },
         },
       },
@@ -230,7 +253,7 @@ export default defineLife({
         footwear: 'soleae',
       },
       tags: ['plebs', 'fence'],
-      barks: ['Odds and ends, citizen. I don’t ask where they’ve been.', 'Spare cloaks? Spare lamps? I’ve room.', 'Pass on. Or don’t. I have all night.'],
+      barks: ['Mind the lamps, they’re my aunt’s.', 'It’s all my cousin’s. He’s moving house.', 'You can sit down. Not on that, that’s my uncle’s.'],
       shop: {
         vendor: 'receptator',
         stock: [
@@ -241,45 +264,41 @@ export default defineLife({
           { id: 'cucullus', count: 2 },
         ],
       },
+      // Nothing in her doorway was ever bought: it is all family.
       talk: {
-        greet: '(A woman in a good palla leans in a doorway, one hand on the jamb, watching the street as a cat watches a mouse hole.) Crispina. I buy and I sell. I don’t ask, and I’d take it kindly if you didn’t.',
+        flow: true,
+        greet: 'Don’t mind all this, it’s my cousin’s. He’s moving house.',
+        again: ['Mind the lamps. They’re my aunt’s.', 'Are you stopping? You can move that, it’s only my uncle’s.', 'It’s a bit full just now. We’ve had a wedding.'],
         topics: [
-          { ask: 'What do you buy?', say: 'Odds and ends. Whatever someone wants gone before dark. A pot, a lamp, a cloak, a pair of earrings that got lonely. I pay half what it’s worth; for half the trouble.' },
-          { ask: 'Isn’t it risky?', say: 'Receiving stolen goods earns the same penalty as stealing them, they say. I say a doorway is a doorway, and a woman standing in it is waiting for her husband. I have a great many husbands.' },
+          { ask: 'What do you buy?', say: 'Buy? I look after things. People have to go away, or there’s been a fire, and they say, Crispina, you’ve got a doorway. I give them a little something so they needn’t worry.' },
+          { ask: 'How many cousins have you got?', say: 'Ooh. Forty? There’s some I’ve only met the once, in the dark.' },
         ],
         news: 'Anything I should hear?',
-        choices: [
-          {
-            text: 'A coppersmith’s apprentice sold you a pot. A big bronze one.',
-            if: (c) => at(c, 'fence'),
-            goto: 'potAsk',
-          },
-        ],
+        bye: 'Goodbye.',
+        choices: [{ text: (c) => (questVar(c, POT, 'out') ? 'About that pot.' : 'A coppersmith’s boy sold you a pot. A big one.'), if: (c) => at(c, 'fence'), goto: 'potAsk' }],
         nodes: {
           potAsk: {
-            text: '(She doesn’t move from the doorway.) A pot. A man might say I know of a pot. I paid for it, fair, to a boy with the sweats. Ten denarii and it goes back to its master, nobody the wiser. Ten denarii, I’m not unreasonable, I paid him nearly two.',
+            text: (c) => (questVar(c, POT, 'out') ? 'My cousin’s pot? He’s still very fond of it.' : 'Sold me? No, that’s my cousin’s. He cooks for a lot of people.'),
             choices: [
-              { text: 'Ten denarii. Here.', enabled: (c) => c.denarii() >= 10, goto: 'potBought' },
-              { text: 'You’ll hand it over. Or I’ll make a lot of noise about what you do in this doorway.', check: { skill: 'rhetoric', difficulty: 40, kind: 'intimidate', label: 'Intimidate', pass: 'potScared', fail: 'potRefused' } },
-              { text: 'I’ll be back.', goto: 'hub' },
+              { text: 'Show me.', if: (c) => !questVar(c, POT, 'out'), goto: 'potShow' },
+              ...potChoices,
             ],
           },
+          potShow: { speaker: 'narrator', text: 'Somebody indoors pushes it out past her knees. The whole doorway lights up.', next: 'potPrice' },
+          potPrice: { text: 'He’d want ten denarii for it. He was brought up with that pot.', choices: potChoices },
           potBought: {
-            text: '(She counts it, twice, with her thumb, and a boy comes out of the dark with a bronze pot in his arms, wrapped in sacking.) A pleasure, citizen. Come again, with goods or with coin. Not with the vigiles.',
+            text: 'Take it by the handles. And if anybody asks you, it’s your cousin’s.',
             effects: (c) => {
               if (c.pay(10)) c.giveItem('olla-aenea');
             },
-            next: 'hub',
+            end: true,
           },
           potScared: {
-            text: '(Her eyes narrow, but her voice is level.) Another time I’d make you pay for that. Take it, and don’t take that tone to the doorway of anyone who has friends. Boy! The pot. The big one.',
+            text: 'Is there? He never told me that! You think you know people. Take it, take it, and don’t shout, there’s a man of the watch over the bakery.',
             effects: (c) => c.giveItem('olla-aenea'),
-            next: 'hub',
+            end: true,
           },
-          potRefused: {
-            text: 'Noise? In the Subura? Citizen, noise is what we have instead of drains. Ten denarii, or go and find a vigil with a long memory.',
-            next: 'hub',
-          },
+          potRefused: { text: 'A lot of people have hammers.', end: true },
         },
       },
       period: 'Receivers of stolen goods (receptatores) were punished like the thieves (Digest 47.16) [P]; doorway pawnbrokers [G]',

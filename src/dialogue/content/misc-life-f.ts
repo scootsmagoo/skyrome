@@ -6,6 +6,7 @@
  *   npc-fuscus-carcerum          fuscusLead                                   misc-hilara
  *   misc-hilara-tryphon          hilaraReturned (Tryphon takes the dog)       misc-hilara
  *   npc-cnaeus-aleator           cnaeusDebt, cnaeusPay                        misc-urna-aenea
+ *   npc-crocus                   cHandle, cHome, hEast, hNo, wHush            misc-urna-aenea
  *   npc-optio-vigilum            reportPotDone                                misc-urna-aenea
  *   dlg-bath-nicanor             sabShrug, sabFight, sabPaid                  misc-fur-balnearius
  *   dlg-bath-boy                 boyDone                                      misc-fur-balnearius
@@ -13,7 +14,7 @@
  *   dlg-bath-optio               reportSabinusDone                            misc-fur-balnearius
  */
 import { person } from '../../content/people';
-import { objectiveDone, rotate, stage } from '../../content/talk';
+import { objectiveDone, questVar, rotate, stage } from '../../content/talk';
 import { hilaraNear } from '../../quests/content/misc-hilara';
 import { givesAway } from '../../quests/play';
 import { defineDialogue, type DialogueContext } from '../types';
@@ -87,15 +88,19 @@ const hilaraReturn = defineDialogue({
 
 const cnaeus = person({
   id: 'npc-cnaeus-aleator',
-  greet: '(A man with a worn leather cup and a hopeful look sits against the wall, shaking something that rattles.) Cnaeus, and the bones are honest. I’m not. Care for a throw, citizen? Dicing’s illegal, they say. So is a lot of what goes on at the Silver Pig.',
+  // Everything is odds to him.
+  flow: true,
+  greet: 'Two to one you’re not here to play. …Look at your shoes. Four to one.',
+  again: ['Evens you sit down.', 'It’s cold, this wall. I had three to one it would be.', 'Don’t stand in the light, I can’t see what I’ve lost.'],
   topics: [
-    { ask: 'Do you win?', say: 'The bones are fair, which is the problem: fair means I lose as often as I win. A smart man would stop. I’ve thought about being smart. I’ve decided against it.' },
-    { ask: 'Who plays here?', say: 'Carters, porters, bakers’ boys, the odd freedman with a bad conscience. Sailors from the river, when there’s a ship in. Everyone, citizen. You’d be surprised who.' },
+    { ask: 'Do you win?', say: 'One time in three. I’ve told my wife that, I’ve shown her with beans. She says, which time is this?' },
+    { ask: 'Who plays here?', say: 'Carters, bakers’ boys. There was a priest. Seven to one against, a priest, and in he came.' },
   ],
+  bye: 'Goodbye.',
   news: 'Heard anything on the street?',
   choices: [
     {
-      text: 'You wouldn’t know of a coppersmith’s apprentice who plays here?',
+      text: 'Does a coppersmith’s boy play here?',
       if: (c) => inStage(c, POT, 'start') && !c.flag('felix-debt-known'),
       goto: 'cnaeusDebt',
     },
@@ -111,14 +116,12 @@ const cnaeus = person({
   ],
   nodes: {
     cnaeusDebt: {
-      text: 'The coppersmith’s boy? Felix! Ha. Owes me thirty asses, and a couple of others a good deal more. Thirty! I told him to bring it by the Nones or I’d send a friend round to Primus’s shop to explain. He said he had a way. They always have a way, citizen.',
+      text: 'Felix? He owes me thirty asses. He came in on the Nones with ten, and I’d have taken ten. I had it in my hand! And he says, double or nothing.',
       effects: (c) => c.setFlag('felix-debt-known', true),
-      next: 'hub',
+      next: 'cnaeusDebt2',
     },
-    cnaeusPay: {
-      text: '(He counts the coins twice, bites one, and puts them in his belt.) Thirty. Settled, and no hard feelings. Tell the boy he can sit at my wall again. Tell him to bring better luck.',
-      next: 'hub',
-    },
+    cnaeusDebt2: { text: 'It was nothing.', next: 'hub' },
+    cnaeusPay: { text: 'Thirty. I’d have given twenty to one against that. What’s the matter with you? Are you his mother?', next: 'hub' },
   },
 });
 
@@ -126,28 +129,109 @@ const cnaeus = person({
 
 const optio = person({
   id: 'npc-optio-vigilum',
-  greet: '(A broad man in a vigil’s leather cap, a hook on a pole leaning against the wall beside him, a bucket at his feet.) Optio Fabricius, of the Vigiles. If it’s fire, say so and run. If it’s a theft, say so and wait. If it’s a complaint, take a ticket.',
+  // He joined for the fires. It is always something else.
+  flow: true,
+  greet: 'Is it a fire? …No. You’d be out of breath. Theft or complaint, then. If it’s a complaint, there’s a bench.',
+  again: ['Is it a fire?', 'Can you smell that? …No, it’s supper.', 'If it’s a complaint, there’s a bench.'],
   topics: [
-    { ask: 'How do the Vigiles keep watch?', say: 'Seven cohorts, a thousand men each, two regions to a cohort. Buckets, hooks, blankets and a very long night. We keep the fires down, mostly, and the thieves a little further down than that.' },
-    { ask: 'Do you hear cases?', say: 'We catch them. The prefect hears them in the morning, and he hears ones against capsarii who steal at the baths, and slave-dealers who sell a lame man as a sound one. It’s a long list.' },
+    { ask: 'How do you keep watch?', say: 'We walk about and we smell the doors. Seven cohorts of us. Last night I smelled four hundred doors and it was onions.' },
+    { ask: 'Do you hear cases?', say: 'The prefect hears them, in the morning. I only write them down. I didn’t join to write things down. We’ve got a pump! It needs six men! It’s been out twice.' },
   ],
+  bye: 'Goodbye.',
   news: 'What’s the night been like?',
   choices: [
     {
-      text: 'I know where a stolen bronze pot is being sold: a doorway off the Argiletum.',
+      text: 'There’s a stolen pot in a doorway in the Argiletum.',
       if: (c) => inStage(c, POT, 'fence'),
       goto: 'reportPot',
     },
   ],
   nodes: {
-    reportPot: {
-      text: '(He picks up a wax tablet and a stylus.) A doorway. A woman. A pot. I’ll send two lads round with a sack, and she’ll say she knows nothing, and they’ll say she knows plenty. Wait here a moment.',
-      next: 'reportPotDone',
-    },
+    reportPot: { text: 'What’s it made of? …Bronze. Well, that won’t burn. All right, all right, we’ll go and get it.', next: 'reportPot2' },
+    reportPot2: { speaker: 'narrator', text: 'Two men go off with a sack and a lamp. They come back with the pot between them and somebody’s supper in it.', next: 'reportPotDone' },
     reportPotDone: {
-      text: '(Two vigiles go off into the dark. They are back before the lamp on the wall needs trimming, one carrying a sack that clinks.) There it is. Confiscated, and it goes back to its owner, which you may tell him, and the owner may tell you what he thinks it’s worth now. The woman’s been warned. She’ll say she’s warned. Mind how you go.',
-      next: 'hub',
+      text: 'She says it’s her cousin’s. They all say that. We’ve put a number on it, so it’ll be a bit less for the owner, tell him. You’ll have to carry it. The men have got to be back, in case.',
+      end: true,
     },
+  },
+});
+
+// ------------------------------------------------------------------ The Bronze Pot: the dyers' boy
+
+/** Crispina, with the player's hand on the pot. */
+const caught = defineDialogue({
+  id: 'urna-caught',
+  npcs: [],
+  start: () => 'p0',
+  nodes: {
+    p0: {
+      text: 'Put him down! Put it down, I mean. That’s my cousin’s!',
+      choices: [
+        { text: 'Ten denarii. Here.', enabled: (c) => c.denarii() >= 10, goto: 'potBought' },
+        { text: 'Which cousin?', goto: 'which' },
+        { text: '(Put it down.)', end: true },
+      ],
+    },
+    which: { text: 'The one with the pot!', end: true },
+    potBought: {
+      text: 'You only had to ask. Take it by the handles.',
+      effects: (c) => {
+        if (c.pay(10)) c.giveItem('olla-aenea');
+      },
+      end: true,
+    },
+  },
+});
+
+const headed = (c: DialogueContext) => !!questVar(c, POT, 'head');
+
+/** Crocus has been sent to look at Primus every morning. He talks to the player and to the whole street. */
+const crocus = defineDialogue({
+  id: 'npc-crocus',
+  npcs: ['npc-crocus'],
+  priority: 60,
+  start: (c) => (stage(c, POT) !== 'return' ? 'idle' : questVar(c, POT, 'boy') === 'with' ? 'w0' : headed(c) ? 'h0' : 'c0'),
+  nodes: {
+    c0: {
+      text: 'That’s ours! That’s our pot! Look, everybody, that’s it! They’ve got it!',
+      choices: [
+        { text: 'I’m taking it back to Primus.', goto: 'c1' },
+        { text: 'What pot?', goto: 'c1b' },
+      ],
+    },
+    c1: { text: 'Are you? Felix said that! He came past our door with it in a blanket, and I said, is that our pot, and he said, I’m just taking it back.', next: 'c2' },
+    c1b: { text: 'That’s what Felix said! He came past our door with it in a blanket, and I said, is that our pot, and he said, what pot?', next: 'c2' },
+    c2: {
+      text: 'And I believed him! They sent me round to Primus every morning after that. They said, don’t come home without a pot. I’ve been sleeping in the wool.',
+      choices: [
+        { text: 'Take the other handle.', goto: 'cHandle' },
+        { text: 'Go home.', goto: 'cHome' },
+      ],
+    },
+    cHandle: { text: 'Can I? Can I really? Mind out, everybody! Mind your backs! Dyers!', end: true },
+    cHome: { text: 'I can’t! I’ve told everybody now!', end: true },
+    // The player has it on their head.
+    h0: { text: 'Have you seen anybody with a pot? A big one, a bronze one. It’s about as big as… That’s a funny hat.', choices: [{ text: 'It’s from the East.', goto: 'hEast' }, { text: 'No. No pots.', goto: 'hNo' }] },
+    hEast: { text: 'Is it? It’s very shiny. I like it. …Well, if you do see one.', end: true },
+    hNo: { text: 'No. Nobody has. I’ve asked everybody in this street twice.', end: true },
+    // On the way, one on each handle.
+    w0: {
+      text: 'Is it heavy at your end? It isn’t at mine.',
+      choices: [
+        { text: 'Don’t say anything about Felix.', if: (c) => !questVar(c, POT, 'hushed'), goto: 'wFelix' },
+        { text: 'Lift, then.', end: true },
+      ],
+    },
+    wFelix: {
+      text: 'Why not? He said good morning to me!',
+      choices: [
+        { text: 'You can carry it in by yourself. In front of everybody.', goto: 'wHush' },
+        { text: 'He owes money.', goto: 'wOwes' },
+      ],
+    },
+    wOwes: { text: 'So do I! I owe four asses to a man with a dog, and I didn’t take anybody’s pot!', choices: [{ text: 'You can carry it in by yourself. In front of everybody.', goto: 'wHush' }, { text: 'Never mind.', end: true }] },
+    wHush: { text: 'By myself? With both handles? …All right. I won’t say a word. I’ll just walk in with it.', end: true },
+    idle: { text: (c) => rotate(c, '_crocus', ['We’ve got it! It’s ours! You can come and look at it, it’s full of blue.', 'Mind my hands, they come off on people.', 'I slept in a bed!']), end: true },
   },
 });
 
@@ -539,4 +623,4 @@ const report = defineDialogue({
   },
 });
 
-export default [fuscus, hilaraReturn, cnaeus, optio, sabinus, nicanor, boy, doorway, report];
+export default [fuscus, hilaraReturn, cnaeus, optio, caught, crocus, sabinus, nicanor, boy, doorway, report];

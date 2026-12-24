@@ -94,6 +94,9 @@ export function startTwin(game: Game, end: (how: ChaseEnd) => void): boolean {
   owner = game;
   jumped = 0;
   const route = way(game);
+  // He stands off at the corner, not at the player's elbow.
+  const me = game.player.position;
+  while (route.length > 5 && Math.hypot(route[0].x - me.x, route[0].z - me.z) < 14) route.shift();
   if (route.length < 5) return false;
   const face = (p: Point, q: Point) => Math.atan2(q.x - p.x, q.z - p.z);
   if (!stage(game, HE, route[0], face(route[0], game.player.position), 'stand') || !body(game, HE)) return false;

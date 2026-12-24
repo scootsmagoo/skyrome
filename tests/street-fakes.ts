@@ -74,6 +74,7 @@ export function street(fg: Pick<FakeGame, 'game' | 'step'>) {
       return () => void held.delete(id);
     },
     hush: () => {},
+    deadNamed: new Set<string>(),
     witnesses: () => [],
   };
   Object.assign(game, { population: pop, lights: { request: () => ({ remove() {} }) }, physics: { raycast: () => (walls.blocked ? {} : null), groundHeight: () => 0 } });
