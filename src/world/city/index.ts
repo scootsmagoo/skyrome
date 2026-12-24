@@ -32,8 +32,10 @@ import { buildStreetGraph, type StreetGraph } from './network';
 import { detailArea, inRects, planCity, rectsBounds, scaleBounds, type Bounds, type CityPlan } from './plan';
 import { K } from './raster';
 import { drawBurnedShop } from './burnedShop';
-import { planCommons } from './commons';
-import { drawPlot, drawRock, drawTerrace, plotTrees } from './commonsDraw';
+import { planOpenGround } from './commons';
+import { houseFronts, PIECE_R, planPieces } from './forecourtPieces';
+import { drawPiece, pieceSpots, pieceTrees } from './forecourtsDraw';
+import { drawFence, drawPlot, drawRock, drawTerrace, plotTrees } from './commonsDraw';
 import { BURNED_SHOP, shopPoint } from './data';
 import { cellAdder, cellKey, pavedLines, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
@@ -108,7 +110,7 @@ export async function buildCity(
   game: Game,
   atlas: typeof Atlas,
   hm: Heightmap,
-  opts: { extent: 'core' | 'city'; onProgress?: (f: number, label: string) => void; spawn?: THREE.Vector3Like },
+  opts: { extent: 'core' | 'city'; onProgress?: (f: number, label: string) => void; spawn?: THREE.Vector3Like; /** Where people stand and quests happen (game m): kept clear of street furniture. */ places?: readonly [number, number][] },
 ): Promise<void> {
   const report = opts.onProgress ?? (() => {});
   // `?city=0` skips the fabric (for measuring the rest of the world without it).
@@ -124,7 +126,7 @@ export async function buildCity(
   // Phones (gfx/mobileLite `area`): the plan, and so the far massing and streets, only within 450 m of the core.
   const { plan, area, inPlan, inHome, homeRects } = wholeCity(atlas, hm, { bounds: opts.extent === 'core' && lite.area ? scaleBounds(atlas.CORE_BOUNDS, 450) : undefined, detourRoads });
   // What is on the open ground between the blocks (the ground's wear follows its paths).
-  const commons = (plan.commons = planCommons(plan));
+  const commons = planOpenGround(plan, opts.places);
   stats.commons = commons.plots.length;
   // Trodden earth wherever the town stands: the terrain paints the ground between streets and houses.
   game.terrain?.markTown(townGround(plan));
@@ -167,12 +169,18 @@ export async function buildCity(
   const addWork = cellAdder(work.cells, STREET_CELL, inPlan);
   const life = lifeWork(plan, H, inPlan, addWork);
   work.spots.push(...life.spots);
+  // The paved ground between the streets and the walls: what stands on it, clear of the story's places and of house fronts.
+  const pieces = planPieces(plan, { clear: opts.places ?? [], busy: life.placed, fronts: houseFronts(blocks.flatMap((r) => r.layout?.lots ?? [])) }).filter((p) => inPlan(p.x, p.z));
+  for (const p of pieces) addWork(p.x, p.z, (b) => drawPiece(b, p, H), 'detail');
+  work.spots.push(...pieceSpots(pieces, H));
+  stats.forecourtPieces = pieces.length;
   { // The burned shop of chapter 2 is no house of the blocks: a shell drawn with the street.
     const [x, z] = shopPoint(0, BURNED_SHOP.d / 2);
     if (inPlan(x, z)) addWork(x, z, (b) => drawBurnedShop(b, H), 'base');
   }
   for (const p of commons.plots) addWork(p.x, p.z, (b) => drawPlot(b, p, H), 'detail');
   for (const t of commons.terraces) addWork(t.line[0][0], t.line[0][1], (b) => drawTerrace(b, t, H), 'detail');
+  for (const f of commons.fences) addWork(f.line[0][0], f.line[0][1], (b) => drawFence(b, f, H), 'detail');
   for (const r of commons.rocks) addWork(r.x, r.z, (b) => drawRock(b, r, H), 'detail');
   stats.lifeItems = Object.values(life.counts).reduce((a, b) => a + b, 0);
   const cells: CellRec[] = [];
@@ -222,7 +230,7 @@ export async function buildCity(
   await whenTexturesLoaded().catch(() => {});
   const trees = new TreeLayer({ near: 45, far: 1000, thinFrom: 200, minKeep: 0.12 });
   for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inHome, inHome)) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
-  for (const sp of [...life.trees, ...commons.trees, ...commons.plots.flatMap(plotTrees)]) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
+  for (const sp of [...life.trees, ...commons.trees, ...commons.plots.flatMap(plotTrees), ...pieceTrees(pieces)]) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
   const yardSpecies = ['fig', 'laurel', 'umbrella_pine', 'cypress', 'olive', 'fig'] as const;
   for (const r of blocks) {
     if (!r.layout) continue;
@@ -242,8 +250,8 @@ export async function buildCity(
       if (!inHome(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
-      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && (!plan.corridor(x, z) || commons.worn.has(g.index(x, z))) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
-      if (commons.taken[g.index(x, z)]) return false;
+      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && (!plan.corridor(x, z) || commons.worn.has(g.index(x, z))) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT || (c === K.MARGIN && commons.worn.has(g.index(x, z)));
+      if (commons.taken[g.index(x, z)] || plan.forecourts?.paved[g.index(x, z)]) return false;
       // Thinning out with the grass the terrain draws.
       return grassy && (!game.terrain || game.terrain.grassAt(x, z) > 0.25 + 0.5 * Math.abs(Math.sin(x * 12.9898 + z * 78.233)));
     },
@@ -281,7 +289,7 @@ export async function buildCity(
   // quays, walls): Rapier only sees colliders in ray casts after a step, and nothing has stepped the
   // world during the load yet (no bodies exist, so one step moves nothing).
   game.physics.step(1 / 60);
-  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: trees.trunkDiscs() });
+  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: [...trees.trunkDiscs(), ...pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] }))] });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
 

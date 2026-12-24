@@ -25,7 +25,9 @@ import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { Polygon, Vec2 } from '../../arch/fabric/types';
 import { KERB } from '../../core/traversal';
 import { LIFT } from './datum';
-import { K, distToPoly, polyBounds, pointInPoly } from './raster';
+import { fbm2 } from '../../arch/vegetation/geom';
+import { courtSquares, layForecourts } from './forecourts';
+import { K, distToPoly, offsetPoly, polyBounds, pointInPoly } from './raster';
 import { flightHeights, inRects, rectsBounds, type Bounds, type CityPlan, type PlanRoad, type PlanStreet, type PlanPiazza, type RetainingRun } from './plan';
 import type { HeightFn } from './massing';
 import type { LampDef } from './life';
@@ -490,9 +492,9 @@ export class PavingIndex {
 
   /**
    * The convex pieces, overlapping the box, of every surface that outranks `order` (never `self`):
-   * with `cores`, only the cores (no aprons) of those of its own rank.
+   * with `cores`, only the cores (no aprons) of those of its own rank ('all': of every rank).
    */
-  convs(minX: number, minZ: number, maxX: number, maxZ: number, order: number, self = -1, cores = false): Conv[] {
+  convs(minX: number, minZ: number, maxX: number, maxZ: number, order: number, self = -1, cores: boolean | 'all' = false): Conv[] {
     const B = PavingIndex.B;
     const out: Conv[] = [];
     let seen: Set<number> | null = null;
@@ -511,7 +513,7 @@ export class PavingIndex {
             if (seen.has(id)) continue;
             seen.add(id);
           }
-          const core = cores && Math.floor(s.order / 1e6) === rank ? s.core : null;
+          const core = cores === 'all' || (cores && Math.floor(s.order / 1e6) === rank) ? s.core : null;
           for (const c of core ?? this.piecesOf(s)) if (c.maxX >= minX && c.minX <= maxX && c.maxZ >= minZ && c.minZ <= maxZ) out.push(c);
         }
       }
@@ -1069,6 +1071,19 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     spec.apronStart = start;
     spec.apronEnd = end;
   }
+  // ---- the forecourts: what lies between the sidewalks and the walls runs in under both (forecourts.ts)
+  if (plan.forecourts) {
+    const under = new PavingIndex();
+    for (const l of plan.landmarkPolys) {
+      const p = offsetPoly(l.poly, -0.35);
+      if (p.length >= 3) under.add(RANK.block, p as Vec2[], 0);
+    }
+    const cut: ConformOpts['cut'] = (a, b, c, d) => [...pave.convs(a, b, c, d, 0, -1, 'all'), ...under.convs(a, b, c, d, 0)];
+    for (const box of courtSquares(plan)) {
+      const g = plan.grid;
+      add(g.x0 + ((box[0] + box[1]) / 2) * g.cell, g.z0 + ((box[2] + box[3]) / 2) * g.cell, T('forecourts', (b) => layForecourts(b, plan, H, box, { cut, ground, drop })));
+    }
+  }
   pave.pack();
 
   return { cells, junctions, spots, runs, lamps, carts, stairPaths };
@@ -1236,13 +1251,16 @@ export const COVER_MAX_GRADE = 0.4;
 
 /** The verge: from the last worn cell the mark falls by VERGE_FALL per metre, over VERGE m (so grass thins out into earth, never stops at a line). */
 export const VERGE = 7, VERGE_FALL = 0.045;
+/** Beside a garden wall and out in the country few feet leave the road: the grass comes in this many times as fast, unevenly. */
+export const GREEN_FALL = 2.6;
 
 /**
  * THE rule of what the ground is, everywhere in and round the town (docs/modules/city.md "Who owns the ground"):
  *
  *   the terrain owns the ground: trodden earth in the town, grass outside it, gravel or slabs on a monument's own pad;
  *   a street, a crossing or a square is laid on it (streetWork) and is one material from edge to edge;
- *   nothing else lays ground: no yard, scrap, margin or alley has a sheet of its own.
+ *   what lies between the sidewalks and the walls in town is paved by the plan's cells (forecourts.ts), and runs out under the earth;
+ *   nothing else lays ground: no yard, garden or alley has a sheet of its own.
  *
  * This is the terrain's half: how built-up each spot is (`Terrain.markTown`). 1 on the town's own ground
  * (yards, scraps, alleys, the strips beside the streets), a little less in the thin quarters and round the
@@ -1267,8 +1285,11 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
     }
   }
   // The verge, outwards: two sweeps of a chamfer.
-  const d1 = VERGE_FALL * g.cell, d2 = d1 * Math.SQRT2, nx = g.nx;
+  const nx = g.nx;
   const pull = (i: number, a: number, b: number, c: number, d: number) => {
+    const green = g.cls[i] === K.GARDEN || g.cls[i] === K.OUTSIDE;
+    // (the first step off the road is trodden like any other)
+    const d1 = VERGE_FALL * g.cell * (green && Math.max(mark[a], mark[b], mark[c], mark[d]) < 0.87 ? GREEN_FALL * (0.55 + 0.9 * fbm2((i % nx) * 0.21, Math.floor(i / nx) * 0.21, 44)) : 1), d2 = d1 * Math.SQRT2;
     const v = Math.max(mark[a] - d1, mark[b] - d1, mark[c] - d2, mark[d] - d2);
     if (v > mark[i]) mark[i] = v;
   };

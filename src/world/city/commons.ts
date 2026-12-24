@@ -17,7 +17,8 @@ import { Rng, hash2 } from '../../core/Rng';
 import { fbm2 } from '../../arch/vegetation/geom';
 import { landmarkPaved } from './landmarkPaving';
 import type { CityPlan } from './plan';
-import { components, K, type Pt } from './raster';
+import { PAVE_MAX_GRADE, planForecourts } from './forecourts';
+import { borderLines, components, K, type Pt } from './raster';
 import type { TreeSpot } from './vegetation';
 
 export const USES = [
@@ -47,6 +48,14 @@ export interface Terrace {
   line: Pt[];
   crop: 'vines' | 'greens' | 'none';
   seed: number;
+  /** It holds the foot of a bank back from a street. */
+  foot?: true;
+}
+/** What closes a yard off from the street: a fence or a low wall along its open side, with a way in at every path. */
+export interface Fence {
+  line: Pt[];
+  kind: 'wattle' | 'bars' | 'stone';
+  seed: number;
 }
 export interface Commons {
   /** One stretch of open ground: its middle, area (m²), the part of it too steep to build on, and what is on it. */
@@ -54,11 +63,14 @@ export interface Commons {
   plots: Plot[];
   rocks: Rock[];
   terraces: Terrace[];
+  fences: Fence[];
   trees: TreeSpot[];
   /** How trodden an open cell is (0..1), by cell index; other cells are not in it. */
   worn: Map<number, number>;
   /** Cells under a plot (and its rim). */
   taken: Uint8Array;
+  /** Level cells of the yards whose plots leave more than half of them lying about. */
+  thin: Set<number>;
 }
 
 /** m² of open ground that wants a reason. */
@@ -89,6 +101,9 @@ const FIT: Record<Use, { w: [number, number]; d: [number, number]; poor: number;
   fuel: { w: [4, 8], d: [4, 7], poor: 1.2, rich: 0.7 },
 };
 
+/** The part of a yard's level ground its plots must cover; under this it is paved instead. */
+const FILLED = 0.28;
+
 const WAY = new Set<number>([K.ROAD, K.STREET, K.PIAZZA]);
 
 /** The point (a, b) of a plot's frame in the world. */
@@ -97,14 +112,29 @@ export function plotPoint(p: Pick<Plot, 'x' | 'z' | 'rot'>, a: number, b: number
   return [p.x + c * a + s * b, p.z - s * a + c * b];
 }
 
-export function planCommons(plan: CityPlan): Commons {
+/**
+ * All the open ground of the plan: what is paved between the streets and the walls (forecourts.ts), and what the rest is used
+ * for. A yard that its plots do not fill is no yard: it is paved too. `clear`: where the story puts people and things (game m).
+ */
+export function planOpenGround(plan: CityPlan, clear: readonly Pt[] = []): Commons {
+  plan.forecourts = planForecourts(plan);
+  plan.commons = planCommons(plan, clear);
+  if (plan.commons.thin.size) {
+    plan.forecourts = planForecourts(plan, plan.commons.thin);
+    plan.commons = planCommons(plan, clear);
+  }
+  return plan.commons;
+}
+
+export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons {
   const g = plan.grid, { nx, cell } = g, A = cell * cell;
-  const out: Commons = { grounds: [], plots: [], rocks: [], terraces: [], trees: [], worn: new Map(), taken: new Uint8Array(g.cls.length) };
+  const out: Commons = { grounds: [], plots: [], rocks: [], terraces: [], fences: [], trees: [], worn: new Map(), taken: new Uint8Array(g.cls.length), thin: new Set() };
   const kept = plan.kept;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
-  const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !kept?.has(i) && !landmarkPaved(X(i), Z(i));
-  const N4 = [1, -1, nx, -nx], N8 = [...N4, nx + 1, nx - 1, -nx + 1, -nx - 1];
   const grade = (i: number) => Math.hypot(plan.hy[i + 1] - plan.hy[i - 1], plan.hy[i + nx] - plan.hy[i - nx]) / (2 * cell);
+  // (A monument's margin too steep to pave is a slope like the others.)
+  const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP || (g.cls[i] === K.MARGIN && !!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && (!kept?.has(i) || (!!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && !plan.forecourts?.paved[i] && !landmarkPaved(X(i), Z(i));
+  const N4 = [1, -1, nx, -nx], N8 = [...N4, nx + 1, nx - 1, -nx + 1, -nx - 1];
   const { labels, comps } = components(g, open);
 
   comps.forEach((cells) => {
@@ -112,7 +142,7 @@ export function planCommons(plan: CityPlan): Commons {
     if (area < MIN_AREA) return;
     const label = labels[cells[0]];
     const mine = (i: number) => labels[i] === label;
-    const doors = Array.from(cells).filter((i) => N4.some((k) => WAY.has(g.cls[i + k])));
+    const doors = Array.from(cells).filter((i) => N4.some((k) => WAY.has(g.cls[i + k]) || plan.forecourts?.paved[i + k]));
     if (doors.length * cell < 4) return;
     let mx = 0, mz = 0, st = 0;
     for (const i of cells) { mx += X(i); mz += Z(i); if (g.cls[i] === K.STEEP || grade(i) > STEEP) st++; }
@@ -125,6 +155,8 @@ export function planCommons(plan: CityPlan): Commons {
 
     const plots = quiet ? [] : layPlots(plan, cells, mine, doors, grade, rng, out);
     ground.plots = plots.length;
+    const level = Array.from(cells).filter((i) => grade(i) < LEVEL);
+    if (plots.reduce((a, p) => a + p.w * p.d, 0) < level.length * A * FILLED) for (const i of level) out.thin.add(i);
 
     // ---- where people walk: from the nearest street to every plot, and across between the streets
     const from = new Int32Array(cells.length).fill(-1), at = new Map<number, number>();
@@ -158,8 +190,8 @@ export function planCommons(plan: CityPlan): Commons {
       for (const b of [-1, -2, -3]) { const [x, z] = plotPoint(p, 0, b); const i = g.index(x, z); if (i >= 0 && at.has(i) && !out.taken[i] && dist[at.get(i)!] < Infinity) { best = i; break; } }
       if (best >= 0) back(best);
     }
-    // Across: from one door to the furthest one that can be walked to.
-    {
+    // Across: from one door to the furthest one that can be walked to (nobody walks along a bank).
+    if (plots.length || st < cells.length * 0.5) {
       const a = doors[rng.int(0, doors.length - 1)];
       bfs([a]);
       let far = a;
@@ -174,19 +206,19 @@ export function planCommons(plan: CityPlan): Commons {
       if (!w && N8.some((k) => out.taken[i + k] === 1)) w = 0.84;
       out.worn.set(i, w || 0.7 + 0.12 * fbm2(X(i) * 0.09, Z(i) * 0.09, 5));
     }
-    if (!quiet) dressSlope(plan, cells, grade, trod, rng, out, ground);
+    if (!quiet) { fenceOff(plan, cells, grade, trod, rng, out, ground); dressSlope(plan, cells, grade, trod, rng, out, ground, clear); }
   });
   // The story's squares and the landmarks' own ground: nothing is put there, but it is not swept earth from wall to wall
   // either. Trodden in patches and along the streets, weeds in the rest and along the foot of what stands on it.
   if (kept) for (const i of kept) {
-    if (g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP) continue;
+    if ((g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP) || out.worn.has(i)) continue;
     const way = N4.some((k) => WAY.has(g.cls[i + k])), foot = N8.some((k) => g.cls[i + k] === K.FREE || g.cls[i + k] === K.LANDMARK);
     out.worn.set(i, way ? 0.94 : 0.78 + 0.22 * Math.min(1, Math.max(0, (fbm2(X(i) * 0.11, Z(i) * 0.11, 8) - 0.34) / 0.26)) - (foot ? 0.1 : 0));
   }
   return out;
 }
 
-/** Plots square to the street, the biggest that fit first, a way of `GAP` m left round each. */
+/** Plots square to the street, the biggest that fit first, a way of a metre left round each. */
 function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolean, doors: number[], grade: (i: number) => number, rng: Rng, out: Commons): Plot[] {
   const g = plan.grid, { cell, nx } = g;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
@@ -216,17 +248,17 @@ function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolea
   const world = (u: number, v: number): Pt => [cu[0] * (u0 + u) + cv[0] * (v0 + v), cu[1] * (u0 + u) + cv[1] * (v0 + v)];
   const free = new Uint8Array(U * W);
   const good = (x: number, z: number) => { const i = g.index(x, z); return i >= 0 && mine(i) && grade(i) < LEVEL; };
-  const RIM = 1.3;
+  const RIM = 0.8;
   for (let v = 0; v < W; v++) for (let u = 0; u < U; u++) {
     const [x, z] = world(u + 0.5, v + 0.5);
     if (good(x, z) && good(x + RIM, z) && good(x - RIM, z) && good(x, z + RIM) && good(x, z - RIM)) free[v * U + u] = 1;
   }
   const plots: Plot[] = [];
-  const most = Math.min(14, Math.max(1, Math.round((cells.length * cell * cell) / 170)));
+  const most = Math.min(14, Math.max(2, Math.round((cells.length * cell * cell) / 60)));
   const run = new Int16Array(U);
   for (let n = 0; n < most; n++) {
     // (each plot has its own notion of big, so they do not come out alike)
-    const capW = rng.range(8, 15.9), capD = rng.range(7, 13);
+    const capW = rng.range(10, 15.9), capD = rng.range(9, 13);
     let best: { u: number; v: number; w: number; d: number; s: number } | null = null;
     run.fill(0);
     for (let v = 0; v < W; v++) for (let u = 0; u < U; u++) {
@@ -241,7 +273,7 @@ function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolea
     }
     if (!best) break;
     const { u, v, w, d } = best;
-    for (let b = Math.max(0, v - 2); b < Math.min(W, v + d + 2); b++) for (let a = Math.max(0, u - 2); a < Math.min(U, u + w + 2); a++) free[b * U + a] = 0;
+    for (let b = Math.max(0, v - 1); b < Math.min(W, v + d + 1); b++) for (let a = Math.max(0, u - 1); a < Math.min(U, u + w + 1); a++) free[b * U + a] = 0;
     // Its front is the side nearest a street.
     const near = (p: Pt) => Math.min(...doors.map((i) => Math.hypot(X(i) - p[0], Z(i) - p[1])));
     const sides = [
@@ -254,7 +286,7 @@ function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolea
     const [cx, cz] = world(u + w / 2, v + d / 2);
     const rich = wealthAt(plan, cx, cz);
     const away = (k: Use) => out.plots.reduce((m, p) => (p.use === k ? Math.min(m, Math.hypot(p.x - cx, p.z - cz)) : m), Infinity);
-    const could = fit(side).map((k) => ({ k, far: away(k), p: FIT[k].poor + (FIT[k].rich - FIT[k].poor) * rich }));
+    const could = fit(side).map((k) => ({ k, far: away(k), p: (FIT[k].poor + (FIT[k].rich - FIT[k].poor) * rich) * ((Math.min(side.w, FIT[k].w[1]) * Math.min(side.d, FIT[k].d[1])) / (side.w * side.d)) ** 3 }));
     const fresh = could.filter((c) => c.far > APART);
     const use = fresh.length ? rng.weighted(fresh.map((c) => [c.k, c.p / (1 + 3 * out.plots.filter((p) => p.use === c.k).length)] as const)) : could.sort((a, b) => b.far - a.far)[0].k;
     const F = FIT[use], pw = Math.min(side.w, F.w[1]), pd = Math.min(side.d, F.d[1]);
@@ -273,11 +305,13 @@ function wealthAt(plan: CityPlan, x: number, z: number) {
 }
 
 /** Rock and scrub, or terraces with vines and greens, on what is too steep for a plot; the odd bush in the weeds. */
-function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => number, trod: Set<number>, rng: Rng, out: Commons, ground: Commons['grounds'][number]) {
+function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => number, trod: Set<number>, rng: Rng, out: Commons, ground: Commons['grounds'][number], story: readonly Pt[]) {
   const g = plan.grid, { cell, nx } = g;
+  const here = story.filter((p) => Math.hypot(p[0] - ground.x, p[1] - ground.z) < 160);
   const free = (x: number, z: number, r: number) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => { const i = g.index(x + a, z + b); return i >= 0 && out.worn.has(i) && !out.taken[i] && !trod.has(i); });
   const last: Pt[] = [];
-  const clear = (x: number, z: number, r: number) => last.every((p) => Math.hypot(p[0] - x, p[1] - z) > r);
+  const off = (x: number, z: number) => here.every((p) => Math.hypot(p[0] - x, p[1] - z) > 2.4);
+  const clear = (x: number, z: number, r: number) => off(x, z) && last.every((p) => Math.hypot(p[0] - x, p[1] - z) > r);
   const fall = (x: number, z: number): Pt | null => {
     const i = g.index(x, z);
     if (i < 0) return null;
@@ -285,6 +319,30 @@ function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => num
     return l / (2 * cell) > STEEP * 0.8 && l / (2 * cell) < 0.62 ? [-gx / l, -gz / l] : null;
   };
   const wild = WILD.some(([x, z, r]) => Math.hypot(ground.x - x, ground.z - z) < r) || rng.chance(0.3);
+  // The foot of the bank, where it comes down to a street or to paving: a dry wall holds it, but where a path or steps go up.
+  const stairs = (i: number) => g.cls[i] === K.STREET && !!plan.streets[g.owner[i]]?.steps.some(Boolean);
+  const below = (i: number) => (g.cls[i] === K.ROAD || g.cls[i] === K.STREET || g.cls[i] === K.PIAZZA || !!plan.forecourts?.paved[i]) && !stairs(i);
+  const bank = Array.from(cells).filter((i) => !trod.has(i) && !out.taken[i] && (grade(i) > STEEP * 0.75 || [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1].some((k) => grade(i + k) > PAVE_MAX_GRADE)));
+  for (const line of borderLines(g, bank, below)) {
+    // (uphill of it, by a step at least, and out of the way of the paths)
+    const runs: Pt[][] = [[]];
+    line.forEach((p, k) => {
+      const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n: Pt = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+      const q: Pt = [p[0] + n[0] * 0.5, p[1] + n[1] * 0.5], i = g.index(p[0] + n[0] * 2.4, p[1] + n[1] * 2.4), j = g.index(p[0] - n[0], p[1] - n[1]), t = g.index(p[0] + n[0], p[1] + n[1]);
+      if (i >= 0 && j >= 0 && t >= 0 && off(q[0], q[1]) && out.worn.has(g.index(q[0], q[1])) && plan.hy[i] - plan.hy[j] > 0.55 && !trod.has(t) && !out.taken[t]) runs[runs.length - 1].push(q); else if (runs[runs.length - 1].length) runs.push([]);
+    });
+    for (const r of runs) {
+      let long = 0;
+      for (let k = 0; k + 1 < r.length; k++) long += Math.hypot(r[k + 1][0] - r[k][0], r[k + 1][1] - r[k][1]);
+      if (long < 5) continue;
+      ground.slope++;
+      // Nobody walks behind it: weeds.
+      for (const [x, z] of r) { const c = g.index(x, z); for (const k of [0, 1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1]) if (out.worn.has(c + k) && !trod.has(c + k)) out.worn.set(c + k, Math.min(out.worn.get(c + k)!, 0.74)); }
+      last.push(...r);
+      // (a piece to a street cell's work, so it is built where it is seen from)
+      for (let k = 0; k + 1 < r.length; k += 11) out.terraces.push({ line: r.slice(k, k + 12), crop: rng.weighted([['greens', 1], ['none', 1.6], ['vines', 0.5]] as const), seed: rng.int(0, 1e9), foot: true });
+    }
+  }
   const spot = (i: number): Pt => [g.x0 + ((i % nx) + rng.next()) * cell, g.z0 + (Math.floor(i / nx) + rng.next()) * cell];
   if (!wild) for (const i of cells) {
     if (grade(i) < STEEP || !rng.chance(0.3)) continue;
@@ -326,5 +384,26 @@ function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => num
       out.trees.push({ species: rng.pick(['laurel', 'fig', 'oleander'] as const), x, z, scale: rng.range(0.28, 0.5) });
       last.push([x, z]);
     }
+  }
+}
+
+/** A yard is closed to the street it opens on, but where a path goes in. */
+function fenceOff(plan: CityPlan, cells: Int32Array, grade: (i: number) => number, trod: Set<number>, rng: Rng, out: Commons, ground: Commons['grounds'][number]) {
+  const g = plan.grid;
+  if (!ground.plots || ground.area * (1 - ground.steep) < 100) return;
+  const way = (i: number) => g.cls[i] === K.ROAD || g.cls[i] === K.STREET || g.cls[i] === K.PIAZZA || !!plan.forecourts?.paved[i];
+  const level = Array.from(cells).filter((i) => grade(i) < STEEP);
+  const kind = rng.weighted([['stone', 1.2], ['wattle', 1], ['bars', 0.6]] as const);
+  for (const line of borderLines(g, level, way)) {
+    const runs: Pt[][] = [[]];
+    line.forEach((p, k) => {
+      const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n: Pt = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+      // (just inside; a gap at the mouth of every path)
+      const q: Pt = [p[0] + n[0] * 0.45, p[1] + n[1] * 0.45], i = g.index(p[0] + n[0], p[1] + n[1]);
+      let mouth = i < 0;
+      if (i >= 0) for (const c of [0, 1, -1, g.nx, -g.nx]) if (trod.has(i + c)) mouth = true;
+      if (!mouth && out.worn.has(g.index(q[0], q[1]))) runs[runs.length - 1].push(q); else if (runs[runs.length - 1].length) runs.push([]);
+    });
+    for (const r of runs) if (r.length >= 3) for (let k = 0; k + 1 < r.length; k += 9) out.fences.push({ line: r.slice(k, k + 10), kind, seed: rng.int(0, 1e9) });
   }
 }
