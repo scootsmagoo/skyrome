@@ -37,6 +37,8 @@ export const FRAME = {
   /** The view's lag behind a foe locked on (s): he hops about, the picture need not. */
   lag: 0.2,
   rise: 1.5,
+  /** Height (rad) when a wall leaves no room behind the player. */
+  over: 0.8,
   /** The walls are looked at this often (s). */
   every: 0.2,
 } as const;
@@ -124,7 +126,7 @@ export class FightCamera {
       const leaving = Math.abs(off) > 1.2 && (p.velocity.x * dx + p.velocity.z * dz) / d < -1.5;
       const free = now - this.lookedAt >= FRAME.handsOff && !leaving;
       // A view that already shows him past the player's back stays as it is; else round to the shoulder's side.
-      const seen = Math.abs(off) < 0.5 && lookFrom(scene, this.open, off, scene.up).foe >= 0.75;
+      const seen = Math.abs(off) < 0.5 && lookFrom(scene, this.open, off, scene.up).foe > 0.99;
       this.look(scene, rig, seen ? off : nominal, now);
       if (free) {
         const want = this.shot ? this.shot.off : seen ? off : nominal;
@@ -195,7 +197,8 @@ export class FightCamera {
   /** Height and downward look, eased; the look follows from where the camera really stands. */
   private raise(rig: CameraRig | null, dt: number, s: ShotScene) {
     if (!rig) return;
-    const up = this.shot?.up ?? s.up;
+    // Pushed into the player's back by a wall between two looks at the walls: up at once, over the heads.
+    const up = Math.max(this.shot?.up ?? s.up, rig.currentDist < SHOT.near ? FRAME.over : 0);
     // Coming out of a corner it stays up until there is room behind the player again, or he is lost under it.
     const close = rig.currentDist < SHOT.near * 1.35;
     ease(rig, 'lift', Math.max(up + FRAME.pitch, close ? rig.lift : -1), dt, 1 / FRAME.ease);
