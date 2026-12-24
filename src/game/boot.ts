@@ -121,6 +121,7 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   await buildRome(game, { extent: params.extent, onProgress: (f, label) => loading.progress(0.04 + f * 0.82, label) });
   loading.progress(0.88, 'Fetching the marble');
   await whenTexturesLoaded().catch(() => {});
+  await clearUp();
   game.time.restore({ totalHours: params.quick ? START_HOUR : TITLE_HOUR });
   installSky(game);
   // The city's programs start compiling now, in the browser's own time, while the people are made (with the sky's

@@ -271,6 +271,7 @@ export async function buildCity(
   const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: trees.trunkDiscs() });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
+  await clearUp();
 
   // ---- 7. lamps (wall torches of the detailed blocks, shrine and fountain lamps, stall lamps)
   const lamps = game.addSystem(new CityLamps(game));
@@ -311,7 +312,8 @@ export async function buildCity(
   const spawn = opts.spawn ?? guessSpawn(atlas, H);
   if (spawn) {
     const t1 = performance.now();
-    service.prime(spawn);
+    await streamer.primeInPeace(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
+    service.prime(spawn); // (what stands on the ground there; the streamer has nothing left to do)
     stats.primeMs = performance.now() - t1;
     await clearUp();
   }
