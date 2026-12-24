@@ -424,6 +424,8 @@ function dropBundle(q: QuestContext) {
     id: 'bath-bundle', at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A bundle in a bath towel',
     use: () => pickUp(q),
   });
+  q.reveal('pick');
+  q.completeObjective('bundle');
 }
 
 function pickUp(q: QuestContext) {
@@ -452,7 +454,7 @@ function handover(q: QuestContext) {
     .at(12.2, () => {
       ears = null;
       unstageBoy(g);
-      if (q.stage === 'follow') q.completeObjective('bundle');
+      if (q.stage === 'follow') q.setStage('choose');
     })
     .start();
 }
@@ -608,7 +610,10 @@ export default defineQuest({
     follow: {
       journal: 'A boy came out with a bundle on his shoulder and set off up the street. I went after him.',
       // No marker on him: he is a boy with a sack on his shoulder, and the player has eyes.
-      objectives: [{ id: 'bundle', text: 'See where the boy takes the bundle, without being seen' }],
+      objectives: [
+        { id: 'bundle', text: 'See where the boy takes the bundle, without being seen' },
+        { id: 'pick', text: 'Pick up the bundle he let go of', hidden: true },
+      ],
       onEnter: (q) => {
         attend(q);
         q.vars.leg = 0;

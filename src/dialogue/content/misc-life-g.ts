@@ -310,7 +310,7 @@ const caught = defineDialogue({
   priority: 85,
   start: (c) => {
     const s = stage(c, TESS);
-    if (s === 'follow') return questVar(c, TESS, 'ran') ? 'k0' : 't0';
+    if (s === 'follow' || s === 'run') return questVar(c, TESS, 'ran') ? 'k0' : 't0';
     return s === 'minted' && questVar(c, TESS, 'read') ? 'f0' : '';
   },
   nodes: {

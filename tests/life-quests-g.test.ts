@@ -318,7 +318,7 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
     const w = world();
     toLucrio(w);
     w.rpg.quests.state(TESS)!.vars.ran = true;
-    w.rpg.quests.setStage(TESS, 'follow');
+    w.rpg.quests.setStage(TESS, 'run');
     talk(w, LUCRIO, 'Do you want a hand');
     close(w);
     expect(moulds(w)).toBe(1);
@@ -420,11 +420,11 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
   });
 
   it('old saves: the first version’s "follow" has got him home; one saved while he ran with the sack starts again at the dice', () => {
-    for (const [vars, stage] of [[{}, 'yard'], [{ leg: 1, ran: true }, 'lucrio']] as const) {
+    for (const [from, vars, stage] of [['follow', {}, 'yard'], ['follow', { leg: 1, ran: true }, 'lucrio'], ['run', { leg: 1, ran: true }, 'lucrio'], ['run', { leg: 1, ran: true, bx: 1, bz: 1 }, 'run']] as const) {
       const w = world();
       toLucrio(w);
       const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
-      Object.assign(saved.states[TESS], { stage: 'follow', vars });
+      Object.assign(saved.states[TESS], { stage: from, vars });
       const w2 = world();
       w2.rpg.quests.restore(saved);
       w2.events.emit('save:loaded', {} as never);

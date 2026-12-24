@@ -623,5 +623,14 @@ describe('The Bath Thief', () => {
       w3.events.emit('save:loaded', { slot: 'test' } as never);
       expect(status(w3, BATH)?.stage).toBe('choose');
     }
+    // He has let go of the bundle: the quest says to pick it up, not to follow a boy who has gone.
+    const w4 = await world(14);
+    old.vars = { leg: 2, bx: 3, bz: 4 };
+    w4.rpg.quests.restore(saved);
+    w4.events.emit('save:loaded', { slot: 'test' } as never);
+    const open = w4.rpg.quests.objectives(BATH).filter((o) => o.active && !o.done);
+    expect(open.map((o) => o.id)).toEqual(['pick']);
+    w4.rpg.inventory.add('fascis-palliorum', 1, { source: 'quest' });
+    expect(status(w4, BATH)?.stage).toBe('choose');
   });
 });
