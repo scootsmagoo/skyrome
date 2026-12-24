@@ -34,7 +34,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', armor: { helmet: { kind: 'vigiles-cap' } }, weapon: 'torch',
     },
     combat: archetype('vigil', { kit: 1 }, { name: 'Sebaciarius of the Vigiles', loot: 'vigil' }),
-    barks: ['Fourth year in the watch. Two more and I’m a citizen. Two more!', 'Lamp out? Good. Lamp lit? Mind it.', 'Beans tonight, friend. Ghosts about. Stay in.', 'Quis est? Oh. Just you. Walk on.'],
+    barks: ['Is that lamp out? …Is it going to be?', 'I can smell that. What have you got on?', 'Who’s there? Say something. …All right, not that.', 'Two more years of this, and I’m a citizen.'],
     tags: ['vigil', 'law', 'soldier', 'dignitas:latinus-iunianus'],
   },
 ];

@@ -470,7 +470,9 @@ const ianitor = defineDialogue({
   nodes: {
     n0: { text: 'It’s shut. Come in under here, if you’re stopping. Don’t stand out there.', choices: night() },
     // The hawk (it has grown).
-    nHawk: { text: 'It’s that hawk. It’s had a child, off the Aventine.', choices: [{ text: 'Whose child?', goto: 'nHawk2' }, { text: 'I was there. There wasn’t a hawk.', goto: 'nHawk3' }, { text: 'It’s night.', goto: 'nHawk4' }] },
+    nHawk: {
+      text: (c) => (c.flag('hawk-saw') === 'lamb' ? 'It’s that hawk. It’s finished with lambs. It’s had a child, off the Aventine.' : c.flag('hawk-saw') === 'east' ? 'It’s that hawk. It went east, and it’s come back. It’s had a child, off the Aventine.' : 'It’s that hawk. It’s had a child, off the Aventine.'),
+      choices: [{ text: 'Whose child?', goto: 'nHawk2' }, { text: 'I was there. There wasn’t a hawk.', goto: 'nHawk3' }, { text: 'It’s night.', goto: 'nHawk4' }] },
     nHawk2: { text: 'They’re not saying.', choices: night() },
     nHawk3: { text: 'That’s what they’ve told you to say.', choices: night() },
     nHawk4: { text: 'Well, then. You wouldn’t see it.', choices: night() },
@@ -574,7 +576,7 @@ const lycus = defineDialogue({
 
 // ------------------------------------------------------------------ the landlord's man counts the lamp shop
 
-const HOW_MANY = (c: DialogueContext) => (c.flag('gemellus-revealed') ? 'Somebody upstairs is humming.' : 'There is a pair of boots at the top of the stairs, with the toes up.');
+const HOW_MANY = (c: DialogueContext) => (c.flag('gemellus-home') ? 'Somebody upstairs is humming.' : 'There is a pair of boots at the top of the stairs, with the toes up.');
 const heads = defineDialogue({
   id: 'mq06-heads',
   npcs: [],
@@ -584,8 +586,8 @@ const heads = defineDialogue({
     k1: { speaker: HELPIS, text: 'There’s two.', next: 'k2' },
     k2: { speaker: 'narrator', text: HOW_MANY, next: 'k3' },
     k3: { text: 'What’s that?', next: 'k4' },
-    k4: { speaker: HELPIS, text: (c) => (c.flag('gemellus-revealed') ? 'That’s the kiln.' : 'They’re drying.'), next: 'k5' },
-    k5: { speaker: FUSCUS, text: (c) => (c.flag('gemellus-revealed') ? 'The kiln’s out.' : 'There’s feet in them.'), next: 'k6' },
+    k4: { speaker: HELPIS, text: (c) => (c.flag('gemellus-home') ? 'That’s the kiln.' : 'They’re drying.'), next: 'k5' },
+    k5: { speaker: FUSCUS, text: (c) => (c.flag('gemellus-home') ? 'The kiln’s out.' : 'There’s feet in them.'), next: 'k6' },
     k6: {
       text: 'And who’s this?',
       choices: [
