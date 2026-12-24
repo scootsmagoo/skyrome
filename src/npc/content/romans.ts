@@ -33,7 +33,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-hilario',
     name: 'Marcus Valerius Hilario',
-    title: 'Pearl-seller (Porticus Margaritaria)',
+    title: 'Pearl-seller',
     home: 'porticus-margaritaria',
     schedule: [
       { from: at('h2'), at: 'porticus-margaritaria', activity: 'work' },
@@ -75,7 +75,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-lurco',
     name: 'Publius Naevius Lurco',
-    title: 'Cattle dealer of the Forum Boarium',
+    title: 'Cattle dealer',
     home: 'forum-boarium',
     schedule: [
       { from: at('h1'), at: 'forum-boarium', activity: 'work' }, // sales; two bruisers follow him

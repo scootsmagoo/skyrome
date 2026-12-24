@@ -13,7 +13,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-euhodus',
     name: 'Tiberius Claudius Euhodus',
-    title: 'Arms dealer (Sacra Via)',
+    title: 'Arms dealer',
     home: 'taberna-armorum',
     schedule: [
       { from: at('h1'), at: 'taberna-armorum', activity: 'work' },
@@ -82,7 +82,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-philetus',
     name: 'Marcus Pomponius Philetus',
-    title: 'Aedituus of the Temple of Castor',
+    title: 'Keeper of Castor’s temple',
     home: 'temple-castor-pollux:front',
     schedule: [
       { from: at('h1'), at: 'temple-castor-pollux:front', activity: 'work' }, // opens the doors (on the Lemuria: stands at the shut doors)
@@ -108,7 +108,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-demetrius',
     name: 'Demetrius of Tralles',
-    title: 'Physician (Basilica Paulli)',
+    title: 'Doctor',
     home: 'tabernae-aemiliae',
     schedule: [
       { from: at('h2'), at: 'tabernae-aemiliae', activity: 'work' },
@@ -131,7 +131,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-tryphon',
     name: 'Tryphon',
-    title: 'Barber (Basilica Paulli)',
+    title: 'Barber',
     home: 'tabernae-aemiliae',
     schedule: [
       { from: at('h1'), at: 'tabernae-aemiliae', activity: 'work' },
@@ -180,7 +180,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-zethus',
     name: 'Marcus Lucretius Zethus',
-    title: 'Vicomagister of the Vicus Tuscus',
+    title: 'Minister of the street’s altar',
     home: 'compitum-vici-tusci',
     schedule: [
       { from: at('h1'), at: 'compitum-vici-tusci', activity: 'pray' },
@@ -229,7 +229,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-cerinthus',
     name: 'Cerinthus',
-    title: 'Fuller of the Velabrum',
+    title: 'Fuller',
     home: 'fullonica-velabri',
     schedule: [
       { from: at('h1'), at: 'fullonica-velabri', activity: 'work' },
@@ -253,7 +253,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-zenon',
     name: 'Zenon of Seleucia',
-    title: 'Astrologer (mathematicus)',
+    title: 'Astrologer',
     home: 'astrologi-circi',
     schedule: [
       { from: at('v3'), at: 'astrologi-circi', activity: 'sleep' },
@@ -277,7 +277,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-arruns',
     name: 'Arruns',
-    title: 'Haruspex of the Circus booths',
+    title: 'Reader of livers',
     home: 'astrologi-circi',
     schedule: [
       { from: at('h2'), at: 'astrologi-circi', activity: 'sit' },
@@ -298,7 +298,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-philadelphus',
     name: 'Philadelphus',
-    title: 'Baker of the Velabrum',
+    title: 'Baker',
     home: 'pistrinum-velabri',
     schedule: [
       { from: at('v3'), at: 'pistrinum-velabri', activity: 'work' }, // bakers work at night (Martial 12.57)
@@ -322,7 +322,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-fadia',
     name: 'Fadia Musa',
-    title: 'Perfumer of the Vicus Tuscus',
+    title: 'Perfume seller',
     home: 'seplasia-vici-tusci',
     schedule: [
       { from: at('h2'), at: 'seplasia-vici-tusci', activity: 'work' },
@@ -348,7 +348,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-dama',
     name: 'Lucius Novius Dama',
-    title: 'Innkeeper of the Inn at the Starting Gates',
+    title: 'Innkeeper',
     home: 'caupona-carcerum',
     schedule: [
       { from: at('v3'), at: 'caupona-carcerum', activity: 'sleep' },
@@ -370,7 +370,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-hermogenes',
     name: 'Hermogenes',
-    title: 'Banker (Basilica Paulli)',
+    title: 'Money-changer',
     home: 'tabernae-aemiliae',
     schedule: [
       { from: at('h2'), at: 'tabernae-aemiliae', activity: 'work' },
@@ -394,7 +394,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-tychicus',
     name: 'Tiberius Claudius Tychicus',
-    title: 'Clothier in the Horrea Agrippiana',
+    title: 'Clothes seller',
     home: 'taberna-vestiarii',
     schedule: [
       { from: at('h2'), at: 'taberna-vestiarii', activity: 'work' },

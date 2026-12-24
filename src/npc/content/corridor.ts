@@ -37,7 +37,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-crescens',
     name: 'Crescens',
-    title: 'Vigil of the 5th Cohort (night patrol)',
+    title: 'Night watch',
     faction: 'vigiles',
     home: 'capena-statio',
     // Night beat from sunset to dawn along the gate, the shrine, the street sweepers and the Circus shrine; asleep by day.
@@ -61,7 +61,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-miles-valens',
     name: 'Valens',
-    title: 'Soldier of the Urban Cohorts (gate post)',
+    title: 'Soldier at the gate',
     faction: 'cohortes-urbanae',
     rank: 'miles',
     home: 'capena-statio',
@@ -87,7 +87,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-miles-severus',
     name: 'Severus',
-    title: 'Soldier of the Urban Cohorts (day patrol)',
+    title: 'Soldier on patrol',
     faction: 'cohortes-urbanae',
     rank: 'miles',
     home: 'capena-statio',
@@ -113,7 +113,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-gaudens',
     name: 'Gaudens',
-    title: 'Street sweeper (a slave of the aediles)',
+    title: 'Street sweeper',
     home: 'via-scopator',
     schedule: shift('via-scopator', 'sweep', 'v4', 'h12'),
     dialogue: 'npc-gaudens',
@@ -237,7 +237,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-niger',
     name: 'Sextus Niger',
-    title: 'Sausage seller (botularius)',
+    title: 'Sausage seller',
     home: 'circi-botularius',
     schedule: shift('circi-botularius', 'work', 'h1', 'v1'),
     dialogue: 'npc-niger',
@@ -289,7 +289,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-chaerea',
     name: 'Chaerea',
-    title: 'Schoolmaster (litterator)',
+    title: 'Schoolmaster',
     home: 'schola-viae',
     schedule: shift('schola-viae', 'talk', 'h1', 'h6', 0.4),
     dialogue: 'npc-chaerea',
@@ -307,7 +307,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-sabinus',
     name: 'Sabinus',
-    title: 'Water carrier (aquarius)',
+    title: 'Water carrier',
     home: 'via-aquarius',
     schedule: shift('via-aquarius', 'work', 'v4', 'h12'),
     dialogue: 'npc-sabinus',
@@ -361,7 +361,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-aufidia',
     name: 'Aufidia',
-    title: 'Matron with a child, at the crossroads shrine',
+    title: 'Mother, at the shrine',
     home: 'compitum-capenae',
     schedule: shift('compitum-capenae', 'pray', 'h1', 'h5'),
     dialogue: 'npc-aufidia',
@@ -378,7 +378,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-hilarus',
     name: 'Hilarus',
-    title: 'Lamp-tender of the Vicus Tuscus (a slave of the street)',
+    title: 'Lamp-tender',
     home: 'seplasia-vici-tusci',
     // Snuffs the street lamps of the Vicus Tuscus at first light and trims them at dusk.
     schedule: [
@@ -401,7 +401,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-licinia',
     name: 'Licinia',
-    title: 'Garland seller at the head of the Vicus Tuscus',
+    title: 'Garland seller',
     home: 'via-tusci-alta',
     schedule: shift('via-tusci-alta', 'stand', 'h1', 'v1'),
     dialogue: 'npc-licinia',

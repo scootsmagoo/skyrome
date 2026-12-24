@@ -24,7 +24,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-glaucus',
     name: 'Glaucus',
-    title: 'Doctor of the Ludus Magnus',
+    title: 'Trainer',
     faction: 'ludus-magnus',
     rank: 'rudiarius',
     home: 'ludus-cellae',
@@ -53,7 +53,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-celer',
     name: 'Sextus Attius Celer',
-    title: 'Procurator of the Ludus Magnus',
+    title: 'Manager of the school',
     faction: 'ludus-magnus',
     home: 'lanista',
     schedule: [
@@ -76,7 +76,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-hermippus',
     name: 'Hermippus of Cos',
-    title: 'Physician of the Ludus',
+    title: 'Doctor at the school',
     faction: 'ludus-magnus',
     home: 'medicus',
     schedule: [
@@ -101,7 +101,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-successus',
     name: 'Successus',
-    title: 'Keeper of the Ludus armory',
+    title: 'Keeper of the arms store',
     faction: 'ludus-magnus',
     home: 'armory',
     schedule: [
@@ -131,7 +131,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-asiaticus',
     name: 'Asiaticus',
-    title: 'Summa rudis (chief referee)',
+    title: 'Chief referee',
     faction: 'ludus-magnus',
     home: 'ludus-cellae',
     schedule: [
@@ -157,7 +157,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-pullus',
     name: 'Pullus',
-    title: 'Tiro of the Ludus',
+    title: 'New recruit',
     faction: 'ludus-magnus',
     rank: 'tiro',
     home: 'ludus-cellae',
@@ -178,7 +178,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-auctus',
     name: 'Auctus',
-    title: 'Thraex (veteranus)',
+    title: 'Gladiator, curved sword',
     faction: 'ludus-magnus',
     rank: 'veteranus',
     home: 'ludus-cellae',
@@ -201,7 +201,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-nereus',
     name: 'Nereus',
-    title: 'Retiarius, victor of 31',
+    title: 'Gladiator, net and trident',
     faction: 'ludus-magnus',
     rank: 'palus-secundus',
     home: 'ludus-cellae',
