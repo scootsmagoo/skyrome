@@ -346,6 +346,8 @@
       (L.talk ??= []).push(node);
       answer = null;
     }
+    // Somebody in the street who was in the way: excuse me.
+    if (v.dialogueId === 'citizens') return void game.dialogue.end();
     if (!v.choices.length) {
       const c = document.querySelector('.dlg-continue');
       if (c && c.getClientRects().length) press(c, 'Continue');
@@ -420,6 +422,8 @@
     L.fights.push(f);
     log('fight over', JSON.stringify(f));
     fight = null;
+    // (nobody cares for a drawn sword in the street)
+    if (pc.drawn) setTimeout(() => !fight && pc.drawn && tap('KeyR'), 1500);
     still();
   }
   /** The yield panel (CombatSystem.openYieldChoice): arrest them if that is offered, else spare. */
