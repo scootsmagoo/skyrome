@@ -56,7 +56,7 @@ Dev switches: `?scene=rome&quick=1` (no menus), `&hour=5.5`, `&at=<landmark id>`
 | Items and loot | `src/rpg/data/items/content.ts`, `quest.ts`, `loot.ts` (the bible's §4 and §6) |
 
 **Street people (`content/people.ts`, 24 Dec 2026).** Everybody's voice, threads and best scenes: `docs/design/story-street-2026-12.md`.
-`person({ flow: true })` drops the greeting between topics: an answer leads straight back to the choices with no "Vale" in between.
+`person({ flow: true })` keeps the questions on the table: every answer carries the choices itself, with no greeting in between, and the shop comes first.
 Also there: `again` may be a function, `newsSay`, `haggleSay` (`pass`/`fail`/`done`), and `sees()` for a line the narrator says.
 `content/ringname.ts` holds what Asiaticus shouts for the player (`ludus-name`). The two racing fans are now `npc-lucrio` and
 `npc-sabellus` (was `npc-factio-fans`). Threads between neighbours are plain flags, all optional and all safe when missing in an old save:
