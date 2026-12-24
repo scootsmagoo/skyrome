@@ -227,9 +227,13 @@ function boyComes(q: QuestContext, ahead: number) {
   if (!end) return;
   const nav = (g.population as { nav?: { findPath?(ax: number, az: number, bx: number, bz: number): Point[] | null } } | undefined)?.nav;
   let p: Point = { x: me.x + ((end.x - me.x) * ahead) / Math.max(1, apart(g, end)), z: me.z + ((end.z - me.z) * ahead) / Math.max(1, apart(g, end)) };
+  // On the trail the player follows, when this is the quest it leads: further on than the crowd's grid can see.
+  const r = g.questRoute;
+  const trail = r && r.status === 'streets' && g.quests?.tracked === QUEST_ID ? r.legs[0] : undefined;
+  if (trail && !trail.cell && trail.line.length > r!.along + ahead) p = trail.line.pointAt(r!.along + ahead, { x: 0, y: 0, z: 0, dx: 0, dz: 1 });
   let left = ahead;
   let last: Point = me;
-  for (const s of nav?.findPath?.(me.x, me.z, end.x, end.z) ?? []) {
+  if (!trail) for (const s of nav?.findPath?.(me.x, me.z, end.x, end.z) ?? []) {
     const l = Math.hypot(s.x - last.x, s.z - last.z);
     if (l >= left) {
       p = { x: last.x + ((s.x - last.x) * left) / l, z: last.z + ((s.z - last.z) * left) / l };
@@ -271,7 +275,15 @@ function boyMoves(q: QuestContext, dt: number) {
   const mode = q.vars.boy;
   if (!mode || mode === 'fooled') {
     // Up the road towards the player, and past; from near by a hat is worth a question.
-    if (d > 75) return leave(q);
+    if (d > 75) {
+      // The player went another way: he comes up that one, before he gives it up.
+      const missed = typeof q.vars.missed === 'number' ? q.vars.missed : 0;
+      leave(q);
+      if (mode || missed >= 2) return;
+      q.vars.missed = missed + 1;
+      delete q.vars.boy;
+      return;
+    }
     if (mode) return;
     if (d < 2.6 && g.dialogue?.start(CROCUS)) return;
     // Nobody goes past him in a hat like that without being asked: he runs after it, for a while.
