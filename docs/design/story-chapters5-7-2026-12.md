@@ -143,9 +143,9 @@ happens in all of them is in `docs/STORY.md`.
 
 | Old | New |
 |---|---|
-| **Euhodus:** (He turns the arrow in his fingers, and goes pale.) The red bands, that's Dacian paint. But this… grey goose, cut short. That's my fletching. I sold three hundred of those. | **Euhodus:** That's one of mine! Look at that. That's grey goose. […] Where's that been? **You:** In a centurion. **Euhodus:** And look at it! It's as straight as the day it went out. |
-| | **You:** I'll take three hundred. → Three hundred! With the red bands? They're extra, the bands. […] **You:** I want the same as he had. **Euhodus:** The same as Pinarius? What, the bows and everything? |
-| | **Euhodus:** I've the page here, if you'd like it in writing. Twelve. **You:** You want me to buy the proof? **Euhodus:** Ten, then. It's good papyrus. |
+| **Euhodus:** (He turns the arrow in his fingers, and goes pale.) The red bands, that's Dacian paint. But this… grey goose, cut short. That's my fletching. I sold three hundred of those. | **Euhodus:** That's one of mine! That's grey goose! They'd give you hen, next door, and tell you it was goose! I've done it myself, in a bad year! Where's it been? **You:** In a centurion. **Euhodus:** And look at it! As straight as the day it went out! Well, nearly! |
+| | **You:** I'll take three hundred. → Three hundred! With the red bands? They're extra, the bands, and they don't do anything, I won't lie to you […] **You:** I want the same as he had. **Euhodus:** The same as Pinarius? What, the bows and everything? Oh, I knew you were somebody! |
+| | **Euhodus:** I've got the page here, if you'd like it in writing! My own hand! You can read nearly all of it! Twelve! **You:** You want me to buy the proof? **Euhodus:** Ten, then! It's beautiful papyrus! There's only one side been used! There's only a horse on the other! |
 | **Felix:** And get beaten? He counts the pages. | **Felix:** He's got a page all to himself, and it's got my horse on the back […] But you can't have it, he counts them every night, and if there's one gone then it's me that took it. |
 | | *Afterwards, if you took it:* **Felix:** He counted. **You:** What did you say? **Felix:** Nothing. It's quicker. |
 | **Lycus:** Eastern silver, by weight, for Pinarius. Every Nones since March. My master says don't write the names. I write them small. | **Lycus:** You can't leave a column empty. You can't! It looks as if you'd gone home. So it's every Nones since March, and it's all Pinarius, and I've put him in very small. |
@@ -314,5 +314,5 @@ To go with the table in `story-edit-2026-12.md`, section 5.
 | **Hilarus** | Breaks off to sneeze, and doesn't | Pepper has ruined his nose and his dinners | Finishes first time |
 | **Asclepiodotus** | Full sentences, no contractions when he is proud | Nine years at Alexandria | Admits that it might be a pig |
 | **Cassius Ursus** | A statement, then the correction of it | Has never told a lie, and it takes some keeping up | Lets a thing stand that is nearly true |
-| **Zenon** | Shouts | It isn't his fault | Lowers his voice |
+| **Zenon** | Like a man with a lawyer: long, hedged, nothing admitted | Not to have said it | Puts it down and looks at something else |
 | **Modestus** | 20 to 35, frightened, friendly | Has nobody told you either? | Knows |
