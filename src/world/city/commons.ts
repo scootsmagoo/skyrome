@@ -104,7 +104,9 @@ export function planCommons(plan: CityPlan): Commons {
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
   const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !kept?.has(i) && !landmarkPaved(X(i), Z(i));
   const N4 = [1, -1, nx, -nx], N8 = [...N4, nx + 1, nx - 1, -nx + 1, -nx - 1];
-  const grade = (i: number) => Math.hypot(plan.hy[i + 1] - plan.hy[i - 1], plan.hy[i + nx] - plan.hy[i - nx]) / (2 * cell);
+  // (Open ground can reach the plan's edge, on phones it does: no height beyond it, and a grade that is no number never lets `bfs` end.)
+  const hy = (i: number, of: number) => plan.hy[i] ?? plan.hy[of];
+  const grade = (i: number) => Math.hypot(hy(i + 1, i) - hy(i - 1, i), hy(i + nx, i) - hy(i - nx, i)) / (2 * cell);
   const { labels, comps } = components(g, open);
 
   comps.forEach((cells) => {
@@ -142,7 +144,7 @@ export function planCommons(plan: CityPlan): Commons {
             const j = i + k, n = at.get(j);
             if (n === undefined || out.taken[j] || grade(j) > 0.45) continue;
             const c = dist[at.get(i)!] + (Math.abs(k) === 1 || Math.abs(k) === nx ? 1 : 1.42) + grade(j) * 3;
-            if (c >= dist[n] - 1e-3) continue;
+            if (!(c < dist[n] - 1e-3)) continue;
             dist[n] = c; from[n] = i; next.push(j);
           }
         }

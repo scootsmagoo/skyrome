@@ -21,7 +21,7 @@
  */
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { releaseCompressedAfterUpload, releaseTextureAfterUpload } from './release';
+import { dropTopMip, releaseCompressedAfterUpload, releaseTextureAfterUpload } from './release';
 import { MATERIAL_BASE, type MaterialId } from './materialIds';
 import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFactor, tintFor, type MaterialRecipe, type ProceduralId, type TextureSetId } from './textures/catalog';
 import { bakeCourses, generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
@@ -369,16 +369,6 @@ export function enableCompressedTextures(renderer: THREE.WebGLRenderer) {
 
 function textureUrl(set: TextureSetId, file: string): string {
   return `${baseUrl}textures/${set}/${file}`;
-}
-
-/** Drop a compressed texture's largest mip level: the next one becomes level 0 (the data of the dropped one is freed). */
-function dropTopMip(t: THREE.Texture) {
-  const c = t as THREE.CompressedTexture;
-  if (!c.isCompressedTexture || c.mipmaps.length < 4) return;
-  c.mipmaps.shift();
-  const m = c.mipmaps[0];
-  c.image.width = m.width;
-  c.image.height = m.height;
 }
 
 function loadKtx2Set(set: TextureSetId): Promise<SetTextures> {

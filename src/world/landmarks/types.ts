@@ -49,6 +49,8 @@ export interface LandmarkContext {
   builder(): MeshBuilder;
   /** 'high' near the core; 'low' for distant/outer landmarks. */
   detail: 'high' | 'low';
+  /** No grass within `r` metres of a LOCAL (x, z): for a path that has no collider (world/terrain/bare.ts). */
+  bare?(localX: number, localZ: number, r: number): void;
 }
 
 /** A named point inside a landmark for NPC schedules, quests, spawns (local space). */

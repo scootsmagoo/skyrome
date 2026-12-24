@@ -30,6 +30,7 @@ import { MusicDirector } from './music/MusicDirector';
 import { musicSamples } from './music/samples';
 import { vsco } from './music/vsco';
 import { WorkerBaker } from './WorkerBaker';
+import { lite } from '../gfx/mobileLite';
 import { SampleLibrary } from './samples';
 import type { BusName, LoopDef, LoopEvent, SoundDef, SpatialSpec } from './sounds/types';
 
@@ -260,6 +261,7 @@ export class AudioEngine implements System {
   private muted = false;
   private warned = new Set<string>();
   private unlocked = false;
+  private readied = false;
   private offs: Array<() => void> = [];
 
   constructor(readonly game: Game) {
@@ -277,11 +279,12 @@ export class AudioEngine implements System {
     this.offs.push(game.events.on('sfx', (e) => void this.play(e.id, { ...e, ifReady: !isCritical(e.id) })));
     // Start the worker now (no gesture needed) and pre-bake every one-shot in the background, so
     // everything is ready by the time the player first clicks or presses a key.
-    this.baker = WorkerBaker.create();
+    // (Phones: once the game is on the screen; until then only what is asked for. The worker goes when it is done.)
+    this.baker = WorkerBaker.create(lite.sound ? 15_000 : 0);
     setBaker(this.baker);
     this.installSamples();
-    // Without a worker, sounds bake on first use instead (pre-baking would stall the main thread).
-    if (this.baker) this.prewarm();
+    if (lite.sound) setTimeout(() => this.makeReady(), 60_000); // (or when game/boot.ts says so)
+    else this.makeReady();
   }
 
   /** Recordings first (decoded off the main thread), the synthesised sounds for anything they lack. */
@@ -291,8 +294,16 @@ export class AudioEngine implements System {
     const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
     this.samples = new SampleLibrary(`${base}audio/sfx/`);
     setSampleSource(this.samples);
+  }
+
+  /** Every one-shot, ahead of its first play. */
+  makeReady() {
+    if (this.readied) return;
+    this.readied = true;
+    // Without a worker, sounds bake on first use instead (pre-baking would stall the main thread).
+    if (this.baker) this.prewarm();
     const lib = this.samples;
-    void lib.prefetch(['steps', 'combat', 'world', 'ui']).then(() => {
+    void lib?.prefetch(['steps', 'combat', 'world', 'ui']).then(() => {
       // Upload every recorded one-shot as soon as its group is in (beds wait for their loop).
       for (const id of lib.ids()) if (SOUNDS.get(id)?.kind === 'oneshot') this.prepare(id, false);
     });
