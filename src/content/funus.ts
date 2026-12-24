@@ -84,6 +84,9 @@ export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
 /** The head of the near ox of Dromo's cart, and the side it is seen from. */
 export const FUNUS_OX = { x: 0.7, z: -7.0, face: -Math.PI / 2 };
 
+/** Down the backs of the two oxen, for the camera to keep out of (physics has only the cart). */
+const OX_BACKS = [0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4, -9].map((z) => ({ x, z })));
+
 const above = (p: THREE.Vector3 | null, h: number) => p && p.setY(p.y + h);
 
 /** Half the distance between the front bearers and the back ones. */
@@ -298,6 +301,7 @@ export function createFunus(game: Game): Funus {
       setTalkMark(game, 'Flute-player', { actor: 'tableau:tibicen' }),
       setTalkMark(game, 'cloak', { actor: 'tableau:latens', fixed: true }),
       setTalkMark(game, 'ox', { at: () => above(gatePoint(game, FUNUS_OX.x, FUNUS_OX.z), 1.2), size: 1.3, from: gateHeading(game, FUNUS_OX.face) }),
+      ...OX_BACKS.map((o, i) => setTalkMark(game, `ox-back-${i}`, { at: () => above(gatePoint(game, o.x, o.z), 1.15), solid: 0.5 })),
       setTalkMark(game, 'stone', { at: () => (stone?.visible ? above(stone.position.clone(), 0.42) : null), size: 1, from: next === 'arch' ? undefined : gateHeading(game, FUNUS_STONE[next].face) }),
       setTalkMark(game, 'egg', { at: () => (egg ? above(egg.position.clone(), 0.05) : null), size: 0.9 }),
     ];

@@ -53,9 +53,15 @@ describe('shot', () => {
     expect(shot(man, 0.6, 1, () => false)).toBeNull();
   });
   it('takes a spot with somebody in it only when there is no other', () => {
-    const c = shot(man, 0.6, 1, free, (p) => p.x > 0)!;
+    const c = shot(man, 0.6, 1, free, (p) => (p.x > 0 ? 1 : 0))!;
     expect(c.pos.x).toBeLessThan(0);
-    expect(shot(man, 0.6, 1, free, () => true)).toEqual(shot(man, 0.6, 1, free));
+    expect(shot(man, 0.6, 1, free, () => 1)).toEqual(shot(man, 0.6, 1, free));
+    // The one with the fewest.
+    expect(shot(man, 0.6, 1, free, (p) => (p.x > 0 ? 3 : 2))!.pos.x).toBeLessThan(0);
+  });
+  it('looks over a low thing in front of them', () => {
+    const c = shot(man, 0.6, 1, (p) => p.y > 1.8)!;
+    expect(c.pos.y).toBeGreaterThan(1.8);
   });
 });
 
@@ -149,6 +155,37 @@ describe('TalkCamera', () => {
     }
     expect(cuts.length).toBeGreaterThan(1);
     for (let i = 1; i < cuts.length; i++) expect(cuts[i] - cuts[i - 1]).toBeGreaterThan(TALK_CAMERA.hold - 0.05);
+  });
+  it('leaves out of the picture whoever stands in front of the speaker from every side, and puts them back', () => {
+    const w = world();
+    // A ring of people about the speaker, shoulder to shoulder.
+    const ring = Array.from({ length: 12 }, (_, i) => {
+      const p = { ...w.by('far'), id: `ring${i}`, position: new THREE.Vector3(Math.sin(i * 0.52) * 0.8, 0, -2 + Math.cos(i * 0.52) * 0.8), avatar: { root: { visible: true }, eyeHeight: 1.6 } };
+      w.game.actors.all().push(p as never);
+      return p;
+    });
+    w.say('npc');
+    w.run(0.1);
+    expect(w.shown()).toContain('npc');
+    const gone = ring.filter((p) => !p.avatar.root.visible);
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone.length).toBeLessThan(5);
+    w.game.dialogue.view = null;
+    w.run(0.1);
+    expect(ring.every((p) => p.avatar.root.visible)).toBe(true);
+  });
+  it('films nobody through an ox', () => {
+    const w = world();
+    w.say('npc');
+    w.run(0.1);
+    const at = w.camera.position.clone().lerp(new THREE.Vector3(0, 1.6, -2), 0.5);
+    w.game.dialogue.view = null;
+    w.run(0.1);
+    const off = setTalkMark(w.game as never, 'ox-back', { at: () => at, solid: 0.5 });
+    w.say('npc');
+    w.run(0.1);
+    expect(new THREE.Line3(w.camera.position, new THREE.Vector3(0, 1.6, -2)).closestPointToPoint(at, true, new THREE.Vector3()).distanceTo(at)).toBeGreaterThan(0.45);
+    off();
   });
   it('shows the thing a stage direction is about', () => {
     const w = world();

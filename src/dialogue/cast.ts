@@ -22,6 +22,8 @@ export interface TalkMark {
   size?: number;
   /** The heading it is best seen from (the camera stands on that side of it); default the player's side. */
   from?: number;
+  /** Something large that physics knows nothing of (an ox): nobody is filmed through it. Its radius about `at` (m). */
+  solid?: number;
 }
 
 const byGame = new WeakMap<object, Map<string, TalkMark>>();
@@ -38,6 +40,18 @@ export function setTalkMark(game: Game, name: string, mark: TalkMark): () => voi
 
 export function talkMark(game: Game, name: string): TalkMark | undefined {
   return byGame.get(game)?.get(name);
+}
+
+/** Whether one of the things marked `solid` stands on the line from `a` to `b`, or `b` is in it. */
+export function talkSolid(game: Game, a: V3, b: V3): boolean {
+  for (const m of byGame.get(game)?.values() ?? []) {
+    const c = m.solid ? m.at?.() : null;
+    if (!c) continue;
+    const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+    const t = Math.max(0, Math.min(1, ((c.x - a.x) * d.x + (c.y - a.y) * d.y + (c.z - a.z) * d.z) / (d.x * d.x + d.y * d.y + d.z * d.z || 1)));
+    if (Math.hypot(a.x + d.x * t - c.x, a.y + d.y * t - c.y, a.z + d.z * t - c.z) < m.solid!) return true;
+  }
+  return false;
 }
 
 /** A name nobody put a mark up for belongs to the nearest person of that name, no further off than this (m). */
