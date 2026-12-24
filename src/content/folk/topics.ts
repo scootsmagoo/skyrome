@@ -455,7 +455,7 @@ const LIFE: Topic[] = [
       vary(p, 'cityFolk', [
         'I started off saying good morning to everybody, the way you would at home, and I’d only got as far as the bridge and my throat had gone.',
         'It’s a lot to pay for a bed. We’ve got four beds at home and nobody in two of them.',
-        'It’s grand. I couldn’t live here. There’s nowhere to put anything down.',
+        'It’s very fine. I couldn’t live here. There’s nowhere to put anything down.',
       ]),
   },
   // ---- soldiers and the watch
