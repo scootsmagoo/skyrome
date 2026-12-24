@@ -47,8 +47,6 @@ describe('golden path', () => {
     expect(a.all.metres).toBeGreaterThan(2000);
     expect(a.all.open / a.all.metres).toBeLessThan(0.06);
     expect(a.overlaps).toEqual([]);
-    // The yards are paved.
-    for (const b of cor) expect(b.yard).toBe('cobbles');
   });
 
   it('links the gate to the Forum on the street graph', () => {

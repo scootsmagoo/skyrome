@@ -67,7 +67,7 @@ is the landmark crews'), `GARDEN`, `WATER`, `STEEP`, `WALL`, `AQUEDUCT`, `PIAZZA
 - **The golden path** (`CORRIDORS`, GDD §17.2): blocks within ~60–75 m (real) of the Via Appia
   outside the Porta Capena, the road through the gate, the streets on both sides of the Circus, the
   Velabrum, the Vicus Tuscus and the street to the Pons Aemilius are always built, packed with
-  shops (density ≥ 0.9 blended in), and get more torches, stalls and braziers. Their yards are cobbled. Regio I (0.35) and
+  shops (density ≥ 0.9 blended in), and get more torches, stalls and braziers. Regio I (0.35) and
   the Palatine (0.15) would otherwise leave the way into the city half gardens.
 - **Detail area.** Blocks inside `CORE_BOUNDS` + 150 m (real), and inside the boxes of the golden-path
   corridors grown by their radius + 150 m, are detailed (`plan.detailRects`, `plan.inDetail`): the
