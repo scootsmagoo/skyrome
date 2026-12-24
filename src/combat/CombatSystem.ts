@@ -53,6 +53,8 @@ import type { BoutOptions } from './ArenaBout';
 import { visualsFor, type EnemyOptions, type Opener } from './archetypes';
 import { Bodies } from './bodies';
 import { StreetDanger } from './danger';
+import { FightHints, hintText } from './hints';
+import { StreetRing } from './ring';
 import { RagdollSystem } from '../physics/ragdoll/RagdollSystem';
 import { GoreSystem } from './gore/GoreSystem';
 import { adoptProfile, resolveSpawn, type NpcLike } from './spawnSpec';
@@ -263,6 +265,7 @@ export class CombatSystem implements System, PlayerCombatHost {
   readonly bodies: Bodies;
   /** Muggers in the streets at night (§13.3). */
   readonly danger: StreetDanger;
+  readonly ring: StreetRing;
   /** Blood and dismemberment (none in tests without a DOM). */
   gore: GoreSystem | null = null;
   /** Is there any save to go back to (cached: the save list is async)? */
@@ -293,6 +296,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     this.core = new CombatCore(this.env());
     this.bodies = new Bodies(game, this.items, () => this.rng.next());
     this.danger = new StreetDanger(game, this);
+    this.ring = new StreetRing(game, this.core, () => this.rng.next());
     this.core.difficulty = this.cached.difficulty;
     this.input = new PlayerCombat(this);
     this.view = new FightCamera(game, this.core, { orbit: () => this.lockOrbit, struck: () => this.lastStruck });
@@ -1116,7 +1120,8 @@ export class CombatSystem implements System, PlayerCombatHost {
         }
       }
     });
-    ev.on('combat:hit', (e) => this.guardHint(e));
+    ev.on('combat:hit', (e) => this.hint(e));
+    ev.on('combat:started', () => this.hints.startFight());
     ev.on('combat:started', () => {
       this.game.audio?.music?.setOverride('combat', 'combat', 10);
       // The first few fights: name the lock-on keys (live bindings).
@@ -1172,20 +1177,24 @@ export class CombatSystem implements System, PlayerCombatHost {
     });
   }
 
-  private bounced = 0;
+  private hints = new FightHints(() => {
+    const d = this.game.settings.data;
+    return { guard: d.combatGuardHints ?? 0, dodge: !!d.combatDodgeHint };
+  });
 
-  /** Two cuts in a row sprung back off the same man's guard: say, the first times, what opens it. */
-  private guardHint(e: GameEvents['combat:hit']) {
-    if (e.attackerId !== this.playerC?.id) return;
-    this.bounced = e.blocked && e.kind === 'light' ? this.bounced + 1 : 0;
+  /** One line, once, when the shove, the heavy cut or the dodge would have helped (hints.ts). */
+  private hint(e: GameEvents['combat:hit']) {
+    const me = this.playerC;
+    if (!me) return;
+    this.hints.dodged ||= me.iframesUntil > 0;
+    const h = this.hints.hit({ byPlayer: e.attackerId === me.id, onPlayer: e.targetId === me.id, blocked: e.blocked, parried: e.parried, kind: e.kind });
+    if (!h) return;
     const st = this.game.settings;
-    const n = st.data.combatGuardHints ?? 0;
-    if (this.bounced < 2 || n >= 2) return;
-    this.bounced = 0;
-    st.set('combatGuardHints', n + 1);
-    const attack = controlName(this.game, 'attack');
-    const block = controlName(this.game, 'block');
-    this.game.events.emit('ui:notify', { text: `He has his guard up. Hold ${attack} to beat it down, or press ${attack} while holding ${block} to shove it aside.`, kind: 'info' });
+    if (h === 'dodge') st.set('combatDodgeHint', true);
+    else st.set('combatGuardHints', (st.data.combatGuardHints ?? 0) + 1);
+    // (Space dodges while a weapon is out, unless it is set to always jump)
+    const space = byDevice(this.game, { keyboard: !this.cached.spaceAlwaysJumps, gamepad: false, touch: false });
+    this.game.events.emit('ui:notify', { text: hintText(h, (a) => controlName(this.game, a === 'dodge' && space ? 'jump' : a)), kind: 'info' });
   }
 
   /** The player's avatar was rebuilt: point the combatant's view at it and restore the stance. */
@@ -1237,6 +1246,7 @@ export class CombatSystem implements System, PlayerCombatHost {
       }
       if (this.spawned.has(f.id) && f.team === 'hostile') this.leaveAt.push({ c: f, at: g.elapsed + TIMING.playerKnockout * 0.6 });
     }
+    if (robbed > 0 && foes.some((f) => f.tags.includes('street-danger'))) this.danger.robbed(robbed);
     if (robbed > 0) this.notices.push({ at: g.elapsed + TIMING.playerKnockout, text: `You come to in the street. Your purse is ${robbed} denarii lighter.` });
   }
 
@@ -1311,10 +1321,14 @@ export class CombatSystem implements System, PlayerCombatHost {
       ];
     } else {
       const arrest = canArrest({ factions: this.game.factions, night: () => this.core.env.night() });
-      text = `${c.name} throws down the weapon and kneels. "Mercy! I yield!"`;
+      // The last of a street's muggers holds out the purse himself.
+      const own = this.danger.surrender(c, () => choose('spare'));
+      text = own?.text ?? `${c.name} throws down the weapon and kneels. “All right! All right, I’ve stopped.”`;
       opts = [
-        { text: 'Spare him', act: () => choose('spare') },
-        { text: 'Rob him', act: () => choose('rob') },
+        ...(own?.opts ?? [
+          { text: 'Spare him', act: () => choose('spare') },
+          { text: 'Rob him', act: () => choose('rob') },
+        ]),
         { text: 'Arrest him', act: () => choose('arrest'), disabled: !arrest, reason: 'You hold no mandate to arrest (Vigiles or Urban Cohorts rank, or a bounty contract).' },
         { text: 'Kill him', act: () => choose('kill') },
       ];
@@ -1876,6 +1890,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     }
     this.housekeeping();
     this.danger.update();
+    this.ring.update();
     this.updateVisuals(dt, alpha);
   }
 

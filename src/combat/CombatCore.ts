@@ -684,7 +684,7 @@ export class CombatCore {
   }
 
   /** The levels for the story: foes don't learn, and nothing costs more than it did. */
-  private get easy() {
+  get easy() {
     return this.difficulty === 'tiro' || this.difficulty === 'facilis';
   }
 
@@ -1025,6 +1025,16 @@ export class CombatCore {
     }
     if (first === undefined) this.grazed.set(def.id, now);
     return true;
+  }
+
+  /** Something thrown from the crowd: no harm, but whoever has no guard up that way loses the moment. */
+  pelted(c: Combatant, from: { x: number; z: number }, seconds: number) {
+    if (!c.active || this.now < c.iframesUntil) return;
+    const toIt = angleTo(c.heading, from.x - c.position.x, from.z - c.position.z);
+    this.env.sfx(c.guardActive && Math.abs(toIt) <= FRONT ? 'block.shield' : 'hit.punch', this.chest(c), 0.8);
+    if (c.guardActive && Math.abs(toIt) <= FRONT) return;
+    c.view?.impact?.(c.position.x - from.x, c.position.z - from.z, 0.6);
+    this.stagger(c, seconds, null);
   }
 
   /** A scratch and a fright: they yelp and flinch, and the NPC module sees them off ('combat:graze'). No fight, no crime. */

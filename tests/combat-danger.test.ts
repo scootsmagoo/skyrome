@@ -168,7 +168,7 @@ describe('night muggers on the golden path (§13.3, §17.2)', () => {
     }
     expect(demanded).toBe(false);
     expect(w.danger.state).toBeNull();
-    expect(w.subtitles.at(-1)).toContain('Run, then');
+    expect(w.subtitles.at(-1)).toContain('Leave it');
     expect(MUGGING.demand).toBeLessThanOrEqual(5);
   });
 });

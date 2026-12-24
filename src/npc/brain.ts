@@ -108,6 +108,21 @@ export class NpcBrain {
   arrived = false;
   /** Last mover event (debug). */
   lastEvent: MoverEvent = 'none';
+  /** Watching a fight from the ring round it, until then (renewed while it goes on). */
+  private watchUntil = -Infinity;
+  private clock = 0;
+  /** Threw what they were carrying into the fight: they go and get it, fight or no fight. */
+  private fetching = false;
+  threw() {
+    this.fetching = true;
+    this.watchUntil = -Infinity;
+    if (this.task) this.task.until = this.clock + 1.6;
+  }
+  isWatching(): boolean {
+    const k = this.task?.kind;
+    return this.clock < this.watchUntil && (k === 'gawk' || k === 'idle');
+  }
+
   /** Reaction lock (s): ignore new alarms until then. */
   private alarmUntil = 0;
   private loopSet: IdleLoop | null | undefined = undefined;
@@ -143,6 +158,7 @@ export class NpcBrain {
   step(dt: number, ctx: LifeContext, out: Vec2) {
     out.x = out.z = 0;
     const npc = this.npc;
+    this.clock = ctx.now;
     this.arrived = false;
     if (npc.dead) return;
     if (npc.talking) {
@@ -371,7 +387,7 @@ export class NpcBrain {
 
   /** Periodic check while busy: schedule changes interrupt idling or wandering. */
   private recheck(ctx: LifeContext) {
-    if (this.npc.station) return;
+    if (this.npc.station || this.isWatching()) return;
     const key = this.scheduleKey(ctx);
     if (key !== this.slotKey && this.task && (this.task.kind === 'idle' || this.task.kind === 'goto')) {
       this.next(ctx);
@@ -634,7 +650,21 @@ export class NpcBrain {
     }
     if (npc.dead || npc.talking || npc.scripted || npc.isFighting()) return;
     // Someone who stopped to watch gives way when the fight comes to them.
-    const crowded = this.task?.kind === 'gawk' && hyp(npc.position.x - x, npc.position.z - z) < GAWK_ROOM;
+    if (this.fetching && kind === 'fight' && npc.lostLoad) return;
+    this.fetching = false;
+    const watching = kind === 'fight' && this.isWatching();
+    const away = hyp(npc.position.x - x, npc.position.z - z);
+    const crowded = (watching || this.task?.kind === 'gawk') && away < GAWK_ROOM;
+    // Whoever is in the ring stays in it as long as the fight goes on, and turns with it.
+    if (watching && !crowded && away < 16) {
+      this.watchUntil = ctx.now + 4;
+      const t = this.task!;
+      if (t.kind === 'idle') {
+        t.until = Math.max(t.until, ctx.now + 3);
+        t.face = Math.atan2(x - npc.position.x, z - npc.position.z);
+      }
+      return;
+    }
     if (ctx.now < this.alarmUntil && !crowded) return;
     if (npc.leader) npc.leader = null;
     const role = npc.role;
@@ -656,8 +686,9 @@ export class NpcBrain {
       ctx.engage(npc, aggressor);
       return;
     }
-    if (kind !== 'danger' && role?.gawks && !role.fragile && rng.chance(0.35) && d > 5) {
-      const r = 8 + rng.next() * 5;
+    if (kind !== 'danger' && role?.gawks && !role.fragile && rng.chance(kind === 'fight' ? 0.55 : 0.35) && d > 5) {
+      const r = kind === 'fight' ? 6.5 + rng.next() * 3 : 8 + rng.next() * 5;
+      if (kind === 'fight') this.watchUntil = ctx.now + 20;
       const p = ctx.nav.snap(x + (dx / d) * r, z + (dz / d) * r, 3);
       this.setTask(task('gawk', { x: p.x, z: p.z, speed: npc.walkSpeed * 1.4, dangerX: x, dangerZ: z, until: ctx.now + 30 }), ctx);
       if (rng.chance(0.4)) ctx.bark(npc, 'gawk', true);
