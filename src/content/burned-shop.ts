@@ -127,7 +127,9 @@ function settle(g: Game, hooks: ShopHooks) {
     const want = { x: seat.x + Math.sin(a) * 7, z: seat.z + Math.cos(a) * 7 };
     const p = walkable(g, want, 2);
     if (Math.hypot(p.x - seat.x, p.z - seat.z) < 5) continue;
-    const score = Math.abs(groundAt(g, { x: p.x, z: p.z }).y - floor) * 2 + Math.hypot(p.x - want.x, p.z - want.z) + Math.abs(i - 5.5) * 0.12;
+    // Off the paving: a shop, not a thing left in the road.
+    const road = [0, 1.6, -1.6].filter((o) => g.terrain?.surfaceAt?.(p.x + o, p.z + o) === 'paved').length;
+    const score = road * 3 + Math.abs(groundAt(g, { x: p.x, z: p.z }).y - floor) * 2 + Math.hypot(p.x - want.x, p.z - want.z) + Math.abs(i - 5.5) * 0.12;
     if (score >= least) continue;
     least = score;
     best = p;
@@ -161,7 +163,8 @@ function sent(g: Game, hooks: ShopHooks) {
   const key = walkable(g, { x: seat.x + 0.5, z: seat.z + 0.4 }, 1.5);
   placeThing(g, {
     id: 'mus-key', at: key, height: 0.6, reach: 2.2, verb: 'Take', label: 'A key, on the Mouse’s stool', illegal: () => true,
-    enabled: () => away > 0,
+    // Not under his nose: once he has got up and gone.
+    enabled: () => away > 1 || (away === 1 && left <= 0),
     use: () => {
       removeThing('mus-key');
       hooks.tookKey();

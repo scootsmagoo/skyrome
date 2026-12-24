@@ -91,6 +91,8 @@ export function makePig(): THREE.Mesh {
 }
 
 /** A lead-worker's yard: a trestle with his work on it, a melting-pot on bricks, and what he deals in beside it. */
+export const LEAD_LAMP = { x: 0.6, y: 1.16, z: -0.16 };
+
 export function makeLeadYard(kind: 'pipes' | 'weights' | 'pigs'): THREE.Mesh {
   const wood = 0x5f452c;
   const parts = [
@@ -101,6 +103,9 @@ export function makeLeadYard(kind: 'pipes' | 'weights' | 'pigs'): THREE.Mesh {
     part(new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x2b2826, 1.35, 0.42, 0),
     part(new THREE.CircleGeometry(0.18, 10).rotateX(-Math.PI / 2), 0x9aa0a6, 1.35, 0.38, 0),
   ];
+  // A clay lamp on the bench, on a block (its flame is the light's own glow: LEAD_LAMP).
+  parts.push(part(new THREE.BoxGeometry(0.14, 0.22, 0.14), wood, LEAD_LAMP.x, 0.92, LEAD_LAMP.z));
+  parts.push(part(new THREE.CylinderGeometry(0.06, 0.045, 0.04, 9), 0xa4623c, LEAD_LAMP.x, 1.05, LEAD_LAMP.z));
   if (kind === 'pipes') {
     for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.055, 0.055, 1.7, 7, 1, true).rotateZ(Math.PI / 2), LEAD, -0.05, 0.06 + (i > 3 ? 0.1 : 0), 0.62 + (i % 4) * 0.12 + (i > 3 ? 0.06 : 0), 0.03 * i));
     parts.push(part(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 7, 1, true).rotateZ(Math.PI / 2), LEAD, -0.2, 0.86, 0));
@@ -173,19 +178,22 @@ export function makePot(r: number, shine: boolean): THREE.Mesh {
 export function makeBurntCorner(down: boolean): THREE.Mesh {
   const soot = 0x2b2420;
   const char = 0x1d1815;
-  const plaster = 0x8d7a66;
+  const plaster = 0xc2a98a;
+  const singed = 0x8a7461;
   const parts: THREE.BufferGeometry[] = [];
   // The back wall in courses, each shorter than the one under it, plaster low down and soot above.
   const course = (w: number, x: number, y: number, h: number, c: number) => parts.push(part(new THREE.BoxGeometry(w, h, 0.42), c, x, y, -0.75));
   course(3.6, 0, -0.35, 1.5, plaster);
-  course(3.5, -0.05, 0.7, 0.6, 0x5d5047);
-  course(3.0, -0.28, 1.25, 0.5, 0x40362f);
-  course(2.3, -0.6, 1.7, 0.4, soot);
+  course(3.5, -0.05, 0.7, 0.6, 0xa98f74);
+  course(3.0, -0.28, 1.25, 0.5, singed);
+  course(2.3, -0.6, 1.7, 0.4, 0x54463b);
   course(1.2, -1.1, 2.08, 0.36, soot);
   // The side wall, lower.
   parts.push(part(new THREE.BoxGeometry(0.42, 1.5, 2.0), plaster, -1.6, -0.35, 0.3));
-  parts.push(part(new THREE.BoxGeometry(0.42, 0.55, 1.5), 0x5d5047, -1.6, 0.67, 0.05));
-  parts.push(part(new THREE.BoxGeometry(0.42, 0.5, 0.8), soot, -1.6, 1.2, -0.3));
+  parts.push(part(new THREE.BoxGeometry(0.42, 0.55, 1.5), 0xa98f74, -1.6, 0.67, 0.05));
+  parts.push(part(new THREE.BoxGeometry(0.42, 0.5, 0.8), singed, -1.6, 1.2, -0.3));
+  // Where the fire came up: a black tongue on the plaster, in front of the courses.
+  parts.push(part(new THREE.BoxGeometry(0.8, 1.9, 0.02), soot, 0.75, 0.75, -0.53), part(new THREE.BoxGeometry(0.35, 1.2, 0.02), 0x54463b, 0.2, 0.4, -0.53));
   // Joists burnt off short, bricks, and ash on the floor.
   for (const x of [-1.0, -0.3]) parts.push(part(new THREE.BoxGeometry(0.16, 0.16, 0.5), char, x, 1.62, -0.42));
   for (const [x, z, r] of [[1.3, -0.2, 0.4], [0.9, 0.5, 1.2], [-0.9, 0.7, 2.1], [1.7, 0.4, 0.9], [-0.4, 0.1, 2.8]]) parts.push(part(new THREE.BoxGeometry(0.34, 0.16, 0.2), r > 1 ? 0x6e4636 : soot, x, 0.1, z, r));

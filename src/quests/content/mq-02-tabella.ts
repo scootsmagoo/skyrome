@@ -182,8 +182,8 @@ function hideout(q: QuestContext) {
       all?.set('argument', (all.get('argument') ?? 0) + 1);
     },
     seen: () => {
-      // A second look and he knows who it is, or who it isn't.
-      const first = !q.vars.met && !q.vars.fourth;
+      // A second look and he knows who it is, or who it isn't; and nobody takes his key and is a friend.
+      const first = !q.vars.met && !q.vars.fourth && !hasItem(q, 'clavis-cellae-muris');
       if (first) q.vars.fourth = true;
       q.game.dialogue?.start('npc-mus', first ? { dialogueId: 'mus-fourth' } : undefined);
     },

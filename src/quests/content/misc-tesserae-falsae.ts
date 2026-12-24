@@ -39,7 +39,7 @@ import { attachProp } from '../../npc/props';
 import type { LocationDef } from '../../npc/types';
 import type { ItemDef } from '../../rpg/types';
 import { body, Chase, clearBetween, placeThing, removeThing, stealthOf, Tail, walkable, type Point } from '../play';
-import { makeLeadYard, makePig, makeSack } from '../play/props';
+import { LEAD_LAMP, makeLeadYard, makePig, makeSack } from '../play/props';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-tesserae-falsae';
@@ -247,6 +247,8 @@ function yards(q: QuestContext) {
         at,
         heading: p.heading,
         object: () => makeLeadYard(y.kind),
+        // Each yard leaves a lamp on its bench: what is being searched can be seen.
+        lamp: LEAD_LAMP,
         verb: 'Search',
         label: y.kind === 'pigs' ? 'A heap of lead pigs' : y.kind === 'pipes' ? 'A stack of lead pipes' : 'A bench of lead weights',
         detail: () => 'Somebody’s',

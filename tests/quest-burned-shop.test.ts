@@ -124,7 +124,9 @@ describe('The Sealed Tablet: the burned shop', () => {
     expect(thingPlaced('mus-beam')).toBe(true);
     w.things.get('thing:mus-beam')!.interact(w.game);
     expect(w.said.at(-1)).toContain('Go and look!');
-    w.run(9);
+    w.run(2);
+    expect(w.things.get('thing:mus-key')!.enabled!()).toBe(false); // he is still sitting there
+    w.run(7);
     expect(w.said).toContain('You go. I’ve only got the one sock on.');
     expect(w.bodies.get(MUS)!.position.length()).toBeGreaterThan(4);
     expect(w.things.get('thing:mus-key')!.enabled!()).toBe(true);
@@ -139,5 +141,17 @@ describe('The Sealed Tablet: the burned shop', () => {
     expect(w.st().stage).toBe('dusk');
     w.run(1);
     expect(thingPlaced('mus-beam')).toBe(false);
+  });
+
+  it('caught with his key in hand is not the fourth man', () => {
+    const w = world();
+    w.player.position.set(0, 0, -25);
+    w.run(1);
+    w.things.get('thing:mus-beam')!.interact(w.game);
+    w.run(9);
+    w.things.get('thing:mus-key')!.interact(w.game);
+    w.player.position.set(0, 0, 4);
+    w.run(40, () => !w.rpg.dialogue.active);
+    expect(w.rpg.dialogue.view?.dialogueId).toBe('npc-mus');
   });
 });
