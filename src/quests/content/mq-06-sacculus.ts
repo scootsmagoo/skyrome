@@ -33,7 +33,7 @@ import { LAMP_SHOP_TARGET, lampShop, sceneOver } from '../../content/lampShop';
 import { giveItem, hasItem } from '../../content/questkit';
 import { currentPorterDay, FALLEN, PILE, PorterDay, PUT_DOWN, SACK_ITEM } from '../../content/porterDay';
 import { Sequence, stageTicker } from '../../content/sequence';
-import { body, placeThing, removeThing, stealthOf, walkable } from '../play';
+import { body, placeThing, removeThing, roomRound, stealthOf, walkable } from '../play';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 
 export const QUEST_ID = 'mq-06-sacculus';
@@ -311,9 +311,12 @@ function spawnKnives(q: QuestContext) {
   const p = where(g, OFFICE) ?? (g.player?.position ? new THREE.Vector3(g.player.position.x, g.player.position.y, g.player.position.z) : null);
   if (!p) return;
   const h = facing(g, p, BAYS);
+  // His counting-room is a pocket four metres wide: they stand where there is room, not in its walls.
+  const room = roomRound(g, p, KNIVES.length);
   KNIVES.forEach((id, i) => {
     const side = i === 0 ? 1 : -1;
-    const at = { x: p.x + Math.cos(h) * side * 2.2 - Math.sin(h) * 1.5, y: p.y, z: p.z - Math.sin(h) * side * 2.2 - Math.cos(h) * 1.5 };
+    const free = room?.[i] ?? room?.[0];
+    const at = free ? { x: free.x, y: p.y, z: free.z } : { x: p.x + Math.cos(h) * side * 2.2 - Math.sin(h) * 1.5, y: p.y, z: p.z - Math.sin(h) * side * 2.2 - Math.cos(h) * 1.5 };
     spawnEnemyAt(g, KNIFE_KIND, at, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'avitus-knife'], aggro: 30 });
   });
   q.vars.knivesSpawned = true;

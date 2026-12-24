@@ -7,8 +7,10 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { stageTicker } from '../src/content/sequence';
 import type { Game } from '../src/core/Game';
-import { Chase, givesAway, placeThing, plain, remarks, removeThing, stealthOf, Tail } from '../src/quests/play';
+import { Chase, givesAway, placeThing, plain, remarks, removeThing, roomRound, stealthOf, Tail } from '../src/quests/play';
 import { hearingRate, lightAt, noticeRate, visualRate, type NoticeInput } from '../src/quests/play/notice';
+import { NavGrid } from '../src/ai/life/navgrid';
+import { FakeWorld } from './npc-fakes';
 import { fakeGame } from './rpg-fakes';
 
 const base: NoticeInput = { distance: 5, angle: 0, sight: true, gait: 'still', light: 1, stealth: 10 };
@@ -338,5 +340,27 @@ describe('things, dress and remarks', () => {
     said.length = 0;
     w.run(12);
     expect(said).toEqual([]);
+  });
+});
+
+describe('room for people round somebody', () => {
+  it('in a pocket four metres wide they stand in it, apart, not in its walls or beyond them', () => {
+    const w = new FakeWorld();
+    w.wall(-20, -20, -2, 6);
+    w.wall(2, -20, 20, 6);
+    w.wall(-20, -8, 20, -4);
+    const grid = new NavGrid(w, { radius: 40 });
+    grid.setFocus(0, 0);
+    grid.buildAll();
+    const game = { population: { grid }, player: { position: { x: 0, y: 0, z: 1.5 } } } as unknown as Game;
+    const room = roomRound(game, { x: 0, z: 0 }, 2)!;
+    expect(room.length).toBe(2);
+    for (const r of room) {
+      expect(Math.hypot(r.x, r.z - 1.5)).toBeGreaterThan(1.5);
+      expect(r.z).toBeGreaterThan(-4);
+      if (r.z < 6) expect(Math.abs(r.x)).toBeLessThan(2);
+    }
+    expect(Math.hypot(room[0].x - room[1].x, room[0].z - room[1].z)).toBeGreaterThan(1.4);
+    expect(roomRound({ population: {} } as unknown as Game, { x: 0, z: 0 }, 2)).toBeNull();
   });
 });

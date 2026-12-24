@@ -4,4 +4,4 @@ export { conspicuous, CONSPICUOUS, givesAway, plain } from './dress';
 export { clearBetween, stealthOf, type WatcherSpec } from './stealth';
 export { Tail, type TailLeg, type TailSpec } from './tail';
 export { placeThing, remarks, removeThing, thingPlaced, type ThingSpec } from './things';
-export { body, walkable, type Point } from './walker';
+export { body, roomRound, walkable, type Point } from './walker';
