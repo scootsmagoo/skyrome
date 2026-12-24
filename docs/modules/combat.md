@@ -17,7 +17,9 @@ acceptance criteria AC-04, AC-06–AC-09 and AC-22.
    arena like the Ludus Magnus' with a gladius and a scutum. A mugger (*grassator*) comes at you.
 2. **F** attacks: tap for the three-hit chain, hold for a power attack (release to strike).
    **Q** blocks. A Q press just before a blow lands is a **parry**: he staggers, and your next
-   attack is a riposte for double damage. **F while blocking** bashes with the shield.
+   attack is a riposte for double damage. **F while blocking** bashes (with the shield, or a shove).
+   Two points close on a lozenge over the head of whoever is about to strike: when it lights, a
+   parry would land. Red and large: a big swing, better dodged.
 3. **Space** dodges while you are fighting with the weapon out (it jumps otherwise). **Option**
    always dodges. Hold a direction for a side step, or nothing for a backstep.
 4. **X** locks on (X again changes target, hold X to let go). **R** sheathes and draws. **V**
@@ -229,11 +231,15 @@ and `combatLockOn` (used only when the flow's keys are unset). Dev scenes call
 
 **Timeline (§6.1, §6.15).** Every action runs on the combat clock (fixed 60 Hz). A light attack is
 wind-up 0.25, active 0.12 and recovery 0.30 s, each divided by the weapon's speed. The third hit
-of the chain is ×1.25, and presses during a swing are buffered for 0.25 s. A power attack charges
+of the chain is ×1.25, and presses during a swing are buffered for 0.4 s. The player's swing starts on
+the **press**: with F still down the blade waits at the top (`Action.held`, `strikeLead` 0.075 s before
+it lands), comes down when F is let go, and past the hold time turns into a power attack
+(`chargeSwing`). A dodge or a guard calls the player's own swing off until 0.06 s before it lands, and
+again after 45 % of the recovery (`canBail`). A power attack charges
 while F is held (×1.5 at 0.35 s up to ×2.0 at 0.8 s, auto-release at 1.0 s), then takes 0.15 s to
 the hit and 0.45 s to recover. The direction is latched from WASD within 0.25 s before the
 threshold ("simple power" uses the movement at release). NPC wind-ups are stretched to the
-telegraph minimums (light 0.35 s, power 0.70 s). Avatar clips are played at the speed that puts
+telegraph minimums (light 0.42 s, power 0.70 s). Avatar clips are played at the speed that puts
 their hit frame on the timeline's hit time (a Vitest checks every stance).
 
 **Hit detection.** At the hit frame (the clip's `onHit`, or the timeline if no clip plays), the
@@ -262,10 +268,18 @@ A stuck pilum halves a shield's block.
 Facilis, 0.18 Difficilis, 0.12 Herculea, +0.06 with Practised Parry, or the accessibility
 override). A landed parry costs nothing: the attacker loses 60 % poise, staggers for 1.0 s and is
 open to a riposte for 0.8 s (×2, a guaranteed stagger that opens no new window; at 25 % health or
-less, a finisher). Weapon-only parries of power attacks count as blocks. Unblockable attacks (the
+less, a finisher). The player's blade alone also turns a power attack aside, for 12 stamina [design; most
+people start with no shield, and the first lesson is a wound-up cudgel]; an NPC's only blocks it. Unblockable attacks (the
 net, the sand kick) can't be parried. Toggle block follows §4.2 exactly (`guardInput.ts`): a tap
 under 0.18 s is a parry attempt and never changes the guard, a longer press toggles it, and a parry
 that lands never changes it.
+
+**What a guard is worth [design].** A light blow caught on a guard springs back: the striker is open for
+0.62 s off a shield, 0.5 s off a blade (`TIMING.recoil`), on both sides; only the player's clubs and
+two-handers keep beating. A **bash** shoves an NPC's guard aside for 1.1 s and the next cut is a
+riposte; a **power attack** beats it down for 0.9 s. A heavy blow or a bash that drives an enemy into a
+wall within 1.15 m behind him leaves him open to a riposte for 1.2 s. The first two times cuts bounce
+off a guard twice running, a notice says what opens it (`combatGuardHints`).
 
 **Dodge.** 2.5 m over 0.3 s, i-frames for the first 0.12 s and 0.2 s of recovery. It costs 15
 stamina, double for the third within 1 s (a dodge can cancel a charge, an attack's recovery or the
@@ -279,7 +293,8 @@ Regeneration is the RPG's (20/s after 0.8 s, half while guarding).
 and 35 % for the player, with 0.4 s of flinch immunity. A flinch interrupts only a light wind-up,
 never a block, a dodge or a recovery. A poise break staggers 0.8 s (light) or 1.5 s (heavy),
 followed by 1.5 s of immunity, at most two staggers in 4 s. Heavy weapons (2 kg or more) and
-bosses have hyper-armor in power wind-ups. The player's poise is 50, +12 in heavy body armor, +20
+bosses have hyper-armor in power wind-ups, an NPC below a boss only against light blows; a heavy blow
+stops anyone else's wind-up. `Action.shrugs` (big men, drunks) is the same without the heavy weapon. The player's poise is 50, +12 in heavy body armor, +20
 with a shield raised, plus the old-wound and survivor traits.
 
 **The feel of a blow** (`CombatSystem.feedback`, numbers in `TIMING.hitStop` and `TIMING.feel`).
@@ -290,12 +305,17 @@ smooth noise, fading 1.8/s). Striking nods the view into the blow and punches th
 (power blows and kills); being struck snaps it away from the attacker (`CameraRig.kick`/`fovKick`).
 First person gets about a third of it. The hit marker flashes round the crosshair (red for a kill),
 a landed blow shoves its target back 0.3 m (power 0.8 m), and blade hits on or by the player get a
-body thump under the flesh sound.
+body thump under the flesh sound. The reaction clip starts 0.05 s in, so the frame the world stops on
+shows a body giving way; blood (some of it on the near side) and the sparks of a stopped blade
+(`gore/sparks.ts`) fly on real time through the stop; the swish of the swing comes 0.08 s before the
+blow, not on top of it.
 
 **Lock-on.** X picks the target nearest the screen centre within 15 m and ±35°, X again cycles left
 to right, and holding X for 0.5 s releases. The lock breaks at 20 m or after 2 s without sight.
 Third person turns the camera a little off the line to the foe so the player never hides him, and
-pulls back to 3.5–5 m (`CameraRig.framingDistance`). First person tracks the target's chest with a
+stands 3.1–5 m off, a little further out over the shoulder (`FRAME` in `CombatSystem.ts`). With no lock and
+no hand on the camera for 1.1 s, a softer version of the same turns until the nearest foe stands
+beside the player's back instead of behind it (`frameLoose`). First person tracks the target's chest with a
 0.15 s lag. With a weapon drawn, the body squares up to the target.
 
 **Non-lethal rules (§6.9, §6.10).** Fists and the caestus always knock humans out at 0. The fustis,
@@ -362,6 +382,24 @@ but makes no 0.35 m of progress in 1.5 s is stuck: it changes sides, drops its p
 `AttackTokens` hands out at most 1 (Tiro), 2 (Normal) or 3 (Difficilis) tokens per target. Bosses
 cost 2, though a lone boss may still attack on Tiro. The longest waiter is served first, and a
 holder gives its token back after its turn of 1–3 attacks or 4.5 s.
+
+**Ways of fighting [design]** (`FightStyle`, `styleOf` in `types.ts`: from what a man carries; numbers in
+`STYLE`). The same key tapped over and over works on none of them for long.
+- **knife** (pugio, sica): stays on his toes 2.3–3.1 m off, darts in, hops back after his turn. Hops out of
+  the 1st, 2nd, 3rd, later cut of a string with chance 6, 30, 72, 88 % (Tiro × 0.3), then comes
+  straight back in with a stab. Answer: two cuts and stop, or parry the stab.
+- **heavy** (fustis, clava, caestus, dolabra, falx): 70 % big swings, wound up 0.85 s (Tiro 1.1),
+  not stopped by light blows; one that misses leaves him open 0.55 s longer. Dodge or parry it, or stop
+  it with a power attack or a bash.
+- **shield** (any real shield): behind it 88 % of the time you stand in front (Tiro 60, Difficilis 95);
+  after two blows caught he answers with a bash or a stab. Bash or a power attack opens him.
+- **drunk** (`ebrius-rixator`): swings from the floor; a miss puts him on the ground (40 %) or sends him
+  lurching past.
+- **Pairs:** the one waiting his turn goes round behind while his friend has you (not on Tiro).
+- **Nerve:** a man who runs (`prefersFlee`) goes at 45 % health once a friend is down, and 35 % of the
+  time the moment a friend falls, before he has a scratch (never the quest's scripted pair).
+Civilians, beasts, archers, spearmen and bosses fight as before. `resolveSpawn` gives a street thug
+with the tier's own 45 health 60–80 by his way of fighting (three cuts used to finish him in two seconds).
 
 **Shield fighters under a rain of blows [design].** The brain keeps a running measure of how much
 of the time its target has been swinging within reach. A shield-bearer pressed that way (above 55 %)
@@ -469,11 +507,17 @@ On this branch:
 - `src/save/deltas.ts`: `'actor:killed'` with a `'ko'` or `'fled'` tag no longer records the actor
   as dead (knockouts and flights are reported to quests through the same event).
 
+## Measuring it
+
+- `scripts/fight-sim.mjs`: hundreds of fights without a browser, scripted players (masher, good, passive,
+  turtle, power) through the real input, rules and AI: win rates, lengths, blows, blocks.
+- `scripts/fight-lab.mjs --run job.mjs`: the real game stepped frame by frame: film strips, a trace of every
+  frame (weapon, body, time scale), sounds and hits by frame.
+
 ## Not done yet
 
-- **Visuals.** No dedicated clips for dodges, the net throw, being entangled or a riposte. They use
-  code displacement plus the closest existing clips (`throw`, `pickup`, `hitFront`/`hitBack`,
-  `attackLight1`). Directional power attacks have their math (factors, the 140° hostile-only
+- **Visuals.** No dedicated clips for the net throw or being entangled. They use
+  code displacement plus the closest existing clips (`throw`, `pickup`, `hitFront`/`hitBack`). Directional power attacks have their math (factors, the 140° hostile-only
   sweep, ±1.5 m steps), but the avatar picks its own variant from movement.
 - **Ranged and formation.** The pilum volley isn't thrown; only the formation block bonus and the
   stuck-pilum rule exist.
