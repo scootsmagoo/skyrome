@@ -16,6 +16,7 @@ import { landmarkLodStats } from './landmarkLod';
 import { builderFor } from './registry';
 import type { LandmarkData, Spot } from './types';
 import { lite } from '../../gfx/mobileLite';
+import { keepBare } from '../terrain/bare';
 import { uploadTexturesNow, uploadWaitingNow } from '../city/uploadNow';
 
 export interface PlacedLandmark {
@@ -101,6 +102,7 @@ export async function buildLandmarks(
           return mb;
         },
         groundAt: groundLocal,
+        bare: (lx, lz, r) => keepBare(gx + lx * cos + lz * sin, gz - lx * sin + lz * cos, r),
       });
       const obj = built.object;
       obj.name = `landmark:${lm.id}`;
