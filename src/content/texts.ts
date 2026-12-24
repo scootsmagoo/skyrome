@@ -26,7 +26,7 @@ export const T1_DECODED =
 
 /** T2: Festus' letter home, never sent. */
 export const T2_EPISTULA =
-  '*Festus matri suae Helpidi salutem. Si vales, bene est; ego valeo.*\n\nI write from Brundisium with a pen that hates me. I will be home before the Ides, the gods and the mules willing, and I am bringing you a little jar of Falernian, the real kind, not the kind Chreste sells. Don’t tell Father. He’ll pour it on the Lares.\n\nTell Gemellus to come down off the roof and eat something. Tell him too that I have not forgotten our old game, and that he should practise it, because I may need him to read something for me. He will know what I mean. Four is still the number.\n\nThe camp sends me everywhere and pays me from nowhere. When Caesar goes east I may go with him, or not; nobody tells a courier anything, which is why they make us couriers.\n\nLight a lamp for me at the crossroads on the Kalends. Farewell, and kiss Father for me, if he lets you.\n\n*Written on the 6th day before the Nones of May.*';
+  '*Festus to his mother Helpis, greetings. If you are well, good. I am well.*\n\nI am at Brundisium. I was sick on the boat the whole way over and so was the horse. They say nine days on the road, so look for me by the Ides.\n\nI have got you a jar of Falernian. It is only a small one. Don’t let Father give it to the Lares.\n\nTell Gemellus to go to bed. Tell him I may have something for him to read when I get in, and four is still the number. He’ll know.\n\nThe new boots are no good. I should have kept the old ones.\n\nIf Father asks, yes, they paid us.\n\nLight a lamp for me at the crossroads. Farewell.\n\n*Written on the 6th day before the Nones of May.*';
 
 /** T6: the curse tablet against the Greens. */
 export const T6_DEFIXIO_PRASINA =

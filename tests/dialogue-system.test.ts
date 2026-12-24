@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogueSystem } from '../src/dialogue/DialogueSystem';
 import { defineDialogue, type DialogueDef } from '../src/dialogue/types';
+import { NpcManager } from '../src/npc/NpcManager';
 import { NpcRegistry } from '../src/npc/registry';
 import type { NpcDef } from '../src/npc/types';
 import { ITEMS } from '../src/rpg/data/items';
@@ -72,6 +73,27 @@ const silent = defineDialogue({ id: 'silent', npcs: ['marcus'], priority: 5, sta
 const special = defineDialogue({ id: 'special', npcs: [], start: () => 'x', nodes: { x: { text: 'Destiny.', end: true } } });
 
 describe('selection', () => {
+  it('pressing Talk on somebody with a conversation of their own still reaches a quest’s, at a higher priority; never the crowd’s', () => {
+    let on = true;
+    const quest = defineDialogue({ id: 'quest', npcs: ['chosen'], priority: 60, start: () => (on ? 'x' : ''), nodes: { x: { text: 'The quest.', end: true } } });
+    const { game, dialogue } = setup([special, quest, generic]);
+    game.dialogue = dialogue;
+    const def = game.npcs!.get('chosen')!;
+    const talkTo = (d = def) => {
+      const manager = { game, barks: { pick: () => null }, clock: 0 };
+      const npc = { id: 'chosen', name: d.name, def: d, velocity: { set() {} }, mover: { clear() {} } };
+      NpcManager.prototype.talkTo.call(manager as unknown as NpcManager, npc as unknown as Parameters<NpcManager['talkTo']>[0]);
+      const id = dialogue.view?.dialogueId ?? null;
+      dialogue.end();
+      return id;
+    };
+    expect(talkTo()).toBe('quest');
+    on = false;
+    expect(talkTo()).toBe('special');
+    // Nothing of their own to say now: a bark, not the crowd's small talk.
+    dialogue.register({ ...special, start: () => '' });
+    expect(talkTo()).toBeNull();
+  });
   it('picks the highest-priority dialogue that has something to say, then falls back to *', () => {
     const { dialogue } = setup([generic, lowPrio, cobbler, silent, special]);
     expect(dialogue.candidates('marcus').map((d) => d.id)).toEqual(['silent', 'cobbler', 'low', 'generic']);

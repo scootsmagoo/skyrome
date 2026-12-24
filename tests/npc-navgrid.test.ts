@@ -1,9 +1,12 @@
+import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { NavGrid } from '../src/ai/life/navgrid';
 import { NavService } from '../src/ai/life/nav';
 import { PhysicsCellSampler } from '../src/ai/life/physicsSampler';
 import { StreetNav } from '../src/ai/life/streets';
 import { initPhysics, Physics } from '../src/core/Physics';
+import { MeshBuilder } from '../src/gfx/MeshBuilder';
+import { bendBuilding, bendOf, type Quad } from '../src/arch/fabric/quad';
 import { FakeWorld } from './npc-fakes';
 
 function grid(world: FakeWorld, radius = 40) {
@@ -244,6 +247,29 @@ describe('PhysicsCellSampler', () => {
     expect(out.walkable && Math.abs(out.h) < 0.5).toBe(false);
     s.sample(0, 10, out); // under the roof: ground is found below it (the ray starts at 5.5 m)
     expect(out.h).toBeCloseTo(0, 2);
+  });
+
+  it('finds no floor inside a house bent to its lot (its collider is solid, not a shell)', () => {
+    // A lot whose sides are out of square, so no turned box fits the house on it.
+    const quad: Quad = [[-7, -5], [7, -7], [5, 6], [-6, 5]];
+    const bend = bendOf({ obb: { c: [0, 0], u: [1, 0], v: [0, 1], hu: 6, hv: 5.5 }, quad })!;
+    const builder = new MeshBuilder();
+    builder.collider({ kind: 'box', center: new THREE.Vector3(0, 5, 0), half: new THREE.Vector3(6, 6, 5.5) });
+    bendBuilding({ builder, spots: [] } as unknown as Parameters<typeof bendBuilding>[0], bend);
+    const c = builder.colliders[0];
+    if (c.kind !== 'trimesh') throw new Error('the house was not bent');
+    const physics = new Physics();
+    physics.addBox({ x: 0, y: -0.5, z: 0 }, { x: 50, y: 0.5, z: 50 });
+    physics.addTrimesh(c.geometry, c.matrix);
+    physics.step(1 / 60);
+    const s = new PhysicsCellSampler(physics);
+    const out = { h: NaN, walkable: false };
+    for (const [x, z] of [[0, 0], [2, 1], [-3, 2], [3, -4]]) {
+      s.sample(x, z, out);
+      expect(out.walkable && out.h < 1, `${x},${z}`).toBe(false);
+    }
+    s.sample(12, 0, out);
+    expect(out.walkable).toBe(true);
   });
 
   it('sees the street under a beam the ray starts inside, and under seating over a tunnel', () => {

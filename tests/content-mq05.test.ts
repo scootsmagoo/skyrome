@@ -112,6 +112,18 @@ function talk(w: World, npc: string, ...picks: string[]): DialogueView | null {
   return v;
 }
 
+/** Go on with the open conversation, choosing as named. */
+function pick(w: World, ...picks: string[]) {
+  let v = w.rpg.dialogue.view;
+  for (const p of picks) {
+    while (v && !v.choices.length && v.canContinue) v = w.rpg.dialogue.advance();
+    const i = v?.choices.findIndex((c) => c.text.includes(p)) ?? -1;
+    if (!v || i < 0) throw new Error(`${v?.nodeId}: no choice "${p}" in ${JSON.stringify(v?.choices.map((c) => c.text))}`);
+    v = w.rpg.dialogue.choose(i);
+  }
+  return v;
+}
+
 /** Finish the current conversation (continue through text, then close). */
 function close(w: World) {
   let v = w.rpg.dialogue.view;
@@ -159,7 +171,7 @@ function gateWorld(opts: { spared?: boolean } = {}) {
 /** In through the gate: Pudens's stage. */
 function pudensWorld(opts: { spared?: boolean } = {}) {
   const w = gateWorld(opts);
-  talk(w, 'npc-custos-peregrinus', 'Gratus’s token');
+  talk(w, 'npc-custos-peregrinus', 'Gratus’s token', 'It was an arrow');
   close(w);
   expect(status(w)!.stage).toBe('pudens');
   return w;
@@ -168,12 +180,12 @@ function pudensWorld(opts: { spared?: boolean } = {}) {
 describe('mq-05-tabula: The Board', () => {
   it('starts when the Column is done; Pudens said tomorrow, so the camp is shut on 12 May', () => {
     const w = summonsWorld();
-    expect(w.rpg.quests.state(Q)!.journal.at(-1)!.text).toContain('Castra Peregrina');
+    expect(w.rpg.quests.state(Q)!.journal.at(-1)!.text).toContain('Caelian');
     expect(objective(w, 'camp')!.target).toEqual({ kind: 'location', id: 'peregrina-gate-front' });
     expect(w.steps).toBe(0);
     expect(flag(w, 'mq05-camp-open')).toBe(false);
-    expect(opening(w, 'npc-custos-peregrinus')).toContain('Come back tomorrow');
-    expect(opening(w, 'npc-pudens')).toContain('I said tomorrow');
+    expect(opening(w, 'npc-custos-peregrinus')).toContain('Come tomorrow');
+    expect(opening(w, 'npc-pudens')).toContain('Tomorrow, I said');
     // Pudens in his office, Gratus in the infirmary, Mardonius by the gate.
     expect(w.staged.map((s) => s.id)).toEqual(expect.arrayContaining(['npc-pudens', 'npc-gratus', 'npc-mardonius']));
     expect(w.staged.some((s) => s.id === 'npc-bitus-vinctus')).toBe(false);
@@ -189,7 +201,7 @@ describe('mq-05-tabula: The Board', () => {
     expect(opening(w, 'npc-custos-peregrinus')).toContain('Token or business');
     setHour(w, 20);
     expect(flag(w, 'mq05-camp-open')).toBe(false);
-    expect(opening(w, 'npc-custos-peregrinus')).toContain('after dark');
+    expect(opening(w, 'npc-custos-peregrinus')).toContain('Not after dark');
   });
 
   it('near the camp, a water-carrier warns the player and the man in the dark cloak comes for them', () => {
@@ -200,7 +212,7 @@ describe('mq-05-tabula: The Board', () => {
     expect(w.spawned).toHaveLength(1);
     expect(w.spawned[0]).toMatchObject({ archetype: 'sicarius', opts: { id: SICARIUS, npc: SICARIUS, quest: Q } });
     expect(objective(w, 'follower')!.target).toEqual({ kind: 'npc', id: SICARIUS });
-    expect(opening(w, 'npc-aquarius-caelius')).toContain('man in the dark cloak');
+    expect(opening(w, 'npc-aquarius-caelius')).toContain('man in a dark cloak');
   });
 
   it('beaten and carried off to the Tiber Island: he is there again near the camp, and not before', () => {
@@ -228,7 +240,7 @@ describe('mq-05-tabula: The Board', () => {
 
   it('his body carries the couriers’ tablet; searching it leads to the gate', () => {
     const w = gateWorld();
-    expect(w.rpg.quests.state(Q)!.journal.at(-1)!.text).toContain('THE NEW ONE. CAELIAN. BEFORE THE CAMP.');
+    expect(w.rpg.quests.state(Q)!.journal.at(-1)!.text).toContain('THE NEW ONE. AT THE LAMPS, OR BEFORE THE CAMP.');
     expect(w.rpg.quests.state(Q)!.vars.searched).toBe(true);
   });
 
@@ -236,10 +248,10 @@ describe('mq-05-tabula: The Board', () => {
     const w = pudensWorld();
     expect(objective(w, 'gate')!.done).toBe(true);
     expect(w.unstaged).toContain('npc-mardonius');
-    talk(w, 'npc-mardonius', 'Caesar was for later');
+    talk(w, 'npc-mardonius', 'Short.', 'Caesar was for later');
     close(w);
     expect(flag(w, 'mq05-told-mardonius')).toBe(true);
-    expect(opening(w, 'npc-mardonius')).toContain('I hear it all');
+    expect(opening(w, 'npc-mardonius')).toContain('Brundisium');
   });
 
   it('without a token the gate needs a word with the guard; walking past him to the principia also lets the player in', () => {
@@ -255,12 +267,12 @@ describe('mq-05-tabula: The Board', () => {
 
   it('Pudens reads the tablet, makes the offer, and the player accepts: the board opens', () => {
     const w = pudensWorld();
-    talk(w, 'npc-pudens', 'knife-man’s tablet', 'What was the arrow about?', 'Who are “they”?', 'What do you want from me?');
+    talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'Not much.', 'Who are they?', 'What do you want me for?');
     expect(objective(w, 'pudens')!.done).toBe(true);
     expect(objective(w, 'accept')).toMatchObject({ done: false });
     const v = w.rpg.dialogue.view!;
-    expect(v.choices.map((c) => c.text)).toEqual(expect.arrayContaining(['You’re asking me to be a spy.', 'Why not tell Caesar?', 'What’s in it for me?', 'I’ll work for you.', 'Not yet.']));
-    w.rpg.dialogue.choose(v.choices.findIndex((c) => c.text === 'I’ll work for you.'));
+    expect(v.choices.map((c) => c.text)).toEqual(expect.arrayContaining(['You want me to spy for you.', 'Why not tell Caesar?', 'What does it pay?', 'All right.', 'Not yet.']));
+    w.rpg.dialogue.choose(v.choices.findIndex((c) => c.text === 'All right.'));
     close(w);
     expect(status(w)!.stage).toBe('board');
     expect(flag(w, BOARD_FLAG)).toBe(true);
@@ -269,11 +281,11 @@ describe('mq-05-tabula: The Board', () => {
 
   it('“Not yet” leaves the offer open; he asks again next time', () => {
     const w = pudensWorld();
-    talk(w, 'npc-pudens', 'knife-man’s tablet', 'What do you want from me?', 'Not yet.');
+    talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'What do you want me for?', 'Not yet.');
     close(w);
     expect(status(w)!.stage).toBe('pudens');
-    expect(opening(w, 'npc-pudens')).toContain('Have you decided?');
-    talk(w, 'npc-pudens', 'I’ll work for you.');
+    expect(opening(w, 'npc-pudens')).toContain('Have you thought?');
+    talk(w, 'npc-pudens', 'All right.');
     close(w);
     expect(status(w)!.stage).toBe('board');
   });
@@ -283,27 +295,33 @@ describe('mq-05-tabula: The Board', () => {
     const banners: unknown[] = [];
     w.events.on('ui:banner', (e) => banners.push(e));
     const before = w.rpg.inventory.denarii;
-    talk(w, 'npc-pudens', 'knife-man’s tablet', 'What do you want from me?', 'I’ll work for you.');
+    talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'What do you want me for?', 'All right.');
     close(w);
     w.placed.find((i) => i.id === 'content:mq05-board')!.interact(w.game);
+    // Pudens shows what is in the middle of it first.
+    expect(w.rpg.dialogue.view!.text).toContain('your shopping list');
+    pick(w, 'It’s a shopping list', 'Rufa gave it to me', 'let the fishmongers go', 'Where did you get it?', 'Who by?');
+    close(w);
+    expect(flag(w, 'pudens-list')).toBe('mine');
     expect(status(w)).toMatchObject({ running: false, stage: 'done' });
     expect(w.rpg.quests.status(Q)!.completed).toBe(true);
     expect(w.rpg.inventory.denarii - before).toBe(100);
     expect(banners).toEqual([expect.objectContaining({ label: 'Act II', title: 'The Board' })]);
     expect(w.placed.some((i) => i.id === 'content:mq05-board')).toBe(false);
     const view = boardView({ hasItem: (id) => w.rpg.inventory.count(id) > 0, flag: (n) => w.rpg.quests.flags.get(n) })!;
-    expect(view.notes.map((n) => n.id)).toContain('tabula-sicarii');
-    expect(opening(w, 'npc-pudens')).toContain('Where do you want to start');
+    expect(view.notes.map((n) => n.id)).toEqual(['list', 'leak', 'tabula-sicarii']);
+    expect(view.notes[0].text).toContain('Aricia');
+    expect(opening(w, 'npc-pudens')).toContain('Which of them would you like first');
   });
 
   it('a spared Bitus is in the cell: Pudens mentions him, and he says where Mucapor trains', () => {
     const w = pudensWorld({ spared: true });
     expect(w.staged.some((s) => s.id === 'npc-bitus-vinctus')).toBe(true);
     expect(objective(w, 'bitus')).toBeUndefined();
-    talk(w, 'npc-pudens', 'knife-man’s tablet', 'What happened to the archer?');
+    talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'You’ve got him here. Ask him.');
     close(w);
     expect(objective(w, 'bitus')).toMatchObject({ done: false, optional: true });
-    talk(w, 'npc-bitus-vinctus', 'Where do I find Mucapor?');
+    talk(w, 'npc-bitus-vinctus', 'only come to talk', 'Where do I find Mucapor?');
     close(w);
     expect(objective(w, 'bitus')!.done).toBe(true);
     expect(flag(w, 'mq05-bitus-mucapor')).toBe(true);
@@ -315,6 +333,128 @@ describe('mq-05-tabula: The Board', () => {
     talk(w, 'npc-gratus', 'What does Pudens want with me?');
     close(w);
     expect(objective(w, 'gratus')!.done).toBe(true);
+  });
+
+  describe('the night on the stairs', () => {
+    /** Evening at the lamp shop: up the stairs, past Capito. */
+    function nightWorld(capito: 'say anything' | 'shout' | 'somewhere else' = 'say anything') {
+      const w = summonsWorld();
+      setHour(w, 20);
+      use(w, 'mq05-stairs');
+      pick(w, 'I live here', 'Who was the other one?', 'you told him', 'Ones you can spare', 'coming to kill me', 'Up the stairs', capito);
+      if (capito === 'say anything') pick(w, 'Not even that');
+      if (capito === 'shout') pick(w, 'Anything. Loud.');
+      close(w);
+      expect(status(w)!.stage).toBe('night');
+      return w;
+    }
+    const use = (w: World, id: string) => {
+      const i = w.placed.find((x) => x.id === `content:${id}`);
+      if (!i) throw new Error(`no ${id} among ${w.placed.map((x) => x.id).join()}`);
+      i.interact(w.game);
+    };
+    const vars = (w: World) => w.rpg.quests.state(Q)!.vars;
+    /** Until the first man is at the top, talking. */
+    function untilLodger(w: World) {
+      for (let i = 0; i < 60 && !w.rpg.dialogue.active; i++) w.step(60);
+      expect(w.rpg.dialogue.view?.text).toContain('Is this the top?');
+    }
+    function untilKiller(w: World) {
+      for (let i = 0; i < 40 && !w.spawned.length; i++) w.step(60);
+      expect(w.spawned).toHaveLength(1);
+      expect(w.spawned[0].opts).toMatchObject({ id: SICARIUS, npc: SICARIUS });
+    }
+
+    it('is optional: the bed is an objective beside the camp', () => {
+      const w = summonsWorld();
+      expect(objective(w, 'bed')).toMatchObject({ optional: true, done: false });
+      expect(objective(w, 'camp')).toMatchObject({ done: false });
+    });
+
+    it('everything set, and the lodger finds it all; put back, it is there for the man with the knife', () => {
+      const w = nightWorld();
+      expect(flag(w, 'mq05-capito')).toBe('quiet');
+      for (const t of ['mq05-lamps', 'mq05-beans', 'mq05-pot']) use(w, t);
+      expect(objective(w, 'stairs')!.done).toBe(true);
+      use(w, 'mq05-light');
+      expect(w.game.time.hour).toBeGreaterThanOrEqual(22);
+      untilLodger(w);
+      expect(vars(w)).toMatchObject({ hitLodger: true, setLamps: false, setBeans: false });
+      expect(w.rpg.dialogue.view!.text).toContain('There’s oil on your stairs');
+      pick(w, 'coming up here to kill me', 'Now.', 'Get in the bed', 'Leave your boots on');
+      close(w);
+      expect(flag(w, 'mq05-lodger')).toBe('bed');
+      w.step(30);
+      // Only what he has been through is offered again.
+      use(w, 'mq05-lamps');
+      expect(vars(w).setLamps).toBe(true);
+      untilKiller(w);
+      w.events.emit('actor:killed', { victimId: SICARIUS, killerId: 'player' });
+      expect(status(w)!.stage).toBe('search');
+      expect(flag(w, 'mq05-night')).toBe('stairs');
+      give(w, TABLET);
+      expect(status(w)!.stage).toBe('gate');
+      // And the camp road is clear in the morning: nobody follows.
+      const n = w.spawned.length;
+      setHour(w, 7);
+      goTo(w, 'arch-dolabella');
+      expect(w.spawned).toHaveLength(n);
+      expect(status(w)!.stage).toBe('gate');
+    });
+
+    it('nothing set: the lodger walks up, and may be sent under the bed or down again', () => {
+      for (const [choice, value] of [['Get under the bed', 'under'], ['Go back down', 'down']] as const) {
+        const w = nightWorld('somewhere else');
+        expect(flag(w, 'mq05-capito')).toBe('dish');
+        use(w, 'mq05-light');
+        untilLodger(w);
+        expect(w.rpg.dialogue.view!.text).not.toContain('oil');
+        pick(w, 'Festus is dead', 'coming up here to kill me', 'Now.', choice);
+        w.rpg.dialogue.view?.choices.length && w.rpg.dialogue.choose(0);
+        close(w);
+        expect(flag(w, 'lodger-told')).toBe(true);
+        expect(flag(w, 'mq05-lodger')).toBe(value);
+        untilKiller(w);
+      }
+    });
+
+    it('beaten, the night is lost and he waits on the Caelian instead', () => {
+      const w = nightWorld('shout');
+      use(w, 'mq05-light');
+      untilLodger(w);
+      pick(w, 'coming up here to kill me', 'Now.', 'Get in the bed', 'Leave your boots on');
+      close(w);
+      untilKiller(w);
+      w.events.emit('combat:rescued', { fee: 0, place: null });
+      expect(status(w)!.stage).toBe('summons');
+      setHour(w, 7);
+      goTo(w, 'arch-dolabella');
+      expect(status(w)!.stage).toBe('followed');
+      expect(w.spawned).toHaveLength(2);
+    });
+
+    it('a save in the middle of it goes back to setting the stairs', () => {
+      const w = nightWorld();
+      use(w, 'mq05-lamps');
+      use(w, 'mq05-light');
+      w.step(200);
+      w.events.emit('save:loaded', { slot: 'test', meta: {} as never });
+      expect(vars(w).nightPhase).toBe('set');
+      expect(w.placed.some((i) => i.id === 'content:mq05-light')).toBe(true);
+    });
+  });
+
+  it('the list: a pig explained with a straight face puts two men in the Silver Pig; nothing said is noted too', () => {
+    for (const [picks, value] of [[['I know what the pig is', 'It’s a wine shop', 'Anybody. They sell wine'], 'pig'], [['Say nothing'], 'quiet']] as const) {
+      const w = pudensWorld();
+      talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'What do you want me for?', 'All right.');
+      close(w);
+      w.placed.find((i) => i.id === 'content:mq05-board')!.interact(w.game);
+      pick(w, ...picks, 'Where did you get it?');
+      close(w);
+      expect(flag(w, 'pudens-list')).toBe(value);
+      expect(w.rpg.quests.status(Q)!.completed).toBe(true);
+    }
   });
 
   it('a save from after the Column but before this chapter starts it on load, with the camp already open', () => {

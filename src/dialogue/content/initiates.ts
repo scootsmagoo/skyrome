@@ -1,48 +1,53 @@
 /**
- * The two initiates who sit on the benches of the cave of Mithras at night (docs/STORY.md chapter 7, npc/content/aurum.ts:
- * Sabinus and Verecundus, soldiers). They have little to say to a stranger and send him to the Father (`npc-cassius-ursus`,
- * dialogue/content/aurum.ts): a short word each, no quest nodes (the feast's turn against Mardonius is the quest's).
+ * The two soldiers on the benches of the cave of Mithras at night (docs/STORY.md chapter 7,
+ * npc/content/aurum.ts): Sabinus, who is a Raven and has the bread to carry, and Modestus, who is new and
+ * is copying whoever is beside him. No quest nodes: the supper itself is content/caveRite.ts.
  */
-import { defineDialogue } from '../types';
+import { questVar, stage } from '../../content/talk';
+import { defineDialogue, type DialogueContext } from '../types';
+
+const MQ7 = 'mq-07-aurum';
+const supper = (c: DialogueContext) => stage(c, MQ7) === 'feast';
+const eaten = (c: DialogueContext) => questVar(c, MQ7, 'riteDone') === true;
 
 const sabinus = defineDialogue({
   id: 'npc-initiate-1',
   npcs: ['npc-initiate-1'],
   priority: 90,
-  start: () => 'i0',
+  start: (c) => (supper(c) && eaten(c) ? 'i2' : 'i0'),
   nodes: {
     i0: {
-      text: '(A soldier in a plain tunic sits very straight on the bench, hands on his knees.) The Father keeps the cave. Ask him what you want to know. I only keep my place.',
+      text: 'I’m not to talk! I’m a Raven! It’s a rank, it’s the first one, you don’t get anything to wear.',
       choices: [
-        { text: 'What is this place?', goto: 'i1' },
-        { text: 'Peace to you.', end: true },
+        { text: 'What does a Raven do?', goto: 'i1' },
+        { text: '(Leave him to it.)', end: true },
       ],
     },
-    i1: {
-      text: 'The god’s cave. A soldier’s god: he caught the bull and killed it, and the world drank. That is all I say to a man the Father has not brought down himself.',
-      end: true,
-    },
+    i1: { text: 'I bring in the bread, and I’m not to drop it. I’ve been practising at home with a tile, and my wife came in, and I couldn’t tell her what it was, because it’s a mystery.', end: true },
+    i2: { text: 'I didn’t drop it! Did you see? All the way down and round the end, and there’s a step! Did he look pleased? He won’t say. Did he look it?', end: true },
   },
 });
 
-const verecundus = defineDialogue({
+const modestus = defineDialogue({
   id: 'npc-initiate-2',
   npcs: ['npc-initiate-2'],
   priority: 90,
-  start: () => 'i0',
+  start: (c) => (supper(c) && eaten(c) ? 'i3' : 'i0'),
   nodes: {
     i0: {
-      text: '(A young soldier looks up from the lamp he is trimming.) You came down the stair, so the Father let you. Sit, if you like. Eat. Don’t ask anyone his name.',
+      text: 'Is this your first one? It’s mine! I’ve not eaten, I didn’t know if you were meant to. My uncle said, it’s only a supper, and then he laughed. What do we do?',
       choices: [
-        { text: 'Why not?', goto: 'i1' },
-        { text: 'Another time.', end: true },
+        { text: 'I was going to watch you.', goto: 'i1' },
+        { text: 'Has nobody told you?', goto: 'i2' },
       ],
     },
-    i1: {
-      text: 'Down here a man is a Raven, or a Lion, or a Father. The rest he left at the top of the stair. Most of us are glad to.',
+    i1: { text: 'I was going to watch you! I’ve been so pleased since you came in! Who are you going to watch, then?', end: true },
+    i2: { text: 'I asked him, and he said, you’ll see. So I’ve been looking the whole time, as hard as I can, and I haven’t, and now I’ve got something in my eye.', end: true },
+    i3: {
+      text: (c) => (c.flag('mq07-rite') === 'clean' ? 'Was that right? I just did what you did! I only thought once that you’d got it wrong, and I did it anyway!' : 'Was that right? It wasn’t, was it? I just did what you did! He looked straight at me! Can they send you back up?'),
       end: true,
     },
   },
 });
 
-export default [sabinus, verecundus];
+export default [sabinus, modestus];

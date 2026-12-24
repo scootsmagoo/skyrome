@@ -135,7 +135,7 @@ itself), `game.locations`, `game.dialogue`, `game.ui`, `game.audio`, `game.light
 - **Shoulder-through.** Crowd NPCs' capsules collide with the world only, so they never block the
   player or wedge against each other; walking into someone shoves them aside (a stagger when
   sprinting, and often a bark: *"Cave! Watch where you're going!"*). Hostile and fighting NPCs are
-  solid (`npc.setSolid(true)`). This needed a one-line change in `Actor.locomote` (see below).
+  solid, and only while they are: `settleSolid` makes them soft again on their knees or when the fight is over. This needed a one-line change in `Actor.locomote` (see below).
 - **No one stuck > 3 s (AC-22).** The `Mover` watches progress in 0.5 s windows and escalates:
   0.5 s side-step → 1 s re-plan → 1.75 s new goal → 2.5 s unstick (out of sight: hop to the next
   free cell on the path; in sight: stand and pick a new goal). The fake-world test runs 40 walkers
@@ -367,7 +367,7 @@ Listened to: `npc:alarm {x, z, radius?, kind?, aggressorId?}` (anyone may emit i
 ## Contracts with other crews
 
 - **Combat** (`game.combat`, theirs): `engage(a, b)` and `isInCombat(a)`. Fighters are left to
-  combat (the brain stops) and made solid. `game.population.kill(npc)` for deaths.
+  combat (the brain stops) and are solid while they fight. `game.population.kill(npc)` for deaths.
 - **Quests** (scripted fights): `game.population.questFight(enemy)` per enemy, or
   `suppressGuards = true`, keeps the watch out of a set-piece fight (see Reactions).
 - **City** (`game.streets`, theirs): see the adapter above.

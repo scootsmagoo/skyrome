@@ -61,7 +61,6 @@ export function blockTorches(blk: PlanBlock, lots: LotPlan[], H: HeightFn): Torc
   const out: Torch[] = [];
   const rng = new Rng(blk.seed ^ 0x70c4);
   for (const p of lots) {
-    if (p.kind !== 'insula' && p.kind !== 'shops' && p.kind !== 'domus' && p.kind !== 'horrea') continue;
     const sw = blk.sidewalk[p.edge] ?? SIDEWALK.other;
     let prob = blk.corridor ? 0.85 : sw >= SIDEWALK.road - 1e-6 ? 0.55 : sw >= SIDEWALK.street - 1e-6 || Math.abs(sw - SIDEWALK.lane) < 1e-6 ? 0.32 : 0.12;
     if (p.kind === 'domus' || p.kind === 'horrea') prob *= 0.5;

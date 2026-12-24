@@ -2,6 +2,8 @@
 
 The build spec for Act I, chapter 4: the dedication of Trajan's Column on 12 May 113. `docs/STORY.md` rules apply: every scene says who wants what, why, and what to do next; the next step is always on screen; history holds (real people are seen, not spoken to, except in overheard lines).
 
+**Since December 2026** the words of section 4 and the journal of section 5 are replaced by `story-chapter4-2026-12.md`, the ceremony has new lines and times (a seal seen early counts from 42 s; the reading and its timings are in `src/content/dedication.ts`), and a stage `funeral` stands between `aftermath` and `done` (`src/content/funus.ts`). Where this file differs, the code is right.
+
 This file is the contract between the pieces. Each section names its **owner files**. Agents edit only their own files, plus the shared-file edits listed for them, and keep those edits minimal.
 
 ---

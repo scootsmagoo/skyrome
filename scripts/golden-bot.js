@@ -548,6 +548,8 @@
       if (goal && until === null && goal.quest === MQ04) {
         if (goal.obj === 'forum' && (h < 5.5 || h >= 20)) until = h >= 20 ? 30 : 6;
         else if (goal.obj === 'post' && h < 6 && goal.pos && dist(goal.pos) < 8) until = 6;
+        // Festus' funeral is in the evening, at the Capena Gate (from 17:00).
+        else if (goal.obj === 'evening' && h >= 5 && h < 17 && goal.pos && dist(goal.pos) < 12) until = 17;
       }
       // mq-05: Pudens said tomorrow. The camp sees visitors from first light on 13 May until dark
       // (flag mq05-camp-open): wait for it before setting out, as a player who read the hint would.
@@ -619,6 +621,8 @@
       // The Column's seal (an examine on the bronze door, optional): look at it as the player stands the post.
       // Once: the seal is looked at a single time (the quest guards on its flag).
       if (goal.quest === MQ04 && goal.obj === 'post' && !L.sealUsed && useNear(/mq04-seal/, 2.4)) return void (L.sealUsed = true);
+      // The bier (an examine beside Fuscus): lift the corner.
+      if (goal.quest === MQ04 && goal.obj === 'lift' && useNear(/mq04-bier/, 5.5)) return;
       const d = cell ? reach3(goal.pos) : dist(goal.pos);
       if (goal.target.kind === 'npc') {
         const actor = game.actors?.get(goal.target.id);

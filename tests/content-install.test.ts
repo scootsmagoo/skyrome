@@ -256,7 +256,7 @@ describe('containers', () => {
     expect(unseen.rpg.crime.totalBounty()).toBe(0);
   });
 
-  it('the Mouse’s strongbox needs the Mouse’s key and holds the satchel, the scraped tablet and the Parthian coin', () => {
+  it('the Mouse’s strongbox needs the Mouse’s key and holds your bag, the scraped tablet and the Parthian coin', () => {
     const w = world();
     const notes = record(w.events, ['rpg:notify']);
     open(w, 'ctn-cista-muris');

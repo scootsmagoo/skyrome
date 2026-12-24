@@ -397,3 +397,34 @@ function insideFootprint(lm: atlas.Landmark, gx: number, gz: number): boolean {
   if (fp.kind === 'circle') return Math.hypot(dx, dz) <= fp.r;
   return (u / fp.rx) ** 2 + (w / fp.rz) ** 2 <= 1;
 }
+
+describe('people behind walls that went up round them', () => {
+  /** Someone stands 7 m behind the player, inside `sides` walls; how long until they are gone (nobody looks)? */
+  async function lasts(sides: 3 | 4) {
+    const h = await npcHarness({
+      hour: 10,
+      build: (p) => {
+        const wall = (x: number, z: number, hx: number, hz: number) => p.addBox({ x, y: 2, z }, { x: hx, y: 2, z: hz });
+        wall(-7, -4, 3, 0.3);
+        wall(-7, 4, 3, 0.3);
+        wall(-10, 0, 0.3, 4);
+        if (sides === 4) wall(-4, 0, 0.3, 4);
+      },
+      opts: { crowd: false },
+    });
+    (h.game as unknown as { streets: unknown }).streets = { nodes: [{ id: 0, x: 0, z: 0 }, { id: 1, x: 20, z: 0 }], edges: [[0, 1]], spots: [] };
+    h.walk(0, 0, Math.PI / 2, 0);
+    h.run(3); // (the grid round the player is built and labelled)
+    const n = h.pop.spawnAmbient('citizen', -7, 0)!;
+    expect(n).toBeTruthy();
+    const t0 = h.time;
+    let gone = Infinity;
+    h.run(6, (t) => (gone = Math.min(gone, h.pop.list.includes(n) ? Infinity : t - t0)));
+    return gone;
+  }
+
+  it('go once nobody looks, not after the quarter of a minute of anybody else', async () => {
+    expect(await lasts(4)).toBeLessThan(4);
+    expect(await lasts(3)).toBe(Infinity);
+  });
+});

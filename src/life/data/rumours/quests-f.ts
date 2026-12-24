@@ -69,7 +69,7 @@ export default defineLife({
       kind: 'talk',
       hook: 'misc-fur-balnearius',
       gate: { questDone: 'mq-02-tabella' },
-      text: 'A cloak a day goes from the pegs at the Baths of Titus. The attendants shrug. A bather tips the man at the door, or he goes home in his tunic and his temper.',
+      text: 'My brother-in-law went to the Titus in a cloak and came home in a towel. They told him he’d never had a cloak. He’d had it nine years.',
       period: 'Theft of clothes at the baths (Digest 1.15.3.5, 47.17); curse tablets against bath thieves, Bath in Britain [A]',
     },
     {
@@ -79,7 +79,7 @@ export default defineLife({
       hook: 'misc-fur-balnearius',
       gate: { questDone: 'mq-02-tabella' },
       latin: 'BALNEVM · PALLIA · PEREVNT',
-      text: 'Bathers at the Baths of Titus are warned: cloaks go from the pegs. Give your cloak to the attendant at the side door and give him an as, or go home without it.',
+      text: 'Cloaks are going from the Baths of Titus, one a day. If yours has gone, ask Nicanor at the side door, 8th to 11th hour. If you have one that is not yours, so has somebody else.',
       period: 'The warning is [G]; the theft, Digest 1.15.3.5 (the prefect of the watch hears cases against bath thieves) [A]',
     },
     {
@@ -87,8 +87,16 @@ export default defineLife({
       kind: 'talk',
       gate: { flag: 'bath-curse-ending' },
       weight: 3,
-      text: 'Nicanor, the cloakroom man at the Titus, has a fever. Three days in his bed, shaking like a wet dog and calling for somebody called Mercury. Somebody must have prayed hard.',
+      text: 'The cloak man at the Titus has a fever, and so has an optio of the watch, and they say it’s the same fever. The watch sent a cloak back to the baths on the end of a pole.',
       period: 'Curse tablets (defixiones) sent against bath thieves [A, outside Rome]; the result is left to the reader [G]',
+    },
+    {
+      id: 'rum.quests-f.bath-boy',
+      kind: 'talk',
+      gate: { flag: 'bath-boy-desk' },
+      weight: 2,
+      text: 'There’s a boy on the pegs at the Titus now. No tickets. You come out and he’s standing there with your cloak. My wife doesn’t like it. She says, how does he know?',
+      period: 'The capsarius at the baths [A]; the boy is ours [G]',
     },
   ],
 });

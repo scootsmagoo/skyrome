@@ -163,6 +163,7 @@ export class Npc extends Actor implements Positioned {
     const head = new THREE.Vector3();
     this.interactable = {
       id: `npc:${this.id}`,
+      common: this.ambient,
       reach: 2.6,
       position: () => head.copy(this.root.position).setY(this.root.position.y + (this.humanoid.eyeHeight ?? 1.55) - 0.1),
       verb: () => 'Talk',
