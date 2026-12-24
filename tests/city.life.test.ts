@@ -60,8 +60,8 @@ describe('golden path', () => {
         expect(polygonContainsOBB(b.outline, l.obb, 0.05)).toBe(true);
         for (const m of solid) if (m !== l) expect(obbOverlap(l.obb, m.obb, 0.05), `${l.id} ${m.id}`).toBe(false);
       }
-      // The yards are paved.
-      expect(b.yard).toBe('cobbles');
+      // The yards are the town's own trodden earth, as every yard's (roads.ts townGround).
+      expect(b.yard).toBe('dirt');
     }
     expect(after / cor.length).toBeGreaterThan(0.9);
     expect(after).toBeGreaterThan(before);

@@ -143,8 +143,8 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // The slabs' polish and wear are drawn per slab, so no streaky shader wear.
   paving_travertine: { set: 'paving_travertine', tile: 7.5, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.25 },
   cobbles: { set: 'cobbles', tile: 2.4, macro: 0.1, wear: 0.5, grain: 0.7, puddle: 0.5, edge: 1 },
-  gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 0.8 },
-  dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3 },
+  gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 1 },
+  dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3, edge: 1 },
   grass: { set: 'grass', tile: 2.4, macro: 0.14, detile: true },
   dry_grass: { set: 'dry_grass', tile: 2.2, macro: 0.12, detile: true },
   sand: { set: 'sand', tile: 1.8, macro: 0.08, detile: true },

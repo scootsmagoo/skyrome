@@ -403,11 +403,9 @@ export function dressTerrain(game: Game, opts: DressOptions = {}): TerrainDressi
     const mat = getMaterial('travertine');
     const m = new THREE.Matrix4();
     const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-    for (const road of hm.features.roads) {
-      const paving = road.paving ?? 'basalt';
-      if (paving !== 'basalt') continue;
-      const half = (road.width * S) / 2;
-      const pts = road.points.map((p) => [p[0] * S, p[1] * S] as const);
+    // (Where the city laid its roads; without a city, the atlas centrelines.)
+    const lines = terrain.roads ?? hm.features.roads.filter((r) => (r.paving ?? 'basalt') === 'basalt').map((r) => ({ half: (r.width * S) / 2, points: r.points.map((p) => [p[0] * S, p[1] * S] as const) }));
+    for (const { half, points: pts } of lines) {
       for (let s = 0; s < pts.length - 1; s++) {
         const [ax, az] = pts[s], [bx, bz] = pts[s + 1];
         const len = Math.hypot(bx - ax, bz - az);

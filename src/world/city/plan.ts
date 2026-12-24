@@ -981,7 +981,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         region: ch.reg?.id ?? 'none', quarter: ch.q?.id ?? null,
         density: ch.density, wealth: ch.wealth, maxStoreys, allowHorrea,
         // The golden path's yards are paved (no bare earth on the first walk of the game).
-        yard: ch.corridor ? 'cobbles' : ch.q?.yard ?? (ch.wealth > 0.65 ? 'gravel' : ch.density > 0.8 ? 'dirt' : 'cobbles'),
+        yard: 'dirt', // the terrain's own trodden earth (roads.ts townGround): a sheet of cobbles or gravel ended at the block's outline
         frontEdges, sidewalk, detailed,
         cell: `${Math.floor(centroid[0] / mergeCell)},${Math.floor(centroid[1] / mergeCell)}`,
         seed: bseed, slope: sl, corridor: ch.corridor,
@@ -1002,7 +1002,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   stats.builtBlocks = blocks.filter((b) => b.kind === 'built').length;
   stats.totalMs = now() - t0;
   lab = mark = depthGrid = bfsQueue = new Int32Array(0);
-  return { grid: g, hy, region, roads, streets, blocks, piazzas, walls, gates, aqueducts, bridges: (atlas.BRIDGES ?? []).map((b) => ({ id: b.id, a: g2(b.a), b: g2(b.b), width: Math.max(3, b.width * S) })), plazas, detailBounds, detailRects, inDetail, mergeCell, landmarkCategory: atlas.LANDMARKS.map((l) => l.category), landmarkPolys: lmPolys.filter((l) => l.solid).map((l) => ({ index: l.index, id: l.lm.id, category: l.lm.category, poly: l.poly })), corridor: (x, z) => corridorAt(x, z).w > 0.5, roadDetours, ground: groundGrid(hm), retaining: retainingOf(hm), cliffEnds, drop: drawnDrop(hm), stats };
+  return { grid: g, hy, region, roads, streets, blocks, piazzas, walls, gates, aqueducts, bridges: (atlas.BRIDGES ?? []).map((b) => ({ id: b.id, a: g2(b.a), b: g2(b.b), width: Math.max(3, b.width * S) })), plazas, detailBounds, detailRects, inDetail, mergeCell, landmarkCategory: atlas.LANDMARKS.map((l) => l.category), landmarkPolys: lmPolys.filter((l) => l.solid).map((l) => ({ index: l.index, id: l.lm.id, category: l.lm.category, poly: l.poly })), corridor: (x, z) => corridorAt(x, z).w > 0.5, roadDetours, ground: groundGrid(hm), retaining: retainingOf(hm), cliffEnds, drop: drawnDrop(hm, roads), stats };
 }
 
 function polygonsMeet(a: Pt[], b: Pt[]): boolean {
@@ -1028,7 +1028,7 @@ const DROP_FROM = 0.75, DROP_TO = -0.25;
  * under terrain v2, a–d under v1). Computed per vertex on demand. (The one unpaved desire path, also
  * a pad in terrainData, is left out.) Null without features.
  */
-export function drawnDrop(hm: HeightSource): ((x: number, z: number) => number) | null {
+export function drawnDrop(hm: HeightSource, planRoads?: readonly PlanRoad[]): ((x: number, z: number) => number) | null {
   const feat = hm.features as { roads?: readonly { points: readonly P2[]; width: number; paving?: string }[]; pads?: readonly { polygon: readonly P2[] }[]; rivers?: readonly TerrainRiver[]; quays?: readonly TerrainQuay[] } | null | undefined;
   if (!feat || typeof hm.minX !== 'number' || typeof hm.minZ !== 'number' || typeof hm.spacing !== 'number') return null;
   const S = WORLD_SCALE, x0 = hm.minX, z0 = hm.minZ, sp = hm.spacing, bc = hm.profile !== 'v1';
@@ -1047,8 +1047,14 @@ export function drawnDrop(hm: HeightSource): ((x: number, z: number) => number) 
         else m.set(k, [v]);
       }
   };
-  for (const r of feat.roads ?? []) {
-    const half = (r.width * S) / 2, road = (r.paving ?? 'basalt') === 'basalt' || r.paving === 'steps';
+  const isPaved = (p: string | undefined) => (p ?? 'basalt') === 'basalt' || p === 'steps';
+  // (The paved roads as planned, bent round buildings: Terrain.markRoads paints them there too.)
+  const lines = [
+    ...(feat.roads ?? []).filter((r) => !planRoads || !isPaved(r.paving)),
+    ...(planRoads ?? []).filter((r) => r.style === 'paved' || r.style === 'stairs').map((r) => ({ points: r.points.map((q) => [q[0] / S, q[1] / S] as P2), width: r.carriage / S, paving: 'basalt' })),
+  ];
+  for (const r of lines) {
+    const half = (r.width * S) / 2, road = isPaved(r.paving);
     for (let k = 0; k + 1 < r.points.length; k++) {
       const ax = r.points[k][0] * S, az = r.points[k][1] * S, bx = r.points[k + 1][0] * S, bz = r.points[k + 1][1] * S;
       const m = half + reach;

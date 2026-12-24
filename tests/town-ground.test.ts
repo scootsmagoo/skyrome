@@ -6,7 +6,7 @@ import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { L, smoothstep, splatWeights, type SplatInput } from '../src/world/terrain/splat';
 import { markTownGrid } from '../src/world/terrain/terrainData';
 import { K } from '../src/world/city/raster';
-import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, townGround } from '../src/world/city/roads';
+import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, townGround, VERGE_FALL } from '../src/world/city/roads';
 import { BatchPool } from '../src/world/city/batches';
 import { getMaterial } from '../src/gfx/materials';
 import { cityFixture } from './city.fixture';
@@ -28,7 +28,7 @@ describe('town ground', () => {
     expect(mean(0.3, green)).toBeGreaterThan(0.6);
   });
 
-  it('marks built blocks, streets and margins, and leaves gardens and the river alone', () => {
+  it('marks built blocks, streets and margins, and leaves the river alone', () => {
     const t = townGround(plan), g = plan.grid;
     const seen = new Map<number, { on: number; n: number }>();
     for (let i = 0; i < g.cls.length; i += 7) {
@@ -39,7 +39,40 @@ describe('town ground', () => {
       seen.set(g.cls[i], c);
     }
     for (const k of [K.STREET, K.ROAD, K.MARGIN]) expect(seen.get(k)!.on / seen.get(k)!.n, `class ${k}`).toBeGreaterThan(0.95);
-    for (const k of [K.GARDEN, K.WATER]) expect(seen.get(k)?.on ?? 0, `class ${k}`).toBe(0);
+    expect(seen.get(K.WATER)?.on ?? 0).toBe(0);
+  });
+
+  it('thins the town out into gardens and open country over a verge, never at a line', () => {
+    const t = townGround(plan), g = plan.grid;
+    const town = new Set<number>([K.ROAD, K.STREET, K.PIAZZA, K.PLAZA, K.MARGIN]);
+    let near = 0, far = 0, farOn = 0, steps = 0;
+    for (let iz = 8; iz < g.nz - 8; iz += 3)
+      for (let ix = 8; ix < g.nx - 8; ix += 3) {
+        const i = iz * g.nx + ix;
+        if (g.cls[i] !== K.GARDEN) continue;
+        const v = t(g.cx(ix), g.cz(iz));
+        if ([1, -1, g.nx, -g.nx].some((d) => town.has(g.cls[i + d]))) {
+          near++;
+          expect(v).toBeGreaterThan(0.8);
+          expect(v).toBeLessThan(1);
+        }
+        let clear = true;
+        for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (g.cls[i + b * g.nx + a] !== K.GARDEN) clear = false;
+        if (clear) {
+          far++;
+          if (v !== null) farOn++;
+        }
+        // From one cell to the next the mark never falls by more than the verge's slope.
+        const w = t(g.cx(ix) + g.cell, g.cz(iz));
+        if (v !== null && w !== null && g.cls[i + 1] === K.GARDEN) {
+          steps++;
+          expect(Math.abs(v - w)).toBeLessThan(VERGE_FALL * g.cell + 1e-4);
+        }
+      }
+    expect(near).toBeGreaterThan(20);
+    expect(steps).toBeGreaterThan(20);
+    expect(far).toBeGreaterThan(20);
+    expect(farOn).toBe(0);
   });
 
   it('softens the edge of the mark and never lowers what was there', () => {
@@ -108,23 +141,28 @@ describe('town ground', () => {
 
   it('wears the edges of the streets only in the city pool', () => {
     const m = getMaterial('cobbles');
-    m.userData.skEdge = true;
+    m.userData.skEdge = 2;
     const pool = (streetEdge?: boolean) => (new BatchPool(new THREE.Group(), { verts: 64, streetEdge }).get(m, false, true).mesh.material as THREE.MeshStandardMaterial).defines ?? {};
-    expect(pool(true)).toHaveProperty('SK_EDGE');
+    expect(pool(true)).toHaveProperty('SK_EDGE', 2);
     expect(pool()).not.toHaveProperty('SK_EDGE');
   });
 
-  it('buries a stone or leaves it, and keeps a whole street at 5 cm clear', () => {
+  it('buries a stone or leaves it, clears the kept paving and covers the foot of an edge', () => {
     // The numbers of SK_EDGE as the shader has them.
     const src = readFileSync('src/gfx/textures/shaderPatch.ts', 'utf8');
-    const low = /skLow = 1\.0 - smoothstep\( ([\d.]+), ([\d.]+), skEh \+ \( skNe - 0\.5 \) \* ([\d.]+) \)/.exec(src)!.slice(1).map(Number);
-    const line = /skEdgeK = smoothstep\( ([\d.]+), ([\d.]+), skE/.exec(src)!.slice(1).map(Number);
-    // The mean of the noise at the height the margins' cobbles lie (coverSet, 5 cm): no earth but the drifts'.
-    expect(low[1]).toBeLessThan(0.05);
-    expect(1 - smoothstep(low[0], low[1], 0.05)).toBe(0);
-    // At the apron's foot (2.2 cm) most of it is under.
-    expect(1 - smoothstep(low[0], low[1], 0.022)).toBeGreaterThan(0.6);
+    const [noise, top] = /- 0\.5 \) \* ([\d.]+) \* smoothstep\( 0\.0, 0\.3, vSkEarth \) - \( skTop - 0\.5 \) \* ([\d.]+);/.exec(src)!.slice(1).map(Number);
+    const [l0, l1, f0, f1] = /skEdgeK = max\( smoothstep\( ([\d.]+), ([\d.]+), skE \), smoothstep\( ([\d.]+), ([\d.]+), vSkEarth \) \)/.exec(src)!.slice(1).map(Number);
+    const k = (earth: number, n: number, stone: number) => Math.max(smoothstep(l0, l1, earth + (n - 0.5) * noise * smoothstep(0, 0.3, earth) - (stone - 0.5) * top), smoothstep(f0, f1, earth));
+    // Nothing on the middle of a street, whatever the noise and however dark the stone; all of it where it meets the ground.
+    for (const n of [0, 0.5, 1]) for (const st of [0, 0.5, 1]) {
+      expect(k(0, n, st)).toBe(0);
+      expect(k(1, n, st)).toBe(1);
+    }
+    // At a lane's edge line the noise decides, and joints go before stones.
+    expect(k(0.6, 0.2, 0.5)).toBe(0);
+    expect(k(0.6, 0.8, 0.5)).toBe(1);
+    expect(k(0.55, 0.5, 0)).toBeGreaterThan(k(0.55, 0.5, 1));
     // No wide half-transparent band.
-    expect(line[1] - line[0]).toBeLessThan(0.2);
+    expect(l1 - l0).toBeLessThan(0.2);
   });
 });
