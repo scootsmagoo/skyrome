@@ -145,6 +145,24 @@ describe('what a guard buys, and what opens it', () => {
   });
 });
 
+describe('the surroundings', () => {
+  it('a heavy blow that drives a man into a wall leaves him open to a riposte; in the open it does not', () => {
+    const struck = (wall: boolean, kind: 'power' | 'light') => {
+      const env = { ...fakeEnv(), worldHit: () => (wall ? 0.6 : null) };
+      const core = makeCore(env);
+      const p = addPlayer(core);
+      const f = addNpc(core, 'f', { ...tough('thug'), poise: 1000 }, { z: 1.3 });
+      core.engage(f, p);
+      core.applyHit(p, f, { kind, start: 0, end: 1, resolved: true, chain: 1, charge: 0.4, direction: 'none' });
+      return f;
+    };
+    expect(struck(true, 'power').stun?.kind).toBe('stagger');
+    expect(struck(true, 'power').riposteUntil).toBeGreaterThan(0);
+    expect(struck(false, 'power').stun).toBeNull();
+    expect(struck(true, 'light').stun).toBeNull();
+  });
+});
+
 describe('ways of fighting', () => {
   it('come from what a man carries', () => {
     const of = (archetype: string, kit?: number) => styleOf(resolveSpawn({ archetype, kit }, items).profile);

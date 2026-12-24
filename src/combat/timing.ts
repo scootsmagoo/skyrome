@@ -101,6 +101,8 @@ export const TIMING = {
    * (off a shield, off a blade). That is what a guard buys, on both sides.
    */
   recoil: { shield: 0.62, weapon: 0.5 },
+  /** A heavy blow or a bash that drives an enemy into a wall this close behind him stops him there, this long. */
+  wall: { within: 1.15, stagger: 1.2 },
   /** A guard shoved aside by a bash is open this long (a riposte lands in it); one beaten down by a heavy blow, this long. */
   openGuard: { bash: 1.1, power: 0.9 },
   /** Parrying a power attack with only a weapon costs this much stamina. */

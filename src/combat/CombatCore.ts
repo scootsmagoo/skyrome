@@ -914,6 +914,7 @@ export class CombatCore {
       }
       // A blow that lands shoves its target back a little (more for a power blow): the hit reads.
       if (!arrow && !hit.blocked && player && (stagger === 'none' || stagger === 'flinch')) this.push(def, att, power ? TIMING.steps.knockPower : TIMING.steps.knockLight, power ? 0.22 : 0.14);
+      if (heavy && !arrow && !def.isPlayer && stagger !== 'knockdown') this.intoWall(def, att);
     }
 
     if (!hit.blocked) {
@@ -985,7 +986,8 @@ export class CombatCore {
       if (!def.isPlayer) def.guardShutUntil = now + O.power;
       return;
     }
-    if (a.kind !== 'light' || att.action !== a) return;
+    // A club beats on a guard; a blade springs back off it.
+    if (a.kind !== 'light' || att.action !== a || (att.isPlayer && (att.weapon.class === 'blunt' || att.weapon.twoHanded))) return;
     a.end = Math.max(a.end, now + (shield ? TIMING.recoil.shield : TIMING.recoil.weapon));
     att.lastChain = 0;
     att.view?.play('recoil');
@@ -1102,6 +1104,22 @@ export class CombatCore {
       c.view?.play(hitClipFor(toAtt));
     } else if (!a && !c.guardActive) c.view?.play(hitClipFor(toAtt));
     void by;
+  }
+
+  /** Driven back into a wall, a stall or a cart: he stops there with the breath knocked out of him, open to a riposte. */
+  private intoWall(c: Combatant, from: Combatant) {
+    if (!this.env.worldHit || !c.active || c.boss || !c.human) return;
+    const p = c.position;
+    const dx = p.x - from.position.x;
+    const dz = p.z - from.position.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const W = TIMING.wall;
+    const y = p.y + c.body.height * 0.6;
+    if (this.env.worldHit(p.x, y, p.z, p.x + (dx / d) * W.within, y, p.z + (dz / d) * W.within) === null) return;
+    this.stagger(c, W.stagger, null);
+    c.riposteUntil = this.now + W.stagger;
+    this.env.sfx('hit.punch', this.chest(c), 1.3);
+    this.env.sfx('block.shield', this.chest(c), 0.6);
   }
 
   /** Push `c` away from `from` by `meters` (negative = back) over `seconds`. */
