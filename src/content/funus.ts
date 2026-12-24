@@ -49,32 +49,34 @@ export const FUNUS_PLACES: Record<FunusPart, Record<string, Place>> = {
     'npc-dromo': { x: -0.6, z: -7.9, face: 0 },
     tibicen: { x: 2.0, z: -4.4, face: OUT },
   },
+  // The open corner on the right of the road, between the round bench and the baker's tomb (z -39 to -45):
+  // the only ground by the gate that the city's blocks leave free.
   grave: {
-    'npc-marius-fuscus': { x: -8.4, z: -22.9, face: 2.5, loop: 'work' },
-    'npc-gemellus': { x: -9.6, z: -23.0, face: -2.7 },
-    'npc-helpis': { x: -6.4, z: -20.4, face: 1.9 },
-    'npc-mardonius': { x: -5.6, z: -25.2, face: -0.6 },
-    'npc-dromo': { x: -6.9, z: -24.4, face: 1.2, loop: 'talk' },
-    tibicen: { x: -5.5, z: -23.6, face: -1.9 },
-    aquarius: { x: -7.0, z: -26.0, face: 0.3 },
+    'npc-marius-fuscus': { x: 9.4, z: -41.1, face: 1.8, loop: 'work' },
+    'npc-gemellus': { x: 9.6, z: -42.5, face: 0.75 },
+    'npc-helpis': { x: 9.7, z: -39.5, face: -2.4 },
+    'npc-dromo': { x: 7.9, z: -43.2, face: 2.6, loop: 'talk' },
+    'npc-mardonius': { x: 9.3, z: -44.5, face: -0.8 },
+    tibicen: { x: 7.8, z: -44.8, face: 0.4 },
+    aquarius: { x: 10.8, z: -43.9, face: 0 },
   },
 };
 
 /** Where the player is put down at the start of a part (the back corner on the left; by the stone). */
 export const FUNUS_PLAYER: Record<'arch' | 'grave', Place> = {
   arch: { x: 0.05, z: -3.6, face: OUT },
-  grave: { x: -5.0, z: -21.6, face: -2.2 },
+  grave: { x: 7.7, z: -40.4, face: 1.9 },
 };
 
 /** The bier (its middle) and the stone in each part. */
 export const FUNUS_BIER: Record<FunusPart, { x: number; z: number; height: number }> = {
   wait: { x: -0.7, z: 8.0, height: 0.62 },
   arch: { x: 0.5, z: -4.85, height: 1.36 },
-  grave: { x: -10.4, z: -21.0, height: 0.14 },
+  grave: { x: 12.4, z: -41.9, height: 0.14 },
 };
 export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
   wait: { x: -2.1, z: 9.6, face: 1.2 },
-  grave: { x: -9.0, z: -23.9, face: 0.3 },
+  grave: { x: 10.5, z: -41.4, face: -1.5 },
 };
 /** Half the distance between the front bearers and the back ones. */
 const HALF_CARRY = 1.25;
