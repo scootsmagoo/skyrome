@@ -29,20 +29,20 @@ type TipFn = (key: (a: Action) => string) => string;
 
 const TIPS: TipFn[] = [
   (k) => `Press ${k('toggleView')} to switch between first- and third-person views.`,
-  (k) => `Hold ${k('block')} to raise your shield. Blocking with a scutum turns aside most of a blow.`,
+  (k) => `Hold ${k('block')} to raise your shield. The bigger the shield, the more of the blow it stops.`,
   (k) => `${k('attack')} attacks; hold it for a slower, harder blow. ${k('readyWeapon')} draws or sheathes your weapon.`,
-  (k) => `Press ${k('sneak')} to sneak. The eye above your crosshair opens as people notice you.`,
-  (k) => `Press ${k('map')} for the map. Places you have discovered stay marked on it.`,
+  (k) => `Press ${k('sneak')} to sneak. The eye above your crosshair opens when somebody’s noticed you.`,
+  (k) => `Press ${k('map')} for the map. Places you’ve been stay marked on it.`,
   (k) => `Press ${k('journal')} for your journal. Track a quest to see its marker on the compass.`,
-  (k) => `${k('walkToggle')} toggles walking. A citizen does not run through the Forum.`,
-  () => 'Pietas grows when you honor the gods at their temples and shrines.',
-  () => 'A crime seen by the Vigiles or the Urban Cohorts carries a bounty.',
-  () => 'The Romans counted the hours from sunrise: the sixth hour, hora sexta, is always noon.',
-  () => 'A denarius is worth four sestertii; a sestertius is worth four asses.',
-  () => 'Shops close at dusk. Tabernae and popinae stay open late — and so do the thieves.',
-  () => 'Read what you find. Some books will teach you a skill.',
-  () => 'Trajan’s Column was dedicated in May of this year. The whole city is talking about it.',
-  (k) => `The arrow keys turn the camera too, so you can play without the mouse.`,
+  (k) => `${k('walkToggle')} toggles walking. You see more, and you knock fewer people over.`,
+  () => 'Pietas goes up when you pray at a temple or a shrine.',
+  () => 'If the Vigiles or the Urban Cohorts see you commit a crime, there’s a bounty on you.',
+  () => 'The hours are counted from sunrise. The sixth hour is always noon, so in summer an hour’s longer.',
+  () => 'There are four sesterces in a denarius, and four asses in a sesterce.',
+  () => 'Shops shut at dusk. The cookshops stay open. So do some of the people in the alleys.',
+  () => 'Some books teach you a skill, the first time you read them.',
+  () => 'Trajan’s Column was dedicated on the 12th of May, 113. There’s a stair inside it, with 185 steps.',
+  (k) => `The arrow keys turn the camera as well, so you can play without a mouse.`,
 ];
 
 export function tips(bindings: Bindings): string[] {
