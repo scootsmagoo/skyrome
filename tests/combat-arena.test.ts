@@ -147,6 +147,9 @@ describe('the end of a bout is announced once (the purse is paid once)', () => {
     expect(core.hostile(p, f)).toBe(false);
     // lud-01's missio objective hears the decision made in combat's prompt.
     expect(env.of('content:missio')).toEqual([{ spared: true }]);
+    // The crowd's meter and its "Mitte!" stay a moment, and then leave the screen (not for the rest of the game).
+    expect(core.bout!.crowdIn(core.now)).toBe(true);
+    expect(core.bout!.crowdIn(core.now + 5)).toBe(false);
   });
 
   it("a yielded foe struck down with the sword is the missio refused (content:missio, spared false)", () => {

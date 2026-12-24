@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installRpg } from '../src/rpg/install';
 import { MemoryStorage } from '../src/save/storage';
 import { thingPlaced } from '../src/quests/play';
+import { BURNED_SHOP, shopPoint, SHOP_SEAT } from '../src/world/city/data';
 import { fakeGame } from './rpg-fakes';
 import { street } from './street-fakes';
 
@@ -28,15 +29,15 @@ afterEach(() => {
 });
 
 /** The Mouse at the origin, looking south (+z), at the ninth hour. */
-function world() {
+function world([mx, mz]: readonly [number, number] = [0, 0]) {
   const fg = fakeGame();
   const rpg = installRpg(fg.game, { storage: new MemoryStorage(), background: 'civis-suburanus' });
   rpg.quests.restore({});
   const s = street(fg);
   const things = new Map<string, { interact(g: unknown): void; enabled?: () => boolean }>();
   (s.game as { interactions?: unknown }).interactions = { items: new Set(), add: (i: { id: string }) => (things.set(i.id, i as never), () => void things.delete(i.id)) };
-  s.make(MUS, 0, 0);
-  s.player.position.set(0, 0, -60);
+  s.make(MUS, mx, mz);
+  s.player.position.set(mx, 0, mz - 60);
   s.game.time.advanceHours((15 - s.game.time.hour + 24) % 24);
   rpg.quests.start(Q);
   rpg.quests.setStage(Q, 'mus');
@@ -168,5 +169,34 @@ describe('The Sealed Tablet: the burned shop', () => {
     w.player.position.set(0, 0, 4);
     w.run(40, () => !w.rpg.dialogue.active);
     expect(w.rpg.dialogue.view?.dialogueId).toBe('npc-mus');
+  });
+
+  it('in the shop itself: he sits with his back to the back wall, and goes out into the yard to the beam', () => {
+    const { d, u, v } = BURNED_SHOP;
+    /** (along the street, in from it) */
+    const at = (p: { x: number; z: number }) => {
+      const [x, z] = shopPoint(0, 0);
+      return [(p.x - x) * u[0] + (p.z - z) * u[1], (p.x - x) * v[0] + (p.z - z) * v[1]];
+    };
+    const w = world(shopPoint(0.8, 5));
+    const [px, pz] = shopPoint(0, d + 1);
+    w.player.position.set(px, 0, pz);
+    w.player.sneaking = true;
+    w.run(1);
+    const mus = () => w.bodies.get(MUS)!;
+    expect(at(mus().position)[1]).toBeCloseTo(SHOP_SEAT[1], 3);
+    expect([Math.sin(mus().heading), Math.cos(mus().heading)].map((c, i) => c * -v[i]).reduce((a, b) => a + b)).toBeCloseTo(1, 3); // to the street
+    expect(mus().brain.loop).toBe('sit');
+    w.run(45);
+    expect(w.flag('mus-overheard')).toBe(true); // heard from behind the wall
+    const beam = at((w.things.get('thing:mus-beam') as unknown as { position(): { x: number; z: number } }).position());
+    expect(beam[1]).toBeGreaterThan(d + 0.3); // outside
+    w.things.get('thing:mus-beam')!.interact(w.game);
+    w.run(11);
+    expect(at(mus().position)[1]).toBeGreaterThan(d + 0.5);
+    expect(w.things.get('thing:mus-key')!.enabled!()).toBe(true);
+    w.run(25);
+    expect(at(mus().position)[1]).toBeCloseTo(SHOP_SEAT[1], 1);
+    expect(mus().brain.loop).toBe('sit');
   });
 });

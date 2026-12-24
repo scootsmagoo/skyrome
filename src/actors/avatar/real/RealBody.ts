@@ -874,6 +874,8 @@ export class RealBody {
     this.eyes = new THREE.SkinnedMesh(this.entry.eyes, this.eyeMaterial());
     this.eyes.name = 'humanoid:eyes';
     this.eyes.castShadow = false;
+    // Somebody in the shade of a wall has no sun in their eyes (they glowed, close to).
+    this.eyes.receiveShadow = true;
     avatar.root.add(this.eyes);
     this.eyes.updateMatrixWorld(true);
     this.eyes.bind(avatar.skeleton, new THREE.Matrix4());

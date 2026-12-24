@@ -53,7 +53,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-gratus',
     name: 'Aulus Vettulenus Gratus',
-    title: 'Centurion of the frumentarii',
+    title: 'Centurion of the couriers',
     home: 'castor-strongroom',
     // Act I keeps him at the strongrooms day and night: by day he inspects the deposits (mq-02),
     // at dusk he takes the tablet, and through the Lemuria night he waits for the key (mq-03).
@@ -78,10 +78,10 @@ const npcs: NpcDef[] = [
     id: 'npc-chrysippus',
     essential: true, // mq-02 begins with him, and nobody else can give it
     name: 'Chrysippus',
-    title: 'Keeper of the Castor strongrooms',
+    title: 'Keeper of the strongrooms',
     home: 'castor-strongroom',
     schedule: [
-      { from: at('h1'), at: 'castor-strongroom', activity: 'work' },
+      { from: at('h1'), at: 'castor-strongroom', activity: 'stand' },
       { from: at('v1'), at: 'castor-strongroom', activity: 'sit' },
       { from: at('v2'), at: 'castor-strongroom', activity: 'sleep' }, // a cubicle above the vaults
     ],
@@ -99,7 +99,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-verecundus',
     name: 'Titus Flavius Verecundus',
-    title: 'Optio, Cohors X Urbana (Forum day patrol)',
+    title: 'Sergeant, Forum patrol',
     faction: 'cohortes-urbanae',
     rank: 'optio',
     home: 'statio-cohortium-urbanarum',
@@ -122,7 +122,7 @@ const npcs: NpcDef[] = [
       armor: { helmet: { kind: 'imperial-italic', metal: 'iron' }, body: { kind: 'lorica-hamata', metal: 'iron' } },
       weapon: 'gladius', shield: { model: 'scutum-oval', color: '#9e3b2e', emblem: 'thunderbolt' },
     },
-    combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Optio of the Urban Cohorts' }),
+    combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Patrol sergeant' }),
     barks: ['Mind your purse.', 'You can’t sit there.', 'Nineteen since breakfast.', 'Is that yours? Are you sure?'],
     tags: ['soldier', 'official', 'law', 'dignitas:civis'],
   },

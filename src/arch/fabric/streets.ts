@@ -39,6 +39,9 @@ export interface StreetSpec {
    * crosses from the street to the road without a step.
    */
   dips?: { s: number; side: -1 | 1; w: number }[];
+  /** So many metres of an end lie under the street it runs into (cut away there): its kerbs are down where that street begins. */
+  tuckStart?: number;
+  tuckEnd?: number;
   /** Add trimesh colliders (default true). */
   collide?: boolean;
   seed?: number;
@@ -72,6 +75,8 @@ export const APRON = 0.9;
 export const LANE_APRON = 0.6;
 /** An apron ends this far (m) above the ground, not under it or flush: ground within 2 cm of the paving is a flaw the crawl counts (a lip of 2 cm rides over). */
 export const APRON_FLUSH = 0.022;
+/** Where the edge is all earth it lies this much over the drawn ground instead: a 2 cm lip of earth on earth, its face in shade, was a black line along the street. */
+export const EARTH_LIP = 0.006;
 /** An end in the open runs out further than a side (m): a street that stops leads somewhere, so it thins out under the earth. */
 export const END_APRON = 1.8;
 
@@ -149,8 +154,8 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
   const total = along[n - 1] || 1;
   const raise = (i: number, off: number) => {
     let f = 1;
-    if (spec.capStart ?? true) f = Math.min(f, along[i] / RAMP);
-    if (spec.capEnd ?? true) f = Math.min(f, (total - along[i]) / RAMP);
+    if (spec.capStart ?? true) f = Math.min(f, (along[i] - (spec.tuckStart ?? 0)) / RAMP);
+    if (spec.capEnd ?? true) f = Math.min(f, (total - along[i] - (spec.tuckEnd ?? 0)) / RAMP);
     if (spec.dips) {
       for (const d of spec.dips) {
         if (d.side !== Math.sign(off)) continue;
@@ -160,6 +165,8 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
     }
     return Math.max(0, Math.min(1, f));
   };
+  /** Between these two sections the kerb is down for a street that comes in: its mouth is paved as the carriageway is. */
+  const mouth = (i: number, off: number) => paved && Math.abs(off) >= hw && !!spec.dips?.some((d) => d.side === Math.sign(off) && Math.abs((along[i] + along[i + 1]) / 2 - d.s) < d.w / 2);
   const P = (i: number, k: number) => {
     const p = prof[k];
     const x = pts[i][0] + nor[i][0] * p.off * miter[i], z = pts[i][1] + nor[i][1] * p.off * miter[i];
@@ -190,8 +197,9 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
       for (let k = 0; k < strips.length; k++) {
         const s = strips[k];
         if (s.expect === 'up') {
-          sheet.tri(V[i][k], V[i][k + 1], V[i + 1][k + 1], s.mat);
-          sheet.tri(V[i][k], V[i + 1][k + 1], V[i + 1][k], s.mat);
+          const mat = mouth(i, Math.abs(prof[k].off) > Math.abs(prof[k + 1].off) ? prof[k + 1].off : prof[k].off) ? roadMat : s.mat;
+          sheet.tri(V[i][k], V[i][k + 1], V[i + 1][k + 1], mat);
+          sheet.tri(V[i][k], V[i + 1][k + 1], V[i + 1][k], mat);
         } else {
           // A kerb face: from the lower of its two profile points up to the higher, facing the carriageway.
           const lo = prof[k].y <= prof[k + 1].y ? k : k + 1, hi = lo === k ? k + 1 : k;
@@ -371,8 +379,9 @@ const RAMP = 1.6;
 function rampMarks(spec: StreetSpec): number[] {
   const L = polylineLength(spec.points);
   const out: number[] = [];
-  if (spec.capStart ?? true) out.push(RAMP);
-  if (spec.capEnd ?? true) out.push(L - RAMP);
+  const t0 = spec.tuckStart ?? 0, t1 = spec.tuckEnd ?? 0;
+  if (spec.capStart ?? true) out.push(t0, t0 + RAMP);
+  if (spec.capEnd ?? true) out.push(L - t1, L - t1 - RAMP);
   for (const d of spec.dips ?? []) out.push(d.s - d.w / 2 - RAMP, d.s - d.w / 2, d.s + d.w / 2, d.s + d.w / 2 + RAMP);
   return out;
 }
@@ -1199,7 +1208,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     for (const v of [e.u, e.v]) {
       if (edgeOff.has(v)) continue;
       if (rim !== null) edgeOff.set(v, rim - (drop ? drop(v.x, v.z) : 0));
-      else if (drop && v.off <= APRON_FLUSH + 1e-4) edgeOff.set(v, v.off - drop(v.x, v.z));
+      else if (drop && v.off <= APRON_FLUSH + 1e-4) edgeOff.set(v, (v.e > 0.9 ? Math.min(v.off, EARTH_LIP) : v.off) - drop(v.x, v.z));
     }
   }
   const Y = (v: SV) => v.h + (edgeOff.get(v) ?? v.off);
@@ -1257,7 +1266,9 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       const g = Math.min(hu, hv, hm) - SKIRT_DEPTH;
       if (yu <= g && yv <= g) continue;
       quadFacing(arr(e.mat), u.x, u.z, v.x, v.z, g, g, yu, yv, e.nx, e.nz);
-      earth(e.mat).push(0, 0, 0, 0, 0, 0);
+      // As earthy as the edge it hangs from: in bare paving the lip of an earth edge was a black line along the street.
+      const k = (u.e + v.e) / 2;
+      earth(e.mat).push(k, k, k, k, k, k);
       skirts += 2;
     }
   }

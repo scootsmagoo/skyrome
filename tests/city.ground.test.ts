@@ -93,4 +93,22 @@ describe('the ground of the city', () => {
     });
     expect(Math.min(foot, middle, end)).toBeGreaterThan(3);
   });
+
+  it('lets an earth edge down onto the drawn ground, its face as earthy as itself: no black line along a street', () => {
+    const b = new MeshBuilder();
+    const DROP = 0.05;
+    buildStreet(b, { points: [[0, 0], [0, 40]], kind: 'lane', roadWidth: 3, roadMaterial: 'cobbles', lift: 0.055, capStart: true, capEnd: true, conform: { drop: () => DROP }, collide: false }, () => 0);
+    let rim = 0, face = 0;
+    b.build('t').traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const p = m.geometry.getAttribute('position'), n = m.geometry.getAttribute('normal');
+      for (let i = 0; i < p.count; i++) {
+        if (Math.abs(p.getX(i)) < 2.05 || p.getZ(i) < 1 || p.getZ(i) > 39) continue;
+        if (Math.abs(n.getY(i)) < 0.05) { face++; expect((1 - Math.hypot(n.getX(i), n.getY(i), n.getZ(i))) / EARTH_K).toBeCloseTo(1, 1); }
+        else { rim++; expect(p.getY(i) + DROP).toBeGreaterThan(0); expect(p.getY(i) + DROP).toBeLessThan(0.01); }
+      }
+    });
+    expect(Math.min(rim, face)).toBeGreaterThan(3);
+  });
 });

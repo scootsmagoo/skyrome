@@ -79,6 +79,10 @@ export interface DialogueNode {
    * happen, printed in italics with no name over it: use it instead of (brackets) in a line.
    */
   speaker?: 'npc' | 'player' | 'narrator' | string;
+  /** Whom they say it to (default: the player; the player's own lines: the NPC). A name as in `speaker`. */
+  to?: string;
+  /** What the camera shows meanwhile (default: the speaker; the narrator leaves it where it was). A name, or a mark (cast.ts). */
+  look?: string;
   text: Text;
   choices?: DialogueChoice[];
   /** Continue to this node without a choice. */

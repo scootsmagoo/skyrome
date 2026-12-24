@@ -28,7 +28,8 @@ import { SurfaceIndex, standingHeight } from './surfaceIndex';
 installFastGeometry();
 
 export type ColliderSpec =
-  | { kind: 'box'; center: THREE.Vector3; half: THREE.Vector3; rotation?: THREE.Quaternion }
+  /** `view`: only the camera keeps out of it (an open door leaf); people walk past as before. */
+  | { kind: 'box'; center: THREE.Vector3; half: THREE.Vector3; rotation?: THREE.Quaternion; view?: boolean }
   | { kind: 'cylinder'; center: THREE.Vector3; halfHeight: number; radius: number }
   | { kind: 'trimesh'; geometry: THREE.BufferGeometry; matrix?: THREE.Matrix4 };
 
@@ -483,6 +484,7 @@ export function transformCollider(c: ColliderSpec, m: THREE.Matrix4): ColliderSp
       center: c.center.clone().applyMatrix4(m),
       half: c.half.clone().multiply(tmpScale),
       rotation: tmpQuat.clone().multiply(c.rotation ?? new THREE.Quaternion()),
+      ...(c.view ? { view: true } : {}),
     };
   }
   if (c.kind === 'cylinder') {
@@ -496,7 +498,7 @@ export function registerColliders(game: Game, specs: ColliderSpec[], matrix?: TH
   for (const s0 of specs) {
     const s = matrix ? transformCollider(s0, matrix) : s0;
     if (s.kind === 'box') {
-      game.physics.addOrientedBox(s.center, s.half, s.rotation ?? new THREE.Quaternion(), { owner, layer: Layer.World });
+      game.physics.addOrientedBox(s.center, s.half, s.rotation ?? new THREE.Quaternion(), { owner, layer: s.view ? Layer.CameraBlock : Layer.World });
     } else if (s.kind === 'cylinder') {
       game.physics.addCylinder(s.center, s.halfHeight, s.radius, { owner, layer: Layer.World });
     } else {

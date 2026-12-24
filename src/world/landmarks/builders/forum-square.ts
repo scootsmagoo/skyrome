@@ -169,8 +169,9 @@ function rostra(p: Part) {
     d.solidCyl(cx, (h + colH) / 2, cz, 0.7, h + colH);
     p.spot('rostra-duilius', 'inscription', cx, 0.06, cz - 1.6, 0);
   }
-  // lamps beside the back stair
-  for (const sx of [-1, 1]) lampAt(p, sx * 3.5, z1 + n * run + 0.6);
+  // lamps against the outer side of the back stair's cheek walls: standing free before their ends they left a gap of
+  // 0.6 m, too narrow for a body, on the way past the Golden Milestone
+  for (const sx of [-1, 1]) lampAt(p, sx * 3.18, z1 + n * run - 0.35);
   p.spot('rostra-orator', 'npc', 0, H, z0 + 1.0, Math.PI);
   p.spot('rostra-vista', 'vista', 2.0, H, z0 + 1.6, Math.PI);
   p.spot('rostra-crowd', 'npc', 0, 0.06, z0 - 5, 0);
