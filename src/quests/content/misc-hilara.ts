@@ -159,7 +159,14 @@ class Pack implements System {
         if (hilara) {
           const bulla = new THREE.Mesh(BULLA_GEO(), BULLA_MAT());
           bulla.castShadow = false;
-          body.neck.add(bulla);
+          bulla.scale.setScalar(size);
+          // On a strap round her neck.
+          const strap = new THREE.Mesh(STRAP_GEO(), STRAP_MAT());
+          strap.position.set(0, 0.053 * size, -0.05 * size);
+          strap.rotation.x = -0.8;
+          strap.scale.set(size * 0.95, size * 1.22, size * 1.6);
+          strap.castShadow = false;
+          body.neck.add(bulla, strap);
         }
         const a = this.rnd() * Math.PI * 2;
         const r = hilara && !onlyHilara ? 2 : 1 + this.rnd() * 5;
@@ -336,7 +343,11 @@ const g_scene = (game: Game) => !!game.scene;
 
 let bullaGeo: THREE.SphereGeometry | null = null;
 let bullaMat: THREE.MeshStandardMaterial | null = null;
+let strapGeo: THREE.TorusGeometry | null = null;
+let strapMat: THREE.MeshStandardMaterial | null = null;
 const BULLA_GEO = () => (bullaGeo ??= new THREE.SphereGeometry(0.03, 8, 6));
+const STRAP_GEO = () => (strapGeo ??= new THREE.TorusGeometry(0.05, 0.005, 5, 18));
+const STRAP_MAT = () => (strapMat ??= new THREE.MeshStandardMaterial({ color: '#4a2c1a', roughness: 0.8 }));
 const BULLA_MAT = () => (bullaMat ??= new THREE.MeshStandardMaterial({ color: '#c8a23a', metalness: 0.8, roughness: 0.35 }));
 
 let pack: Pack | null = null;
