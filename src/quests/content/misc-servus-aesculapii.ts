@@ -44,12 +44,17 @@ export const locations: LocationDef[] = [
   { id: 'island-patients', name: 'The Sleeping Porch', position: { x: -314.5, y: 6.6, z: 134.3 }, radius: 6, discoverable: false },
   // The Pons Fabricius (atlas pons-fabricius, a → b, 62 m): centred between the Campus bridgehead and the crown of the deck.
   { id: 'pons-fabricius', name: 'Fabrician Bridge', latin: 'Pons Fabricius', position: { x: -299.9, y: 6.5, z: 90.3 }, radius: 20, mapMarker: 'bridge' as const, discoverable: false },
+  { id: 'fabricius-foot', name: 'The Foot of the Fabrician Bridge', position: { x: -281.8, y: 6.5, z: 73.3 }, radius: 12, discoverable: false },
   // The carter waits on the road to the bridgehead, on the Campus side (atlas street-pons-fabricius).
   { id: 'carter-bridgehead', name: 'The Carters’ Stand at the Bridge', position: atReal(-496, 112, 11), radius: 6, discoverable: false },
 ];
 
-/** Where Stichus and his men wait: the Campus foot of the bridge, on solid ground (ground 6.4 m). */
-const BRIDGEHEAD = { x: -294, z: 79.8 };
+/**
+ * Where Stichus and his men wait: in the middle of the road where the ramp comes down on the Campus side (they stood
+ * beside the ramp, under its parapet, and the marker was up on the bridge). The marker, and the fight.
+ */
+const FOOT = 'fabricius-foot';
+const BRIDGEHEAD = { x: -281.8, z: 73.3 };
 
 export const items: ItemDef[] = [
   {
@@ -87,7 +92,7 @@ const bridgeHours = (q: QuestContext) => {
 };
 
 function stageSteward(q: QuestContext) {
-  const heading = Math.PI * 0.85;
+  const heading = -0.71; // up the ramp
   stage(q.game, STEWARD, { x: BRIDGEHEAD.x, z: BRIDGEHEAD.z }, heading, 'stand');
   MEN.forEach((id, i) => stage(q.game, id, { x: BRIDGEHEAD.x + (i ? 1.6 : -1.6), z: BRIDGEHEAD.z + 1.2 }, heading, 'stand'));
 }
@@ -103,7 +108,7 @@ function startBrawl(q: QuestContext) {
   game.combat?.core?.setHostile('daos-men', 'player');
   let spawned = 0;
   MEN.forEach((id, i) => {
-    const f = fight(q.game, id, 'collegium-bruiser', 'pons-fabricius', { brawl: true, team: 'daos-men', tags: [QUEST_ID], quest: QUEST_ID }, { x: i ? 2 : -2, z: 3 });
+    const f = fight(q.game, id, 'collegium-bruiser', FOOT, { brawl: true, team: 'daos-men', tags: [QUEST_ID], quest: QUEST_ID }, { x: i ? 2 : -2, z: 3 });
     addFoe(q, 'foes', f);
     if (f) spawned++;
   });
@@ -135,9 +140,9 @@ export default defineQuest({
       next: 'bridge',
     },
     bridge: {
-      journal: 'I’ve got two who’ll say what they saw. Stichus will be on the Fabrician Bridge at the third hour with two men.',
+      journal: 'I’ve got two who’ll say what they saw. Stichus will be at the Fabrician Bridge at the third hour with two men.',
       objectives: [
-        { id: 'face', text: 'Face the steward on the Fabrician Bridge at the third hour (about 07:15 to 09:30)', short: 'Face the steward on the Fabrician Bridge', target: { kind: 'location', id: 'pons-fabricius' } },
+        { id: 'face', text: 'Face the steward at the Fabrician Bridge at the third hour (about 07:15 to 09:30)', short: 'Face the steward at the Fabrician Bridge', target: { kind: 'location', id: FOOT } },
         { id: 'more', text: 'Three would be better than two', short: 'Find a third', optional: true, target: { kind: 'location', id: 'island-patients' } },
       ],
       onEnter: (q) => {
@@ -147,7 +152,7 @@ export default defineQuest({
     },
     fight: {
       journal: 'Stichus says the cook’s on his list. So it’s his two men, with fists. Neither of them looks very keen.',
-      objectives: [{ id: 'ko', text: 'Knock out or make yield the steward’s two men (fists)', count: 2, target: { kind: 'location', id: 'pons-fabricius' } }],
+      objectives: [{ id: 'ko', text: 'Knock out or make yield the steward’s two men (fists)', count: 2, target: { kind: 'location', id: FOOT } }],
       onEnter: (q) => startBrawl(q),
       next: 'report',
     },
@@ -202,7 +207,7 @@ export default defineQuest({
       }
     },
     'location:entered': (q, e) => {
-      if (e.locationId === 'pons-fabricius' && q.stage === 'bridge' && bridgeHours(q)) stageSteward(q);
+      if ((e.locationId === 'pons-fabricius' || e.locationId === FOOT) && q.stage === 'bridge' && bridgeHours(q)) stageSteward(q);
     },
     // He keeps the hour wherever the player is: the people placer brings him to the bridge when they come near.
     'time:hour': (q) => {

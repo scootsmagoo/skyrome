@@ -66,6 +66,18 @@ describe('What Venus Hides, at the river', () => {
     expect(w.stage()).toBe('cache');
   });
 
+  it('struck down before the audience, he does not hold it dead', () => {
+    const w = world();
+    w.rpg.quests.setStage(Q, 'rex');
+    for (const id of ['cloaca-gang-a', 'cloaca-gang-b', 'cloaca-gang-c']) w.down(id);
+    w.run(1);
+    w.down(REX);
+    expect(w.stage()).toBe('cache');
+    w.player.position.set(w.quay.x + 2.4, 0, w.quay.z + 6);
+    w.run(1);
+    expect(w.rpg.dialogue.active).toBe(false);
+  });
+
   it('loaded in the middle, whoever was still standing is there again', () => {
     const w = world();
     w.rpg.quests.setStage(Q, 'rex');

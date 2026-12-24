@@ -281,6 +281,9 @@ function bossFight(q: QuestContext) {
 }
 
 function rexFell(q: QuestContext, fate: 'killed' | 'spared') {
+  // Struck down where he stood, before the audience: a dead man received the player.
+  off?.();
+  off = null;
   q.setFlag('rex-cloacae-fate', fate);
   q.completeObjective('gang');
   q.completeObjective('boss');
