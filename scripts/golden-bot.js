@@ -326,7 +326,7 @@
       pts.shift();
     }
   }
-  /** Somebody stands in the way: a step to one side, then to the other, as a player makes (not a snag unless it does not help). */
+  /** Somebody, or a thing (an awning's pole), stands in the way: a step to one side, then to the other, as a player makes (logged; a snag only if it does not help). */
   let stepFrom = null;
   let stepT = 0;
   let stepKey = 'KeyD';
@@ -345,7 +345,7 @@
     } else if (now - stepT > 1000) {
       const near = game.physics.overlapSphere?.({ x: p.position.x, y: p.position.y + 0.8, z: p.position.z }, 0.8, 4) ?? [];
       stepT = now;
-      if (!near.length) return;
+      log('step', near.length ? 'round a person' : 'round a thing', `${p.position.x.toFixed(1)},${p.position.z.toFixed(1)}`);
       L.steps = (L.steps ?? 0) + 1;
       stepKey = stepKey === 'KeyD' ? 'KeyA' : 'KeyD';
       hold(stepKey, true);
