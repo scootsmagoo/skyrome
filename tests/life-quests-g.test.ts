@@ -9,6 +9,7 @@ import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpawnOptions } from '../src/content/director';
 import type { DialogueView } from '../src/dialogue/DialogueSystem';
+import { Calendar, ordinalOf } from '../src/game/calendar';
 import { crispina } from '../src/dialogue/content/misc-life-g';
 import { LIFE } from '../src/life/registry';
 import { RumourMill } from '../src/life/rumours';
@@ -476,6 +477,21 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     const ids = w.staged.map((s) => s.id);
     expect(ids).toEqual(expect.arrayContaining([LUCIUS, 'npc-mercurialis-a', 'npc-mercurialis-b', 'npc-mercurialis-c']));
     expect(w.staged.find((s) => s.id === LUCIUS)!.loop).toBe('pray');
+  });
+
+  it('waiting through the night before the Ides brings the merchants with the dawn, though the calendar turns its page later', () => {
+    const w = world();
+    waitUntil(w, 9);
+    talk(w, 'npc-clericus-aedilium', 'What do you want?', 'And they don’t know me', 'I’ll be there');
+    close(w);
+    // As GameFlow has it: synced once a frame, so after the hours of a wait have struck.
+    const cal = new Calendar(113, ordinalOf(4, 11), () => true, w.game.time.dayIndex);
+    w.game.calendar = cal;
+    waitUntilDay(w, 14, 9);
+    cal.sync(w.game.time.dayIndex);
+    waitUntilDay(w, 15, 5.5);
+    expect(status(w, MERC)!.stage).toBe('spring');
+    expect(w.staged.map((x) => x.id)).toContain(LUCIUS);
   });
 
   it('overhear Lucius, borrow the measure, test it, and REPORT him: 10 den., his stall sealed eight days', () => {

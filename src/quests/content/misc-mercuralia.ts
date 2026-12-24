@@ -116,6 +116,8 @@ function overhear(q: QuestContext) {
 
 /** The quest plays out on the Ides itself: it moves on when the day comes and fails when the day goes. */
 function checkDay(q: QuestContext) {
+  // Waiting through the night: the hours strike before the flow has turned the page.
+  q.game.calendar?.sync?.(q.game.time.dayIndex);
   const t = todayOrdinal(q);
   // Once Septimius's measure has been tested the evidence is in hand, and the choice can wait.
   if (t > IDES && ['start', 'spring', 'clerk', 'test'].includes(q.stage)) q.setStage('missed');
