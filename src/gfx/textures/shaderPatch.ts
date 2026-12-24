@@ -32,8 +32,9 @@
  *   lighter, smoother (traffic polish) in the patch and a touch of dirt between them.
  * - SK_EDGE: street paving meets the ground. The street builder says per vertex how much earth lies on the
  *   paving (vSkEarth: 1 where it runs out to bare ground, 0 on the kept middle; shelterPatch.ts), and the
- *   earth takes the joints first, then the stones, with a ragged line; dust thins out beyond it. 2: the earth
- *   is the terrain's own photo at the same place, so street and ground join unseen; 1 (Low): its flat colour.
+ *   earth takes the joints first, then the stones, with a ragged line; dust thins out beyond it. The
+ *   earth is the terrain's own photo at the same place, so street and ground join unseen. 1 (Low) is the same
+ *   with a coarser line (one noise and one photo read; the terrain's height is not looked up).
  * - SK_GRAIN: fine world-space grain bump (derivative bump mapping, no tangents needed, gone past ~9 m).
  *
  * - SK_ASHLAR, SK_VEIN, SK_METAL: cut-stone blocks, coloured veins and metal's reflections (stonePatch.ts).
@@ -180,12 +181,11 @@ ${STONE_COLOR}
   float skN1 = skNoise2( vSkWorld.xz * 0.55 + 3.0 );
   #if SK_EDGE == 2
     float skN2 = skNoise2( vSkWorld.xz * 2.7 + 19.0 );
-    // (Softened and a shade darker, as the terrain's own mix of its samples, grit and damp comes out.)
-    vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 1.0 ).rgb * skEarthK.rgb * ( 0.77 + 0.2 * skN1 );
   #else
     float skN2 = skN1;
-    vec3 skEc = skEarthK.rgb * 0.87;
   #endif
+  // (Softened and a shade darker, as the terrain's own mix of its samples, grit and damp comes out.)
+  vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 0.5 ).rgb * skEarthK.rgb * ( 0.77 + 0.2 * skN1 );
   // Joints are dark in the paving's own picture and hollow in its occlusion: together they tell a joint from a dark stone.
   float skTop = 0.5;
   #ifdef USE_MAP
@@ -195,7 +195,7 @@ ${STONE_COLOR}
     skTop = mix( skTop, smoothstep( 0.35, 0.95, texture2D( aoMap, vAoMapUv ).r ), 0.6 );
   #endif
   // A hard line: a stone is under the earth or it is not. (Nothing at 0, all of it at 1, whatever the noise.)
-  float skE = vSkEarth + ( skN1 * 0.62 + skN2 * 0.38 - 0.5 ) * 0.9 * smoothstep( 0.0, 0.3, vSkEarth ) - ( skTop - 0.5 ) * 0.42;
+  float skE = vSkEarth + ( skN1 * 0.62 + skN2 * 0.38 - 0.5 ) * 1.25 * smoothstep( 0.0, 0.3, vSkEarth ) - ( skTop - 0.5 ) * 0.42;
   skEdgeK = max( smoothstep( 0.5, 0.62, skE ), smoothstep( 0.86, 0.98, vSkEarth ) ) * skEdge;
   float skDust = smoothstep( 0.02, 0.7, vSkEarth + ( skN1 - 0.5 ) * 0.3 ) * 0.4 * skEdge;
   diffuseColor.rgb = mix( diffuseColor.rgb, skEc, max( skEdgeK, skDust ) ) * ( 1.0 - 0.7 * skEdgeK * ( 1.0 - skEdgeK ) );
@@ -255,6 +255,14 @@ ${STONE_COLOR}
 }
 #endif
 `;
+
+/** Buried joints throw no shade: three's aomap_fragment, its strength taken off where the earth lies. */
+const EDGE_AO = `#ifdef SK_EDGE
+#define SK_AO_KEEP ( 1.0 - skEdgeK )
+#else
+#define SK_AO_KEEP 1.0
+#endif
+${THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity', '* aoMapIntensity * SK_AO_KEEP')}`;
 
 /** three's normal_fragment_maps with the detail layer and the specular-AA roughness widening folded in. */
 function normalFragmentMaps(): string {
@@ -367,8 +375,8 @@ function flatEarth(): THREE.DataTexture {
 }
 
 /** The ground's earth photo, its tint (linear) and its repeat in metres. */
-export function setEdgeEarth(tex: THREE.Texture | null, tint: readonly number[], metres: number) {
-  if (tex) EARTH.tex.value = tex;
+export function setEdgeEarth(tex: THREE.Texture, tint: readonly number[], metres: number) {
+  EARTH.tex.value = tex;
   EARTH.k.value.set(tint[0], tint[1], tint[2], 1 / metres);
 }
 
@@ -473,7 +481,8 @@ export function applyShaderPatch(
       .replace('#include <map_fragment>', STONE_BLOCKS + MAP_FRAGMENT)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SK_WEAR\nroughnessFactor *= 1.0 - 0.25 * skWearK;\n#endif\n#ifdef SK_PUDDLE\nroughnessFactor = mix( roughnessFactor, 0.07, skPuddleK );\n#endif\n#ifdef SK_EDGE\nroughnessFactor = mix( roughnessFactor, 0.95, skEdgeK );\n#endif')
       .replace('#include <lights_fragment_end>', METAL_ENV + SHELTER_FILL + '#include <lights_fragment_end>')
-      .replace('#include <normal_fragment_maps>', normalFragmentMaps());
+      .replace('#include <normal_fragment_maps>', normalFragmentMaps())
+      .replace('#include <aomap_fragment>', EDGE_AO);
   };
   material.customProgramCacheKey = () => 'skyrome-macro-v12';
 }

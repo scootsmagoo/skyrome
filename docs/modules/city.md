@@ -234,7 +234,7 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
 - **Built edges are built, natural edges are gradual.** Carriageway and sidewalk part at a kerb. Where paving ends
   on bare ground the street builder writes how much earth lies on it into its vertices (`EARTH_K`, streets.ts: 1 at
   the foot of an edge, 0 on the kept middle; an end in the open runs out over `END_APRON`), and `SK_EDGE`
-  (shaderPatch.ts) buries joints, then stones. No texture read tells it, so Low has it too (flat earth colour).
+  (shaderPatch.ts) buries joints, then stones. No terrain height is read for it, so Low has it too.
   Outside the paving the mark of the town falls off over `VERGE` m, so grass thins out into earth.
 - **Paint follows the plan.** `terrain.markRoads(pavedLines(plan))` paints the basalt under the roads as the city
   bent them (`plan.drop` uses the same lines); the atlas centrelines left strips of basalt from nowhere to nowhere.

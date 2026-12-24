@@ -118,9 +118,7 @@ function createMaterial(id: MaterialId): THREE.Material {
     vein: recipe.vein && { color: new THREE.Color(recipe.vein.color), amount: recipe.vein.amount },
   });
   // The earth in the joints and over the edges of the street paving is the ground's own.
-  // (On Low its flat colour: no texture of its own.)
-  if (m.userData.skEdge === 1) setEdgeEarth(null, streetEarth(), 1);
-  else if (m.userData.skEdge) {
+  if (m.userData.skEdge) {
     loadSet('dirt')
       .then((t) => {
         const map = cloneKeepSource(t.color);
