@@ -28,7 +28,7 @@ const vigiles = defineDialogue({
   nodes: {
     asleep: { speaker: 'narrator', text: 'He is asleep on the bench with a bucket in his lap. One eye opens, looks for smoke, and shuts.', end: true },
     halt: {
-      text: (c) => rotate(c, '_halt', ['Who’s that? Come where I can see you. …Have you got a lamp lit at home?', 'Oh, it’s you. Is it out? The lamp?', 'Who’s that? …Don’t do that. I nearly threw this at you.']),
+      text: (c) => rotate(c, '_halt', ['Who’s that? Come where I can see you. …Oh, you’re all right. Where do you live? Which floor? And you’ve come out and left a lamp lit up there, have you?', 'Oh, it’s you again. Is it out? The lamp? Go back and look. People always think they’ve put it out.', 'Don’t do that! I’ve got a full bucket here, you nearly had it. What are you creeping about for?']),
       choices: [
         { text: 'I’m on my way home.', goto: 'pass' },
         { text: 'Any trouble tonight?', goto: 'trouble' },
@@ -37,18 +37,18 @@ const vigiles = defineDialogue({
         { text: 'Goodnight.', end: true },
       ],
     },
-    pass: { text: 'Keep a bucket by the bed. And don’t put anything else in it.', end: true },
+    pass: { text: 'Straight home, then, and keep a bucket by the bed. With water in. You’d be surprised what people keep in the bucket.', end: true },
     trouble: {
       text: (c) => rotate(c, 'trouble', [
-        'Somebody left a brazier on the stairs, by the Circus. Five floors, one stair. I’ve carried it down and I’m going back up to find out whose it is.',
-        'A kitchen on the Vicus Iugarius. It’s out. They’d thrown the soup on it.',
-        'It’s been quiet. I don’t like it. You start smelling things.',
+        'Somebody left a brazier on the stairs, by the Circus. Five floors and only the one stair! I’ve carried it down, and now I’m going back up to knock on every door till I find out whose it is.',
+        'A kitchen on the Vicus Iugarius, but it’s out, they’d put the soup on it. I had to go in and turn everything over, and she stood there the whole time saying it was lentil.',
+        'No, quiet. I don’t like it quiet. You start smelling smoke, and you go up, and it’s somebody’s feet by the fire, and they’re not pleased.',
       ]),
       next: 'halt',
     },
-    gate: { text: 'Before the gate opened, so that’s Valens’s. He says it was after the last bell, so it’s mine. We’ve both written to the tribune. His was longer.', effects: (c) => { c.memory.gate = true; }, next: 'halt' },
+    gate: { text: 'That was before the gate opened, so that’s Valens’s watch. He says it was after the last bell, so that’s mine. We’ve both had to write to the tribune, and I can’t write, so I had to pay a man.', effects: (c) => { c.memory.gate = true; }, next: 'halt' },
     knifemen: {
-      text: 'The burned shop, off the Vicus Tuscus, up from the Velabrum. I know it well, I was there when it burned. There’s nothing left to catch fire, so I’ve no reason to go in.',
+      text: 'The burned shop, off the Vicus Tuscus, up from the Velabrum. I was there the night it went. There’s nothing left in it to burn, so I’ve no reason to go in, and I’ve told them so, through the door.',
       effects: (c) => c.setFlag('hideout-known', true),
       next: 'halt',
     },
@@ -65,8 +65,8 @@ const urbaniciani = defineDialogue({
     greet: {
       text: (c) =>
         isValens(c)
-          ? rotate(c, '_greet', ['Name? …How are you spelling that?', 'You’re down already. Do you want to be down twice?', 'In or out? I’ve got to put one or the other.'])
-          : rotate(c, '_greet', ['Move along. …You don’t know where this goes, do you?', 'I’ve been past that fountain. Have I been past that fountain?', 'Move along, please. Which way are you moving? I’ll come with you.']),
+          ? rotate(c, '_greet', ['Wait. “Item. One mule, brown.” Right. Name? And how are you spelling that?', 'You’re down already, look, there. “On foot, no goods.” Have you got goods now? Because I’d have to cross that out.', 'In, or out? You’re standing in the middle. I’ve got a list for in, and I’ve got a list for out.'])
+          : rotate(c, '_greet', ['Move along there, please! …Sorry. You don’t happen to know where this one comes out?', 'Excuse me, were you here before? When I came past that fountain? It’s only that I think it may be a different fountain.', 'Move along, please. Which way are you going? Would you mind if I moved along with you, as far as the corner?']),
       choices: [
         { text: 'I want to report a murder. A courier, at the Capena Gate.', if: (c) => completed(c, 'mq-01-madida-capena') && !c.flag('mq01-reported'), goto: 'report' },
         { text: 'What do you do with all the names?', if: (c) => isValens(c) && !c.memory.names, goto: 'names' },
@@ -75,17 +75,17 @@ const urbaniciani = defineDialogue({
         { text: 'Goodbye.', end: true },
       ],
     },
-    names: { text: 'They go in a box. When it’s full, it goes to the camp, and they send back the box.', effects: (c) => { c.memory.names = true; }, next: 'greet' },
-    lost: { text: 'I’m from Ariminum. It’s got two streets. They said, “Go up and down by the Circus.” They never said when to stop.', effects: (c) => { c.memory.lost = true; }, next: 'greet' },
+    names: { text: 'They go in the box, and when the box is full it goes up to the camp, and somebody up there reads it. …Somebody must. They send back the box.', effects: (c) => { c.memory.names = true; }, next: 'greet' },
+    lost: { text: 'No! …I’m from Ariminum, you see, and it’s got the two streets, and they cross. And they said, “Go up and down by the Circus,” and nobody’s come to say stop. That was yesterday.', effects: (c) => { c.memory.lost = true; }, next: 'greet' },
     report: {
       text: (c) =>
         isValens(c)
-          ? 'That one’s been collected. His own officers had him away before the second hour. I’d got as far as “tall”. If you know anything about it, I’d go home and stop knowing it.'
-          : 'A courier? A soldier’s courier? …Nobody’s told me about that. I went to ask, and they told me nobody had told me. I’d leave it, if I were you.',
+          ? '“Courier, tall.” That’s as far as I got. His own officers had him away before the second hour, and they had the page off me too. If you know anything about it, go home, and stop knowing it.'
+          : 'A courier? Oh, no. I’m so sorry. Nobody’s told me anything about that. I could ask, only the last time I asked the centurion something he asked me why I wanted to know. I’d leave it, if I were you.',
       effects: (c) => c.setFlag('mq01-reported', true),
       end: true,
     },
-    tomorrow: { text: (c) => (isValens(c) ? 'The Column. We’re all on, from dawn. Every pickpocket in Italy’s come up for it. I’ve got most of them down here.' : 'The Column. I’m to stand at the north-east corner of the new Forum. I’ve asked three people which one that is.'), end: true },
+    tomorrow: { text: (c) => (isValens(c) ? 'The Column. All of us on, from dawn, and every pickpocket in Italy has come up for it. I’ve got a good many of them down here, under “visitors”.' : 'It’s the Column! I’m to stand at the north-east corner of the new Forum. I’ve written to my mother. I’ve been to look for it twice, and I’ve found the other three corners.'), end: true },
   },
 });
 
@@ -150,7 +150,7 @@ function greeting(c: DialogueContext): string {
     return vary(p, 'night', ['Who’s that? …What do you want? I’m nearly home.', 'Stay over there, please. I can hear you from there.', 'Keep your voice down. There’s people asleep.']);
   }
   const lines: Record<Group, Record<string, readonly string[]> & { all: readonly string[] }> = {
-    elite: { all: ['Yes? Do I know you?', 'You’ll have to walk with me, I’m late.', 'Speak to my secretary. …Oh, he’s gone. Well, what?'], gossip: ['Good day. You haven’t come from the Senate side, have you? What are they saying?'] },
+    elite: { all: ['Yes? I’m sorry, have we been introduced?', 'You’ll have to walk with me, I’m late.', 'Speak to my secretary, would you? He’s just… Where has he gone? He was carrying my other shoes. Well, what is it?'], gossip: ['Good day. You haven’t come from the Senate side, have you? What are they saying?'] },
     plebs: {
       all: ['Yes? What is it?', 'Good day. Are you looking for somebody?', 'I can’t stop long. I’ve got something on the fire.', 'Hello. Is it always this busy, or is there something on?'],
       cheerful: ['Good day! It’s warm, isn’t it?', 'Hello! No, you’re not in my way. What is it?'],
@@ -168,9 +168,9 @@ function greeting(c: DialogueContext): string {
       weary: ['Yes? Let me just get this on the other shoulder.'],
     },
     poor: { all: ['Have you got anything? Bread would do.', 'Could you spare something? I’ve not eaten since yesterday.', 'Mind my blanket. …Have you got an as?'] },
-    foreign: { all: ['Yes? You must say it slowly, please.', 'Good day. You are the first person who has stopped.', 'Yes? I am looking for my cousin. It is a big city.'] },
+    foreign: { all: ['Yes? You must say it slowly, please.', 'Good day. You are the first person who has stopped.', 'Good day. I am looking for the house of my cousin, he is a glass-blower. It is a big city.'] },
     rural: { all: ['Good day. Is it always as loud as this?', 'Mind the basket, it’s eggs. What is it?'] },
-    soldier: { all: ['Yes? Be quick.', 'What is it? I’m on duty.', 'If it’s a purse, it’s gone. What is it?'] },
+    soldier: { all: ['Yes? Be quick.', 'What is it? I’m on duty.', 'If it’s about a purse, you’ll have to go to the station. What is it?'] },
     religious: { all: ['Yes? You can talk, we haven’t started.', 'Good day. Are you here for the shrine?'] },
     child: { all: ['Are you a gladiator?', 'Have you got any nuts? We’ve lost ours.', 'I’m not allowed to talk to people. What do you want?'] },
     reveler: { all: ['I know you! …No. I don’t. Sit down anyway.', 'Is it morning? Don’t tell me.', 'Have you seen my brother? He was here. He was holding me up.'] },
@@ -200,21 +200,21 @@ function omenRumors(c: DialogueContext): string[] {
 function groupRumors(p: Persona): string[] {
   switch (groupOf(p)) {
     case 'slave':
-      return ['The steward next door went off with the spoons last week. He’d been there nineteen years. They’re looking at the coast.', 'There’s a sale at the Saepta on the Nones. It’s mostly Dacians. I don’t go down that way when it’s on.'];
+      return ['The steward next door ran off last week. He’d been there nineteen years. They’ve had all of us in, one at a time, to ask what he said.', 'There’s a sale at the Saepta on the Nones. It’s mostly Dacians. I don’t go down that way when it’s on.'];
     case 'elite':
-      return ['Caesar will go east in the autumn, and he’ll want young men. My sister has three. She’s had them all to dinner.', 'Pliny’s dead, out in Bithynia. So the letters say. I owe him a reply.'];
+      return ['Caesar will go east in the autumn, and he’ll want young men with him. My sister has three sons, and she’s giving a great many dinners.', 'Pliny’s dead, out in Bithynia. So the letters say. I owe him a reply.'];
     case 'poor':
-      return ['They’re giving out bread at the temple of Ceres, on the Aventine. You’ve got to be there before it’s light.', 'They want us out of the Forum before the Column. They came round and asked. They had sticks.'];
+      return ['They’re giving out bread at the temple of Ceres, on the Aventine. You’ve got to be there before it’s light.', 'They want us out of the Forum before the Column. They came round last night with sticks. I’ve been here since the winter, I don’t know where they think we go.'];
     case 'foreign':
-      return ['A ship came in at Puteoli, from Alexandria, with glass. My cousin says half of it is still glass.', 'The king of Parthia sent presents. They say Caesar sent them back.'];
+      return ['A ship came in at Puteoli, from Alexandria, with glass and paper. My cousin has gone down to meet it. He will be away four days.', 'The king of Parthia sent presents, and they say Caesar sent them back. In my town everybody has a brother on the other side of that river.'];
     case 'soldier':
-      return ['Two of the Guard’s cohorts are down for Syria. They’ve been told to buy hats.', 'Somebody’s paying the street gangs in silver, and it’s foreign. The tribune wants to know whose.'];
+      return ['Two of the Guard’s cohorts are down for Syria. My sister’s boy’s in one. They’ve been told to buy hats.', 'Somebody’s paying the street gangs in silver, and it’s foreign. The tribune wants to know whose.'];
     case 'child':
-      return ['There’s a dead dog by the big drain! Lucius touched it.', 'My brother saw a man get caught in a net. At the games. He says you could see his face in it.'];
+      return ['There’s a dead dog by the big drain! Lucius touched it.', 'My brother saw a man get caught in a net at the games, and he couldn’t get out, and he was only little, my brother, so he had to go home.'];
     case 'rural':
-      return ['The army’s buying mules up at the Campus. I’ve only the one, and I need it to get home.'];
+      return ['The army’s buying mules, up at the Campus. They offered me ninety for this one. I need him, though, I’ve got to get home.'];
     case 'gladiator':
-      return ['Nereus has got thirty-one now. They say he’ll be given the wooden sword this year. He doesn’t like it talked about.'];
+      return ['Nereus has thirty-one wins now. They say he’ll be given the wooden sword this year, and then he can go.'];
     default:
       return [];
   }
@@ -294,11 +294,11 @@ const citizen = defineDialogue({
     },
     ...Object.fromEntries(PLACES.map((p) => [`to-${p.id}`, { text: p.how, next: 'more' }])),
     secret: {
-      text: 'Not so loud. They’re hired. There’s one used to fight, with one of those bent swords. They sleep in the burned shop, off the Vicus Tuscus. My sister lives next door to it, so I never said.',
+      text: 'Not so loud. They’re hired men. One of them used to fight, with one of those bent swords. They sleep in the burned shop, off the Vicus Tuscus. My sister lives next door to it, so please, you didn’t get it from me.',
       effects: (c) => (c.setFlag('hideout-known', true), c.setFlag('clue-curved-blade', true)),
       next: 'more',
     },
-    clam: { text: 'I don’t know. I was in bed. I’m always in bed.', next: 'more' },
+    clam: { text: 'I don’t know anything about it. I was in bed. I told the soldiers that as well.', next: 'more' },
     alms: {
       text: (c) => vary(personaOf(c), 'alms', ['Thank you. That’s bread.', 'Thank you. I’ll get some for her as well.', 'That’s kind. Go carefully, it’s wet along there.']),
       next: 'more',
