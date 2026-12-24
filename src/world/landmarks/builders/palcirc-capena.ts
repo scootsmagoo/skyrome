@@ -321,7 +321,7 @@ function capena(ctx: LandmarkContext) {
   // The second robber waits in the passage, under the inner arch, for the courier to come through.
   spots.add('capena-grassator-b', 'npc', 0.5, 0.05, 2.4, head(0.5, 2.4, 0, -6));
   spots.add('night-cart', 'container', cartX - 1.1, walkAt(cartX - 1.1, cartZ), cartZ, Math.PI / 2);
-  spots.add('night-cart-driver', 'npc', cartX + 1.2, walkAt(cartX + 1.2, cartZ + 3.4), cartZ + 3.4, 0);
+  spots.add('night-cart-driver', 'npc', cartX + 1.5, walkAt(cartX + 1.5, cartZ + 3.4), cartZ + 3.4, 0);
   spots.add('capena-customs', 'vendor', bx, by, bz, -Math.PI / 2);
   spots.add('capena-mercury-spring', 'shrine', fx + 1.4, walkAt(fx + 1.4, fz), fz, -Math.PI / 2);
   spots.add('porta-capena-arch', 'inscription', 0, walkAt(0, -12), -12, 0);
