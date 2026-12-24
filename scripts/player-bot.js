@@ -638,7 +638,8 @@
         still();
         if (now() - (L.menuT ?? 0) < 900) return;
         L.menuT = now();
-        if (top.view?.takeAll) {
+        // (a chest opened by mistake for the bed beside it is shut again)
+        if (top.view?.takeAll && !/chest/i.test(top.view.title ?? '')) {
           const all = [...document.querySelectorAll('.container-frame .sr-hint')].find((e) => / all$/.test(e.textContent));
           log('take all', top.view.title ?? '');
           if (all) press(all, 'Take all');

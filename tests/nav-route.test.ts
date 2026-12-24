@@ -378,6 +378,14 @@ describe('QuestRoute (replanning and back-off)', () => {
     run(r, 3.2);
     expect(r.stats.stallReplans).toBeGreaterThanOrEqual(1);
     expect(r.stats.cuts).toBe(1);
+    // A minute later it is tried again: that may have been somebody standing in the way.
+    const cut = (r as unknown as { stallCuts: unknown[] }).stallCuts;
+    expect(cut.length).toBe(1);
+    (game as unknown as { input: unknown }).input = { moveAxes: () => ({ x: 0, z: 0 }) };
+    run(r, 61);
+    player.position.x += 30;
+    run(r, 2);
+    expect(cut.length).toBe(0);
   });
 
   it('works out only the doors while every route display is off', () => {

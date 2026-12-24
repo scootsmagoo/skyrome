@@ -118,7 +118,7 @@ export class StreetRouter {
   }
 
   /**
-   * Cut the link a–b (both ways) for the rest of the session: the route found it walled (QuestRoute: the
+   * Cut the link a–b (both ways) until `uncut`: the route found it walled (QuestRoute: the
    * player pushed into it). Returns false when there is no such link or it is cut already.
    */
   cut(a: number, b: number): boolean {

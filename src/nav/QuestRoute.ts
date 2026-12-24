@@ -58,6 +58,8 @@ export const ROUTE = {
   stallLink: 4,
   /** …and only when the player moved less than this (m) over the stall (stuck, not wandering beside the route). */
   stallStuck: 1.5,
+  /** A link cut so is tried again after this long (s): it may have been a person standing in a gateway. */
+  cutFor: 60,
   /** The route's links are looked at again this often (s) as the grid builds round them (a blocked one replans). */
   linkCheck: 1,
 };
@@ -99,6 +101,7 @@ export class QuestRoute implements System {
   /** The links of legs[0] the grid could judge when it was planned (by index), and when they were last looked at. */
   private judgedAtPlan: boolean[] = [];
   private lastLinkCheck = -Infinity;
+  private readonly stallCuts: { a: number; b: number; until: number }[] = [];
   private readonly c = closest();
   private readonly world: PlanWorld;
 
@@ -274,12 +277,19 @@ export class QuestRoute implements System {
       const d = segDist(x, z, r.x[ns[k]], r.z[ns[k]], r.x[ns[k + 1]], r.z[ns[k + 1]]);
       if (d < bd) ((bd = d), (best = k));
     }
-    if (best >= 0 && r.cut(ns[best], ns[best + 1])) this.stats.cuts++;
+    if (best >= 0 && r.cut(ns[best], ns[best + 1])) {
+      this.stats.cuts++;
+      this.stallCuts.push({ a: ns[best], b: ns[best + 1], until: this.clock + ROUTE.cutFor });
+    }
   }
 
   private plan(p: P3, place: string | null, moving: boolean) {
     const t0 = performance.now();
     this.world.router = this.full ? this.streets() : null;
+    while (this.stallCuts.length && this.stallCuts[0].until <= this.clock) {
+      const c = this.stallCuts.shift()!;
+      this.router?.uncut(c.a, c.b);
+    }
     this.world.grid = this.full ? (this.game.population?.grid ?? null) : null;
     let status: PlanStatus;
     try {
@@ -338,6 +348,7 @@ export class QuestRoute implements System {
     if (g !== this.routerSource) {
       this.routerSource = g;
       this.router = new StreetRouter(g);
+      this.stallCuts.length = 0;
     }
     return this.router;
   }
