@@ -16,7 +16,7 @@ import { landmarkLodStats } from './landmarkLod';
 import { builderFor } from './registry';
 import type { LandmarkData, Spot } from './types';
 import { lite } from '../../gfx/mobileLite';
-import { uploadTexturesNow } from '../city/uploadNow';
+import { uploadTexturesNow, uploadWaitingNow } from '../city/uploadNow';
 
 export interface PlacedLandmark {
   lm: LandmarkData;
@@ -181,6 +181,7 @@ export async function buildLandmarks(
     if (lite.flush) {
       uploadTexturesNow(game);
       await b.finishAndUpload(game);
+      await uploadWaitingNow(game);
     }
     else b.finish();
     console.info('[landmarks] shelter', JSON.stringify(shelterStats));
