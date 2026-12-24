@@ -45,7 +45,7 @@ import { GEMELLUS_HIDEOUT, MUS_HIDEOUT, atLandmark, mirrorLandmarkSpots, syncAli
 import { projectOnPath, onPath } from './route';
 import { installServices } from './services';
 import { SHRINES, type ShrineSpec } from './shrines';
-import { LAMP_FLAME, StandIns, yawFacing, type PlaceableKind } from './standins';
+import { LAMP_FLAME, panelLines, StandIns, yawFacing, type PlaceableKind } from './standins';
 import { THINGS, type Thing } from './things';
 import { ALL_WALL_TEXTS, type WallText } from './texts';
 
@@ -201,8 +201,8 @@ interface Ctx {
   offs: (() => void)[];
 }
 
-function add(ctx: Ctx, kind: PlaceableKind, s: Spot, rotY: number, claim: number, opts: { variant?: number; scale?: number } = {}) {
-  ctx.props.add(kind, s.x, s.y, s.z, rotY, opts);
+function add(ctx: Ctx, kind: PlaceableKind, s: Spot, rotY: number, claim: number, opts: { variant?: number; scale?: number; lines?: string[] } = {}) {
+  ctx.props.add(kind, s.x, s.y, s.z, rotY, { ground: (x, z) => ctx.placer.groundY(x, z), ...opts });
   if (claim > 0) ctx.placer.claim(s.x, s.z, claim);
 }
 
@@ -283,19 +283,25 @@ const TEXT_LOOK: Record<WallText['kind'], { wall: PlaceableKind; free: Placeable
 const FREE_PROMPT: Partial<Record<PlaceableKind, [number, number]>> = { album: [0.5, 1.4], stele: [0.5, 1.1], pier: [0.62, 1.3], herm: [0.5, 1.25] };
 
 /** Slots on the nearest wall around a point, 1.3 m apart, each with a free spot to stand and read. */
-function wallSlots(ctx: Ctx, s: Spot, n: number, h: number, maxDist: number): WallHit[] {
+function wallSlots(ctx: Ctx, s: Spot, n: number, h: number, maxDist: number, tryWalls = 3, taken: readonly WallHit[] = []): WallHit[] {
   const { placer } = ctx;
   const walls = placer.walls(s.x, s.y + h, s.z, maxDist);
   const out: WallHit[] = [];
-  for (const base of walls.slice(0, 3)) {
+  for (const base of walls.slice(0, tryWalls)) {
     const tx = -base.normal.z;
     const tz = base.normal.x;
-    for (let i = 0; out.length < n && i < n + 4; i++) {
-      const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.3;
+    for (let i = 0; out.length < n && i < n + 6; i++) {
+      const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.3 + (((i * 7) % 5) - 2) * 0.12;
       const p = { x: base.point.x + tx * off, y: s.y + h, z: base.point.z + tz * off };
       const w = placer.wallAt(p, base.normal, 1);
       if (!w || w.normal.dot(base.normal) < 0.8) continue;
-      if (out.some((o) => o.point.distanceTo(w.point) < 1.15)) continue;
+      // The wall goes on to both sides of the panel, in one plane: nothing hangs past a corner or across a door.
+      const whole = [-0.55, 0.55].every((d) => {
+        const e = placer.wallAt({ x: w.point.x + tx * d, y: p.y, z: w.point.z + tz * d }, w.normal, 0.6);
+        return !!e && e.normal.dot(w.normal) > 0.97 && Math.abs((e.point.x - w.point.x) * w.normal.x + (e.point.z - w.point.z) * w.normal.z) < 0.06;
+      });
+      if (!whole) continue;
+      if (out.some((o) => o.point.distanceTo(w.point) < 1.15) || taken.some((o) => o.point.distanceTo(w.point) < 1.15)) continue;
       // Someone must be able to stand in front of it at street level.
       const stand = placer.levelAt(w.point.x + w.normal.x * 0.9, w.point.z + w.normal.z * 0.9, 0.3, 0.2);
       if (stand === null || Math.abs(stand - s.y) > 1.2) continue;
@@ -307,8 +313,12 @@ function wallSlots(ctx: Ctx, s: Spot, n: number, h: number, maxDist: number): Wa
   return out;
 }
 
-/** Notice boards of a row stand this far apart (their posts all but touch). */
+/** Notice boards of a pair stand this far apart (their posts all but touch). */
 const BOARD_STEP = 1.5;
+/** Never more boards than this side by side: six in a row read as a fence. */
+const BOARD_ROW = 2;
+/** Texts with no room on the nearest walls look for one this far off before they get a board on posts. */
+const FAR_WALL = 18;
 
 function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
   const { game, placer } = ctx;
@@ -324,19 +334,26 @@ function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
   rest.forEach((t, i) => slots.set(t, { wall: low[i] }));
   const high = wallSlots(ctx, s0, signs.length, TEXT_LOOK.sign.h, 7);
   signs.forEach((t, i) => slots.set(t, { wall: high[i] }));
-  // Several notices and graffiti with no building to go on: a row of boards on posts, side by side. (Not a stretch
-  // of wall of their own: that stood in the street and closed nothing.)
+  // More notices and graffiti than the nearest walls hold: the walls further along the street, then boards on posts,
+  // in pairs. (Not a stretch of wall of their own: that stood in the street and closed nothing.)
   const boards = new Map<WallText, THREE.Vector3>();
-  const homeless = texts.filter((t) => !slots.get(t)?.wall && t.kind !== 'inscription' && t.kind !== 'tablet');
-  if (homeless.length >= 2) {
-    const len = homeless.length * BOARD_STEP;
+  const wallless = () => texts.filter((t) => !slots.get(t)?.wall && t.kind !== 'inscription' && t.kind !== 'tablet');
+  const spare = wallless().filter((t) => t.kind !== 'sign');
+  if (spare.length >= 2) {
+    const far = wallSlots(ctx, s0, spare.length, TEXT_LOOK.notice.h, FAR_WALL, 24, [...low, ...high]);
+    spare.forEach((t, i) => slots.set(t, { wall: far[i] }));
+  }
+  const homeless = wallless();
+  for (let k = 0; homeless.length >= 2 && k < homeless.length; k += BOARD_ROW) {
+    const row = homeless.slice(k, k + BOARD_ROW);
+    const len = row.length * BOARD_STEP;
     const s = placer.find(s0.x, s0.z, { clearance: 0.6, claim: len / 2 + 0.4 });
     const rotY = orient(ctx, s, faceToward(s, viewer(s, anchor)), 0.7);
     placer.claim(s.x, s.z, len / 2 + 0.4);
-    homeless.forEach((t, i) => {
-      const foot = local(s, rotY, { x: (i - (homeless.length - 1) / 2) * BOARD_STEP, y: 0, z: 0 });
+    row.forEach((t, i) => {
+      const foot = local(s, rotY, { x: (i - (row.length - 1) / 2) * BOARD_STEP, y: 0, z: 0 });
       foot.y = placer.groundY(foot.x, foot.z);
-      ctx.props.add('album', foot.x, foot.y, foot.z, rotY);
+      ctx.props.add('album', foot.x, foot.y, foot.z, rotY, { lines: panelLines(t.latin) });
       boards.set(t, inFront(foot, rotY, 0.5, 1.4));
     });
   }
@@ -351,7 +368,9 @@ function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
     else if (wall) {
       // On the wall: the slot is already at the text's height (a sign hangs above the door).
       const rotY = yawFacing(wall.normal.x, wall.normal.z);
-      ctx.props.add(look.wall, wall.point.x, wall.point.y, wall.point.z, rotY);
+      // Everybody wrote where there was room: not all at one height.
+      if (t.kind !== 'sign') wall.point.y += ((hash(t.id) % 9) - 4) * 0.05;
+      ctx.props.add(look.wall, wall.point.x, wall.point.y, wall.point.z, rotY, { lines: panelLines(t.latin) });
       const out = t.kind === 'sign' ? 0.55 : 0.5;
       pos = new THREE.Vector3(wall.point.x + wall.normal.x * out, wall.point.y - (t.kind === 'sign' ? 0.55 : 0), wall.point.z + wall.normal.z * out);
       placer.claim(wall.point.x + wall.normal.x * 0.4, wall.point.z + wall.normal.z * 0.4, 0.3);
@@ -362,7 +381,7 @@ function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
       const at = standFree(ctx, s0.x + Math.cos(a) * 1.6, s0.z + Math.sin(a) * 1.6, out, 0.75, (q) => faceToward(q, viewer(q, anchor)), anchor);
       if (!at) continue;
       const { s, rotY } = at;
-      add(ctx, look.free, s, rotY, 0.75);
+      add(ctx, look.free, s, rotY, 0.75, { lines: panelLines(t.latin) });
       pos = inFront(s, rotY, out, h);
     }
     if (!game.interactions) continue;

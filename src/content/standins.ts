@@ -20,7 +20,8 @@
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import { Rng } from '../core/Rng';
-import { placeProp, type PropKind } from '../arch/props';
+import { inscriptionPanel } from '../arch/common/inscription';
+import { groundIn, placeProp, type PropKind } from '../arch/props';
 import { Draw } from '../arch/fabric/draw';
 import { MeshBuilder, placeAndRegister } from '../gfx/MeshBuilder';
 import type { MaterialId } from '../gfx/materialIds';
@@ -56,6 +57,56 @@ function writing(d: Draw, r: Rng, mat: MaterialId, w: number, y0: number, lines:
     d.box(mat, (r.next() - 0.5) * (w - len) * 0.5, y0 - i * lineH * 1.9, z, len, lineH * 0.45, 0.006);
   }
 }
+
+/** Letters on a line of a painted notice, and lines on it, at most. */
+const LINE_LETTERS = 18;
+const MAX_LINES = 6;
+
+/**
+ * The Latin of a text as the lines that fit on a panel: broken at its own line ends and between words, without the
+ * remarks in brackets; what does not fit is left off (the reader has it all). Empty when there are no words to paint.
+ */
+export function panelLines(latin: string | undefined): string[] {
+  const out: string[] = [];
+  for (const part of (latin ?? '').replace(/\([^)]*\)|…/g, '').split(/\n|—|\//)) {
+    let line = '';
+    for (const word of part.split(/[\s·]+/).filter(Boolean)) {
+      if (line && line.length + 1 + word.length > LINE_LETTERS) {
+        out.push(line);
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+    }
+    if (line) out.push(line);
+  }
+  return out.slice(0, MAX_LINES);
+}
+
+/** The words themselves on the face at z (front −z), centred on y: at most `w` × `h`, no larger than the words need. */
+function lettering(d: Draw, lines: string[], y: number, z: number, w: number, h: number, look: { style: 'painted' | 'carved'; ink?: string; ground?: string; depth: number; fit?: boolean }) {
+  const longest = Math.max(...lines.map((l) => l.length));
+  const width = look.fit ? Math.min(w, 0.2 + longest * 0.048) : w;
+  const height = look.fit ? Math.min(h, 0.1 + lines.length * 0.1) : h;
+  const at = d.m.clone().multiply(new THREE.Matrix4().makeTranslation(0, y, z));
+  inscriptionPanel(d.b, { lines, width, height, style: look.style, ink: look.ink, ground: look.ground, interpunct: look.style === 'carved', pxPerMeter: 300 }, at, { depth: look.depth });
+}
+
+const RED = '#9a3a24';
+const SOOT = '#1d1712';
+
+/** What stands or hangs with real words on it (the strokes of SHAPES are for a text that has no Latin). */
+const LETTERED: Partial<Record<StandInKind, (d: Draw, lines: string[], r: Rng) => void>> = {
+  album: (d, lines) => {
+    for (const x of [-0.62, 0.62]) d.box('wood_dark', x, 0.95, 0, 0.08, 1.9, 0.08);
+    d.box('wood_dark', 0, 1.36, 0.02, 1.36, 0.92, 0.04);
+    d.box('wood', 0, 1.86, 0.0, 1.5, 0.05, 0.26, { rx: -0.18 });
+    lettering(d, lines, 1.36, -0.02, 1.22, 0.8, { style: 'painted', ink: RED, depth: 0.03 });
+    d.solid(-0.7, 0, -0.08, 0.7, 1.9, 0.08);
+  },
+  'wall-notice': (d, lines) => lettering(d, lines, 0, -0.024, 1.1, 0.74, { style: 'painted', ink: RED, depth: 0.03, fit: true }),
+  // Soot on a patch of old whitewash: scratches on bare brick cannot be read.
+  'wall-graffito': (d, lines, r) => lettering(d.sub(new THREE.Matrix4().makeRotationZ((r.next() - 0.5) * 0.09)), lines, 0, -0.012, 1.05, 0.7, { style: 'painted', ink: r.next() < 0.7 ? SOOT : RED, ground: '#cdbf9f', depth: 0.016, fit: true }),
+  'wall-plaque': (d, lines) => lettering(d, lines, 0, -0.04, 0.9, 0.56, { style: 'carved', depth: 0.05 }),
+};
 
 /** Scratched graffiti: short strokes at odd angles. */
 function scratches(d: Draw, r: Rng, mat: MaterialId, y: number, z: number) {
@@ -125,10 +176,10 @@ const SHAPES: Record<StandInKind, Shape> = {
     d.box('marble', 0, 0, -0.02, 0.78, 0.46, 0.04);
     writing(d, r, 'black', 0.6, 0.13, 4, -0.041, 0.045);
   },
-  /** Scratched and painted graffiti on a wall. */
+  /** Graffiti on a patch of old whitewash. */
   'wall-graffito': (d, r) => {
-    scratches(d, r, 'black', 0.12, -0.004);
-    scratches(d, r, r.next() < 0.5 ? 'plaster_red' : 'black', -0.24, -0.004);
+    d.box('plaster_cream', 0, 0, -0.004, 0.9, 0.56, 0.008);
+    writing(d, r, r.next() < 0.5 ? 'plaster_red' : 'black', 0.76, 0.19, 5, -0.01, 0.045);
   },
   /** A crack in a wall stuffed with rags. */
   'wall-crack': (d) => {
@@ -222,6 +273,9 @@ interface Cell {
  * Collects stand-ins and builds them per 150 m cell (one mesh per material per cell), so a few
  * hundred small things cost a handful of draw calls where the player is.
  */
+/** Kit props that lie on the ground as it is; masonry (an altar, a herm) stands upright. */
+const LOOSE: ReadonlySet<string> = new Set<PropKind>(['amphora_stack', 'crate', 'sack', 'basket']);
+
 export class StandIns {
   private cells = new Map<string, Cell>();
   private registered: string[] = [];
@@ -263,15 +317,22 @@ export class StandIns {
     this.cell(x, z).count++;
   }
 
-  /** Add a thing at world (x, y, z) with yaw `rotY` (its local −z then faces (−sin rotY, −cos rotY)). */
-  add(kind: PlaceableKind, x: number, y: number, z: number, rotY = 0, opts: { variant?: number; scale?: number } = {}) {
+  /** Add a thing at world (x, y, z) with yaw `rotY` (its local −z then faces (−sin rotY, −cos rotY)); `lines`: the words on it; `ground`: what goods lie on (world height), so they lie on a slope and not over it. */
+  add(kind: PlaceableKind, x: number, y: number, z: number, rotY = 0, opts: { variant?: number; scale?: number; lines?: string[]; ground?: (x: number, z: number) => number } = {}) {
     const cell = this.cell(x, z);
     const local = cell.d.at(x - cell.origin.x, y, z - cell.origin.z, rotY);
     const shape = (SHAPES as Record<string, Shape | undefined>)[kind];
     if (shape) {
       const d = opts.scale && opts.scale !== 1 ? local.sub(new THREE.Matrix4().makeScale(opts.scale, opts.scale, opts.scale)) : local;
-      shape(d, this.rng.fork(`${kind}:${Math.round(x * 10)},${Math.round(z * 10)}`));
-    } else placeProp(local, kind as PropKind, 0, 0, 0, 0, { variant: opts.variant, scale: opts.scale });
+      const rng = this.rng.fork(`${kind}:${Math.round(x * 10)},${Math.round(z * 10)}`);
+      const lettered = opts.lines?.length ? LETTERED[kind as StandInKind] : undefined;
+      if (lettered) lettered(d, opts.lines!, rng);
+      else shape(d, rng);
+    } else placeProp(local, kind as PropKind, 0, 0, 0, 0, {
+      variant: opts.variant,
+      scale: opts.scale,
+      ground: opts.ground && LOOSE.has(kind) ? groundIn(local, (gx, gz) => opts.ground!(gx + cell.origin.x, gz + cell.origin.z)) : undefined,
+    });
     cell.count++;
   }
 
