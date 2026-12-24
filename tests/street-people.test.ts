@@ -109,7 +109,7 @@ describe('what runs from one shop to another', () => {
     expect(w.talk('npc-lurco').offered.join()).toContain('Sextus');
     expect(w.talk('npc-iuvenalis', 'cow').last).toContain('I’m on the fifth');
     const p = w.talk('npc-postumius', 'cow', 'sixth', 'moo');
-    expect(p.last).toContain('write down “moo”');
+    expect(p.last).toContain('Write down “moo”');
     expect(w.flag('cow-told')).toBe(true);
     expect(w.talk('npc-sabinus').heard[0]).toContain('old man up there');
   });
@@ -141,7 +141,7 @@ describe('what runs from one shop to another', () => {
       w.talk('npc-chaerea', 'after the beach', 'after dinner', 'another copy');
       w.talk('npc-aufidia', 'at school', 'schoolmaster’s money', pick);
       expect(w.flag('aufidia-fees')).toBe(state);
-      expect(w.talk('npc-chaerea').heard[0].includes('I was paid')).toBe(state === 'told');
+      expect(w.talk('npc-chaerea').heard[0].includes('I have been paid')).toBe(state === 'told');
     }
   });
 
