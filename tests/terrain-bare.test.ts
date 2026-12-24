@@ -33,3 +33,19 @@ it('is told of every grove path by its builder, along the whole of it', () => {
   }
   expect(paths).toBeGreaterThan(0);
 });
+
+it("is told of a pleasure garden's walks as well", () => {
+  const lm = atlas.LANDMARKS.find((l) => l.id.startsWith('horti'))!;
+  const bare: [number, number, number][] = [];
+  builderFor(lm as never)!.build({
+    game: {} as never, lm: lm as never, S: 0.6, rng: new Rng(`landmark:${lm.id}`), detail: 'high', groundAt: () => 0,
+    builder: () => new MeshBuilder(),
+    bare: (x, z, r) => void bare.push([x, z, r]),
+  });
+  // The two main walks cross in the middle, 5 m wide; the grass between them stays.
+  const at = (x: number, z: number) => bare.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
+  let paved = 0;
+  for (let k = -20; k <= 20; k++) paved += +at(k, 2.3) + +at(2.3, k);
+  expect(paved).toBeGreaterThan(40);
+  expect(at(8, 8)).toBe(false);
+});
