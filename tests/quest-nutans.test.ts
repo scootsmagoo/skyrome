@@ -13,18 +13,8 @@ import { street } from './street-fakes';
 // The figures without names (the children, Abdes' wife, Gnaeus) walk without a body here.
 vi.mock('../src/content/tableau', async (original) => {
   const mod = await original<typeof import('../src/content/tableau')>();
-  const { Vector3 } = await import('three');
-  const factory = {
-    create: (def: { heading: number }, at: { x: number; y: number; z: number }) => {
-      const a = {
-        position: new Vector3(at.x, at.y, at.z), velocity: new Vector3(), heading: def.heading, avatar: null, disposed: false,
-        locomote: (v: { x: number; z: number }, dt: number) => void a.position.set(a.position.x + v.x * dt, 0, a.position.z + v.z * dt),
-      };
-      return a as never;
-    },
-    destroy: () => {},
-  };
-  return { ...mod, Tableau: class extends mod.Tableau { constructor(g: never) { super(g, factory); } } };
+  const { stubFigures } = await import('./street-fakes');
+  return { ...mod, Tableau: class extends mod.Tableau { constructor(g: never) { super(g, stubFigures); } } };
 });
 
 const Q = 'misc-insula-nutans';

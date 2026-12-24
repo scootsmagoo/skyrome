@@ -268,3 +268,11 @@ export function makeRubble(): THREE.Mesh {
   for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 4).rotateZ(1.2), 0x6e5a3c, (r() - 0.5) * 1.6, 0.6 + r() * 0.4, 0.3 + r() * 0.6, r() * 3, r() - 0.5));
   return solid(parts);
 }
+
+/** A wooden ladle, held by the end. */
+export function makeLadle(): THREE.Mesh {
+  return solid([
+    part(new THREE.CylinderGeometry(0.011, 0.014, 0.42, 6), 0x8a6a42, 0, 0.17, 0.02),
+    part(new THREE.SphereGeometry(0.05, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(-1.1), 0x7a5a36, 0, 0.4, 0.05),
+  ]);
+}

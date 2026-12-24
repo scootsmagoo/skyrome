@@ -1,4 +1,4 @@
-/** Plaster dust: a puff that swells and thins out over a few seconds. One draw call while it lasts, then nothing. */
+/** Plaster dust, or a splash: a puff that swells and thins out over a few seconds. One draw call while it lasts, then nothing. */
 import * as THREE from 'three';
 import { stageTicker } from '../../content/sequence';
 import type { Game } from '../../core/Game';
@@ -28,6 +28,7 @@ export interface PuffSpec {
   size?: number;
   spread?: number;
   life?: number;
+  color?: number;
 }
 
 export function puff(game: Game, spec: PuffSpec) {
@@ -49,7 +50,7 @@ export function puff(game: Game, spec: PuffSpec) {
   // By night the dust is as dark as the street.
   const h = game.time?.hour ?? 12;
   const day = Math.max(0.16, Math.min(1, Math.min(h - 5, 19.8 - h) / 1.4));
-  const mat = new THREE.PointsMaterial({ map, color: new THREE.Color(0xbfae94).multiplyScalar(day), size: size * 0.4, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true });
+  const mat = new THREE.PointsMaterial({ map, color: new THREE.Color(spec.color ?? 0xbfae94).multiplyScalar(day), size: size * 0.4, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true });
   const cloud = new THREE.Points(geo, mat);
   cloud.position.set(spec.at.x, spec.at.y, spec.at.z);
   cloud.frustumCulled = false;

@@ -8,7 +8,8 @@
  * and the second watch, once lud-01 is done.
  *
  *   start   take a side, calm them (Rhetoric), or walk away                  → rixa | done-peace | done-walked
- *   rixa    knock out or make yield the other side's three brawlers (fists)  → after | after (beaten)
+ *   rixa    knock out or make yield the other side's three brawlers (fists), or hit them into the basin; at two
+ *           down the wife and sister comes for her oil and the third gives up (content/fountain-fight.ts) → after | after (beaten)
  *   after   the watch arrives: Verecundus before sunset, Primigenius after   → done
  *
  * A rixa is non-lethal by rule: fists and the caestus always knock out. Drawing a blade turns it into
@@ -18,7 +19,8 @@
  * Without a combat module the brawl is over in a few punches.
  */
 import { beat, fight, hint, say, spawnEnemy } from '../../content/director';
-import { addFoe, beatFoe, isPlayer } from '../../content/questkit';
+import { attendFountain, lamb, leaveFountain, untilGone } from '../../content/fountain-fight';
+import { addFoe, beatenCount, beatFoe, foes, isPlayer } from '../../content/questkit';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-meta-sudans-rixa';
@@ -47,6 +49,66 @@ function startBrawl(q: QuestContext, firstPunchIsPlayers: boolean) {
   q.setStage('rixa');
 }
 
+/** Both sides at it. `down`: who was beaten before a load. */
+function brawl(q: QuestContext, down: readonly string[] = []) {
+  const side = sideOf(q);
+  const other = OTHER[side];
+  say(q.game, other === 'scutarii' ? 'Bassulus' : 'Anicetus', other === 'scutarii' ? 'Come on, then! Come out where there’s room!' : 'Come here! No, you come here!');
+  beat(q.game, QUEST_ID, 'brawl-start', { actors: [LEADER[side], LEADER[other]], at: 'meta-sudans' });
+  let spawned = 0;
+  // Each side is a team, hostile to the other: the rivals fight the player and the player's
+  // fans; the fans fight the rivals, never the player.
+  const fresh = (id: string) => !down.includes(id);
+  const teamOf = (x: Side) => `rixa-${x}`;
+  (q.game as { combat?: { core?: { setHostile(a: string, b: string): void } } }).combat?.core?.setHostile(teamOf(side), teamOf(other));
+  // The rival leader (already standing at the fountain by his schedule) fights with the caestus:
+  // the NPC is engaged where he is, or spawned with his look if he is not in the world.
+  const leader = !fresh(LEADER[other]) ? null : fight(q.game, LEADER[other], 'collegium-bruiser', ARENA, { brawl: true, team: teamOf(other), tags: [QUEST_ID, `rixa-${other}`], quest: QUEST_ID }, { x: 0, z: 3 });
+  addFoe(q, 'foes', leader);
+  if (leader) spawned++;
+  // His two toughs are drunks with fists (non-lethal).
+  TOUGHS[other].forEach((id, i) => {
+    const f = !fresh(id) ? null : spawnEnemy(q.game, 'ebrius-rixator', ARENA, { id, name: 'Drunken fan', brawl: true, team: teamOf(other), tags: [QUEST_ID, `rixa-${other}`], quest: QUEST_ID }, { x: i ? 2.5 : -2.5, z: 3 });
+    addFoe(q, 'foes', f);
+    if (f) spawned++;
+  });
+  // Two allies on the player's side, if they took one.
+  if (q.flag('rixa-outcome') !== 'walked') {
+    TOUGHS[side].forEach((id, i) => spawnEnemy(q.game, 'ebrius-rixator', ARENA, { id, name: 'Your fan', brawl: true, hostile: false, team: teamOf(side), tags: [QUEST_ID, 'rixa-ally'], quest: QUEST_ID }, { x: i ? 2 : -2, z: -2 }));
+  }
+  watchBasin(q);
+  if (down.length) return;
+  if (spawned) hint(q.game, 'Sheathe your blade (R) and use your fists: fists always knock out. Drawing a blade turns this into assault. Hold Y for a second to yield.');
+  else {
+    // No combat module in this build: the crowd breaks it up after a few punches.
+    q.notify('A few punches, a lot of shouting, and somebody’s brother-in-law sits down in the fountain.');
+    q.progress('ko', 3);
+  }
+}
+
+const base = (id: string) => id.split('~')[0];
+const downed = (q: QuestContext) => String(q.vars['foes:down'] ?? '').split(',').filter(Boolean);
+
+/** The water is part of it: whoever is hit into the basin has finished for today. */
+function watchBasin(q: QuestContext) {
+  attendFountain(q.game, {
+    foes: () => (q.stage === 'rixa' || q.stage === 'after' ? foes(q, 'foes') : []),
+    inWater: (id) => {
+      if (q.stage === 'rixa' && beatFoe(q, 'foes', id, foeIds(q))) oneLess(q);
+    },
+  });
+  setTimeout(() => {
+    if (q.stage === 'rixa' && beatenCount(q, 'foes') === 0) say(q.game, 'Your fan', 'Put him in the water! In the water!', 2.6);
+  }, 9000);
+}
+
+/** One of them is out of it. At two, somebody has gone to fetch her. */
+function oneLess(q: QuestContext) {
+  const side = sideOf(q);
+  if (beatenCount(q, 'foes') === 2) lamb(q.game, { ours: LEADER[side], theirs: LEADER[OTHER[side]], standing: () => (q.stage === 'rixa' ? foes(q, 'foes').filter((id) => !downed(q).includes(base(id))) : []) });
+  q.progress('ko');
+}
+
 function lawOnTheWay(q: QuestContext) {
   q.setStage('after');
 }
@@ -66,38 +128,7 @@ export default defineQuest({
     rixa: {
       journal: 'It’s come to fists. If anybody draws a blade it stops being about shields.',
       objectives: [{ id: 'ko', text: 'Knock out or make yield the other side’s brawlers', count: 3, target: { kind: 'location', id: 'meta-sudans' } }],
-      onEnter: (q) => {
-        const side = sideOf(q);
-        const other = OTHER[side];
-        say(q.game, other === 'scutarii' ? 'Bassulus' : 'Anicetus', other === 'scutarii' ? 'Come on, then! Come out where there’s room!' : 'Come here! No, you come here!');
-        beat(q.game, QUEST_ID, 'brawl-start', { actors: [LEADER[side], LEADER[other]], at: 'meta-sudans' });
-        let spawned = 0;
-        // Each side is a team, hostile to the other: the rivals fight the player and the player's
-        // fans; the fans fight the rivals, never the player.
-        const teamOf = (x: Side) => `rixa-${x}`;
-        (q.game as { combat?: { core?: { setHostile(a: string, b: string): void } } }).combat?.core?.setHostile(teamOf(side), teamOf(other));
-        // The rival leader (already standing at the fountain by his schedule) fights with the caestus:
-        // the NPC is engaged where he is, or spawned with his look if he is not in the world.
-        const leader = fight(q.game, LEADER[other], 'collegium-bruiser', ARENA, { brawl: true, team: teamOf(other), tags: [QUEST_ID, `rixa-${other}`], quest: QUEST_ID }, { x: 0, z: 3 });
-        addFoe(q, 'foes', leader);
-        if (leader) spawned++;
-        // His two toughs are drunks with fists (non-lethal).
-        TOUGHS[other].forEach((id, i) => {
-          const f = spawnEnemy(q.game, 'ebrius-rixator', ARENA, { id, name: 'Drunken fan', brawl: true, team: teamOf(other), tags: [QUEST_ID, `rixa-${other}`], quest: QUEST_ID }, { x: i ? 2.5 : -2.5, z: 3 });
-          addFoe(q, 'foes', f);
-          if (f) spawned++;
-        });
-        // Two allies on the player's side, if they took one.
-        if (q.flag('rixa-outcome') !== 'walked') {
-          TOUGHS[side].forEach((id, i) => spawnEnemy(q.game, 'ebrius-rixator', ARENA, { id, name: 'Your fan', brawl: true, hostile: false, team: teamOf(side), tags: [QUEST_ID, 'rixa-ally'], quest: QUEST_ID }, { x: i ? 2 : -2, z: -2 }));
-        }
-        if (spawned) hint(q.game, 'Sheathe your blade (R) and use your fists: fists always knock out. Drawing a blade turns this into assault. Hold Y for a second to yield.');
-        else {
-          // No combat module in this build: the crowd breaks it up after a few punches.
-          q.notify('A few punches, a lot of shouting, and somebody’s brother-in-law sits down in the fountain.');
-          q.progress('ko', 3);
-        }
-      },
+      onEnter: (q) => brawl(q),
       next: 'after',
     },
     after: {
@@ -105,6 +136,7 @@ export default defineQuest({
       objectives: [{ id: 'law', text: 'Deal with the patrol', target: { kind: 'npc', id: 'npc-verecundus' } }],
       onEnter: (q) => {
         q.setFlag('rixa-outcome', q.vars.beaten ? 'beaten' : 'won');
+        untilGone(q.game);
       },
       next: 'done',
     },
@@ -181,7 +213,7 @@ export default defineQuest({
       // Fists always knock out (§6.9); a death here means steel was drawn.
       if (beatFoe(q, 'foes', e.victimId, foeIds(q))) {
         if (e.tags?.includes('dead')) return q.setStage('fail');
-        q.progress('ko');
+        oneLess(q);
       }
     },
     'actor:yielded': (q, e) => {
@@ -193,7 +225,12 @@ export default defineQuest({
         q.vars.beaten = true;
         return lawOnTheWay(q);
       }
-      if (beatFoe(q, 'foes', e.actorId, foeIds(q))) q.progress('ko');
+      if (beatFoe(q, 'foes', e.actorId, foeIds(q))) oneLess(q);
+    },
+    // Whoever was still standing is there again (a brawl saved from round the corner).
+    'save:loaded': (q) => {
+      leaveFountain();
+      if (q.stage === 'rixa') brawl(q, downed(q));
     },
     'crime:committed': (q, e) => {
       if (q.stage === 'rixa' && (e.crime === 'vis' || e.crime === 'homicidium' || e.crime === 'caedes-supplicis')) q.setStage('fail');
