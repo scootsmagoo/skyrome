@@ -75,8 +75,8 @@ export const PLAN = {
   gridExpand: 7000,
   /** Street nodes within this (m) of the player may start the route (the best one wins). */
   entryReach: 45,
-  /** A node the grid says cannot be walked to from the player (behind a court's wall) starts it only if the others are this much worse (m). */
-  entryWalled: 250,
+  /** A node the grid says cannot be walked to from the player (behind a court's wall) starts it only if the others are this much worse (m): more than any way round a wall. */
+  entryWalled: 3000,
   /** …and within this (m) of the objective may finish it (a far exit is a long straight lead-out). */
   exitReach: EXIT_REACH,
   /** An exit whose line to the objective the built grid says is blocked costs this much more to walk off the graph. */

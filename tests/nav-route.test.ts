@@ -292,6 +292,26 @@ describe('planner', () => {
     expect(open(first({ ...grid, settled: () => false }))).toBe(false);
   });
 
+  it('goes the long way round a wall rather than start behind it (the Argiletum, walled from the Forum)', () => {
+    // As above, but the wall runs as far as x = 390: 660 m round, for a goal 80 m away on its other side.
+    const g = gridGraph(21, 2);
+    const at = (id: number) => g.nodes.find((n) => n.id === id)!;
+    const walled = { ...g, edges: g.edges.filter(([p, q]) => at(p).z === at(q).z || at(p).x > 390) } as typeof g;
+    const over = (ax: number, az: number, bx: number, bz: number) => (az - 4) * (bz - 4) < 0 && Math.min(ax, bx) < 390;
+    const grid: GridLike = {
+      ready: () => true,
+      lineWalkable: (ax, az, bx, bz) => !over(ax, az, bx, bz),
+      findPath: (ax, az, bx, bz) => (over(ax, az, bx, bz) ? null : [{ x: bx, z: bz }]),
+      reachable: (x, z) => z > 4 || x > 390,
+      settled: () => true,
+    };
+    const nodes: number[] = [];
+    const router = new StreetRouter(walled);
+    streetLeg({ ...noDoors, router, grid }, { x: 21, y: 0, z: 9 }, { x: 100, y: 0, z: -10 }, new Polyline(), nodes);
+    expect(router.z[nodes[0]]).toBe(20);
+    expect(Math.max(...nodes.map((n) => router.x[n]))).toBe(400);
+  });
+
   it('does not double back to a node behind the player', () => {
     // Node at 0, next at 20; a player standing at 12 on that street goes on, not back to 0.
     expect(doublesBack(12, 0, 0, 0, 20, 0)).toBe(true);
