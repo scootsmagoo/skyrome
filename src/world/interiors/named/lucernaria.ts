@@ -184,5 +184,5 @@ export const lampShopFront: FrontSpec = {
   entry: { position: ENTRY, heading: 0 },
   sign: 1,
   // Between the street shrine and the shutters.
-  shift: 0.55,
+  shift: 0.85,
 };
