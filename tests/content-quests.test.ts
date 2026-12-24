@@ -1013,6 +1013,9 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       pick(w, 'How much have you got?');
       pick(w, 'All right.');
       expect(w.rpg.inventory.count('piper')).toBe(1);
+      // His last sentence is his own: the next chapter, which puts him in Trajan's Forum, waits until he has said it.
+      while (w.rpg.dialogue.view!.nodeId !== 'warnEnd') w.rpg.dialogue.advance();
+      expect(status(w, 'mq-03-lemuria')!.stage).toBe('warn');
       close(w);
       expect(status(w, 'mq-03-lemuria')).toMatchObject({ completed: true, stage: 'done' });
       expect(lastJournal(w, 'mq-03-lemuria')).toContain('Column');

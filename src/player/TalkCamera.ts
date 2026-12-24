@@ -62,6 +62,9 @@ export const TALK_CAMERA = {
   letter: 0.055,
   /** By day the picture is opened up so much for somebody who stands in the shade (exposure). */
   shade: 1.7,
+  /** After dark it is closed again for a face that lamps throw more than this on (a torch at arm's length burns it out), down to `least`. */
+  glare: 3,
+  least: 0.4,
   /**
    * The light on the speaker's face: `night` after dark (a street is nearly black without it), a little paler
    * light by `day` in the shade. What falls on them already (a lamp on the table) is taken off it. It hangs so far
@@ -249,9 +252,9 @@ export class TalkCamera implements System {
       this.subject = want;
       this.seenAt.copy(s.at as THREE.Vector3);
       this.sinceCut = 0;
-      this.expose(s.at);
       this.showAll();
       if (!first) this.current = this.choose(s, want);
+      this.expose(s.at, (!first && this.current?.pos) || camera.position);
     } else if (want !== this.subject) {
       // Too soon after the last cut: stay with the one in the picture.
       s = this.subjectOf(this.subject, view) ?? s;
@@ -393,7 +396,7 @@ export class TalkCamera implements System {
 
   private leave() {
     this.showAll();
-    this.expose(null);
+    this.expose(null, null);
     this.lamp?.setEnabled(false);
     // The two who talked stay face to face; the others go back to what they were doing.
     const npc = this.game.actors?.get(this.npcId);
@@ -411,18 +414,26 @@ export class TalkCamera implements System {
   }
 
   /** Somebody in the shade of a street or a colonnade is nearly black at noon: the lens is opened for them, at the cut. */
-  private expose(at: V3 | null) {
+  private expose(at: V3 | null, from: V3 | null) {
     const sky = this.game.sky;
     if (!sky) return;
     this.bias ??= sky.exposureBias;
     const sun = sky.sunDir;
     const shaded = (this.shaded = !!at && !sky.indoor && (sun.y < 0.03 || !!this.game.physics.raycast(at, sun, 90, Layer.World)));
-    sky.exposureBias = this.bias * (shaded ? 1 + (TALK_CAMERA.shade - 1) * (1 - sky.lampFactor) : 1);
+    const lamps = at && from ? this.falls(at, from) : 0;
+    const dark = sky.indoor ? 1 : sky.lampFactor;
+    const dim = lamps > TALK_CAMERA.glare ? Math.max(TALK_CAMERA.least, TALK_CAMERA.glare / lamps) : 1;
+    sky.exposureBias = this.bias * (shaded ? 1 + (TALK_CAMERA.shade - 1) * (1 - sky.lampFactor) : 1) * (1 + (dim - 1) * dark);
     this.game.renderer.toneMappingExposure = sky.exposure * sky.exposureBias;
     if (!at) this.bias = null;
   }
 
   /** Between the speaker and the camera, above them both; no flame to see. */
+  /** What the lamps that are there throw on the side of somebody that is seen `from` there. */
+  private falls(at: V3, from: V3): number {
+    return this.game.lights?.at?.(at, this.lamp, other.set(from.x - at.x, from.y - at.y, from.z - at.z).normalize()) ?? 0;
+  }
+
   private shine(s: Subject, from: V3) {
     const { at } = s;
     const { lights, sky } = this.game;
@@ -431,8 +442,7 @@ export class TalkCamera implements System {
     if (!this.lamp) return;
     const dark = clamp(sky?.lampFactor ?? 1, 0, 1);
     const want = sky?.indoor ? night : (this.shaded ? day : 0) * (1 - dark) + night * dark;
-    // What falls on the side of them that is seen.
-    const lit = want - (lights.at?.(at, this.lamp, other.set(from.x - at.x, from.y - at.y, from.z - at.z).normalize()) ?? 0);
+    const lit = want - this.falls(at, from);
     this.lamp.setEnabled(lit > 0.05);
     if (lit <= 0.05) return;
     dir.set(from.x - at.x, 0, from.z - at.z).normalize();
