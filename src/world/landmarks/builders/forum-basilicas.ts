@@ -218,7 +218,7 @@ function basilicaIulia(p: Part) {
     p.spot('basilica-iulia-tabula-lusoria', 'inscription', -9.5, Y - 2 * rise, -hd + (nSteps - 3) * run, 0);
     // a lampoon on the Column chalked in red on a tread (CONTENT.md T5), near the idlers' boards
     const lz = -hd + (nSteps - 3) * run + run / 2;
-    inscriptionPanel(b, { lines: ['De Columna', 'centum pedes Lunensis lapidis…'], width: 2.3, height: 0.37, style: 'painted', ground: '#efe9dd', ink: '#8a2a1c', interpunct: false, sizes: [1, 0.72], condense: 0.85 }, TRS(-0.9, Y - 2 * rise + 0.005, lz, Math.PI / 2, 0, 0), { depth: 0.004, bodyMaterial: 'marble' });
+    inscriptionPanel(b, { lines: ['Columna scalas habet', 'Quanti locatur?'], width: 2.3, height: 0.37, style: 'painted', ground: '#efe9dd', ink: '#8a2a1c', interpunct: false, sizes: [1, 0.72], condense: 0.85 }, TRS(-0.9, Y - 2 * rise + 0.005, lz, Math.PI / 2, 0, 0), { depth: 0.004, bodyMaterial: 'marble' });
     p.spot('basilica-iulia-lampoon', 'inscription', -0.6, Y - 3 * rise, lz - 2 * run, 0);
   }
   // lamps on the top step, lit at dusk

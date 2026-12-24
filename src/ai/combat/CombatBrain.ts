@@ -20,6 +20,7 @@
  *   search    lost sight for 2 s: go to the last known position, search 20 s, then idle
  *   opener    scripted first exchanges (a light chain; a delayed, long power wind-up)
  *   bash      shield fighters pressed by a target who keeps swinging answer with the umbo [design]
+ *   Styles (types.ts FightStyle) change how these are done: see STYLE below.
  *   shoot     archers (profile.shoot, mq-04): with arrows left and the target in sight and range,
  *             plant, face it and draw (the system looses the arrow), then wait a random interval;
  *             closer than the range, or out of arrows, fight hand to hand
@@ -46,11 +47,35 @@ export const CIRCLE = { min: 3, max: 5 };
 
 const DECIDE_EVERY = 0.1;
 
+/** What a fighter's style changes [design]. */
+export const STYLE = {
+  /** Chance that a knife-man hops out of the nth swing of a string (1st, 2nd, 3rd, later), by difficulty. */
+  hop: [0.06, 0.3, 0.72, 0.88],
+  hopLevel: { tiro: 0.3, normalis: 1, difficilis: 1.15 },
+  /** After a hop he comes straight back in this long later (s). */
+  dartAfter: [0.3, 0.55] as const,
+  /** The ring a knife-man keeps between turns (m): close, on his toes. */
+  knifeRing: [2.3, 3.1] as const,
+  /** Big swings: the share of them, their wind-up (s; Tiro's is longer), the time between turns. */
+  heavy: { power: 0.7, windup: 0.85, tiroExtra: 0.25, interval: 1.7, speed: 0.85 },
+  drunk: { power: 0.8, windup: 0.95, interval: 1.35 },
+  /** Shield up this share of the time while the foe is in reach; blows caught before he answers. */
+  shield: { duty: { tiro: 0.6, normalis: 0.88, difficilis: 0.95 }, answerAfter: 2 },
+  /** Alone, hurt below this and with a way out, a man who runs, runs. */
+  nerve: 0.45,
+  /** …and with a friend down before he has a scratch himself, he may think better of the whole thing. */
+  betterOfIt: 0.35,
+  /** Behind the target: within this of dead astern (rad) he stops circling and waits his chance. */
+  behind: 0.7,
+};
+
 /** Hooks for scripted fighters (bosses). */
 export interface BrainScript {
   /** Called at every decision after the normal logic; may set `intent.special`, `minWindup`, `phase`. */
   decide(brain: CombatBrain, p: Perception, svc: BrainServices): void;
 }
+
+
 
 export class CombatBrain {
   state: BrainState = 'idle';
@@ -100,6 +125,18 @@ export class CombatBrain {
   private waitForOpening = false;
   private lastStruck = -Infinity;
   private gaveUp = false;
+  /** Lost sight of the foe and gave up the search. */
+  get givenUp(): boolean {
+    return this.gaveUp;
+  }
+  private hopRolled = false;
+  private dart = false;
+  private hopBackAt = Infinity;
+  private answer = false;
+  private friendSeen = false;
+  private dutyUp = true;
+  private dutyAt = 0;
+  private frontSince = Infinity;
   /** Archers: no new draw before this (combat clock). */
   private nextShotAt = 0;
 
@@ -107,9 +144,11 @@ export class CombatBrain {
     public profile: BrainProfile,
     private readonly rng: () => number = Math.random,
   ) {
-    this.attackInterval = profile.attackIntervalS ?? lerp(2.5, 0.9, profile.aggression);
+    const st = profile.style;
+    this.attackInterval = profile.attackIntervalS ?? (st === 'heavy' ? STYLE.heavy.interval : st === 'drunk' ? STYLE.drunk.interval : lerp(2.5, 0.9, profile.aggression));
     this.circleRadius = CIRCLE.min + 0.2 + rng() * (CIRCLE.max - CIRCLE.min - 0.6);
     this.circleDir = rng() < 0.5 ? -1 : 1;
+    if (st === 'knife') this.circleRadius = lerp(STYLE.knifeRing[0], STYLE.knifeRing[1], rng());
   }
 
   /** Turn the other way round the target (the system, when circling runs into a wall). */
@@ -123,6 +162,9 @@ export class CombatBrain {
     if (s === 'flee' && this.state !== 'flee') this.fleeFor = 0;
     this.state = s;
   }
+
+  /** Opened from a script (a quest's pair): he sees the lesson through. */
+  private scripted = false;
 
   /** Seconds spent running away (fleeing tires). */
   private fleeFor = 0;
@@ -145,6 +187,7 @@ export class CombatBrain {
     I.yield = false;
     I.flee = false;
     I.parry = false;
+    I.hop = null;
     I.phase = undefined;
     if (p.now >= this.nextDecide) {
       this.nextDecide = p.now + DECIDE_EVERY;
@@ -158,6 +201,7 @@ export class CombatBrain {
       I.special = null;
     }
     this.reactions(p);
+    if (this.profile.style === 'knife') this.knifework(p);
     this.steer(p, dt);
     return I;
   }
@@ -187,6 +231,12 @@ export class CombatBrain {
       return;
     }
     if (this.state === 'flee') return;
+    if (P.prefersFlee && p.self.friendDown && this.losesHeart(hp)) {
+      this.setState('flee');
+      I.flee = true;
+      svc.releaseToken();
+      return;
+    }
 
     const t = p.target;
     if (!t) {
@@ -241,6 +291,7 @@ export class CombatBrain {
         this.forceNext = 'power';
         this.pendingMinWindup = 1;
       }
+      if (this.opener) this.scripted = true;
       this.opener = null;
     }
     if (!this.shoutedHalf && hp <= 0.5) {
@@ -266,10 +317,22 @@ export class CombatBrain {
     const d = Math.hypot(t.x - p.self.x, t.z - p.self.z);
     this.pressure += ((t.attacking && d <= t.reach + 0.5 ? 1 : 0) - this.pressure) * 0.07;
     // Token turn-taking.
-    if (svc.holdsToken() && ((this.turnAttacks <= 0 && !p.self.busy) || svc.tokenOverdue())) {
+    if (svc.holdsToken() && !p.self.busy && (this.turnAttacks <= 0 || svc.tokenOverdue())) {
       svc.releaseToken();
       this.tokenCooldownUntil = now + 0.8 + this.rng() * 1.2;
     }
+    // A shield man answers the blows that bounce off his shield, whoever's turn it is.
+    if (P.style === 'shield' && !this.answer && (p.self.caught ?? 0) >= STYLE.shield.answerAfter && p.self.canAct && d <= p.self.reach && svc.requestToken(P.tokensCost)) {
+      this.answer = true;
+      this.nextAttackAt = now;
+      this.waitForOpening = false;
+      I.attack = this.rng() < 0.5 ? 'bash' : 'light';
+      this.nextAttackAt = now + this.attackInterval;
+      this.reactive = false;
+      this.script?.decide(this, p, svc);
+      return;
+    }
+    if (!p.self.caught) this.answer = false;
     let has = svc.holdsToken();
     if (!has && now >= this.tokenCooldownUntil && d <= CIRCLE.max + 3) {
       has = svc.requestToken(P.tokensCost);
@@ -296,6 +359,17 @@ export class CombatBrain {
         kind = this.forceNext;
         this.forceNext = null;
       }
+      const st = P.style;
+      if (!chaining && kind !== 'feint' && !this.pendingMinWindup && (st === 'heavy' || st === 'drunk')) {
+        const S = STYLE[st];
+        kind = this.rng() < S.power ? 'power' : 'light';
+        if (kind === 'power') this.pendingMinWindup = S.windup + (p.level === 'tiro' ? STYLE.heavy.tiroExtra : 0);
+      }
+      if (this.dart) {
+        // In on the heels of the swing he let pass: one quick stab, no more.
+        kind = 'light';
+        this.dart = false;
+      }
       if (chaining) kind = 'light';
       I.attack = kind;
       if (this.pendingMinWindup > 0) {
@@ -303,6 +377,8 @@ export class CombatBrain {
         this.pendingMinWindup = 0;
       }
       if (kind !== 'feint') this.turnAttacks--;
+      // The knife's turn over, he is off out of reach again.
+      if (st === 'knife' && this.turnAttacks <= 0) this.hopBackAt = now + 0.1;
       // A chain swings again as soon as the last blow is over (inside the 0.35 s chain gap).
       if (chaining) this.chainLeft--;
       // Pressed behind the shield, it picks its moments more sparingly.
@@ -447,9 +523,67 @@ export class CombatBrain {
       }
     } else this.parryRolled = false;
 
+    if (P.style === 'shield' && !p.self.busy) {
+      // Behind the board as long as the foe is in front of it, but for a breath now and then.
+      if (p.now >= this.dutyAt) {
+        const duty = STYLE.shield.duty[p.level ?? 'normalis'];
+        this.dutyUp = !this.dutyUp || this.rng() < duty;
+        this.dutyAt = p.now + (this.dutyUp ? 1.4 + this.rng() : ((1 - duty) / duty) * 1.9 + 0.35);
+      }
+      if (!t.facingMe || d > t.reach + 0.9) this.frontSince = Infinity;
+      else if (this.frontSince === Infinity) this.frontSince = p.now;
+      const front = p.now - this.frontSince >= P.reactionS;
+      I.guard = !I.attack && p.self.stamina > 0.12 && (this.powerGuard || (this.dutyUp && front));
+      return;
+    }
     const betweenAttacks = this.state === 'engage' && !p.self.busy;
     const spell = this.guardSpell && (this.state === 'circle' || betweenAttacks || this.state === 'retreat');
     I.guard = !p.self.busy && !I.attack && (this.reactive || this.powerGuard || spell);
+  }
+
+  /** Does he lose heart: hurt and alone, or (rolled once) unhurt but with a friend down in front of him. */
+  private losesHeart(hp: number): boolean {
+    if (hp <= STYLE.nerve) return true;
+    if (this.friendSeen) return false;
+    this.friendSeen = true;
+    return hp > 0.95 && !this.scripted && this.rng() < STYLE.betterOfIt;
+  }
+
+  /** On his toes: out of the way of a string of cuts, back in while the other recovers, and off again after his own turn. */
+  private knifework(p: Perception) {
+    const t = p.target;
+    const I = this.intent;
+    if (!t || (this.state !== 'engage' && this.state !== 'circle')) return;
+    const dx = p.self.x - t.x;
+    const dz = p.self.z - t.z;
+    const d = Math.hypot(dx, dz) || 1e-3;
+    const away = (side: number, dist: number) => {
+      const ux = dx / d;
+      const uz = dz / d;
+      const x = ux - uz * side;
+      const z = uz + ux * side;
+      const l = Math.hypot(x, z) || 1;
+      I.hop = { x: x / l, z: z / l, d: dist };
+    };
+    if (p.now >= this.hopBackAt && p.self.canAct && !I.attack) {
+      this.hopBackAt = Infinity;
+      if (d < t.reach + 0.6) away(0, 1.5);
+      return;
+    }
+    if (!t.attacking || t.power || t.impactIn === Infinity) {
+      if (!t.attacking) this.hopRolled = false;
+      return;
+    }
+    if (this.hopRolled || d > t.reach + 0.5 || !t.facingMe) return;
+    this.hopRolled = true;
+    const n = Math.max(1, t.strung ?? 1);
+    const chance = STYLE.hop[Math.min(n, STYLE.hop.length) - 1] * STYLE.hopLevel[p.level ?? 'normalis'];
+    if (!p.self.canAct || I.attack || this.rng() >= chance) return;
+    away((this.rng() - 0.5) * 0.9, 1.7);
+    this.dart = true;
+    this.state = 'engage';
+    this.nextAttackAt = p.now + lerp(STYLE.dartAfter[0], STYLE.dartAfter[1], this.rng());
+    this.tokenCooldownUntil = p.now;
   }
 
   // ------------------------------------------------------------------ steering
@@ -536,7 +670,19 @@ export class CombatBrain {
           this.circleSwitchAt = p.now + 2 + 2 * this.rng();
           this.circleDir = -this.circleDir;
         }
-        const tangent = AI_SPEEDS.circle * speed * this.circleDir;
+        let round = AI_SPEEDS.circle;
+        // His friend has the foe's attention: round behind, and wait there.
+        if (p.partner && this.profile.style && this.profile.style !== 'shield' && p.level !== 'tiro') {
+          const bearing = Math.atan2(s.x - t.x, s.z - t.z);
+          const astern = Math.atan2(t.x - p.partner.x, t.z - p.partner.z);
+          const off = Math.atan2(Math.sin(astern - bearing), Math.cos(astern - bearing));
+          if (Math.abs(off) > STYLE.behind) {
+            this.circleDir = off > 0 ? 1 : -1;
+            this.circleSwitchAt = p.now + 1;
+            round = 2.4;
+          } else round = 0.4;
+        }
+        const tangent = round * speed * this.circleDir;
         const radial = Math.max(-1.5, Math.min(1.5, (d - this.circleRadius) * 1.5));
         m.x = -uz * tangent + ux * radial;
         m.z = ux * tangent + uz * radial;

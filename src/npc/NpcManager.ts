@@ -40,7 +40,7 @@ import { atlasLanes, cartLane } from './crowd/atlasLanes';
 import { setStationSpots, type StationDef, type StationDressing, type StationMember } from './crowd/stations';
 import { STATION_PROP, StationDirector, type StationHost } from './stationDirector';
 import { BarkDirector, type BarkKind } from './barks';
-import { makeTask, NpcBrain, type LifeContext } from './brain';
+import { GAWK_ROOM, makeTask, NpcBrain, type LifeContext } from './brain';
 import { CartDirector, type CartHost } from './carts';
 import { crowdBudget, crowdTarget, dayPhase, NIGHT_CAP, pickRole, roleWeights, type CrowdBudget, type DayPhase } from './crowd/budget';
 import { allPois, districtAt, landmarkForecourt, poiBoosts, poisNear, type District, type Poi, type PoiKind } from './crowd/districts';
@@ -927,6 +927,12 @@ export class NpcManager implements System {
       }),
       // A load hits the ground or an amphora breaks: those about glance over (and some say so).
       ev.on('load:fell', (e) => this.noticeLoad(e.x, e.z, e.ownerId, e.broke)),
+      // A stray blow caught a bystander (combat's accident, no crime): they swear and get out of the way.
+      ev.on('combat:graze', (e) => {
+        const n = this.byId.get(e.victimId);
+        const by = this.game.actors.get(e.attackerId) ?? this.game.player;
+        if (n && by) n.brain?.grazed(this.life, by.position.x, by.position.z);
+      }),
       ev.on('npc:alarm', (e) => {
         const a = e.aggressorId ? (this.game.actors.get(e.aggressorId) ?? null) : null;
         this.alarm(e.x, e.z, e.radius ?? 16, e.kind ?? 'fight', a);
@@ -2494,12 +2500,14 @@ export class NpcManager implements System {
         seen.push({ x: f.position.x, z: f.position.z });
         // The aggressor guards go for: the player when the player started it (an assault);
         // otherwise whoever is fighting that isn't the player, a quest's fighter first, so a
-        // scripted fight keeps the watch out of it.
+        // scripted fight keeps the watch out of it. Never one of the watch: they set upon each other.
         const near = (o: Actor) => o !== player && Math.hypot(o.position.x - f.position.x, o.position.z - f.position.z) < 8;
         const quest = fighters.find((o) => near(o) && this.questFighters.has(o));
-        const foe = quest ?? (combat.playerAggressor && combat.isInCombat(player) ? player : (fighters.find(near) ?? null));
+        const foe = quest ?? (combat.playerAggressor && combat.isInCombat(player) ? player : (fighters.find((o) => near(o) && !this.isGuard(o as Npc)) ?? null));
         for (const n of this.near(f.position, 16)) {
-          if (n === f || n.isFighting() || n.brain?.task?.kind === 'flee' || n.brain?.task?.kind === 'respond' || n.brain?.task?.kind === 'gawk') continue;
+          if (n === f || n.isFighting() || n.brain?.task?.kind === 'flee' || n.brain?.task?.kind === 'respond') continue;
+          // (someone watching from a safe distance keeps watching; the brain moves them if the fight comes close)
+          if (n.brain?.task?.kind === 'gawk' && Math.hypot(n.position.x - f.position.x, n.position.z - f.position.z) >= GAWK_ROOM) continue;
           // A fight on another level (the Column's stair under the court, its platform above) is
           // neither seen nor heard from the street.
           if (Math.abs(n.position.y - f.position.y) > 4) continue;

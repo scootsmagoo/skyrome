@@ -23,10 +23,10 @@ export interface Regular {
 }
 
 export const REGULARS: readonly Regular[] = [
-  { id: 'npc-pullus', archetype: 'murmillo', name: 'Pullus', call: 'Pullus, the boy from Capua, who has learned to keep his shield up since you last met', profile: PULLUS_PROFILE },
-  { id: 'npc-auctus', archetype: 'thraex', name: 'Auctus', call: 'Auctus the thraex, eighteen wins, who fights low and hooks round your shield', profile: AUCTUS_PROFILE },
-  { id: 'lusio-ursio', archetype: 'hoplomachus', name: 'Ursio', call: 'Ursio the hoplomachus, spear first and dagger after, so stay out of his reach or inside it' },
-  { id: 'lusio-callinicus', archetype: 'secutor', name: 'Callinicus', call: 'Callinicus the secutor, a smooth helmet and a heavy shield, who follows you like a debt' },
+  { id: 'npc-pullus', archetype: 'murmillo', name: 'Pullus', call: '“Pullus! In his fifth week!” He’s learned to keep his shield up, and he’s very proud of it, so do me a kindness and don’t go under it straight away.', profile: PULLUS_PROFILE },
+  { id: 'npc-auctus', archetype: 'thraex', name: 'Auctus', call: '“Auctus! Eighteen wins!” He asked for you specially. He says he can hear in that ear again, so if you could leave the ear.', profile: AUCTUS_PROFILE },
+  { id: 'lusio-ursio', archetype: 'hoplomachus', name: 'Ursio', call: '“Ursio! The long spear, and the short knife!” Far off, he’s got you. Close up, he’s got you. There’s a bit in the middle. I’d go and stand in that.' },
+  { id: 'lusio-callinicus', archetype: 'secutor', name: 'Callinicus', call: '“Callinicus! The man with no face!” He can hardly see out of that helmet, so he just keeps walking till he comes to somebody. Don’t call out.' },
 ];
 
 /** Today's opponent (the same all day, through a save). */

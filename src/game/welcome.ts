@@ -59,11 +59,11 @@ export function showWelcome(game: Game, parent: HTMLElement): Promise<void> {
         'div',
         { class: 'welcome-card sr-panel' },
         h('div', { class: 'welcome-kicker' }, 'Roma · a.d. V Id. Mai. · AD 113'),
-        h('h1', { class: 'welcome-title' }, 'Salve!'),
+        h('h1', { class: 'welcome-title' }, 'Rome'),
         h(
           'p',
           { class: 'welcome-text' },
-          'An early test build of Skyrome. Rome, 11 May AD 113, an hour before dawn: you arrive on the last wine cart at the Porta Capena, beside a courier who keeps looking back down the road. Talk to anyone; the gold marker always shows your next step.',
+          'This is an early test build of Skyrome. It’s the 11th of May, an hour before dawn, and you’ve come in on the last wine cart. Talk to anybody. The gold marker shows you where to go next.',
         ),
         h(
           'div',

@@ -11,6 +11,8 @@ declare module '../core/Settings' {
     combatDifficulty?: Difficulty;
     /** How many times the lock-on hint has been shown (it stops after a few fights). */
     combatLockHints?: number;
+    /** How many times the "open his guard" hint has been shown (twice is enough). */
+    combatGuardHints?: number;
     /** "Simple power" (§6.1): the power direction is the current movement, or overhead. */
     combatSimplePower?: boolean;
     /** Power-attack hold threshold in seconds, 0.2–0.6 (§4.3). Default 0.35. */

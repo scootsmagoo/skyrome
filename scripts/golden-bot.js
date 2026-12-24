@@ -495,6 +495,16 @@
         }
         return;
       }
+      // The watch's "Stop right there!" (game/law.ts, ArrestView): settle it as a player would. Closing it is resisting arrest.
+      const arrest = top?.id === 'dialogue' && top.view?.choices ? top.view : null;
+      if (arrest && (arrest.choices.some((c) => /come quietly/i.test(c.text)) || L.arrest === arrest)) {
+        hold('KeyW', false);
+        if (L.arrest !== arrest) (L.arrest = arrest), log('arrest', arrest.npcName);
+        if (!arrest.choices.length) return void arrest.advance();
+        const pay = arrest.choices.findIndex((c) => /pay the fine/i.test(c.text) && !c.disabled);
+        arrest.choose(pay >= 0 ? pay : arrest.choices.findIndex((c) => /come quietly/i.test(c.text)));
+        return;
+      }
       // Close any menu a notice or a level-up opened.
       if (top && top.id !== 'console') game.ui?.closeAll?.();
       const list = foes();
