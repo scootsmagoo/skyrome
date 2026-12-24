@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import type { Actor } from '../actors/Actor';
 import type { Game } from '../core/Game';
+import type { Npc } from '../npc/Npc';
 import { handsFree, holdUp } from '../quests/play';
 import { say, stage } from './director';
 import { FUNUS_BIER, FUNUS_PLACES, FUNUS_PLAYER, gateHeading, gatePoint, type Funus } from './funus';
@@ -53,6 +54,15 @@ export function dropBier() {
   stop?.();
   stop = null;
   owner = null;
+}
+
+/** What is used of the population here (src/npc/NpcManager.ts). */
+interface Street {
+  near?(p: THREE.Vector3Like, r: number, filter: (n: Npc) => boolean): Npc[];
+  direct?(n: Npc, x: number, z: number, speed: number, arrive?: number): boolean;
+  undirect?(n: Npc): void;
+  hush?(seconds: number): void;
+  addNoGo?(f: (x: number, z: number) => boolean): () => void;
 }
 
 interface Bearer {
@@ -112,6 +122,9 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
   let trod = 0;
   let caught = false;
   let shoved = 0;
+  let clear = 0;
+  const street = g.population as unknown as Street | undefined;
+  const aside = new Set<Npc>();
   const lens = way.slice(1).map((q, i) => Math.hypot(q[0] - way[i][0], q[1] - way[i][1]));
   const total = lens.reduce((a, b) => a + b, 0);
   const along = (d: number) => {
@@ -130,6 +143,22 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
     a.heading = face;
   };
   const step = (from: number, to: number, most: number) => from + Math.max(-most, Math.min(most, to - from));
+
+  /** People step aside for a bier, and nobody on the street has anything to say to it. */
+  const makeWay = (m: { x: number; z: number }) => {
+    street?.hush?.(1.5);
+    for (const [z, r] of [[m.z - 3, 2.4], [m.z, 2.2]]) {
+      const c = gatePoint(g, m.x, z);
+      if (!c || !street?.near || !street.direct) continue;
+      for (const n of street.near(c, r, (n) => !!n.ambient && !aside.has(n))) {
+        const q = lm(n.position);
+        // (as far as the walls of the passage allow)
+        const side = (q.x >= m.x ? 1 : -1) * (Math.abs(q.z) < 4.5 ? 1.9 : 3.1);
+        const to = gatePoint(g, side, q.z);
+        if (to && street.direct(n, to.x, to.z, 1.6, 0.5)) aside.add(n);
+      }
+    }
+  };
 
   const fixed = (dt: number) => {
     if (g.paused) return;
@@ -200,6 +229,11 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
       lift = Math.min(1, lift + dt / 1.1);
     }
 
+    if ((clear -= dt) <= 0) {
+      clear = 0.4;
+      makeWay(m);
+    }
+
     // The two who walk beside it.
     const flute = find('tableau:tibicen');
     if (flute && stretch === 'in') {
@@ -258,7 +292,7 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
     g.interactions.only = () => false;
     undo.push(() => (g.interactions.only = null));
   }
-  const lane = (g.population as unknown as { addNoGo?(f: (x: number, z: number) => boolean): () => void } | undefined)?.addNoGo?.((x, z) => {
+  const lane = street?.addNoGo?.((x, z) => {
     const q = lm(new THREE.Vector3(x, 0, z));
     return Math.abs(q.x) < 2.6 && q.z < 11 && q.z > -15;
   });
@@ -268,6 +302,7 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
   p.pitch = -0.12;
   stop = () => {
     for (const f of undo) f();
+    for (const n of aside) street?.undirect?.(n);
     p.canMove = canMove;
   };
   return true;

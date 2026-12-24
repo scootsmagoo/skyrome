@@ -77,6 +77,20 @@ describe('Festus’ bier', () => {
     expect(s.said).not.toContain('He’s not in a hurry.');
   });
 
+  it('people in the way step aside, and are let go afterwards', () => {
+    let there = false;
+    const idler = s.make('cit-1', 0.1, 2);
+    idler.ambient = true;
+    const let_go: string[] = [];
+    Object.assign((s.game as Game).population as object, { undirect: (n: { id: string }) => void let_go.push(n.id) });
+    carryBier(s.game as Game, funus, 'in', () => (there = true));
+    s.run(4);
+    keys.z = -1;
+    s.run(20, () => (there ? false : undefined));
+    expect(Math.abs(idler.position.x)).toBeGreaterThan(1.3);
+    expect(let_go).toEqual(['cit-1']);
+  });
+
   it('in a hurry the steps are felt', () => {
     let there = false;
     carryBier(s.game as Game, funus, 'in', () => (there = true));
