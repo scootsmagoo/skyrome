@@ -280,7 +280,7 @@ export interface ArrestOutcome {
 
 /**
  * The guard's talk as a DialogueView: the offer, then the guard's answer. Closing it before a
- * choice is resisting arrest.
+ * choice (Tab, Esc) is going quietly: nobody is made an outlaw by a slip of the finger.
  */
 export class ArrestView implements DialogueView {
   line: DialogueLine;
@@ -344,8 +344,7 @@ export class ArrestView implements DialogueView {
     list.push({
       view: { text: `All right, I’ll come. (Prison: ${o.jailDays} ${o.jailDays === 1 ? 'day' : 'days'})` },
       act: () => {
-        const r = this.crime.goToJail(undefined, undefined, { anySentence: true });
-        if (r) this.outcome.jailed = { days: r.days, lostProgress: r.lostProgress };
+        this.comeAlong();
         this.answer('Good. Mind your head, it’s a low door.', true);
       },
     });
@@ -358,6 +357,11 @@ export class ArrestView implements DialogueView {
     });
     this.choices = list.map((x) => x.view);
     this.acts = list.map((x) => x.act);
+  }
+
+  private comeAlong() {
+    const r = this.crime.goToJail(undefined, undefined, { anySentence: true });
+    if (r) this.outcome.jailed = { days: r.days, lostProgress: r.lostProgress };
   }
 
   private resist() {
@@ -387,8 +391,7 @@ export class ArrestView implements DialogueView {
 
   end() {
     if (this.ended) return;
-    // Walking away from the guard is resisting arrest.
-    if (!this.decided) this.resist();
+    if (!this.decided) this.comeAlong();
     this.ended = true;
     this.changed();
     this.onDone(this.outcome);

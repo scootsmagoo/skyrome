@@ -108,7 +108,7 @@ function drawDirection(name: string): -1 | 0 | 1 {
 /** How the body lies at the end of a clip that drops the kit. */
 const dropBody = (name: string): DropBody => (name === 'death:forward' ? 'front' : name === 'yield' || name === 'cower' ? 'kneel' : 'back');
 /** Clips that take the whole body down (they also move a busy off hand). */
-const isFall = (name: string) => name.startsWith('death') || name === 'knockdown' || name === 'yield' || name === 'cower';
+const isFall = (name: string) => name.startsWith('death') || name === 'knockdown' || name === 'pitchOver' || name === 'yield' || name === 'cower';
 
 /** Elbow poles (chest frame) for the bow hand at full draw (back, out, a little up) and the first-person weapon arm (down and out). */
 const BOW_POLE: readonly [number, number, number] = [-1, 0.1, -0.15];
@@ -1048,7 +1048,7 @@ export class AnimationController {
 
   private fullDeathW(): number {
     let w = 0;
-    for (const a of this.actions) if (a.name.startsWith('death') || a.name === 'knockdown' || a.name === 'yield' || a.name === 'cower') w = Math.max(w, a.w);
+    for (const a of this.actions) if (isFall(a.name)) w = Math.max(w, a.w);
     return w;
   }
 

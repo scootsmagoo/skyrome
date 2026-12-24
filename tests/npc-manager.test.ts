@@ -442,7 +442,7 @@ function insideFootprint(lm: atlas.Landmark, gx: number, gz: number): boolean {
 
 describe('people behind walls that went up round them', () => {
   /** Someone stands 7 m behind the player, inside `sides` walls; how long until they are gone (nobody looks)? */
-  async function lasts(sides: 3 | 4) {
+  async function lasts(sides: 3 | 4, named = false) {
     const h = await npcHarness({
       hour: 10,
       build: (p) => {
@@ -457,7 +457,8 @@ describe('people behind walls that went up round them', () => {
     (h.game as unknown as { streets: unknown }).streets = { nodes: [{ id: 0, x: 0, z: 0 }, { id: 1, x: 20, z: 0 }], edges: [[0, 1]], spots: [] };
     h.walk(0, 0, Math.PI / 2, 0);
     h.run(3); // (the grid round the player is built and labelled)
-    const n = h.pop.spawnAmbient('citizen', -7, 0)!;
+    const def = { id: 'qa-mother', name: 'Helpis', appearance: randomAppearance(new Rng('qa'), 'matron') };
+    const n = named ? h.pop.spawnNamed(def, -7, 0, 0)! : h.pop.spawnAmbient('citizen', -7, 0)!;
     expect(n).toBeTruthy();
     const t0 = h.time;
     let gone = Infinity;
@@ -468,5 +469,10 @@ describe('people behind walls that went up round them', () => {
   it('go once nobody looks, not after the quarter of a minute of anybody else', async () => {
     expect(await lasts(4)).toBeLessThan(4);
     expect(await lasts(3)).toBe(Infinity);
+  });
+
+  it('the named too, to be put back in the street (Festus’ mother was walled into the house behind her shop)', async () => {
+    expect(await lasts(4, true)).toBeLessThan(4);
+    expect(await lasts(3, true)).toBe(Infinity);
   });
 });

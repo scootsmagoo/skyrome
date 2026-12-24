@@ -92,6 +92,8 @@ export interface Action {
   hyperArmor?: boolean;
   /** A big man's wound-up swing: light blows don't stop it, a heavy one or a bash does. */
   shrugs?: boolean;
+  /** An answer to something he has read (CombatBrain.learn). */
+  steady?: boolean;
   /** The swing has been heard. */
   swished?: boolean;
   /** Feints stop here. */
@@ -223,6 +225,8 @@ export class Combatant {
   lastChain = 0;
   /** Light swings in a row, each close on the last (TIMING.stringGap); any other verb breaks the string. */
   strung = 0;
+  /** When its last swing met nothing. */
+  missedAt = -Infinity;
   /** The guard has been shoved or beaten aside until then. */
   guardShutUntil = -Infinity;
   /** Blows caught on the guard since it last struck back, and when the last one came. */

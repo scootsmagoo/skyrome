@@ -2210,6 +2210,10 @@ export class NpcManager implements System {
         if (d > DESPAWN_ALWAYS || (d > DESPAWN_UNSEEN && n.unseenFor > 1) || recycle) this.despawn(n);
       } else if (d > NAMED_DESPAWN && n.unseenFor > 1 && !n.isFighting()) {
         this.despawn(n);
+      } else if (n.unseenFor > 1 && !n.isFighting() && !this.staged.has(n.id) && this.shutIn(n)) {
+        // Placed while the block round them was still open ground, and its walls went up since (Festus' mother stood
+        // walled into the house behind her shop, and nobody could tell her): `updateNamed` puts them back in the street.
+        this.despawn(n);
       }
     }
     this.stats.full = full;

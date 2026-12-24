@@ -16,7 +16,7 @@
 import type { Game, System } from '../core/Game';
 import { Layer } from '../core/Physics';
 import type { MarkerTarget } from '../quests/types';
-import { judged, lineOk, planRoute, type DoorLink, type Endpoint, type GridLike, type Leg, type P3, type PlanStatus, type PlanWorld } from './plan';
+import { judged, lineOk, PLAN, planRoute, type DoorLink, type Endpoint, type GridLike, type Leg, type P3, type PlanStatus, type PlanWorld } from './plan';
 import { closest } from './polyline';
 import { StreetRouter } from './streetRouter';
 
@@ -100,6 +100,7 @@ export class QuestRoute implements System {
   private stallAlong = 0;
   private readonly stallAt = { x: 0, z: 0 };
   /** What the grid made of each stretch of legs[0], and when it was last asked. */
+  private floodAtPlan = true;
   private judgedAtPlan: Judged[] = [];
   private lastLinkCheck = -Infinity;
   private readonly c = closest();
@@ -205,6 +206,12 @@ export class QuestRoute implements System {
     if (!this.startGridAtPlan && grid?.ready(p.x, p.z)) {
       // Planned before the grid round the player was built (just after a teleport, the game's first route): the
       // lead-in and the first links can be judged now.
+      this.stats.gridReplans++;
+      this.plan(p, place, false);
+      return;
+    }
+    if (!this.floodAtPlan && grid?.settled?.(p.x, p.z, PLAN.entryReach)) {
+      // The grid knows now which streets can be walked to from here (which court has a wall round it).
       this.stats.gridReplans++;
       this.plan(p, place, false);
       return;
@@ -317,6 +324,7 @@ export class QuestRoute implements System {
     const grid = this.world.grid;
     this.goalGridAtPlan = !grid || this.goal.cell !== null || grid.ready(this.goal.x, this.goal.z);
     this.startGridAtPlan = !grid || place !== null || grid.ready(p.x, p.z);
+    this.floodAtPlan = !grid?.settled || place !== null || grid.settled(p.x, p.z, PLAN.entryReach);
     this.judgedAtPlan = grid ? this.judge(grid) : [];
     this.lastLinkCheck = this.clock;
     if (status === 'streets' || (!this.full && status === 'direct')) {

@@ -149,10 +149,11 @@
     if (!core || !pc) return [];
     // A player goes after the quest's own foes too (the brawl's rivals), not only whoever attacks.
     const questFoe = (c) => !!L.goal && (c.tags ?? []).includes(L.goal.quest) && !(c.tags ?? []).includes('rixa-ally');
-    // Inside a cell the stair's other floors are out of reach: only foes within 2 m up or down. Outside, one left behind
+    // Inside a cell the stair's other floors are out of reach: a blow reaches 1.6 m up or down (geometry.ts
+    // HEIGHT.melee), so a man further up the stair is climbed to, not struck at. Outside, one left behind
     // in a cell (100 m under the street) is.
     const cell = inCell();
-    const floor = (c) => Math.abs(c.position.y - p.position.y) < (cell ? 2 : 8);
+    const floor = (c) => Math.abs(c.position.y - p.position.y) < (cell ? 1.5 : 8);
     // A foe the player spared is on the player's side again (CombatCore.decideYielded: team 'spared:<id>'): no swings at him.
     const spared = (c) => String(c.team ?? '').startsWith('spared');
     // One who runs is let go (he is gone after 30 m or 15 s), unless he runs past.
@@ -164,6 +165,8 @@
   let fightBest = Infinity;
   let fightBestT = 0;
   let fightFoe = null;
+  let slowFoe = null;
+  let slowT = 0;
   function fightStep(list) {
     const pc = game.combat.playerC;
     const t = list.sort((a, b) => dist(a.position) - dist(b.position))[0];
@@ -176,9 +179,17 @@
       snag('fight jam', `${t.id} ${d.toFixed(1)} m away for 15 s at ${Math.round(t.position.x)},${Math.round(t.position.z)}`);
       const g = game.population?.nav?.snap?.(t.position.x, t.position.z, 4) ?? { x: t.position.x, z: t.position.z };
       L.teleports++;
-      p.teleport({ x: g.x, y: (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y) + 0.5, z: g.z });
+      // In a cell the ground is the foe's floor, not the street's.
+      p.teleport(inCell() ? { x: t.position.x, y: t.position.y + 0.2, z: t.position.z } : { x: g.x, y: (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y) + 0.5, z: g.z });
       fightBestT = performance.now();
       return;
+    }
+    // A long fight says how it stands, every 15 s.
+    if (t !== slowFoe) (slowFoe = t), (slowT = performance.now());
+    else if (performance.now() - slowT > 15000) {
+      slowT = performance.now();
+      const v = (c) => `${Math.round(c.vitals.health.current)}/${Math.round(c.vitals.health.max)}`;
+      log('long fight', t.id, `${d.toFixed(1)} m off, ${(t.position.y - p.position.y).toFixed(1)} m up, ${t.brain?.state}, health ${v(t)}, at ${t.position.x.toFixed(1)},${t.position.z.toFixed(1)}`);
     }
     hold('KeyW', d > 2.2);
     hold('ShiftLeft', false);
@@ -538,7 +549,7 @@
         }
         return;
       }
-      // The watch's "Stop right there!" (game/law.ts, ArrestView): settle it as a player would. Closing it is resisting arrest.
+      // The watch's "Stop right there!" (game/law.ts, ArrestView): settle it as a player would. Closing it is going to prison.
       const arrest = top?.id === 'dialogue' && top.view?.choices ? top.view : null;
       if (arrest && (arrest.choices.some((c) => /come quietly|I[’']ll come/i.test(c.text)) || L.arrest === arrest)) {
         hold('KeyW', false);
