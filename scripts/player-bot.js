@@ -312,7 +312,7 @@
     'mq05-after': ['Somebody told him', 'He’s from Brundisium', 'see to the floor'],
     'mq05-list': ['What does it say', 'man with the fish', 'What have they said', 'I know what the pig is', 'It’s a pig', 'That’s mine', 'Rufa gave it', 'for the roof', 'Where did you get it', 'Who by'],
     'npc-custos-peregrinus': ['one sock', 'It’s mine', 'when it’s been moved'],
-    'npc-pudens': ['Give him the knife', 'front of the whole Forum', 'Caesar was for later', 'What do you want me for', 'All right', 'The money', 'What do I say', 'Tell him', 'agreed to', 'Hold that end', 'Go on', 'I don’t know', 'I’ll pay it', 'Is it over', 'Where it comes from', 'Who’s had my bag', 'Can I see the slip', 'the Lion', 'Mardonius.', 'You told two', 'What did you think', '(Take one.)'],
+    'npc-pudens': ['Give him the knife', 'front of the whole Forum', 'Caesar was for later', 'What do you want me for', 'All right', ...(O.seven ? [] : ['The money']), 'What do I say', 'Tell him', 'agreed to', 'Hold that end', 'Go on', 'I don’t know', 'I’ll pay it', 'Is it over', 'Where it comes from', 'Who’s had my bag', 'Can I see the slip', 'the Lion', 'Mardonius.', 'You told two', 'What did you think', '(Take one.)'],
     'npc-horrearius': ['What other one', 'Lift what', 'Where do you want them', 'likes it at the gate', 'He thinks that you like', 'He’s very well', 'Who has the bays', 'I’ll carry'],
     'mq06-foreman': ['another job', 'A hundred', 'It was a rat', 'big rat'],
     'npc-baiulus-alter': B ? ['What’s in it', 'Where have you been', 'He waits at the gate', 'I’m the other one'] : ['Don’t let me stop you'],

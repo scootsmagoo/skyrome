@@ -67,7 +67,7 @@ describe('the four cells of chapter 7', () => {
     const fronts = Object.fromEntries(NAMED_FRONTS.map((f) => [f.id, f]));
     const pip = fronts['front:piperataria-bay'];
     expect(pip).toBe(piperatariaFront);
-    expect(pip.spot).toBe('piperataria-malchus');
+    expect(pip.spot).toBe('piperataria-bay');
     expect(pip.owner).toEqual({ id: 'npc-malchus', name: 'Malchus' });
     expect(pip.lock!.tier).toBe('mediocris');
     expect(isLocked(pip.lock, undefined, 10)).toBe(false);
