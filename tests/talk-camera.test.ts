@@ -223,6 +223,22 @@ describe('TalkCamera', () => {
     w.run(0.1);
     expect(w.lit.at(-1)).toBe(false);
   });
+  it('opens the lens for somebody in the shade by day, not in the sun, and closes it again', () => {
+    for (const [shade, lamps, want] of [[true, 0, TALK_CAMERA.shade], [false, 0, 1], [true, 1, 1]] as const) {
+      const w = world();
+      const sky = { sunDir: new THREE.Vector3(0.5, 0.8, 0), exposure: 1, exposureBias: 1, indoor: 0, lampFactor: lamps };
+      const renderer = { toneMappingExposure: 1 };
+      const sunward = (_o: unknown, d: { y: number }) => (d.y > 0.7 && shade ? { distance: 5 } : null);
+      Object.assign(w.game, { sky, renderer, physics: { raycast: sunward, overlapSphere: () => [] } });
+      w.say('npc');
+      w.run(0.1);
+      expect(renderer.toneMappingExposure).toBeCloseTo(want);
+      w.game.dialogue.view = null;
+      w.run(0.1);
+      expect(renderer.toneMappingExposure).toBe(1);
+      expect(sky.exposureBias).toBe(1);
+    }
+  });
   it('keeps the eye in first person, and the whole view with the setting off, and leaves a far voice alone', () => {
     const a = world('first');
     a.say('npc');

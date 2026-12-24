@@ -52,6 +52,8 @@ export const TALK_CAMERA = {
   /** Seconds between two gestures while a line is being said, and how long a letter takes to say. */
   gesture: 3.1,
   letter: 0.055,
+  /** By day the picture is opened up so much for somebody who stands in the shade (exposure). */
+  shade: 1.7,
   /** The light on the speaker after dark (street scenes at night are nearly black without it). */
   lamp: { color: 0xffcf9a, intensity: 3.6, distance: 5 },
 };
@@ -157,6 +159,8 @@ export class TalkCamera implements System {
   private readonly idled = new Map<Actor, IdleLoop>();
   private readonly looks = new Map<Actor, THREE.Vector3>();
   private lamp: LightHandle | null = null;
+  /** The sky's own exposure setting, while this one is on top of it. */
+  private bias: number | null = null;
 
   constructor(
     private readonly game: Game,
@@ -223,6 +227,7 @@ export class TalkCamera implements System {
       this.subject = want;
       this.seenAt.copy(s.at as THREE.Vector3);
       this.sinceCut = 0;
+      this.expose(s.at);
       if (!first) this.current = this.choose(s, want);
     } else if (want !== this.subject) {
       // Too soon after the last cut: stay with the one in the picture.
@@ -354,6 +359,7 @@ export class TalkCamera implements System {
   }
 
   private leave() {
+    this.expose(null);
     this.lamp?.setEnabled(false);
     // The two who talked stay face to face; the others go back to what they were doing.
     const npc = this.game.actors?.get(this.npcId);
@@ -368,6 +374,18 @@ export class TalkCamera implements System {
     this.npcId = this.subject = '';
     this.current = null;
     this.sinceCut = Infinity;
+  }
+
+  /** Somebody in the shade of a street or a colonnade is nearly black at noon: the lens is opened for them, at the cut. */
+  private expose(at: V3 | null) {
+    const sky = this.game.sky;
+    if (!sky) return;
+    this.bias ??= sky.exposureBias;
+    const sun = sky.sunDir;
+    const shaded = !!at && !sky.indoor && (sun.y < 0.03 || !!this.game.physics.raycast(at, sun, 90, Layer.World));
+    sky.exposureBias = this.bias * (shaded ? 1 + (TALK_CAMERA.shade - 1) * (1 - sky.lampFactor) : 1);
+    this.game.renderer.toneMappingExposure = sky.exposure * sky.exposureBias;
+    if (!at) this.bias = null;
   }
 
   /** Between the speaker and the camera, a little above: only lit from dusk to dawn, and no flame to see. */
