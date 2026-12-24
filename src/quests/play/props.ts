@@ -277,3 +277,20 @@ export function makeLadle(): THREE.Mesh {
     part(new THREE.SphereGeometry(0.05, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(-1.1), 0x7a5a36, 0, 0.4, 0.05),
   ]);
 }
+
+/** The King of the Drain's throne: three bath-house benches (two to sit on, one behind), a cloak over the back, and a carpet. It looks along +z. */
+export function makeThrone(): THREE.Mesh {
+  const bench = (x: number, y: number, z: number, wood: number, up = false): THREE.BufferGeometry[] => {
+    const g = [new THREE.BoxGeometry(1.15, 0.06, 0.36), ...[-0.45, 0.45].map((k) => new THREE.BoxGeometry(0.07, 0.38, 0.32).translate(k, -0.22, 0))];
+    return g.map((b, i) => part(up ? b.rotateX(Math.PI / 2) : b, i ? 0x5a4028 : wood, x, y, z));
+  };
+  return solid([
+    part(new THREE.BoxGeometry(1.5, 0.02, 2.9), 0x7a2622, 0, 0.06, 0.9),
+    ...[-0.62, 0.62].map((x) => part(new THREE.BoxGeometry(0.1, 0.022, 2.9), 0xb8923f, x, 0.061, 0.9)),
+    ...bench(0, 0.44, 0, 0x8a6a42),
+    ...bench(0, 0.89, -0.06, 0x7a5c38),
+    ...bench(0, 1.28, -0.3, 0x8f7048, true),
+    part(hung(0.95, 0.75), 0x6a4a72, 0.12, 1.12, -0.24),
+    part(new THREE.BoxGeometry(0.1, 0.035, 0.25), 0x6b4a2c, -0.3, 0.09, 0.05, 0.4),
+  ]);
+}

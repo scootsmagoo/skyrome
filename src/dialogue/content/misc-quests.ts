@@ -578,7 +578,7 @@ const ianuarius = defineDialogue({
     n2: { text: 'Oh, it’s beautiful. It’s all one arch, you could drive a cart through. Three of them come together in the middle and you can hear it from the steps. I took my wife once.', next: 'n0' },
     n3: { text: 'You go down there every day for nineteen years and call her “it”.', next: 'n0' },
     accept: {
-      text: 'They’ll come in the second watch, when the baths have shut. This is my key. It’s my only key, I’ve had it since I started. And a torch. Say good evening to her when you go in. You needn’t, but I do.',
+      text: 'They’ll come in the second watch, when the baths have shut. Don’t go down after them, go round by the river, where she comes out. There’s steps. This is my key. It’s my only key, I’ve had it since I started. And a torch. Say good evening to her when you go in. You needn’t, but I do.',
       effects: (c) => {
         if (!c.hasItem('clavis-cloacae')) c.giveItem('clavis-cloacae');
         if (!c.hasItem('fax')) c.giveItem('fax', 2);
@@ -588,7 +588,7 @@ const ianuarius = defineDialogue({
     busy: { text: 'Have you seen them? Is she all right? There’s no hurry. I’ll just stand here.', end: true },
     after: { text: (c) => rotate(c, 'cloacinaAfter', ['She’s running lovely. I was down there till noon.', 'You can come closer, you know. You of all people.']), end: true },
     d0: {
-      text: 'A throne? Out of benches? In my junction? And he’s had all that wool in the water, no wonder she’s been so slow. Here’s thirty. I was going to buy her a new grate, but there’s nothing wrong with the old one, is there?',
+      text: 'A throne? Out of benches? On my steps? And he’s had all that wool in the water, no wonder she’s been so slow. Here’s thirty. I was going to buy her a new grate, but there’s nothing wrong with the old one, is there?',
       effects: (c) => {
         if (!c.flag('cloacina-paid')) {
           c.receive(30);
@@ -609,15 +609,16 @@ const rex = defineDialogue({
   start: () => 'n0',
   nodes: {
     n0: {
-      text: 'You bow. Not that low, mind your hair, it drips. Saturninus the First. Have you brought anything? People bring something. Socks are good.',
+      text: 'You bow. Not that low, mind the carpet. Saturninus the First. Have you brought anything? People bring something. Socks are good.',
       choices: [
         { text: 'I want the clothes back, and that crown.', check: { skill: 'rhetoric', difficulty: 55, kind: 'intimidate', label: 'Intimidate', pass: 'leave', fail: 'fight' } },
         { text: 'They’re going to flush it at dawn. All of it. Go up now.', check: { skill: 'rhetoric', difficulty: 55, pass: 'leave', fail: 'fight' } },
         { text: '(Draw steel.)', goto: 'fight' },
       ],
     },
-    leave: { text: 'Can I tell you something? I’ve had this cough since the Kalends. Take it, take the lot, there’s a key in the box. Is it sunny up there?', effects: (c) => c.setFlag('rex-cloacae-fate', 'parleyed'), end: true },
-    fight: { text: 'In my own throne room! With your boots on!', effects: (c) => c.attack(), end: true },
+    leave: { text: 'Can I tell you something? I’ve had this cough since the Kalends. Take it, take the lot, there’s a key in the box. Is it sunny in the Forum?', effects: (c) => c.setFlag('rex-cloacae-fate', 'parleyed'), end: true },
+    // (the quest makes a fight of it)
+    fight: { text: 'In my own throne room! With your boots on!', end: true },
   },
 });
 
