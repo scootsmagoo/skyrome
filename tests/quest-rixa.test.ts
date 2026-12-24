@@ -23,7 +23,7 @@ const Q = 'misc-meta-sudans-rixa';
 const RIM = 8 * WORLD_SCALE;
 afterEach(leaveFountain);
 
-function world() {
+function world(sword = false) {
   const fg = fakeGame();
   const rpg = installRpg(fg.game, { storage: new MemoryStorage(), background: 'civis-suburanus' });
   rpg.quests.restore({});
@@ -53,6 +53,7 @@ function world() {
   s.player.position.set(centre.x, 0, centre.z + RIM + 4);
   s.make('npc-bassulus', centre.x + 6, centre.z + RIM + 4);
   s.make('npc-anicetus', centre.x - 6, centre.z + RIM + 4);
+  if (sword) s.game.player!.inventory!.add('gladius', 1), s.game.player!.inventory!.equip('gladius');
   rpg.quests.start(Q);
   rpg.quests.setStage(Q, 'rixa');
   /** The player hits him; he stands `out` metres from the rim, the player on the far side of him or (`along`) beside him. */
@@ -108,5 +109,18 @@ describe('Brawl at the Fountain: the water and the lamb', () => {
     expect(w.spawned).not.toContain('rixa-parm-a');
     w.hit('rixa-parm-b', 0.5);
     expect(w.st().objectives.ko.count).toBe(2);
+  });
+
+  it('the player’s sword comes off for it, also over a load, and goes on again when it is over', () => {
+    const w = world(true);
+    const hand = () => w.game.player!.inventory!.equipped('mainHand');
+    expect(hand()).toBeUndefined();
+    w.game.events.emit('save:loaded', {} as never);
+    expect(hand()).toBeUndefined();
+    w.hit('rixa-parm-a', 0.5);
+    w.hit('rixa-parm-b', 0.5);
+    w.run(12, () => w.st().stage === 'rixa');
+    expect(w.st().stage).toBe('after');
+    expect(hand()).toBe('gladius');
   });
 });

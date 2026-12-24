@@ -298,6 +298,10 @@ export function attendBeam(g: Game, from: number, h: BeamHooks): boolean {
       }) as () => void,
     );
   }
+  if (g.interactions) {
+    g.interactions.only = (i) => (phase !== 'held' && phase !== 'free') || i.id === 'nutans-beam';
+    undo.push(() => (g.interactions.only = null));
+  }
   undo.push(
     holdUp(g, () => g.player?.avatar, () => {
       if (phase !== 'held' && phase !== 'free') return null;

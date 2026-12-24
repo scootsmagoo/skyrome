@@ -111,6 +111,7 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
   let swayV = 0;
   let trod = 0;
   let caught = false;
+  let shoved = 0;
   const lens = way.slice(1).map((q, i) => Math.hypot(q[0] - way[i][0], q[1] - way[i][1]));
   const total = lens.reduce((a, b) => a + b, 0);
   const along = (d: number) => {
@@ -152,6 +153,8 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
           caught = true;
           say(g, 'Dromo', 'Left. More left, you’ve got him by the ear.', 3);
         }
+        // Somebody who only ever pushes is brought over all the same.
+        if (on && (shoved += dt) > 3) left = Math.min(1, left + dt * 0.3);
       }
     }
     v += (want - v) * (1 - Math.exp(-3 * dt));
@@ -205,11 +208,13 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
     }
     const h = find('npc-helpis');
     if (h) {
-      const e = stretch === 'in' ? s / total : 1;
-      // Round behind it, and up on the player's side.
-      const u = e < 0.35 ? [1.7 + (0.4 - 1.7) * (e / 0.35), 9.7 + (m.z + 2.9 - 9.7) * (e / 0.35)] : [0.4 + (m.x - 1.8 - 0.4) * ((e - 0.35) / 0.65), m.z + 2.9 + (0.65 - 2.9) * ((e - 0.35) / 0.65)];
-      if (stretch === 'left') put(h, m.x + 0.2, Math.min(-4.2, m.z + 2.9), out, dt);
-      else put(h, u[0], u[1], out, dt);
+      // Beside the back corner on the way in, on the flute-player's side. Past the oxen there is no room beside it:
+      // she comes on behind, well behind (the camera is there).
+      const from = spot('npc-helpis');
+      if (stretch === 'in') {
+        const e = Math.min(1, (s / total) * 3);
+        put(h, from.x + (rear.x + 1.6 - from.x) * e, from.z + (rear.z + 0.3 - from.z) * e, out, dt);
+      } else put(h, from.x + (m.x - from.x) * Math.min(1, s / 6), Math.min(from.z, m.z + 7), out, dt);
     }
 
     // Uneven paving under the player's feet.
@@ -249,6 +254,10 @@ export function carryBier(g: Game, f: Funus, stretch: Stretch, there: () => void
   const undo: (() => void)[] = [];
   undo.push(stageTicker(g).add({ fixed }));
   undo.push(...handsOn(g, fourth, () => lift > 0.05));
+  if (g.interactions) {
+    g.interactions.only = () => false;
+    undo.push(() => (g.interactions.only = null));
+  }
   const lane = (g.population as unknown as { addNoGo?(f: (x: number, z: number) => boolean): () => void } | undefined)?.addNoGo?.((x, z) => {
     const q = lm(new THREE.Vector3(x, 0, z));
     return Math.abs(q.x) < 2.6 && q.z < 11 && q.z > -15;

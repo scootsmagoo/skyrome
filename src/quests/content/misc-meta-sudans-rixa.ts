@@ -13,7 +13,8 @@
  *   after   the watch arrives: Verecundus before sunset, Primigenius after   → done
  *
  * A rixa is non-lethal by rule: fists and the caestus always knock out. Drawing a blade turns it into
- * assault (crime 'vis', bounty 40) and fails the quest; so does killing anyone. If the player yields
+ * assault (crime 'vis', bounty 40) and fails the quest; so does killing anyone. So the player's belt comes off too
+ * (the first blow would draw what is on it), and goes on again afterwards. If the player yields
  * (Y) they lose a tenth of the purse and the fight ends. The first punch is the player's if they took
  * a side (they egged it on); it is the other side's if the Rhetoric check failed and a cup flew.
  * Without a combat module the brawl is over in a few punches.
@@ -49,6 +50,27 @@ function startBrawl(q: QuestContext, firstPunchIsPlayers: boolean) {
   q.setStage('rixa');
 }
 
+/** The player's belt too: with a sword on it the first blow anybody strikes is with the sword, and that is assault. */
+function beltOff(q: QuestContext) {
+  const inv = q.game.player?.inventory;
+  for (const slot of ['mainHand', 'offHand'] as const) {
+    const id = inv?.equipped(slot);
+    if (!id) continue;
+    q.vars[slot] = id;
+    inv!.unequip(slot);
+  }
+}
+
+/** And on again when it is over, unless they have taken something else in hand. */
+function beltOn(q: QuestContext) {
+  const inv = q.game.player?.inventory;
+  for (const slot of ['mainHand', 'offHand'] as const) {
+    const id = q.vars[slot];
+    if (typeof id === 'string' && id && inv?.count(id) && !inv.equipped(slot)) inv.equip(id);
+    q.vars[slot] = '';
+  }
+}
+
 /** Both sides at it. `down`: who was beaten before a load. */
 function brawl(q: QuestContext, down: readonly string[] = []) {
   const side = sideOf(q);
@@ -78,7 +100,7 @@ function brawl(q: QuestContext, down: readonly string[] = []) {
   }
   watchBasin(q);
   if (down.length) return;
-  if (spawned) hint(q.game, 'Sheathe your blade (R) and use your fists: fists always knock out. Drawing a blade turns this into assault. Hold Y for a second to yield.');
+  if (spawned) hint(q.game, `${q.vars.mainHand ? 'You put your belt on the rim of the fountain, with everything on it. ' : ''}Fists only: they knock out, and a blade would be assault. Hold Y for a second to yield.`);
   else {
     // No combat module in this build: the crowd breaks it up after a few punches.
     q.notify('A few punches, a lot of shouting, and somebody’s brother-in-law sits down in the fountain.');
@@ -128,7 +150,10 @@ export default defineQuest({
     rixa: {
       journal: 'It’s come to fists. If anybody draws a blade it stops being about shields.',
       objectives: [{ id: 'ko', text: 'Knock out or make yield the other side’s brawlers', count: 3, target: { kind: 'location', id: 'meta-sudans' } }],
-      onEnter: (q) => brawl(q),
+      onEnter: (q) => {
+        beltOff(q);
+        brawl(q);
+      },
       next: 'after',
     },
     after: {
@@ -137,6 +162,7 @@ export default defineQuest({
       onEnter: (q) => {
         q.setFlag('rixa-outcome', q.vars.beaten ? 'beaten' : 'won');
         untilGone(q.game);
+        beltOn(q);
       },
       next: 'done',
     },
@@ -166,6 +192,7 @@ export default defineQuest({
     },
     fail: {
       journal: 'Somebody’s bleeding, and it isn’t from a fist. They’ve all run, and the watch is asking what I look like.',
+      onEnter: beltOn,
       end: 'fail',
     },
   },

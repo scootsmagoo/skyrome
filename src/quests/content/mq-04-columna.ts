@@ -606,6 +606,8 @@ function stageFuneral(q: QuestContext, part: FunusPart): boolean {
   if (!funusFor(g).set(part, { gemellus: !!q.flag('gemellus-home'), wreath: !q.vars.wreathGone })) return false;
   q.vars.part = part;
   if (part === 'wait' && q.isObjectiveDone('bier')) placeBier(q);
+  // (a save from before he was carried past the oxen on foot)
+  if (part === 'grave') q.completeObjective('left');
   return true;
 }
 
@@ -664,15 +666,17 @@ function throughTheGate(q: QuestContext) {
   const on = () => {
     if (q.stage !== 'funeral') return;
     q.completeObjective('arch');
+    q.completeObjective('left');
     q.reveal('others');
     funeralFade(q, 'grave');
   };
   const f = funusFor(q.game);
   if (!f.carried()) return on();
+  q.completeObjective('arch');
   q.reveal('left');
   // (when the conversation has closed)
   afterIn(q, 0.1, () => {
-    if (!carryBier(q.game, f, 'left', () => (q.completeObjective('left'), on()))) on();
+    if (!carryBier(q.game, f, 'left', on)) on();
   });
 }
 
@@ -819,7 +823,7 @@ const funeral: QuestStageDef = {
     { id: 'bier', text: 'See what Fuscus wants doing', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'lift', text: 'Lift your corner of the bier', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'arch', text: 'Get the bier through the gate', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
-    { id: 'left', text: 'Keep left, past the oxen', hidden: true, optional: true },
+    { id: 'left', text: 'Keep left, past the oxen', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'others', text: 'Go and stand with the others', hidden: true, target: { kind: 'npc', id: 'npc-dromo' } },
     { id: 'helpis', text: 'Speak to Helpis', hidden: true, target: { kind: 'npc', id: 'npc-helpis' } },
     { id: 'back', text: 'Leave them to it: go back through the gate', hidden: true, target: { kind: 'location', id: 'porta-capena' } },

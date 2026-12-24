@@ -52,6 +52,8 @@ export class Interactions implements System {
   readonly priority = 110; // after camera
   private items = new Set<Interactable>();
   focus: Interactable | null = null;
+  /** Both hands are full (a beam, a bier): only what this lets through can be used. */
+  only: ((i: Interactable) => boolean) | null = null;
 
   constructor(private readonly game: Game) {}
 
@@ -86,6 +88,7 @@ export class Interactions implements System {
     let bestScore = Infinity;
     for (const it of this.items) {
       if (it.enabled && !it.enabled()) continue;
+      if (this.only && !this.only(it)) continue;
       const p = it.position();
       const reach = (it.reach ?? 3) + thirdPersonExtra;
       to.subVectors(p, eye);
