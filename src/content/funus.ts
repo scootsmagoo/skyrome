@@ -84,8 +84,15 @@ export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
 /** The head of the near ox of Dromo's cart, and the side it is seen from. */
 export const FUNUS_OX = { x: 0.7, z: -7.0, face: -Math.PI / 2 };
 
-/** Down the backs of the two oxen, for the camera to keep out of (physics has only the cart). */
-const OX_BACKS = [0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4, -9].map((z) => ({ x, z })));
+/**
+ * What the camera keeps out of, as balls (physics has only the cart): the backs of the two oxen, and the bier
+ * from end to end with its handles.
+ */
+const OXEN = [0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4, -9].map((z) => ({ x, z, y: 1.15, r: 0.5 })));
+const solids = (part: FunusPart) => {
+  const b = FUNUS_BIER[part];
+  return [...OXEN, ...[-1.4, -0.95, -0.5, 0, 0.5, 0.95, 1.4].map((d) => ({ x: b.x, z: b.z + d, y: b.height + 0.1, r: 0.38 }))];
+};
 
 const above = (p: THREE.Vector3 | null, h: number) => p && p.setY(p.y + h);
 
@@ -301,7 +308,7 @@ export function createFunus(game: Game): Funus {
       setTalkMark(game, 'Flute-player', { actor: 'tableau:tibicen' }),
       setTalkMark(game, 'cloak', { actor: 'tableau:latens', fixed: true }),
       setTalkMark(game, 'ox', { at: () => above(gatePoint(game, FUNUS_OX.x, FUNUS_OX.z), 1.2), size: 1.3, from: gateHeading(game, FUNUS_OX.face) }),
-      ...OX_BACKS.map((o, i) => setTalkMark(game, `ox-back-${i}`, { at: () => above(gatePoint(game, o.x, o.z), 1.15), solid: 0.5 })),
+      ...solids(next).map((o, i) => setTalkMark(game, `solid-${i}`, { at: () => above(gatePoint(game, o.x, o.z), o.y), solid: o.r })),
       setTalkMark(game, 'stone', { at: () => (stone?.visible ? above(stone.position.clone(), 0.42) : null), size: 1, from: next === 'arch' ? undefined : gateHeading(game, FUNUS_STONE[next].face) }),
       setTalkMark(game, 'egg', { at: () => (egg ? above(egg.position.clone(), 0.05) : null), size: 0.9 }),
     ];

@@ -323,6 +323,32 @@
       pts.shift();
     }
   }
+  /** Somebody stands in the way: a step to one side, then to the other, as a player makes (not a snag unless it does not help). */
+  let stepFrom = null;
+  let stepT = 0;
+  let stepKey = 'KeyD';
+  let stepEnd = 0;
+  function sideStep() {
+    const now = performance.now();
+    if (stepEnd) {
+      if (now < stepEnd) return;
+      hold(stepKey, false);
+      stepEnd = 0;
+      stepFrom = null;
+    }
+    if (!stepFrom || Math.hypot(p.position.x - stepFrom.x, p.position.z - stepFrom.z) > 0.4) {
+      stepFrom = p.position.clone();
+      stepT = now;
+    } else if (now - stepT > 1000) {
+      const near = game.physics.overlapSphere?.({ x: p.position.x, y: p.position.y + 0.8, z: p.position.z }, 0.8, 4) ?? [];
+      stepT = now;
+      if (!near.length) return;
+      L.steps = (L.steps ?? 0) + 1;
+      stepKey = stepKey === 'KeyD' ? 'KeyA' : 'KeyD';
+      hold(stepKey, true);
+      stepEnd = now + 700;
+    }
+  }
   /** Face the next point of the path (popping those within `pop` m), hold W, and handle a jam. */
   function follow(target, pop, unstuck) {
     // Inside a cell a route point on another floor shares its plan position: pop only within 1.5 m of the player's height.
@@ -335,6 +361,7 @@
     const far = dist(target);
     hold('KeyW', true);
     hold('ShiftLeft', far > 25);
+    sideStep();
     // A jam: under 1.5 m of movement in 8 s while trying to walk (a path's detour still moves).
     if (!jamFrom || Math.hypot(p.position.x - jamFrom.x, p.position.z - jamFrom.z) > 1.5) {
       jamFrom = p.position.clone();
@@ -486,6 +513,7 @@
     return !!c && (c.status === 'yielded' || String(c.team ?? '').startsWith('spared'));
   };
   L.timer = setInterval(() => {
+    if (stepEnd && performance.now() >= stepEnd) (hold(stepKey, false), (stepEnd = 0), (stepFrom = null));
     try {
       if (L.done) return;
       if (game.dialogue?.active) {

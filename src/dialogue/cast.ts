@@ -42,11 +42,11 @@ export function talkMark(game: Game, name: string): TalkMark | undefined {
   return byGame.get(game)?.get(name);
 }
 
-/** Whether one of the things marked `solid` stands on the line from `a` to `b`, or `b` is in it. */
+/** Whether one of the things marked `solid` stands on the line from the subject at `a` to `b`, or `b` is in it (`a` may be: the ox itself). */
 export function talkSolid(game: Game, a: V3, b: V3): boolean {
   for (const m of byGame.get(game)?.values() ?? []) {
     const c = m.solid ? m.at?.() : null;
-    if (!c) continue;
+    if (!c || Math.hypot(a.x - c.x, a.y - c.y, a.z - c.z) < m.solid!) continue;
     const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
     const t = Math.max(0, Math.min(1, ((c.x - a.x) * d.x + (c.y - a.y) * d.y + (c.z - a.z) * d.z) / (d.x * d.x + d.y * d.y + d.z * d.z || 1)));
     if (Math.hypot(a.x + d.x * t - c.x, a.y + d.y * t - c.y, a.z + d.z * t - c.z) < m.solid!) return true;

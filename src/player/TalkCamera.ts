@@ -285,7 +285,7 @@ export class TalkCamera implements System {
     // Two people who talk to each other are seen from the same side of the line between them.
     const side = ((name === 'player' ? -1 : 1) * (rig?.shoulderSide ?? 1)) as 1 | -1;
     // Of a person the chest as well; a thing stands on something.
-    const free = who ? (a: V3, b: V3) => this.free(a, b) && this.clear(a, { x: b.x, y: b.y - 0.4, z: b.z }) && !talkSolid(this.game, b, a) : this.free;
+    const free = (a: V3, b: V3) => this.free(a, b) && !talkSolid(this.game, b, a) && (!who || this.clear(a, { x: b.x, y: b.y - 0.4, z: b.z }));
     const found = shot(s, this.panel, side, free, (a, b) => this.inTheWay(a, b, who).length);
     if (found) {
       this.absent = this.inTheWay(found.pos, s.at, who);
