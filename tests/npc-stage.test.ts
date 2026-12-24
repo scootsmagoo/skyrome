@@ -76,6 +76,21 @@ describe('NpcManager.stage', () => {
     expect(n.interactable.enabled?.()).toBe(false);
   });
 
+  it('a citizen dragged into a fight is solid only while he fights: not on his knees, and not afterwards', async () => {
+    const h = await stageHarness();
+    let state: 'none' | 'fighting' | 'kneeling' = 'none';
+    (h.game as unknown as { combat: unknown }).combat = { isInCombat: () => state === 'fighting', holds: () => state !== 'none' };
+    h.pop.spawnNamed(h.game.npcs!.get('qa-gratus')!, 2, -2, 0);
+    const n = h.pop.get('qa-gratus')!;
+    const solid = [] as boolean[];
+    for (const s of ['none', 'fighting', 'kneeling', 'fighting', 'none'] as const) {
+      state = s;
+      h.run(0.5);
+      solid.push(n.isSolid);
+    }
+    expect(solid).toEqual([false, true, false, true, false]);
+  });
+
   it('keeps the point through the schedule: the NPC does not walk to their place 30 m east', async () => {
     const h = await stageHarness();
     h.pop.stage('qa-gratus', 0, 0);
