@@ -860,6 +860,17 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(w.subtitles.some((s) => s.speaker === 'Cassius Ursus' && s.text.includes('You’re late'))).toBe(true);
     });
 
+    it('waiting down there for the dark is as good as coming in at night', () => {
+      const w = feastWorld({ hour: 10 });
+      enter(w, CAVE);
+      expect(objective(w, 'feast')!.done).toBe(false);
+      setHour(w, 21);
+      w.step(120, 1 / 60);
+      expect(objective(w, 'feast')!.done).toBe(true);
+      expect(w.has('mq07-place')).toBe(true);
+      expect(w.subtitles.filter((s) => s.text.includes('You’re late'))).toHaveLength(1);
+    });
+
     it('if the player told Mardonius what the archer said (Chapter 5): two hired knives wait on the stair, and the Father says so', () => {
       const w = caveWorld({ told: true });
       expect(w.spawned.map((s) => s.opts.id)).toEqual(KNIVES);

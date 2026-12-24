@@ -169,6 +169,11 @@ function applyStaging(q: QuestContext): boolean {
   if (q.stage === 'feast' && feastHours(hourOf(g)) && g.interiors?.current() === CAVE && !currentRite(g)) {
     ok = stageFeast(q) && ok;
     placeAtBench(q);
+    // (somebody who waited for the dark down here is at the supper too)
+    if (!q.isObjectiveDone('feast')) {
+      q.completeObjective('feast');
+      feastArrive(q);
+    }
   }
   return ok;
 }
