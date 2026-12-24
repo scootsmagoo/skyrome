@@ -327,12 +327,17 @@ export default defineLife({
         footwear: 'soleae', weapon: 'hammer',
       },
       tags: ['plebs', 'faber', 'dignitas:libertus'],
-      barks: ['Epitaphs cut, names scratched, curses by the line.', 'Lead is cheap. Grudges are cheaper.'],
+      barks: ['It’s by the letter.', 'Is that one S or two?', 'He’s run over the edge again.'],
+      // He charges by the letter, and counts everything you say.
       talk: {
-        greet: '(An old man with a mallet and a chisel and a lump of lead, squatting among the tombs, his bald head freckled with stone dust.) Onesimus. Epitaphs cut, names scratched, small curses by the line. Nothing grand. Mercury hears the cheap ones too.',
+        flow: true,
+        greet: 'Twenty-one. “Good morning, are you open.” Sorry, I count them. It’s an as for four letters, and the little bird is free. Who’s died?',
+        again: ['Is it a long name? People have such long names.', 'Who’s died?', 'Don’t sit on that one, it’s wet. He’s only been dead since the Nones.'],
+        bye: 'Goodbye.',
         topics: [
-          { ask: 'Do the tablets work?', say: 'They work as well as the man who pays for them believes. And Mercury takes his time. Three days is quick, in my experience; a year is the usual.' },
-          { ask: 'Who buys them?', say: 'Merchants, mostly. The wronged and the cheated: they want a name written down somewhere that isn’t a courtroom. Bath thieves, bad debtors, a husband who left.' },
+          { ask: 'What do people put?', say: 'They come in with a poem. I tell them the price, and it’s “Here lies Marcus.” I did one last week that was just “Well.”' },
+          { ask: 'You do curses as well?', say: 'On lead. It’s softer, I do it sitting down. There’s a man who’s had the same neighbour done eleven times. I give him a discount on the name.' },
+          { ask: 'Do they work?', say: 'I spelled one wrong once, and a man in Ostia had to go to bed.' },
         ],
         choices: [
           {

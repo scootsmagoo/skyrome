@@ -175,7 +175,7 @@ describe('Hilara', () => {
     const v2 = w.rpg.dialogue.start('npc-tryphon')!;
     expect(v2.dialogueId).toBe('misc-hilara-tryphon');
     expect(v2.nodeId).toBe('returned');
-    pick(w, 'She was in the yard');
+    pick(w, 'She was at the starting gates');
     close(w);
     expect(status(w, HILARA)?.completed).toBe(true);
     expect(money(w)).toBeCloseTo(before + 5, 5);

@@ -423,7 +423,7 @@ const names: QuestStageDef = {
     { id: 'cipher', text: 'Show Gemellus the star table', hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } },
     { id: 'lion', text: 'Find out who the Lion is', target: { kind: 'npc', id: 'npc-pudens' } },
     { id: 'cave', text: 'Ask Cassius Ursus, in the cave under the Subura', hidden: true, target: { kind: 'location', id: 'mithraeum-door' } },
-    { id: 'box', text: 'Mardonius has had your bag out three times. See where he sleeps, in the couriers’ barracks', optional: true, hidden: true, target: { kind: 'location', id: 'peregrina-barracks-door' } },
+    { id: 'box', text: 'Mardonius has had your bag out three times. See where he sleeps, in the couriers’ barracks', short: 'See where Mardonius sleeps', optional: true, hidden: true, target: { kind: 'location', id: 'peregrina-barracks-door' } },
     { id: 'lamp', text: 'Take the lamp home to Fuscus', optional: true, hidden: true, target: { kind: 'location', id: HOME } },
     { id: 'forty', text: 'Ask Gemellus about the forty', optional: true, hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } },
     { id: 'supper', text: 'Be home for supper, over the lamp shop, when it gets dark', optional: true, target: { kind: 'location', id: HOME } },

@@ -466,7 +466,7 @@ export default defineQuest({
         if (hit(e, OPTIO, 'reportPotDone')) road(q, 'vigiles');
       }
       // The dyers' boy: company on the road, a promise, or a hat.
-      if (e.dialogueId === CROCUS && q.stage === 'return') {
+      if (e.dialogueId === 'npc-crocus' && q.stage === 'return') {
         if (e.nodeId === 'cHandle') q.vars.boy = 'with';
         if (e.nodeId === 'cHome') q.vars.boy = 'with';
         if (e.nodeId === 'hEast' || e.nodeId === 'hNo') fooled(q);

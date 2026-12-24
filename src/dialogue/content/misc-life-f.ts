@@ -30,35 +30,37 @@ const DEBT = 30 / 16;
 
 // ------------------------------------------------------------------ Fuscus at the Inn at the Starting Gates
 
+/** Fuscus carries the buckets, and is in love with a horse who comes last. */
 const fuscus = person({
   id: 'npc-fuscus-carcerum',
-  greet: '(A thin lad with straw in his hair and a bucket in each hand.) Salve! Horses? Fuscus. I feed them, I water them, I clean up after them. Mind the dung. The Greens’ colts are kicking and the Reds’ are sulking, so it’s a normal day.',
+  flow: true,
+  greet: 'Mind that bucket. No, that one’s clean, it’s the other one. Have you come to see her? Everybody goes to look at the fast ones. She’s in the end stall.',
+  again: ['She’s eaten! She’s eaten all of it!', 'Mind the bucket.', 'You can stroke her. She likes it there. Not there.'],
   topics: [
-    { ask: 'What goes on behind the starting gates?', say: 'Stalls, straw, a smell you stop noticing, and a hundred men who each know exactly how to win a race. At night the stray dogs come for the scraps. We throw things. They come anyway.' },
-    { ask: 'Do the chariot teams stay here?', say: 'The four factions have their stables out beyond the walls. Here we only keep the colts that are being tried, and a few old horses that nobody has the heart to send away.' },
+    { ask: 'Who’s in the end stall?', say: 'Aquila. She’s come last four times. She stops to look at people! There’s a hundred and fifty thousand of them, and she’s interested.', once: true },
+    { ask: 'What’s back there?', say: 'Stalls. Straw. The yard, where the straw goes when we’ve finished with it. The dogs come in at dusk for the bones, and I’m supposed to throw things at them. I throw them bones.' },
   ],
-  news: 'Any word from the Circus?',
+  bye: 'I’ll mind the bucket.',
+  news: 'Any news from the Circus?',
   choices: [
     {
-      text: 'I’m looking for a lost dog: a big Molossian bitch, Hilara. Seen her?',
+      text: 'I’m looking for a lost dog, a very big one. Hilara.',
       if: (c) => inStage(c, HILARA, 'start'),
       goto: 'fuscusLead',
     },
     {
-      text: 'About that Molossian bitch…',
+      text: 'How do I catch that dog?',
       if: (c) => inStage(c, HILARA, 'hunt', 'follow'),
       goto: 'fuscusAgain',
     },
   ],
   nodes: {
     fuscusLead: {
-      text: 'The big Molossian with the bronze bulla at her neck? I know her! She runs with the stray pack behind the gates, the yard just there where the straw goes. But not by day: at dusk they come out, all four of them, when the stable-lads go to supper. She’ll go to no one. Not to me, and I’ve tried with a bucket of scraps. But a sausage, a good smoked one, from the cook-shops: that she’ll take from a stranger’s hand. And nothing else.',
-      next: 'hub',
+      text: 'With a locket on? She’s somebody’s? Oh. …She comes at dusk, in the yard there, with three others. I call her Big One. She doesn’t come when you call.',
+      next: 'fuscusLead2',
     },
-    fuscusAgain: {
-      text: 'Dusk, in the yard behind the gates, and bring a sausage. A big smoked one: the cook-shops under the Circus arches sell them. Don’t run at her, she won’t follow if you run.',
-      next: 'hub',
-    },
+    fuscusLead2: { text: 'It’s sausage she likes. The big smoked ones from the cook-shops. I can’t afford them, I just stand there with a bone. Is it a nice house?', next: 'hub' },
+    fuscusAgain: { text: 'Hold the sausage out and look at something else. Then just walk. If you run, she thinks it’s a game, and she’s better at it than you.', next: 'hub' },
   },
 });
 
@@ -74,11 +76,11 @@ const hilaraReturn = defineDialogue({
   },
   nodes: {
     returned: {
-      text: '(Tryphon looks up from his razor, then at what is trotting at your heel, and the razor goes into the customer’s neck, almost.) By every god of the crossroads! Hilara! Hilara, you ungrateful animal!',
-      choices: [{ text: 'She was in the yard behind the starting gates. She took a sausage.', goto: 'hilaraReturned' }],
+      text: 'I was just telling him about the dog, hold still, sir, twelve days she’s been gone, and I said she’ll walk in here one morning as if nothing, and, oh, that’s your ear, sir, I’m so sorry, but look who it is!',
+      choices: [{ text: 'She was at the starting gates. She likes sausage.', goto: 'hilaraReturned' }],
     },
     hilaraReturned: {
-      text: '(He kneels, takes her great head in both hands and tells her what he thinks of her, at some length.) The aedile’s man will be beside himself. Twenty sesterces, as the notice says, and a promise besides: you’ll never pay for a shave in Rome while this razor holds. Hilara, say thank you. No. Of course not.',
+      text: 'Of course she does, she had one off that hook every day, that’s twenty sesterces, and your shaves are free from now on, I mean it, haircuts too, no, Hilara, not on the gentleman, he’s bleeding, he doesn’t want you as well!',
       end: true,
     },
   },

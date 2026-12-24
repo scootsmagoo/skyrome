@@ -49,6 +49,9 @@ export class Chase implements Ticked {
   private off: (() => void)[] = [];
   active = true;
 
+  /** Seconds left of being pulled round. */
+  private pulled = 0;
+
   constructor(
     private readonly game: Game,
     private readonly spec: ChaseSpec,
@@ -67,7 +70,7 @@ export class Chase implements Ticked {
           },
           verb: () => spec.prompt!.verb,
           label: () => spec.prompt!.label,
-          enabled: () => this.active && this.t >= (spec.start ?? 0),
+          enabled: () => this.active && this.pulled <= 0 && this.t >= (spec.start ?? 0),
           interact: () => this.caught(),
         }) as () => void,
       );
@@ -119,15 +122,15 @@ export class Chase implements Ticked {
 
   private caught() {
     const n = this.walker.npc;
-    if (!this.active || !n) return;
+    if (!this.active || !n || this.pulled > 0) return;
     const p = this.game.player?.position;
     this.walker.stand('stand', p ? Math.atan2(p.x - n.position.x, p.z - n.position.z) : null);
-    this.stop(true);
-    this.spec.onCaught(n);
+    // Pulled round: he has turned to face the player before anybody speaks.
+    this.pulled = 0.5;
   }
 
   private away() {
-    if (!this.active) return;
+    if (!this.active || this.pulled > 0) return;
     this.stop();
     this.spec.onAway();
   }
@@ -143,6 +146,12 @@ export class Chase implements Ticked {
     if (!n || !p) {
       this.gone += dt;
       if (this.gone > 6) this.away();
+      return;
+    }
+    if (this.pulled > 0) {
+      if ((this.pulled -= dt) > 0) return;
+      this.stop(true);
+      this.spec.onCaught(n);
       return;
     }
     this.t += dt;

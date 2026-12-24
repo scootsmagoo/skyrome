@@ -68,7 +68,7 @@ describe('defineJob', () => {
     expect(q.repeatable).toBe(true);
     expect(Object.keys(q.stages)).toEqual(['start', 's:carry1', 's:take2', 's:carry2', 's:take3', 's:carry3', 'done', 'failed']);
     for (const [sid, s] of Object.entries(q.stages)) expect(s.journal.length, sid).toBeGreaterThan(20);
-    expect(q.stages.start.objectives?.[0]).toMatchObject({ id: 'start', text: expect.stringContaining('amphora') });
+    expect(q.stages.start.objectives?.[0]).toMatchObject({ id: 'start', text: expect.stringContaining('jar') });
     expect(q.stages.start.objectives?.[0].target?.kind).toBe('point');
     expect(q.stages.done.end).toBe('complete');
     expect(q.stages.failed.end).toBe('fail');
@@ -231,7 +231,7 @@ describe('the bread round (E3)', () => {
     step(31);
     const st = game.quests.state(BREAD)!;
     expect(st.status).toBe('failed');
-    expect(st.journal[st.journal.length - 1].text).toMatch(/third hour came and the bread was cold/);
+    expect(st.journal[st.journal.length - 1].text).toMatch(/third hour, and the bread’s gone cold/);
     expect(game.player.inventory.count('quest-corbis-panis')).toBe(0);
   });
 });
@@ -264,9 +264,9 @@ describe('the handover (deliveries where the person’s own talk has no life lin
     // Chreste: the handover takes the conversation while her basket is due.
     const c = talk(game, 'npc-chreste');
     expect(c.first?.dialogueId).toBe(HANDOVER);
-    expect(c.first?.text).toMatch(/Fortunatus’ bread/);
+    expect(c.first?.text).toMatch(/you’re all flour/);
     c.pick(/^Here: Basket of Bread\. \(The Bread Round\)$/);
-    expect(game.dialogue.view?.text).toMatch(/counts the loaves twice/);
+    expect(game.dialogue.view?.text).toMatch(/two asses the slice/);
     // "Something else." goes on into her own conversation.
     c.pick(/^Something else/);
     expect(game.dialogue.view?.dialogueId).toBe('npc-chreste');

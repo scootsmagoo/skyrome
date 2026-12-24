@@ -1340,19 +1340,19 @@ describe('misc-meta-sudans-rixa: Brawl at the Fountain', () => {
   it('a Rhetoric check calms them (peacemaker), walking away does nothing, a failed check starts the brawl', () => {
     const w = rixaWorld();
     w.rpg.dialogue.rng = { next: () => 0.01 };
-    talk(w, 'npc-anicetus', 'Both shields lost to me today');
+    talk(w, 'npc-anicetus', 'Who’s cooking tonight');
     close(w);
     expect(status(w, 'misc-meta-sudans-rixa')).toMatchObject({ completed: true, stage: 'done-peace' });
     expect(w.rpg.factions.reputation('plebs')).toBeGreaterThan(0);
 
     const w2 = rixaWorld();
-    talk(w2, 'npc-bassulus', 'Not my fight');
+    talk(w2, 'npc-bassulus', 'I’m not in this');
     close(w2);
     expect(status(w2, 'misc-meta-sudans-rixa')).toMatchObject({ completed: true, stage: 'done-walked' });
 
     const w3 = rixaWorld();
     w3.rpg.dialogue.rng = { next: () => 0.99 };
-    talk(w3, 'npc-anicetus', 'Both shields lost to me');
+    talk(w3, 'npc-anicetus', 'Who’s cooking tonight');
     close(w3);
     expect(status(w3, 'misc-meta-sudans-rixa')!.stage).toBe('rixa');
     expect(flag(w3, 'rixa-side')).toBe('scutarii'); // the cup came from the thraex fan: the player is with the butcher
@@ -1367,7 +1367,7 @@ describe('misc-meta-sudans-rixa: Brawl at the Fountain', () => {
     expect(status(w, 'misc-meta-sudans-rixa')).toMatchObject({ failed: true, stage: 'fail' });
 
     const w2 = rixaWorld();
-    talk(w2, 'npc-anicetus', 'Auctus was robbed');
+    talk(w2, 'npc-anicetus', 'The small one');
     close(w2);
     const before = w2.rpg.inventory.denarii;
     yieldTo(w2, 'player');
@@ -1470,7 +1470,7 @@ describe('misc-insula-nutans: The Leaning Insula', () => {
     const w = world({ combat: false, interactions: true, actors: ['npc-prima', 'npc-callistus', 'npc-dento', 'npc-sutor-nutans', 'npc-senes-nutans', 'npc-syri-nutans'], ...o });
     w.rpg.quests.restore({});
     w.rpg.dialogue.rng = { next: () => 0.01 };
-    talk(w, 'npc-prima', 'This wall is cracked?', 'Let me look.');
+    talk(w, 'npc-prima', 'What’s wrong with the wall?', 'Let me look.');
     close(w);
     expect(status(w, 'misc-insula-nutans')).toMatchObject({ running: true, stage: 'start' });
     return w;
@@ -1487,19 +1487,19 @@ describe('misc-insula-nutans: The Leaning Insula', () => {
     expect(status(w, 'misc-insula-nutans')!.stage).toBe('callistus');
     expect(w.placed.some((p) => p.id.startsWith('content:nutans-'))).toBe(false); // the signs are cleared
 
-    talk(w, 'npc-callistus', 'I’m taking this to the aediles.', 'Keep it.');
+    talk(w, 'npc-callistus', 'I’m telling the aediles.', 'Keep it.');
     close(w);
     expect(status(w, 'misc-insula-nutans')!.stage).toBe('aedile');
-    talk(w, 'npc-dento', 'It will fall on the public.');
+    talk(w, 'npc-dento', 'It’s going to be in the street');
     close(w);
     expect(flag(w, 'dento-order')).toBe(true);
     expect(status(w, 'misc-insula-nutans')!.stage).toBe('evacuate');
 
     talk(w, 'npc-prima'); // Prima's own family
     close(w);
-    talk(w, 'npc-sutor-nutans', 'The aediles ordered it.');
+    talk(w, 'npc-sutor-nutans', 'It’s an order from the aediles');
     close(w);
-    talk(w, 'npc-senes-nutans', 'The aediles ordered it.');
+    talk(w, 'npc-senes-nutans', 'It’s an order from the aediles');
     close(w);
     talk(w, 'npc-senes-nutans'); // already gone: not counted twice
     close(w);
@@ -1532,8 +1532,8 @@ describe('misc-insula-nutans: The Leaning Insula', () => {
     w.rpg.quests.setStage('misc-insula-nutans', 'aedile');
     const v = talk(w, 'npc-dento');
     // With the Fabrica finding the report needs no check at all.
-    expect(v!.choices.some((c) => c.text.includes('bonding course'))).toBe(true);
-    pick(w, 'bonding course');
+    expect(v!.choices.some((c) => c.text.includes('no brick in that wall'))).toBe(true);
+    pick(w, 'no brick in that wall');
     close(w);
     expect(status(w, 'misc-insula-nutans')!.stage).toBe('evacuate');
 
@@ -1541,7 +1541,7 @@ describe('misc-insula-nutans: The Leaning Insula', () => {
     w2.rpg.quests.setStage('misc-insula-nutans', 'aedile');
     w2.rpg.inventory.addDenarii(20);
     const before = w2.rpg.inventory.denarii;
-    talk(w2, 'npc-dento', 'For the paperwork.');
+    talk(w2, 'npc-dento', 'Have your lunch on me');
     close(w2);
     expect(status(w2, 'misc-insula-nutans')!.stage).toBe('evacuate');
     expect(w2.rpg.inventory.denarii).toBeLessThan(before);
@@ -1551,7 +1551,7 @@ describe('misc-insula-nutans: The Leaning Insula', () => {
     const w = accepted();
     w.rpg.quests.setStage('misc-insula-nutans', 'callistus');
     const before = w.rpg.inventory.denarii;
-    talk(w, 'npc-callistus', 'I’m taking this to the aediles.', 'Take the money.');
+    talk(w, 'npc-callistus', 'I’m telling the aediles.', 'Take the money.');
     close(w);
     expect(status(w, 'misc-insula-nutans')).toMatchObject({ failed: true, stage: 'bribed' });
     expect(w.rpg.inventory.denarii).toBe(before + 10);
@@ -1570,7 +1570,7 @@ describe('misc-venus-cloacina: What Venus Hides', () => {
   it('watch the shrine at night → the Cloaca’s landing → three lookouts → the Rex → the cache → Ianuarius', () => {
     const w = world({ actors: [] });
     w.rpg.quests.restore({});
-    talk(w, 'npc-ianuarius', 'Tell me about the grate.', 'I’ll watch it tonight.');
+    talk(w, 'npc-ianuarius', 'What’s happened to it?', 'I’ll watch it tonight.');
     close(w);
     expect(status(w, 'misc-venus-cloacina')).toMatchObject({ running: true, stage: 'start' });
     expect(w.rpg.inventory.count('clavis-cloacae')).toBe(1);
@@ -1620,7 +1620,7 @@ describe('misc-venus-cloacina: What Venus Hides', () => {
     w2.rpg.dialogue.rng = { next: () => 0.01 };
     w2.rpg.quests.start('misc-venus-cloacina');
     w2.rpg.quests.setStage('misc-venus-cloacina', 'rex');
-    talk(w2, 'npc-rex-cloacae', 'The curators want their drain back');
+    talk(w2, 'npc-rex-cloacae', 'They’re going to flush it');
     close(w2);
     expect(flag(w2, 'rex-cloacae-fate')).toBe('parleyed');
     expect(status(w2, 'misc-venus-cloacina')!.stage).toBe('cache');

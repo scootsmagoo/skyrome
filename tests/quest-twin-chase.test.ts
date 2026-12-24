@@ -119,7 +119,7 @@ describe('Beans for the Dead: the man in the brown cloak', () => {
   it('the pot on the run stops him for a moment', () => {
     const w = world();
     w.toCorner();
-    w.after(5.5, 2);
+    w.after(7.4, 5); // near enough for him to hear it behind him
     expect(w.bodies.get(HE)!.mover.active).toBe(true);
     w.game.events.emit('content:interact', { id: 'mq03-pot' });
     expect(w.bodies.get(HE)!.mover.active).toBe(false);

@@ -323,6 +323,8 @@ describe('a chase', () => {
     expect(calls).toEqual([]);
     w.player.heading = 0;
     w.events.emit('combat:swing', { attackerId: 'player', power: false, hits: 0, reach: 1 });
+    expect(calls).toEqual([]); // pulled round first, so that he faces the player
+    w.run(0.7);
     expect(calls).toEqual(['caught']);
   });
   it('left alone he gets away, dropping things as he goes', () => {

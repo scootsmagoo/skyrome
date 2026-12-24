@@ -33,7 +33,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#8a7a5c' }],
       footwear: 'barefoot',
     },
-    barks: ['Horses, harness, a bucket of water! Mind the dung!', 'The Reds’ colts are out, the Greens’ are sulking.'],
+    barks: ['Mind that bucket!', 'Who’s a good girl? Not you. Her.', 'She came last, but she enjoyed it.'],
     tags: ['plebs'],
   },
   // ---------------------------------------------------------------- misc-urna-aenea

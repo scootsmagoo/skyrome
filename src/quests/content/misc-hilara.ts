@@ -386,26 +386,26 @@ export default defineQuest({
   stages: {
     start: {
       journal: 'There’s a notice up in the Forum. A Molossian called Hilara has run away, and Tryphon the barber will give twenty sesterces for her. They feed strays at the starting gates of the Circus. I’ll ask there.',
-      objectives: [{ id: 'ask', text: 'Ask round the Circus for a big Molossian bitch', target: { kind: 'npc', id: FUSCUS } }],
+      objectives: [{ id: 'ask', text: 'Ask about a big lost dog at the starting gates of the Circus', short: 'Ask about the dog at the Circus', target: { kind: 'npc', id: FUSCUS } }],
       next: 'hunt',
     },
     hunt: {
       journal: 'Fuscus carries the buckets at the starting gates. He says she comes into the yard at dusk with three others. She doesn’t come if you call. She comes for sausage.',
       objectives: [
-        { id: 'find', text: 'Find the stray pack behind the starting gates (11th hour to the 2nd watch)', target: { kind: 'location', id: INN } },
-        { id: 'sausage', text: 'Win Hilara over with a sausage from a cook-shop', hidden: true, target: { kind: 'location', id: INN } },
+        { id: 'find', text: 'Find the strays in the yard behind the starting gates (11th hour to the 2nd watch)', short: 'Find the strays, at dusk', target: { kind: 'location', id: INN } },
+        { id: 'sausage', text: 'Hold out a sausage from a cook-shop', hidden: true, target: { kind: 'location', id: INN } },
       ],
       onEnter: (q) => {
         setup(q);
       },
     },
     follow: {
-      journal: 'I held out a sausage and Hilara took it, then took me: she trotted after me as though she had never been anywhere else. Now to Tryphon, in the shops of the Basilica Paulli.',
-      objectives: [{ id: 'bring', text: 'Bring Hilara to Tryphon the barber (stay within 40 m)', target: { kind: 'npc', id: TRYPHON } }],
+      journal: 'She’s had the sausage, and now she’s coming too. I mustn’t run. Tryphon’s in the shops of the Basilica Paulli.',
+      objectives: [{ id: 'bring', text: 'Bring Hilara to Tryphon the barber, and don’t run', short: 'Bring Hilara to Tryphon', target: { kind: 'npc', id: TRYPHON } }],
       onEnter: setup,
     },
     done: {
-      journal: 'Tryphon took Hilara’s great head in both hands and told her what he thought of her. Then he paid me the twenty sesterces and said my shaves were free for as long as his razor held.',
+      journal: 'Hilara’s home. I got twenty sesterces, and free shaves from Tryphon for life. I’ve seen his customers’ chins.',
       onEnter: (q) => {
         q.setFlag('hilara-returned', true);
         dropPack(q.game);
