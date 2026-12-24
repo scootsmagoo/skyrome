@@ -47,6 +47,8 @@ export interface NpcOptions {
   barks?: string;
   /** Avatar mesh detail (default 'auto': low mesh beyond 35 m). */
   lod?: 'high' | 'low' | 'auto';
+  /** Made while the game runs: the body and head may come over the next few frames (startLod). */
+  gradual?: boolean;
 }
 
 /** A station post (crowd/stations.ts): where the NPC stands and how. */
@@ -146,7 +148,7 @@ export class Npc extends Actor implements Positioned {
   private shadowFar = false;
 
   constructor(game: Game, opts: NpcOptions) {
-    const humanoid = createHumanoid(opts.appearance, { lod: opts.lod ?? 'auto', startLod: farStartLod(game, opts.position) });
+    const humanoid = createHumanoid(opts.appearance, { lod: opts.lod ?? 'auto', startLod: startLod(game, opts.position, opts.gradual) });
     super(game, { id: opts.id, position: opts.position, heading: opts.heading ?? 0, layer: Layer.Npc, avatar: humanoid, radius: 0.3, halfHeight: 0.55 });
     this.humanoid = humanoid;
     this.def = opts.def;
@@ -308,14 +310,16 @@ export class Npc extends Actor implements Positioned {
 }
 
 /**
- * Phones (lite.bodies): a person who appears beyond the coarse body level's distance starts at that
- * level, instead of building the next finer one first and the coarse one a moment later.
+ * Someone who steps into the street while the game runs starts in the coarsest body, and has their proper one and their
+ * head built over the next few frames (RealBody.updateLod): made in one go they were the walk's commonest long frame.
+ * They come round a corner or far down the street. Near the player, and for the first crowd (made behind the loading
+ * screen), it is all made at once, but on phones, where one beyond the coarse body's distance starts there anyway.
  */
-function farStartLod(game: Game, p: { x: number; z: number }): 3 | undefined {
-  if (!lite.bodies) return undefined;
+function startLod(game: Game, p: { x: number; z: number }, gradual = false): 3 | undefined {
   const pl = game.player?.position;
-  if (!pl) return undefined;
-  return Math.hypot(p.x - pl.x, p.z - pl.z) / lodScale.value > REAL_LOD_DISTANCE[2] * 1.1 ? 3 : undefined;
+  if (!pl || !(gradual || lite.bodies)) return undefined;
+  const d = Math.hypot(p.x - pl.x, p.z - pl.z) / lodScale.value;
+  return d > (gradual ? 10 : REAL_LOD_DISTANCE[2] * 1.1) ? 3 : undefined;
 }
 
 /** A stable number in [0, 1000) from an id (FNV-1a). */

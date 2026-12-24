@@ -11,6 +11,7 @@
  *   &extent=city                build every landmark (default: the core)
  *   &menu=1                     show the title even with &at=
  */
+import { clearUp, collectSoon } from '../gfx/collect';
 import { compileScene, prewarmArrival } from '../gfx/prewarm';
 import type { Game } from '../core/Game';
 import { whenTexturesLoaded } from '../gfx/materials';
@@ -105,7 +106,11 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   void primeGround();
   // The calendar starts on 11 May AD 113 (GDD §2.1) before the sky reads the date.
   Object.assign(game.time.start, START_DATE);
-  const loading = showLoading(uiRoot, { bindings: game.input.bindings });
+  const screen = showLoading(uiRoot, { bindings: game.input.bindings });
+  // Phones: clear up as the loading goes on (gfx/collect.ts), at every step of it and wherever it waits.
+  const loading = { ...screen, progress: (f: number, label?: string) => (collectSoon(), screen.progress(f, label)) };
+  const sweeping = setInterval(collectSoon, 500);
+  setTimeout(() => clearInterval(sweeping), 180_000); // (should the boot fail on the way)
   loading.progress(0.01, 'Preparing the city…');
   const ui = installUI(game, uiRoot);
   ui.block('loading', true);
@@ -116,6 +121,7 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   await buildRome(game, { extent: params.extent, onProgress: (f, label) => loading.progress(0.04 + f * 0.82, label) });
   loading.progress(0.88, 'Fetching the marble');
   await whenTexturesLoaded().catch(() => {});
+  await clearUp();
   game.time.restore({ totalHours: params.quick ? START_HOUR : TITLE_HOUR });
   installSky(game);
   // The city's programs start compiling now, in the browser's own time, while the people are made (with the sky's
@@ -145,6 +151,7 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   installInteriors(game);
   installLockpick(game);
   await installOptionalModules(game);
+  await clearUp();
   installFaces(game);
   const spawn = flow.spawnPoint(params.quick ? params.at : null);
   player.teleport(spawn.position, spawn.heading);
@@ -160,7 +167,7 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
     const warmed = await prewarmArrival(game).catch((err) => console.warn('[prewarm]', err));
     (window as unknown as { __prewarm?: unknown }).__prewarm = warmed; // read by scripts/audit/look-prewarm.mjs
     ui.block('loading', false);
-    void loading.done();
+    void loading.done().then(() => (clearInterval(sweeping), audio.engine.makeReady()));
     // The shareable build's first view: a welcome card with the keys that matter.
     if (params.story && shouldWelcome(location.search)) void showWelcome(game, ui.root);
     if (params.fight) void startBout(game, params.fight);
@@ -173,7 +180,7 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   } else {
     ui.block('loading', false);
     await flow.showTitle();
-    void loading.done();
+    void loading.done().then(() => (clearInterval(sweeping), audio.engine.makeReady()));
   }
   return flow;
 }

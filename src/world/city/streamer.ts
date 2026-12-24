@@ -33,6 +33,7 @@ import type { Game, System } from '../../core/Game';
 import type { RAPIER } from '../../core/Physics';
 import type { DoorSlot, Spot } from '../../arch/fabric/types';
 import { cityDoorDef } from '../doors/city';
+import { clearUp, collectSoon } from '../../gfx/collect';
 import { MeshBuilder, type ColliderSpec } from '../../gfx/MeshBuilder';
 import { BatchHandle, type BatchPool, type BatchRef } from './batches';
 import { fillUnits, type FillUnit } from './fill';
@@ -182,14 +183,30 @@ export class CityStreamer implements System {
 
   /** Build what the first frames need around `pos` right now (loading screen, teleports). */
   prime(pos: THREE.Vector3) {
+    const lim = this.primeLimits(pos);
+    let guard = 0;
+    while (this.step(lim) && guard++ < 20000) collectSoon();
+    this.applyVisibility();
+  }
+
+  /** `prime` during the loading: the same, with rests for a phone's memory (gfx/collect.ts), in one go elsewhere. */
+  async primeInPeace(pos: THREE.Vector3) {
+    const lim = this.primeLimits(pos);
+    let guard = 0, t = performance.now();
+    while (this.step(lim) && guard++ < 20000) {
+      if (performance.now() - t < 500) continue;
+      await clearUp(200);
+      t = performance.now();
+    }
+    this.applyVisibility();
+  }
+
+  private primeLimits(pos: THREE.Vector3) {
     this.prevCam.copy(pos);
     this.vel.set(0, 0, 0);
     this.evaluate(pos);
     const s = this.scale;
-    const lim = { full: this.o.nearR * s, mid: this.o.midR * s, low: Math.min(this.o.lowR, 140) * s, cell: Math.min(this.o.cellR, 200) * s, detail: this.o.detailR * s };
-    let guard = 0;
-    while (this.step(lim) && guard++ < 20000);
-    this.applyVisibility();
+    return { full: this.o.nearR * s, mid: this.o.midR * s, low: Math.min(this.o.lowR, 140) * s, cell: Math.min(this.o.cellR, 200) * s, detail: this.o.detailR * s };
   }
 
   /**

@@ -221,7 +221,7 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], walls: readonly FrontW
     const y = j + 0.5;
     xs.length = 0;
     for (let k = 0, m = ring.length - 1; k < ring.length; m = k++) {
-      const [ax, ay] = ring[m], [bx, by] = ring[k];
+      const ax = ring[m][0], ay = ring[m][1], bx = ring[k][0], by = ring[k][1];
       if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
     }
     xs.sort((p, q) => p - q);
@@ -241,8 +241,13 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], walls: readonly FrontW
     const k = pad / cs + 1;
     const i0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[0])) - k)), i1 = Math.min(gu - 1, Math.ceil(Math.max(...q.map((p) => p[0])) + k));
     const j0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[1])) - k)), j1 = Math.min(gv - 1, Math.ceil(Math.max(...q.map((p) => p[1])) + k));
+    const at: Pt = [0, 0]; // (one point for all: there are millions of them)
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      if (free[j * gu + i] && pointInLot(W(u0 + (i + 0.5) * cs, v0 + (j + 0.5) * cs), f, pad)) free[j * gu + i] = 0;
+      if (!free[j * gu + i]) continue;
+      const pu = u0 + (i + 0.5) * cs, pv = v0 + (j + 0.5) * cs;
+      at[0] = u[0] * pu + v[0] * pv;
+      at[1] = u[1] * pu + v[1] * pv;
+      if (pointInLot(at, f, pad)) free[j * gu + i] = 0;
     }
   };
   for (const l of lots) cut(l, LIGHT_WELL);

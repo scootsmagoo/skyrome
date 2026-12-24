@@ -331,8 +331,10 @@ to right, and holding X for 0.5 s releases. The lock breaks at 20 m or after 2 s
 Third person belongs to `FightCamera.ts` (`combat.view`; numbers in its `FRAME`): a little off the line to
 the foe, further out over the shoulder and higher (much higher on an upright phone, where the foe stands above the
 player in the picture), 3.4–5 m off. Five times a second `fightView.ts` (pure) asks whether player and foe can both
-be seen from there; if not, it tries a few angles either side of the line and a few heights and takes the best, so
-with a wall behind him the view goes up and looks down over the player, or round to the open side. A shot is held
+be seen from there; if not, it tries a few angles either side of the line (to 60°, over the shoulder on that side:
+`CameraRig.shoulderLent`) and a few heights and takes the best. A height costs more than a turn: with a wall behind him the
+view comes round along it, and it looks steeply down only where he is boxed in on every side. While the view stands to
+one side the body, its guard and its blows still face the foe (`Player.stanceTurn`). A shot is held
 until the ordinary view is clear again. With no lock it only turns 1.1 s after the last look by hand. Turns, rise and
 tilt have speed limits. People in between, and anyone nearer the lens than 1.45 m, are drawn see-through
 (`PeopleFade.ts`: a constant alpha, no material changes). First person (every interior) tracks a locked target; with
@@ -345,7 +347,9 @@ anyone in a brawl. Fists or a fustis from behind on an unaware human up to veter
 instantly. Essential NPCs kneel for 3 s. A knockout lasts 3 real minutes; holding F on a
 knocked-out body kills it (an `assault` event). An NPC that can yield doesn't die from the blow
 that crosses its yield threshold. The grassator flees at it instead. NPCs flee at `fleeAt` and
-are gone once 30 m away. Drawing a blade in a brawl turns it into an assault.
+are gone once 30 m away, 15 s on, or 10 m off and 2.5 s out of sight (`TIMING.away`). A man knocked out is beaten then: when he
+comes round and slinks off, nothing is reported again. One whose profile neither yields nor runs (both 0) doesn't lose
+heart over a friend either. Drawing a blade in a brawl turns it into an assault.
 
 **The player knocked out.** Outside a bout's rules the player is out for 6 s [design] (an NPC for
 3 minutes): the world goes dark, the foes stop and lose interest, and street thugs take half the
@@ -399,10 +403,15 @@ but makes no 0.35 m of progress in 1.5 s is stuck: it changes sides, drops its p
 0.6 s (and circling flips direction). `core.worstStuck()` reports the longest stuck spell for logs;
 `tests/combat-nav.test.ts` checks a fighter round a fake gate block, a search round a wall, and a
 1-vs-4 fight among walls with nobody stuck for 3 s.
+On a winding stair two men a third of a turn apart are a blade's length off in plan with the newel between them. A foe in
+reach that no blow gets to (`TargetPerception.barred`: no line between them, or more than 1.2 m up or down) is gone round
+to, not struck at; in a cell the way round is the cell's own walking line (`navProbe.ts`, `alongLine`).
+`tests/combat-stair.test.ts` fights on the Column's real stair.
 
 `AttackTokens` hands out at most 1 (Tiro), 2 (Normal) or 3 (Difficilis) tokens per target. Bosses
 cost 2, though a lone boss may still attack on Tiro. The longest waiter is served first, and a
-holder gives its token back after its turn of 1–3 attacks or 4.5 s.
+holder gives its token back after its turn of 1–3 attacks or 4.5 s. On Normalis four or more on the player come one at a time;
+the next joins in when somebody's turn has lasted 3.5 s.
 
 **Ways of fighting [design]** (`FightStyle`, `styleOf` in `types.ts`: from what a man carries; numbers in
 `STYLE`). The same key tapped over and over works on none of them for long.

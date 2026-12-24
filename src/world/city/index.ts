@@ -45,6 +45,7 @@ import { ProximityColliders, type ColliderHost } from './proximity';
 import { TreeLayer } from './trees';
 import { placeTrees } from './vegetation';
 import { lite } from '../../gfx/mobileLite';
+import { clearUp, collectSoon } from '../../gfx/collect';
 import { uploadBatchesNow } from './uploadNow';
 
 export interface CityService {
@@ -146,6 +147,7 @@ export async function buildCity(
     const geo = blockFarGeometry(blk, layout, H);
     const far = geo.getAttribute('position').count ? pool.handle([farBatch.add(geo)]) : null;
     blocks.push({ blk, layout, far, levels: {}, colliders: null, spots: null, center: new THREE.Vector3(blk.centroid[0], H(blk.centroid[0], blk.centroid[1]), blk.centroid[1]), d: Infinity });
+    collectSoon();
     if (performance.now() - t > 40) {
       report(0.2 + 0.3 * (blocks.length / plan.blocks.length), 'Raising the insulae');
       await tick();
@@ -202,6 +204,7 @@ export async function buildCity(
   // The far batch is complete: blocks and ribbons only show and hide from here on. Shrink it to its
   // live size and let its arrays go once uploaded (23 MB at the Forum, memory audit phase 3).
   farBatch.finish();
+  await clearUp(); // (phones: the plan and the layouts leave half a gigabyte of small change)
   if (lite.flush) await uploadBatchesNow(game, [[farBatch.mesh]]);
   stats.streetWorkMs = performance.now() - T - stats.planMs - stats.massingMs;
   report(0.55, 'Paving the streets');
@@ -284,6 +287,7 @@ export async function buildCity(
   const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: trees.trunkDiscs() });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
+  await clearUp();
 
   // ---- 7. lamps (wall torches of the detailed blocks, shrine and fountain lamps, stall lamps)
   const lamps = game.addSystem(new CityLamps(game));
@@ -324,8 +328,10 @@ export async function buildCity(
   const spawn = opts.spawn ?? guessSpawn(atlas, H);
   if (spawn) {
     const t1 = performance.now();
-    service.prime(spawn);
+    await streamer.primeInPeace(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
+    service.prime(spawn); // (what stands on the ground there; the streamer has nothing left to do)
     stats.primeMs = performance.now() - t1;
+    await clearUp();
   }
   stats.totalMs = performance.now() - T;
   stats.blocks = plan.blocks.length;

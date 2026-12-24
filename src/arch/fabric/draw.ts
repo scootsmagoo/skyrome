@@ -71,12 +71,12 @@ function timberBox(w: number, h: number, d: number, at: number, scale: number): 
   const uv = new Float32Array(_cornerPos.count * 2);
   const du = (at * 0.618) % 1, dv = (Math.floor(at * 7.3) % 13) / 13;
   for (let i = 0; i < _cornerPos.count; i++) {
-    const p = [_cornerPos.getX(i) * w, _cornerPos.getY(i) * h, _cornerPos.getZ(i) * d];
     const face = Math.abs(_cornerNor.getX(i)) > 0.5 ? 0 : Math.abs(_cornerNor.getY(i)) > 0.5 ? 1 : 2;
-    const [a, b] = [0, 1, 2].filter((k) => k !== face);
+    const a = face === 0 ? 1 : 0, b = face === 2 ? 1 : 2;
     const u = face === long ? (size[a] >= size[b] ? a : b) : long;
-    uv[i * 2] = p[u] / scale + du;
-    uv[i * 2 + 1] = p[a === u ? b : a] / scale + dv;
+    uv[i * 2] = (_cornerPos.getComponent(i, u) * size[u]) / scale + du;
+    const v = a === u ? b : a;
+    uv[i * 2 + 1] = (_cornerPos.getComponent(i, v) * size[v]) / scale + dv;
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return g;

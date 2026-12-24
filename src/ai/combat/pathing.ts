@@ -12,6 +12,8 @@
  *             "bug" wall-follower), so a convex obstacle is rounded in one pass
  *   slide     no goal (circling, retreating, fleeing): a blocked wish turns to the nearest clear
  *             direction instead of pushing into the wall
+ *   round     within a blade's length of him but something solid between (the newel of a winding stair):
+ *             the way round, by the path service or along the wall, until he can be got at
  *   stuck     trying to move but no 0.35 m of progress in 1.5 s: change sides, drop the path and
  *             sidestep for 0.6 s (`onStuck` lets the brain flip its circling too)
  *
@@ -29,8 +31,8 @@ export interface NavProbe {
    * Only the first `b − a` metres count.
    */
   blocked(ax: number, az: number, bx: number, bz: number, y: number, r: number): boolean;
-  /** Waypoints toward b (a excluded); null = unreachable; 'busy' = rationed, ask again later. */
-  findPath?(ax: number, az: number, bx: number, bz: number): NavPoint[] | null | 'busy';
+  /** Waypoints toward b (a excluded; the feet's heights when known); null = unreachable; 'busy' = rationed, ask again later. */
+  findPath?(ax: number, az: number, bx: number, bz: number, ay?: number, by?: number): NavPoint[] | null | 'busy';
 }
 
 export interface SteerInput {
@@ -40,7 +42,9 @@ export interface SteerInput {
   z: number;
   radius: number;
   /** Where the brain is heading (target, last known position), or null (circle, retreat, flee). */
-  goal: NavPoint | null;
+  goal: (NavPoint & { y?: number }) | null;
+  /** The goal is close by, behind something: go round, however near and clear the straight line looks. */
+  round?: boolean;
   /** The brain's wish (m/s, world); adjusted in place. */
   wish: { x: number; z: number };
   /** Free to walk (not striking, staggered, netted or pushed): the stuck clock runs only then. */
@@ -138,7 +142,7 @@ export class PathFollower {
       const gx = g.x - s.x;
       const gz = g.z - s.z;
       const gd = Math.hypot(gx, gz);
-      if (gd > NAV.near && (gx * w.x + gz * w.z) / (gd * speed) > 0.3) {
+      if (s.round || (gd > NAV.near && (gx * w.x + gz * w.z) / (gd * speed) > 0.3)) {
         this.route(s, g, gd, speed);
         return;
       }
@@ -146,9 +150,9 @@ export class PathFollower {
     this.slide(s, speed);
   }
 
-  private route(s: SteerInput, g: NavPoint, gd: number, speed: number) {
+  private route(s: SteerInput, g: NavPoint & { y?: number }, gd: number, speed: number) {
     const w = s.wish;
-    if (!this.directBlockedTo(s, g, gd)) {
+    if (!s.round && !this.directBlockedTo(s, g, gd)) {
       // In the clear: the brain's straight line stands, and any detour is over.
       this.side = 0;
       this.path = null;
@@ -159,7 +163,7 @@ export class PathFollower {
     if (this.probe.findPath) {
       const moved = Math.hypot(g.x - this.pathGoal.x, g.z - this.pathGoal.z);
       if (!this.path || moved > 2 || s.now - this.pathAt > NAV.repathEvery) {
-        const p = this.probe.findPath(s.x, s.z, g.x, g.z);
+        const p = this.probe.findPath(s.x, s.z, g.x, g.z, s.y, g.y);
         if (p !== 'busy') {
           this.pathAt = s.now;
           this.pathGoal.x = g.x;

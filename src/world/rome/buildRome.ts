@@ -18,6 +18,7 @@ import { Terrain } from '../terrain/Terrain';
 import { buildHeightmap, footprintPolygon, type Heightmap, type TerrainPad } from '../terrain/heightmap';
 import { terrainProfile, type TerrainProfile } from '../terrain/profile';
 import { releaseBuildCaches } from '../../gfx/release';
+import { uploadWaitingNow } from '../city/uploadNow';
 import { lite } from '../../gfx/mobileLite';
 
 declare module '../../core/Game' {
@@ -195,6 +196,8 @@ export async function buildRome(game: Game, opts: BuildRomeOptions = {}) {
   // Rome stands: the builders' memo caches (column parts, instance shapes, kit pieces) and the
   // heightmap's road and pad masks (read into the terrain's textures) can go.
   releaseBuildCaches();
+  // Phones: what still waits for a first draw goes to the GPU now, seen or not, and its arrays go.
+  if (lite.flush) await uploadWaitingNow(game);
   hm.releaseBuildMasks();
   report(1, 'Rome awaits');
   return hm;

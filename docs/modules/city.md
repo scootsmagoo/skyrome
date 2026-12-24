@@ -82,6 +82,11 @@ is the landmark crews'), `GARDEN`, `WATER`, `STEEP`, `WALL`, `AQUEDUCT`, `PIAZZA
 
 ## Levels of detail and streaming
 
+**Phones while loading** (`gfx/collect.ts`, `lite.collect`; measured in `docs/research/mobile-crash-2026-10.md`): every step of the
+loading makes a collection due, and the heavy ones (plan, far batch, prime, landmark uploads) end in a short rest (`clearUp`),
+since WebKit gives emptied memory back only when idle. The planner's inner loops are written with indices, not
+`map`/`slice`: a third less garbage, the same plan to the last bit.
+
 | Level | What | Where (× view-distance setting) |
 | --- | --- | --- |
 | full | The `CityBlockFiller` block (`fillBlock`, `detail: 'full'`): shop interiors, props, colliders, exact spots, plus back insulae and torches | within 30 m of the block footprint |
