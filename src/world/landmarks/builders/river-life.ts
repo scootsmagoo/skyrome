@@ -148,8 +148,8 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   },
   'pons-fabricius:inscription-a': {
     title: 'Inscription on the parapet',
-    latin: 'Q·LEPIDVS·M·F·M·LOLLIVS·M·F·COS / EX·S·C·PROBAVERVNT',
-    gloss: 'Quintus Lepidus, son of Marcus, and Marcus Lollius, son of Marcus, consuls, approved it by decree of the Senate (21 BC).',
+    latin: 'Q·LEPIDVS·M’·F·M·LOLLIVS·M·F·COS / EX·S·C·PROBAVERVNT',
+    gloss: 'Quintus Lepidus, son of Manius, and Marcus Lollius, son of Marcus, consuls, approved it by decree of the Senate (21 BC).',
   },
 };
 

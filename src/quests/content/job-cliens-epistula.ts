@@ -22,35 +22,35 @@ export const LETTER = 'quest-epistula-patroni';
  * The day's recipient, and what the walk is worth (asses, by distance from the Velia). `hail` and
  * `thanks` are said where the recipient's own talk has no life lines (src/life/jobs/handover.ts).
  */
-const ROUTES: { id: string; npc: string; who: string; text: string; journal: string; pay: number; hail: string; thanks: string }[] = [
+const ROUTES: { id: string; npc: string; who: string; text: string; short?: string; journal: string; pay: number; hail: string; thanks: string }[] = [
   {
     id: 'philetus',
     npc: 'npc-philetus',
     who: 'Philetus, who keeps the Temple of Castor in the Forum',
-    hail: '(Philetus sees the seal before he sees you.) The house of Vettius Rufinus? For me? Give it here, carefully: that is a senator’s wax, not yours.',
-    thanks: '(He turns the letter over twice and does not open it in front of you.) It came whole. Take this for your legs; the house said you would be owed it.',
+    hail: 'Good morning, good morning! Not on the step, it’s wet! Is that a seal? Is that a senator’s seal? Hold it up, I’ve got suds on.',
+    thanks: 'It’s from the house of Rufinus! Did you hear that, everybody? He wants a cushion found, he left it here in March. Four asses, and go round by the dry side!',
     text: 'Carry the letter to Philetus at the Temple of Castor',
-    journal: 'The letter was for Marcus Pomponius Philetus, who keeps the Temple of Castor in the Forum.',
+    journal: 'This one’s for Philetus, who washes the steps at the Temple of Castor.',
     pay: 4,
   },
   {
     id: 'zethus',
     npc: 'npc-zethus',
     who: 'Zethus, the magistrate of the Vicus Tuscus, at its crossroads shrine',
-    hail: '(Zethus squints at the seal.) Rufinus’ ring. I know it. For the magistrate of the street, or for Zethus the freedman? Both, I expect.',
-    thanks: '(He tucks it into his belt with the wax unbroken.) Arrived, and whole. Here: the house pays its errands, and I pay for the house.',
+    hail: 'You are the bearer of a letter. I am the person named on it. Kindly remain where you are, while I put on the toga.',
+    thanks: 'Received, on the present day, by Marcus Lucretius Zethus, one letter. It asks if I am the Zethus who sells mattresses. I am not. He may keep the toga in mind, all the same. Six asses.',
     text: 'Carry the letter to Zethus, magistrate of the Vicus Tuscus',
-    journal: 'The letter was for Marcus Lucretius Zethus, the magistrate of the Vicus Tuscus, who keeps its crossroads shrine.',
+    journal: 'This one’s for Zethus, at the crossroads altar on the Vicus Tuscus. He’ll have a toga on.',
     pay: 6,
   },
   {
     id: 'dama',
     npc: 'npc-dama',
     who: 'Dama, at the Inn at the Starting Gates by the Circus',
-    hail: '(Dama wipes his hands on his apron before he will touch it.) A letter? For me? From a senator’s house? Either I’m in luck or I’m in trouble.',
-    thanks: '(He holds it at arm’s length, unopened, and counts some asses into your hand.) For the walk. I’ll read it sitting down. Whatever it says, it says it to me.',
-    text: 'Carry the letter to Dama at the Inn at the Starting Gates',
-    journal: 'The letter was for Lucius Novius Dama, who keeps the inn by the starting gates of the Circus. A long walk for a short letter.',
+    hail: 'Is it a bill? Gaius, don’t let the mule out! It’s got a seal on, it’s never a bill with a seal on. Is it?',
+    thanks: 'It’s an aunt of his, four nights, somewhere quiet. Quiet! Did you hear that, up there? You’re all to be quiet! …Eight asses. It’s a long way, I know. Gaius, the mule!',
+    text: 'Carry the letter to Dama at the Inn at the Starting Gates', short: 'Carry the letter to Dama at the inn',
+    journal: 'This one’s for Dama, who keeps the inn by the starting gates of the Circus. It’s a long way for a very small letter.',
     pay: 8,
   },
 ];
@@ -59,6 +59,7 @@ const variants: JobStep[][] = ROUTES.map((r) => [
   {
     id: r.id,
     text: r.text,
+    short: r.short,
     target: { kind: 'npc', id: r.npc },
     done: { deliver: { item: LETTER, count: 1, to: r.npc } },
     give: [{ item: LETTER, count: 1 }],
@@ -71,7 +72,7 @@ export default defineJob(
     id: JOB_ID,
     title: 'The Patron’s Letter',
     latin: 'Epistula patroni',
-    summary: 'Carry a sealed letter from Gaius Vettius Rufinus’ house on the Velia to the man it is addressed to.',
+    summary: 'Take a letter from the house of Vettius Rufinus to whoever’s name is on it.',
     giver: 'keeper-velia-ostiarius',
     // On one day in two (12 May is the first), and only after this morning's greeting at the door.
     offer: { questDone: 'mq-02-tabella', if: (g) => g.time.dayIndex % 2 === 1 && (g.life?.store.today(SPORTULA) ?? 0) > 0 },
@@ -83,17 +84,17 @@ export default defineJob(
     period: 'The morning salutatio and the client’s small services to his patron (Martial 3.7, Juvenal 1.95–126) [A]; the letter is invented [G]',
   },
   {
-    intro: 'After the morning greeting the doorkeeper at Vettius Rufinus’ house gave me a sealed letter to carry for his master, and the name of the man waiting for it.',
+    intro: 'Syrus, on the door at Vettius Rufinus’ house, gave me a letter to deliver. This time I looked at the name before I left.',
     pay: (q) => (ROUTES[Number(q.vars.variant) || 0]?.pay ?? 4) * AS,
     talk: {
-      offer: '(The doorkeeper holds up a folded tablet, tied with thread and sealed in red wax.) You there. The master has a letter that wants carrying, and you have legs. The man it is for pays a few asses for the walk. Well?',
+      offer: 'He’s written a letter. He woke up, and he wrote it, and he’s gone off again. Have you got legs? The one it’s for pays for the walk.',
       taken: (g) => {
         const r = ROUTES[Number(g.quests?.state(JOB_ID)?.vars.variant) || 0] ?? ROUTES[0];
-        return `(The letter is pressed into your hand.) For ${r.who}. Mind the seal: it is the master’s wax, not yours.`;
+        return `It’s for ${r.who}. Look at the name. Everybody says they’ve looked at the name.`;
       },
       steps: Object.fromEntries(ROUTES.map((r) => [r.id, { hail: r.hail, thanks: r.thanks }])),
     },
-    done: 'I handed over the letter with its seal unbroken, and the fee came with it, as the doorkeeper had promised: a client’s errand, a client’s wage.',
-    failed: 'Night fell with the patron’s letter still undelivered, and a slave of the house came to take it back from me without a word.',
+    done: 'The letter’s delivered, and to the person on the front of it.',
+    failed: 'It got dark and I still had the letter. Somebody came from the house and asked for it back. He was very nice about it.',
   },
 );

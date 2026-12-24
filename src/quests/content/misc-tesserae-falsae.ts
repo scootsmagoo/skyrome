@@ -39,7 +39,7 @@ import { attachProp } from '../../npc/props';
 import type { LocationDef } from '../../npc/types';
 import type { ItemDef } from '../../rpg/types';
 import { body, Chase, clearBetween, placeThing, removeThing, stealthOf, Tail, walkable, type Point } from '../play';
-import { makeLeadYard, makePig, makeSack } from '../play/props';
+import { LEAD_LAMP, makeLeadYard, makePig, makeSack } from '../play/props';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-tesserae-falsae';
@@ -231,7 +231,7 @@ function yards(q: QuestContext) {
   const g = q.game;
   const heap = lane(0.86, YARD_OUT);
   const d = distanceTo(g, heap);
-  const on = (searching(q) || q.stage === 'follow') && d < 90;
+  const on = (searching(q) || going(q)) && d < 90;
   if (!on) {
     if (yardsOut && d > 110) clearYards(q);
     else if (!searching(q)) wakeNoMore(q);
@@ -247,6 +247,8 @@ function yards(q: QuestContext) {
         at,
         heading: p.heading,
         object: () => makeLeadYard(y.kind),
+        // Each yard leaves a lamp on its bench: what is being searched can be seen.
+        lamp: LEAD_LAMP,
         verb: 'Search',
         label: y.kind === 'pigs' ? 'A heap of lead pigs' : y.kind === 'pipes' ? 'A stack of lead pipes' : 'A bench of lead weights',
         detail: () => 'Somebody’s',
@@ -336,6 +338,9 @@ function sendHome(q: QuestContext) {
     speed: 1.7,
     // It is dark, he has a torch and a bad conscience: he does look at whoever he meets.
     passing: 0.3,
+    glance: [11, 18],
+    doubleBack: 2,
+    onDoubleBack: () => say(g, 'Pothinus', 'My purse. Where’s my purse? …No, it’s here.', 3),
     from: leg,
     legs: way.map((p, i) => ({
       ...p,
@@ -399,9 +404,12 @@ function runHome(q: QuestContext) {
   });
 }
 
+/** On his feet with the player after him: on his way home, or running with the sack. */
+const going = (q: QuestContext) => q.stage === 'follow' || q.stage === 'run';
+
 function gotAway(q: QuestContext) {
   giveBack(q.game);
-  if (num(q.vars.bx) !== undefined || q.stage !== 'follow') return;
+  if (num(q.vars.bx) !== undefined || !going(q)) return;
   q.notify('Pothinus has gone, with the lead. Everybody on the street saw which way. He will be back at the dice after dark.');
   q.vars.ran = false;
   q.setStage('lucrio');
@@ -419,7 +427,7 @@ function runWithTheLot(q: QuestContext, first: string) {
   if (!body(g, LUCRIO)) stage(g, LUCRIO, at, 0, 'stand');
   unstage(g, LUCRIO);
   q.vars.ran = true;
-  if (q.stage !== 'follow') q.setStage('follow');
+  if (q.stage !== 'run') q.setStage('run');
   const n = body(g, LUCRIO);
   if (!n) return q.setStage('lucrio');
   if (n.humanoid && !n.prop) n.prop = attachProp(n.humanoid, 'sack');
@@ -597,7 +605,7 @@ export default defineQuest({
     },
     curator: {
       journal: 'Eutychus paid six denarii for his token to a man called Pothinus, who dices in the Subura. It looks all right to me. The curator says that it’s false and won’t say why.',
-      objectives: [{ id: 'curator', text: 'Ask the curator of the dole what is wrong with the token (mornings, at the Porticus Minucia)', target: { kind: 'npc', id: CURATOR } }],
+      objectives: [{ id: 'curator', text: 'Ask the curator of the dole what is wrong with the token (mornings, at the Porticus Minucia)', short: 'Ask the curator about the token', target: { kind: 'npc', id: CURATOR } }],
       next: 'lucrio',
     },
     lucrio: {
@@ -619,6 +627,11 @@ export default defineQuest({
         sendHome(q);
       },
       next: 'yard',
+    },
+    run: {
+      journal: 'Pothinus has put his moulds and all his lead into one sack, and he is running with it.',
+      objectives: [{ id: 'sack', text: 'Get the moulds: they are in the sack Pothinus ran off with', short: 'Get the sack with the moulds' }],
+      next: 'choose',
     },
     yard: {
       journal: 'The moulds are in one of the lead-workers’ yards at the top of the Argiletum, under a heap of lead pigs.',
@@ -738,10 +751,10 @@ export default defineQuest({
       }
       if (at('dlg-tess-yard', 'yFur') && searching(q)) mint(q, 'fur');
       if (at('dlg-tess-yard', 'yRuf') && searching(q)) mint(q, 'ruf');
-      if (at('dlg-tess-caught', 'kSack') && q.stage === 'follow') takeMoulds(q);
-      if (at('dlg-tess-caught', 'kTold') && q.stage === 'follow') {
+      if (at('dlg-tess-caught', 'kSack') && going(q)) takeMoulds(q);
+      if (at('dlg-tess-caught', 'kTold') && going(q)) {
         q.setFlag('tess-consent', true);
-        q.completeObjective('follow');
+        q.setStage('yard');
       }
       if (at('dlg-tess-curator', 'cGive') && q.stage === 'choose') {
         q.completeObjective('decide');
@@ -765,7 +778,7 @@ export default defineQuest({
       }
       if (q.stage === 'minted' && q.vars.read && !q.flag('tess-lucrio-taken')) return leaves(q);
       // Caught with nothing said: he goes home, and the player has at least seen where that is.
-      if (q.stage === 'follow' && !tail && !chase) {
+      if (going(q) && !tail && !chase) {
         giveBack(q.game);
         q.setStage('yard');
       } else if (q.stage === 'choose' || q.stage === 'yard') giveBack(q.game);
@@ -778,7 +791,7 @@ export default defineQuest({
     'actor:killed': (q, e) => {
       if (e.victimId !== LUCRIO) return;
       q.setFlag('tess-lucrio-dead', true);
-      if (q.stage !== 'lucrio' && q.stage !== 'follow') return;
+      if (q.stage !== 'lucrio' && !going(q)) return;
       stopRunning();
       q.notify('In his purse: eleven tokens on a string, and a key with a lead tag that says “under the pigs”.');
       q.setStage('yard');
@@ -796,8 +809,8 @@ export default defineQuest({
       removeThing('tess-dropped');
       for (let i = 0; i < pigs; i++) removeThing(`tess-pig-${i}`);
       pigs = 0;
-      if (['lucrio', 'follow', 'yard', 'minted', 'rufus'].includes(q.stage)) attend(q);
-      if (q.stage !== 'follow') return;
+      if (['lucrio', 'follow', 'run', 'yard', 'minted', 'rufus'].includes(q.stage)) attend(q);
+      if (!going(q)) return;
       if (num(q.vars.bx) !== undefined) dropped(q);
       // Saved while he ran with the sack: he got away.
       else if (q.vars.ran) gotAway(q);

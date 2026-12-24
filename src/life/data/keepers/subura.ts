@@ -158,7 +158,7 @@ export default defineLife({
           result: ['There. That’s one chin. And this isn’t gossip, this is only what I heard:', 'All done, and no blood. She can’t mind me saying this one:'],
         },
       ],
-      period: 'Street barbers (tonsores) cutting hair in public (Martial 7.61: Domitian had cleared the stalls, and the barbers came back; Plautus Aul. 1.2) [A]; the keeper [G]',
+      period: 'Street barbers (tonsores) cutting hair in public (Martial 7.61: Domitian had cleared the stalls, and the barbers came back; Plautus Aul. 312–313) [A]; the keeper [G]',
     },
     {
       id: 'keeper-subura-fullo',

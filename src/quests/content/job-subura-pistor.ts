@@ -25,7 +25,7 @@ export const items: ItemDef[] = [
     weight: 0,
     value: 0,
     icon: '◒',
-    description: 'A wicker basket of round loaves scored into eight wedges, still warm from Fortunatus’ oven, under a cloth. Not yours to eat.',
+    description: 'Round loaves, eight cuts, still warm. They’ve been counted.',
     tags: ['job', 'carry:basket'],
   },
 ];
@@ -44,25 +44,25 @@ export default defineJob(
     steps: [
       {
         id: 'popina',
-        text: 'Leave a basket on the counter of the popina on the Argiletum',
+        text: 'Leave a basket on the counter of the popina on the Argiletum', short: 'Leave a basket at the Argiletum cook-shop',
         target: stationTarget('st-subura-thermopolium', { dressing: 0 }),
         done: { use: 'act.subura.popina-panis' },
         give: [{ item: BASKET, count: 3 }],
-        journal: 'Fortunatus the baker loaded me with three baskets of warm bread: one for the popina on the Argiletum, one for Vibia Chreste at the Silver Pig, one for Dama at his inn by the Circus. All before the third hour, while it was still warm.',
+        journal: 'Three baskets, all to be there by the third hour, while they’re warm: the cook-shop on the Argiletum, Chreste at the Silver Pig, and Dama’s inn by the Circus.',
       },
       {
         id: 'chreste',
         text: 'Bring a basket to Vibia Chreste of the Silver Pig',
         target: { kind: 'npc', id: 'npc-chreste' },
         done: { deliver: { item: BASKET, count: 1, to: 'npc-chreste' } },
-        journal: 'I left the first basket on the popina’s counter against its shutters. The next was for Vibia Chreste, who keeps the Silver Pig in the Vicus Tuscus.',
+        journal: 'That’s the cook-shop. Next is Chreste, at the Silver Pig on the Vicus Tuscus.',
       },
       {
         id: 'dama',
-        text: 'Bring the last basket to Dama at the Inn at the Starting Gates',
+        text: 'Bring the last basket to Dama at the Inn at the Starting Gates', short: 'Bring the last basket to Dama at the inn',
         target: { kind: 'npc', id: 'npc-dama' },
         done: { deliver: { item: BASKET, count: 1, to: 'npc-dama' } },
-        journal: 'Chreste took her basket and counted the loaves twice. The last was for Dama, at his inn by the starting gates of the Circus.',
+        journal: 'The last one’s for Dama, at the inn by the starting gates of the Circus. It’s cooling down.',
       },
     ],
     period: 'Bakers baked through the night (Martial 12.57) [A]; popinae and inns bought their bread [P]; the round is invented [G]',
@@ -73,16 +73,16 @@ export default defineJob(
     talk: {
       steps: {
         chreste: {
-          hail: '(Vibia Chreste lifts the cloth and sniffs.) Fortunatus’ bread, and still warm? Give it here before the early drinkers smell it.',
-          thanks: '(She counts the loaves twice.) All there. Go on, then: Dama is waiting for his, and he whines when it’s cold.',
+          hail: 'Oh, my lovely, look at you, you’re all flour. Put it down there, no, there, where they can smell it from the road.',
+          thanks: 'Those shoulders, carrying that! You ought to be carrying something better. It’s two asses the slice, with oil, if you’re stopping. No? Dama’s is next, he’ll be in the road.',
         },
         dama: {
-          hail: '(Dama lifts the cloth and breathes in.) Still warm. Fortunatus is learning.',
-          thanks: '(He takes the basket and counts coins into your hand.) The baker’s money, and a loaf from me. Bakers and innkeepers settle among themselves.',
+          hail: 'Is that the bread? Gaius! It’s the bread! No, the bread! They’ve been banging on the floor up there for it since it got light.',
+          thanks: 'It’s still warm! Six asses, that’s the baker’s, and have that one, it’s been sat on. Coming! It’s coming! Gaius, take it up before they come down!',
         },
       },
     },
-    done: 'Dama took the last basket while it was still warm and paid me what the baker owed me: six asses and a loaf. Bakers and innkeepers settle among themselves.',
-    failed: 'The third hour came and the bread was cold. Nobody pays for yesterday’s bread, and Fortunatus would not pay for today’s.',
+    done: 'All three baskets, and still warm. Dama gave me the baker’s six asses and a loaf with a dent in it.',
+    failed: 'It’s the third hour, and the bread’s gone cold. Nobody would pay for it.',
   },
 );

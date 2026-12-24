@@ -152,7 +152,7 @@ export function defineJob(def: JobDef, ext: JobExt = {}): QuestDef {
   for (const [sid, s] of byStage) {
     stages[sid] = {
       journal: s.step.journal,
-      objectives: [{ id: sid, text: s.step.text, target: s.step.target }],
+      objectives: [{ id: sid, text: s.step.text, short: s.step.short, target: s.step.target }],
       onEnter: (q) => {
         if (sid === 'start') begin(q);
         enter(q, sid);

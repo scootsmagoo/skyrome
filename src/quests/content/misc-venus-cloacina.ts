@@ -38,7 +38,7 @@ const bathThievesAbout = (q: QuestContext) => hour(q) >= 21.55 || hour(q) < 2.45
 function watched(q: QuestContext) {
   if (q.stage === 'start' && bathThievesAbout(q) && q.game.locations?.isInside?.('shrine-venus-cloacina')) {
     beat(q.game, QUEST_ID, 'cloacarius-grate', { actors: ['cloaca-thief'], at: 'shrine-venus-cloacina' });
-    say(q.game, 'Ianuarius’ grate', '(Iron scrapes. A shape drops a bundle through the grate and climbs after it.)');
+    say(q.game, 'Somebody at the grate', 'Mind the second rung. Ow. Mind the second rung!');
     q.completeObjective('watch');
   }
 }
@@ -53,11 +53,11 @@ export default defineQuest({
   latin: 'Quod Cloacina Celat',
   category: 'misc',
   giver: 'npc-ianuarius',
-  summary: 'Someone has been lifting the grate beside the shrine of Venus Cloacina, and the old drain has a king.',
+  summary: 'Somebody has oiled the bolt on Ianuarius’ grate, and it wasn’t Ianuarius.',
   stages: {
     start: {
-      journal: 'Ianuarius, a public slave who looks after the drains, swears someone has been lifting the grate beside the little shrine of Venus Cloacina, the Venus of the sewer, in the middle of the Forum.',
-      objectives: [{ id: 'watch', text: 'Watch the shrine of Venus Cloacina at night', target: { kind: 'location', id: 'shrine-venus-cloacina' } }],
+      journal: 'Ianuarius looks after the great drain. Somebody has been at his grate, the one by the little shrine of Venus in the Forum. He knows, because they oiled it. I said I’d watch it tonight.',
+      objectives: [{ id: 'watch', text: 'Watch the shrine of Venus Cloacina at night', short: 'Watch the shrine of Venus at night', target: { kind: 'location', id: 'shrine-venus-cloacina' } }],
       onEnter: (q) => {
         watched(q);
         if (!bathThievesAbout(q)) hint(q.game, 'Press T to wait until the second watch, after about 21:30.');
@@ -65,15 +65,15 @@ export default defineQuest({
       next: 'descend',
     },
     descend: {
-      journal: 'Ianuarius gave me his key and a torch, and the blessing of “the old lady”, as he calls the Cloaca.',
+      journal: 'A man came with a bundle of cloaks and went down the grate as if he lived there. I’ve got Ianuarius’ key and a torch. I’m supposed to say good evening to her.',
       objectives: [{ id: 'enter', text: 'Go down into the Cloaca Maxima', target: { kind: 'location', id: LANDING } }],
       next: 'rex',
     },
     rex: {
-      journal: 'In a chamber where three drains meet, a man in a stolen toga sat on a throne of bath-house benches and called himself king.',
+      journal: 'There’s a room down here where three drains meet, and a man on a throne made of bath-house benches. He has three subjects, and they’ve seen me.',
       objectives: [
-        { id: 'gang', text: 'Fight through the Rex’s lookouts', count: 3, target: { kind: 'location', id: LANDING } },
-        { id: 'boss', text: 'Defeat or outwit the Rex Cloacae', target: { kind: 'location', id: LANDING } },
+        { id: 'gang', text: 'Get past his three subjects', count: 3, target: { kind: 'location', id: LANDING } },
+        { id: 'boss', text: 'Deal with the King of the Drain', target: { kind: 'location', id: LANDING } },
       ],
       onEnter: (q) => {
         let spawned = 0;
@@ -84,7 +84,7 @@ export default defineQuest({
         });
         if (!spawned) {
           // No combat module: the lookouts bolt and the king is alone.
-          q.notify('The lookouts bolt down the side drains.');
+          q.notify('The three subjects run off down three drains.');
           q.progress('gang', 3);
           startBoss(q);
         }
@@ -92,15 +92,15 @@ export default defineQuest({
       next: 'cache',
     },
     cache: {
-      journal: 'His treasure was mostly other people’s clothes. Not all of it.',
+      journal: 'It’s mostly other people’s clothes. He’d folded them.',
       objectives: [
-        { id: 'loot', text: 'Search the Rex’s cache', target: { kind: 'location', id: LANDING } },
-        { id: 'out', text: 'Report to Ianuarius', target: { kind: 'npc', id: 'npc-ianuarius' } },
+        { id: 'loot', text: 'Search the King’s things', target: { kind: 'location', id: LANDING } },
+        { id: 'out', text: 'Tell Ianuarius', target: { kind: 'npc', id: 'npc-ianuarius' } },
       ],
       next: 'done',
     },
     done: {
-      journal: 'Ianuarius counted his grates twice and pronounced the old lady satisfied.',
+      journal: 'Ianuarius has got his drain back. He went down to see her before I’d finished telling him.',
       onEnter: (q) => {
         q.giveReward({ skillXp: ['athletics'] });
       },
@@ -155,10 +155,10 @@ export default defineQuest({
 function startBoss(q: QuestContext) {
   if (q.isObjectiveDone('boss') || q.vars.bossSpawned) return;
   q.vars.bossSpawned = true;
-  say(q.game, 'Saturninus', 'Welcome to my kingdom. Mind the floor; it moves.');
+  say(q.game, 'Saturninus', 'Who’s that? You bow! No, further back, you’re on the carpet!');
   const placed = fight(q.game, 'npc-rex-cloacae', 'cloacarius', LANDING, { quest: QUEST_ID, tags: [QUEST_ID, 'boss-rex-cloacae'], name: 'Saturninus · Rex Cloacae', boss: 'boss-rex-cloacae', profile: REX_CLOACAE_PROFILE }, { z: 8 });
   if (!placed) {
-    q.notify('The Rex surrenders his crown of grate-iron without a fight.');
+    q.notify('He takes his crown off and looks for somewhere dry to put it.');
     rexFell(q, 'spared');
   }
 }

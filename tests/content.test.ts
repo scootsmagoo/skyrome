@@ -204,6 +204,15 @@ describe('dialogue', () => {
   it('every node and choice renders without throwing, in a fresh game and with every quest at every stage', () => {
     const fg = fakeGame();
     const rpg = installRpg(fg.game, { storage: new MemoryStorage(), background: 'hispanus' });
+    // Plain try/catch: a million expect() calls took half a minute.
+    const threw: string[] = [];
+    const attempt = (at: string, f: () => unknown) => {
+      try {
+        f();
+      } catch (e) {
+        threw.push(`${at}: ${String(e)}`);
+      }
+    };
     const render = () => {
       // The answers of a person() in flow share one array of choices: once a round is enough.
       const seen = new Set<unknown>();
@@ -212,13 +221,13 @@ describe('dialogue', () => {
         const ctx = rpg.dialogue.context(npc);
         for (const [nid, node] of Object.entries(d.nodes)) {
           const at = `${d.id}/${nid}`;
-          expect(() => (typeof node.text === 'function' ? node.text(ctx) : node.text), at).not.toThrow();
+          attempt(at, () => (typeof node.text === 'function' ? node.text(ctx) : node.text));
           if (seen.has(node.choices)) continue;
           seen.add(node.choices);
           for (const ch of node.choices ?? []) {
-            expect(() => (typeof ch.text === 'function' ? ch.text(ctx) : ch.text), at).not.toThrow();
-            expect(() => ch.if?.(ctx), at).not.toThrow();
-            expect(() => ch.enabled?.(ctx), at).not.toThrow();
+            attempt(at, () => (typeof ch.text === 'function' ? ch.text(ctx) : ch.text));
+            attempt(at, () => ch.if?.(ctx));
+            attempt(at, () => ch.enabled?.(ctx));
           }
         }
         for (const n of d.npcs) {
@@ -226,8 +235,8 @@ describe('dialogue', () => {
           // A dialogue may decline (empty entry: the NPC's next dialogue speaks), e.g. the watch's brawl questions.
           if (!d.start(rpg.dialogue.context(who))) continue;
           const v = rpg.dialogue.start(who, { dialogueId: d.id, name: 'Citizen' });
-          expect(v, `${d.id} starts for ${n}`).toBeTruthy();
-          expect(d.nodes[v!.nodeId], `${d.id} start node`).toBeTruthy();
+          if (!v) threw.push(`${d.id} does not start for ${n}`);
+          else if (!d.nodes[v.nodeId]) threw.push(`${d.id}: no start node ${v.nodeId}`);
           rpg.dialogue.end();
         }
       }
@@ -239,6 +248,7 @@ describe('dialogue', () => {
         render();
       }
     }
+    expect(threw.slice(0, 20)).toEqual([]);
     const complaints = [...warn.mock.calls, ...error.mock.calls].map((c) => String(c[0])).filter((m) => m.startsWith('[dialogue]'));
     expect(complaints).toEqual([]);
   });
@@ -259,7 +269,7 @@ describe('NPCs', () => {
     expect(npcs.length).toBeGreaterThanOrEqual(45);
     for (const n of npcs) {
       const a = n.appearance;
-      expect(a.height, n.id).toBeGreaterThan(1.3);
+      expect(a.height, n.id).toBeGreaterThan(a.age === 'child' ? 0.95 : 1.3);
       expect(a.height, n.id).toBeLessThan(1.95);
       expect(a.garments.length, n.id).toBeGreaterThan(0);
       expect(a.skin, n.id).toMatch(/^#[0-9a-f]{6}$/i);

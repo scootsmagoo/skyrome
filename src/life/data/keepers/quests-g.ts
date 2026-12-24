@@ -54,7 +54,7 @@ export default defineLife({
       member: 0,
       name: 'Lucius Septimius',
       title: 'Oil-dealer',
-      barks: ['Oil from the best press in Latium! Honest weight, honest price!', 'Taste it! No, taste it again. Now buy it.'],
+      barks: ['Smell that! That’s Venafrum!', 'Taste it! Go on, taste it again!', 'It’s a full measure! Who says it isn’t?'],
       shop: {
         vendor: 'macellarius',
         stock: [
@@ -70,17 +70,17 @@ export default defineLife({
           price: 2 * AS,
           gate: { flag: 'septimius-at-cost' },
           effects: [{ kind: 'give', item: 'olivae' }],
-          result: ['(He fills it to the rim, twice over, and does not look at the sky.) At cost, as I swore. Not a quadrans more.', '(He weighs it in his hand, as if Mercury were watching, and tops it up.) There. Honest.'],
+          result: ['There, that’s over the top, look, it’s running down my arm. Is he watching, do you think?', 'At cost. That’s what I paid for it, I swear. Not out loud, though. I’ve stopped doing that out loud.'],
         },
       ],
       talk: {
-        greet: '(A round man with oil to the elbows, wiping his hands on his apron.) Salve, citizen! Lucius Septimius, oil of the best press in Latium, olives from Venafrum, honest weight, honest price. Taste and see.',
+        greet: 'Come in, come in, smell that! That’s Venafrum, that is. I know the tree! I’ve met the man who owns the tree!', bye: 'Goodbye.',
         topics: [
-          { ask: 'Where does the oil come from?', say: 'Venafrum, mostly, and the hills above Tibur. Up the river in jars, down the Via Salaria in carts. Spanish oil is cheaper and tastes of the boat.' },
-          { ask: 'What do the aediles say about the Boarium?', say: 'The aediles? (He wipes his hands again.) The aediles are honest men. They have wives to feed. Do not ask me about aediles, citizen. Ask me about oil.' },
-          { ask: 'The Mercuralia: do you go to Mercury’s spring?', say: 'Every year! A man would be mad not to. Laurel and a jar, and a few words of explanation to the god. One hopes he is a patient listener.' },
+          { ask: 'Where does the oil come from?', say: 'Venafrum, in the hills. There’s Spanish next door, it’s cheaper, I won’t say a word against it. Have you smelled it? It smells of boat.' },
+          { ask: 'Do the aediles check your measures?', say: 'Why? Who’s asking? Is he here? He’s a lovely man, Naevius. He never tells you when he’s coming, that’s all, but somebody always shouts.' },
+          { ask: 'Do you go to Mercury’s spring on the Ides?', say: 'Every year! We all go. You tell him about it, you splash yourself, and that’s it, it’s gone. I take a jar. My brother takes a cart.' },
         ],
-        news: 'What is the talk in the cattle market?',
+        news: 'What are they saying in the cattle market?',
       },
       period: 'Oil merchants and their measures (Pompeii, CIL IV; the aediles’ standard weights and measures) [A]; Ovid, Fasti 5.673-692, the merchant at Mercury’s spring [A]. The fraud is invented [G]',
     },
@@ -96,8 +96,8 @@ export default defineLife({
       // The Mercuralia, from the first light to the third hour; the festival gate holds only on the Ides itself.
       gate: { festival: 'fest-mercuralia' },
       open: [{ from: 'h1', to: 'h3' }],
-      closedText: 'The water runs on, but the merchants have gone home, and the laurel with them.',
-      intro: ['A queue of merchants with jars and branches of laurel, and the water running over the stone. Everyone is talking at once in low voices, as if a bargain were being struck with somebody who was not quite there.'],
+      closedText: 'They’ve all gone back to their shops. There’s laurel all over the ground.',
+      intro: ['There’s a queue. Everybody in it has a branch of laurel, and most of them are moving their lips.'],
       options: [
         {
           id: 'sprinkle',
@@ -106,8 +106,8 @@ export default defineLife({
           daily: true,
           effects: [{ kind: 'skillXp', skill: 'religio', amount: 25 }, { kind: 'pietas', amount: 2 }],
           result: [
-            'You dip the laurel, shake it over your head and over your purse, and say what you are sorry for. Not out loud. The god, they say, can hear a thought as well as a prayer.',
-            'The water is cold. It runs down your neck. Whatever the god thinks, the sprinkling is done: past lies washed away, and the future ones, as the merchants say, left to his discretion.',
+            'You dip the laurel and shake it over your head. It’s very cold. The man behind you says that you’ve missed your purse.',
+            'You tell him about it, quietly. The woman next to you stops praying to listen.',
           ],
         },
       ],

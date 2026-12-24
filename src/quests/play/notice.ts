@@ -19,6 +19,9 @@ export const NOTICED = 100;
 export const DECAY = 15;
 /** Street manners: less than this a second is just somebody behind you. */
 export const STREET_FLOOR = 7;
+/** Somebody who has stopped to look behind him makes out this much by night, and this far (m): the street has its lamps. */
+export const KEEN_LIGHT = 0.7;
+export const KEEN_RANGE = 24;
 /** This far above his head he doesn't look (m). */
 export const HIGH = 3;
 
@@ -44,6 +47,8 @@ export interface NoticeInput {
   stealth: number;
   /** He carries a light himself: he sees 18 m at night instead of 12. */
   hisLight?: boolean;
+  /** He has stopped to look who is there (by night he sees more than in passing). */
+  keen?: boolean;
   /** Metres the player is above him. */
   above?: number;
   /** The player carries something that people look at. */
@@ -67,9 +72,10 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export function visualRate(i: NoticeInput): number {
   if (!i.sight || i.asleep) return 0;
   const skill = 1 - Math.min(100, Math.max(0, i.stealth)) / 200;
-  const v = i.light * (i.sneaking ? 0.5 : 1) * VISUAL[i.gait] * (i.crowd ? (i.blend ? 0.4 : 0.6) : 1) * skill * (i.conspicuous ? 1.5 : 1) * Math.max(0, i.visibility ?? 1);
+  const light = i.keen ? Math.max(i.light, KEEN_LIGHT) : i.light;
+  const v = light * (i.sneaking ? 0.5 : 1) * VISUAL[i.gait] * (i.crowd ? (i.blend ? 0.4 : 0.6) : 1) * skill * (i.conspicuous ? 1.5 : 1) * Math.max(0, i.visibility ?? 1);
   const a = i.angle <= 0.698 ? 1 : i.angle <= 1.396 ? 0.5 : 0.15;
-  const range = i.night ? (i.hisLight ? 18 : 12) : 25;
+  const range = i.night ? (i.keen ? KEEN_RANGE : i.hisLight ? 18 : 12) : 25;
   const p = clamp01(1 - i.distance / range) ** 2;
   return 100 * v * a * p * ((i.above ?? 0) >= HIGH ? 0.2 : 1);
 }

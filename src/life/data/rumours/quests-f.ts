@@ -16,7 +16,7 @@ export default defineLife({
       boards: ['board-forum'],
       hook: 'misc-hilara',
       latin: 'CANIS · MOLOSSA · AVFVGIT',
-      text: 'Lost: a Molossian bitch named Hilara, with a bronze bulla at her neck, answering to nothing, gone since the eighth day before the Ides of May. Bring her to Tryphon the barber, in the shops of the Basilica Paulli, and have twenty sesterces.',
+      text: 'Lost, since the eighth day before the Ides: Hilara, a Molossian. She is very big and has a bronze locket. She does not come when called. Twenty sesterces, from Tryphon the barber, in the shops of the Basilica Paulli.',
       period: 'Lost-and-found notices painted on walls [A, Pompeii]; Molossian hounds [A]; this notice [G]',
     },
     {
@@ -24,7 +24,7 @@ export default defineLife({
       kind: 'talk',
       districts: ['dist-forum-romanum'],
       hook: 'misc-hilara',
-      text: 'Tryphon the barber has a lost dog on his mind: a Molossian bitch called Hilara, the aedile’s man’s. Twenty sesterces to whoever fetches her. She answers to nothing, he says, which is how you know she’s a dog.',
+      text: 'Tryphon’s lost that dog. Well, it’s not his, it’s a customer’s, but he’s the one telling everybody. Twenty sesterces! For a dog that ate my hat!',
       period: '[G]',
     },
     {
@@ -33,7 +33,7 @@ export default defineLife({
       districts: ['dist-circus-maximus'],
       gate: { questRunning: 'misc-hilara' },
       weight: 4,
-      text: 'A big Molossian with a bronze bulla runs with the stray pack behind the starting gates. Only at dusk, mind. By day they’re under the arches, asleep, and the stable-lads throw things.',
+      text: 'There’s a big dog comes into the yard behind the starting gates at dusk. She’s got a locket on. The lad with the buckets is feeding her, and he thinks nobody knows.',
       period: '[G]',
     },
     // ---------------------------------------------------------------- Q2. The Bronze Pot
@@ -42,16 +42,16 @@ export default defineLife({
       kind: 'notice',
       boards: ['board-forum', 'board-subura'],
       hook: 'misc-urna-aenea',
-      latin: 'VRNA · AENEA · PEREIT · DE · TABERNA',
+      latin: 'VRNA · AENIA · PEREIT · DE · TABERNA',
       text: 'A bronze pot has gone from this shop, in the Vicus Tuscus. Whoever brings it back gets 65 sesterces; whoever hands over the thief, 20 more. Ask for Primus the coppersmith.',
-      period: 'A real Pompeian notice, “Urna aenea pereit de taberna”, CIL IV 64 [A, Pompeii]; the shop and the name [G]',
+      period: 'A real Pompeian notice, “Urna aenia pereit de taberna”, CIL IV 64 [A, Pompeii]; the shop and the name [G]',
     },
     {
       id: 'rum.quests-f.pot-talk',
       kind: 'talk',
       districts: ['dist-velabrum-boarium', 'dist-forum-romanum'],
       hook: 'misc-urna-aenea',
-      text: 'Primus the coppersmith in the Vicus Tuscus has lost a bronze pot out of his own shop. Sixty-five sesterces for it, twenty more for the thief. He suspects everyone but the apprentice, which is where I’d look first.',
+      text: 'Somebody’s had a pot out of Primus’s shop. It’s the size of a boy! He goes about knocking on other people’s. He knocked on mine. I had soup in it.',
       period: '[G]',
     },
     {
@@ -60,7 +60,7 @@ export default defineLife({
       districts: ['dist-subura'],
       gate: { questDone: 'mq-01-madida-capena' },
       weight: 0.5,
-      text: 'There’s a woman who stands in a doorway off the Argiletum who will buy anything, from the afternoon on, and ask nothing. Don’t tell her I said so.',
+      text: 'There’s a woman off the Argiletum, in a doorway, afternoons. I bought a chair from her, and it was my chair.',
       period: '[G]',
     },
     // ---------------------------------------------------------------- Q3. The Bath Thief

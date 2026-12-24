@@ -132,7 +132,7 @@ class Pack implements System {
     // In the yard by day: the pack isn't there (said once).
     if (!dusk && !this.hinted && d < 14 && g.quests?.status(QUEST_ID)?.stage === 'hunt') {
       this.hinted = true;
-      g.events.emit('rpg:notify', { text: 'Scraps, flies and a smell of dog. Fuscus said the pack comes out at dusk.', kind: 'info' });
+      g.events.emit('rpg:notify', { text: 'Bones, and a smell of dog, and no dogs. Fuscus said dusk.', kind: 'info' });
     }
     if (this.built && (!dusk || d > NEAR * 2)) this.clear();
     else if (!this.built && dusk && d < NEAR) this.build(this.cx, this.cz, false);
@@ -210,7 +210,7 @@ class Pack implements System {
           g.player?.inventory?.remove(SAUSAGE, 1, { reason: 'quest' });
           g.events.emit('content:interact', { id: 'hilara-sausage' });
         } else {
-          g.events.emit('rpg:notify', { text: 'A big Molossian bitch with a bronze bulla looks at you, and at your empty hands. She wants something that smells of the cook-shop: a sausage.', kind: 'info' });
+          g.events.emit('rpg:notify', { text: 'A very big dog with a bronze locket looks at you, and then at your hands. You haven’t brought a sausage.', kind: 'info' });
         }
       },
     }) as () => void;
@@ -244,7 +244,7 @@ class Pack implements System {
     const q = this.game.quests;
     if (q?.status(QUEST_ID)?.running) {
       q.setStage(QUEST_ID, 'hunt');
-      this.game.events.emit('rpg:notify', { text: 'Hilara slips away from you, back to the pack. She will be in the yard again at dusk.', kind: 'info' });
+      this.game.events.emit('rpg:notify', { text: 'Hilara has gone back to her friends. She’ll be in the yard again at dusk.', kind: 'info' });
     }
   }
 
@@ -382,30 +382,30 @@ export default defineQuest({
   latin: 'Canis Hilara',
   category: 'misc',
   giver: TRYPHON,
-  summary: 'A Molossian bitch named Hilara has gone astray. Tryphon the barber will pay twenty sesterces to whoever brings her back.',
+  summary: 'Hilara is lost. She’s the size of a calf, so somebody must have seen her.',
   stages: {
     start: {
-      journal: 'A painted notice on the pier of the Basilica Paulli shops said a Molossian bitch named Hilara had gone astray on the eighth day before the Ides, and that Tryphon the barber would pay twenty sesterces to whoever brought her back. Dogs get lost near the Circus. I meant to ask round the starting gates.',
-      objectives: [{ id: 'ask', text: 'Ask round the Circus for a big Molossian bitch', target: { kind: 'npc', id: FUSCUS } }],
+      journal: 'There’s a notice up in the Forum. A Molossian called Hilara has run away, and Tryphon the barber will give twenty sesterces for her. They feed strays at the starting gates of the Circus. I’ll ask there.',
+      objectives: [{ id: 'ask', text: 'Ask about a big lost dog at the starting gates of the Circus', short: 'Ask about the dog at the Circus', target: { kind: 'npc', id: FUSCUS } }],
       next: 'hunt',
     },
     hunt: {
-      journal: 'Fuscus, the stable-lad at the Inn at the Starting Gates, said a big Molossian with a bronze bulla runs with the stray pack in the yard behind the gates, but only at dusk. She will take a sausage from a stranger, he said, and nothing else.',
+      journal: 'Fuscus carries the buckets at the starting gates. He says she comes into the yard at dusk with three others. She doesn’t come if you call. She comes for sausage.',
       objectives: [
-        { id: 'find', text: 'Find the stray pack behind the starting gates (11th hour to the 2nd watch)', target: { kind: 'location', id: INN } },
-        { id: 'sausage', text: 'Win Hilara over with a sausage from a cook-shop', hidden: true, target: { kind: 'location', id: INN } },
+        { id: 'find', text: 'Find the strays in the yard behind the starting gates (11th hour to the 2nd watch)', short: 'Find the strays, at dusk', target: { kind: 'location', id: INN } },
+        { id: 'sausage', text: 'Hold out a sausage from a cook-shop', hidden: true, target: { kind: 'location', id: INN } },
       ],
       onEnter: (q) => {
         setup(q);
       },
     },
     follow: {
-      journal: 'I held out a sausage and Hilara took it, then took me: she trotted after me as though she had never been anywhere else. Now to Tryphon, in the shops of the Basilica Paulli.',
-      objectives: [{ id: 'bring', text: 'Bring Hilara to Tryphon the barber (stay within 40 m)', target: { kind: 'npc', id: TRYPHON } }],
+      journal: 'She’s had the sausage, and now she’s coming too. I mustn’t run. Tryphon’s in the shops of the Basilica Paulli.',
+      objectives: [{ id: 'bring', text: 'Bring Hilara to Tryphon the barber, and don’t run', short: 'Bring Hilara to Tryphon', target: { kind: 'npc', id: TRYPHON } }],
       onEnter: setup,
     },
     done: {
-      journal: 'Tryphon took Hilara’s great head in both hands and told her what he thought of her. Then he paid me the twenty sesterces and said my shaves were free for as long as his razor held.',
+      journal: 'Hilara’s home. I got twenty sesterces, and free shaves from Tryphon for life. I’ve seen his customers’ chins.',
       onEnter: (q) => {
         q.setFlag('hilara-returned', true);
         dropPack(q.game);

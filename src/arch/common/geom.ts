@@ -439,63 +439,73 @@ export function gridSurface(
   P: (a: number, b: number, out: THREE.Vector3) => THREE.Vector3,
   opts: { flip?: boolean; uv?: (a: number, b: number) => V2 } = {},
 ): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const uv: number[] = [];
-  const p0 = new THREE.Vector3();
-  const pa = new THREE.Vector3();
-  const pb = new THREE.Vector3();
-  const da = new THREE.Vector3();
-  const db = new THREE.Vector3();
-  const n = new THREE.Vector3();
-  const epsA = Math.abs(as[as.length - 1] - as[0]) * 1e-4 || 1e-4;
-  const epsB = Math.abs(bs[bs.length - 1] - bs[0]) * 1e-4 || 1e-4;
-  // Normal at (a, b): one-sided differences taken towards the quad interior (ta, tb are the
-  // neighbouring samples), each oriented along the sample order so the result matches the winding.
-  const normalAt = (a: number, b: number, ta: number, tb: number, oa: number, ob: number) => {
-    P(a, b, p0);
-    P(a + Math.sign(ta - a) * epsA, b, pa);
-    P(a, b + Math.sign(tb - b) * epsB, pb);
-    da.subVectors(pa, p0).multiplyScalar(oa);
-    db.subVectors(pb, p0).multiplyScalar(ob);
-    n.crossVectors(da, db);
-    if (opts.flip) n.negate();
-    const l = n.length();
-    if (l < 1e-12) n.set(0, 1, 0);
-    else n.divideScalar(l);
-    return n;
+  const na = as.length, nb = bs.length;
+  const quads = Math.max(0, na - 1) * Math.max(0, nb - 1);
+  const pos = new Float32Array(quads * 18), nor = new Float32Array(quads * 18), uv = new Float32Array(quads * 12);
+  const epsA = Math.abs(as[na - 1] - as[0]) * 1e-4 || 1e-4;
+  const epsB = Math.abs(bs[nb - 1] - bs[0]) * 1e-4 || 1e-4;
+  // The point at every sample, and how it moves from there one way and the other along a and along b (one-sided
+  // differences, each oriented along the sample order so the normal matches the winding): 5 calls of P a sample, where a
+  // corner at a time took 24 a quad.
+  const at = new Float64Array(na * nb * 3), st = new Float64Array(na * nb * 2);
+  const da = [new Float64Array(na * nb * 3), new Float64Array(na * nb * 3)], db = [new Float64Array(na * nb * 3), new Float64Array(na * nb * 3)];
+  const p = new THREE.Vector3();
+  const diff = (out: Float64Array, k: number, a: number, b: number, o: number) => {
+    P(a, b, p);
+    out[k] = (p.x - at[k]) * o;
+    out[k + 1] = (p.y - at[k + 1]) * o;
+    out[k + 2] = (p.z - at[k + 2]) * o;
   };
-  const emit = (a: number, b: number, ta: number, tb: number, oa: number, ob: number) => {
-    P(a, b, p0);
-    pos.push(p0.x, p0.y, p0.z);
-    const nn = normalAt(a, b, ta, tb, oa, ob);
-    nor.push(nn.x, nn.y, nn.z);
-    const t = opts.uv ? opts.uv(a, b) : ([a / UV_METERS, b / UV_METERS] as V2);
-    uv.push(t[0], t[1]);
-  };
-  for (let j = 0; j < bs.length - 1; j++) {
-    const b0 = bs[j];
-    const b1 = bs[j + 1];
-    for (let i = 0; i < as.length - 1; i++) {
-      const a0 = as[i];
-      const a1 = as[i + 1];
-      // A(a0,b0) B(a0,b1) C(a1,b1) D(a1,b0); the face normal is (towards a1) × (towards b1),
-      // which matches triangles (A,D,C) and (A,C,B).
-      const tri = (pa0: number, pb0: number) => {
-        const nearA = pa0 === a0;
-        const nearB = pb0 === b0;
-        emit(pa0, pb0, nearA ? a1 : a0, nearB ? b1 : b0, nearA ? 1 : -1, nearB ? 1 : -1);
-      };
-      if (!opts.flip) {
-        tri(a0, b0), tri(a1, b0), tri(a1, b1);
-        tri(a0, b0), tri(a1, b1), tri(a0, b1);
-      } else {
-        tri(a0, b0), tri(a0, b1), tri(a1, b1);
-        tri(a0, b0), tri(a1, b1), tri(a1, b0);
-      }
+  for (let j = 0; j < nb; j++)
+    for (let i = 0; i < na; i++) {
+      const a = as[i], b = bs[j], c = j * na + i, k = c * 3;
+      P(a, b, p);
+      at[k] = p.x;
+      at[k + 1] = p.y;
+      at[k + 2] = p.z;
+      // [0]: seen from the quad after this sample, [1]: from the one before.
+      if (i < na - 1) diff(da[0], k, a + Math.sign(as[i + 1] - a) * epsA, b, 1);
+      if (i > 0) diff(da[1], k, a + Math.sign(as[i - 1] - a) * epsA, b, -1);
+      if (j < nb - 1) diff(db[0], k, a, b + Math.sign(bs[j + 1] - b) * epsB, 1);
+      if (j > 0) diff(db[1], k, a, b + Math.sign(bs[j - 1] - b) * epsB, -1);
+      const t = opts.uv ? opts.uv(a, b) : null;
+      st[c * 2] = t ? t[0] : a / UV_METERS;
+      st[c * 2 + 1] = t ? t[1] : b / UV_METERS;
     }
-  }
-  return makeGeometry(pos, nor, uv);
+  let v = 0;
+  const emit = (i: number, j: number, sa: 0 | 1, sb: 0 | 1) => {
+    const c = j * na + i, k = c * 3, A = da[sa], B = db[sb];
+    let x = A[k + 1] * B[k + 2] - A[k + 2] * B[k + 1], y = A[k + 2] * B[k] - A[k] * B[k + 2], z = A[k] * B[k + 1] - A[k + 1] * B[k];
+    if (opts.flip) ((x = -x), (y = -y), (z = -z));
+    const l = Math.sqrt(x * x + y * y + z * z);
+    const o = v * 3;
+    pos[o] = at[k];
+    pos[o + 1] = at[k + 1];
+    pos[o + 2] = at[k + 2];
+    if (l < 1e-12) nor[o + 1] = 1;
+    else {
+      const f = 1 / l;
+      nor[o] = x * f;
+      nor[o + 1] = y * f;
+      nor[o + 2] = z * f;
+    }
+    uv[v * 2] = st[c * 2];
+    uv[v * 2 + 1] = st[c * 2 + 1];
+    v++;
+  };
+  for (let j = 0; j < nb - 1; j++)
+    for (let i = 0; i < na - 1; i++) {
+      // A(i, j) B(i, j+1) C(i+1, j+1) D(i+1, j); the face normal is (towards i+1) × (towards j+1),
+      // which matches triangles (A,D,C) and (A,C,B).
+      const A = () => emit(i, j, 0, 0), B = () => emit(i, j + 1, 0, 1), C = () => emit(i + 1, j + 1, 1, 1), D = () => emit(i + 1, j, 1, 0);
+      if (!opts.flip) (A(), D(), C(), A(), C(), B());
+      else (A(), B(), C(), A(), C(), D());
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
 }
 
 /** n+1 evenly spaced values from a to b. */

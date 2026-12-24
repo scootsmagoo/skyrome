@@ -54,7 +54,7 @@ const BRIDGEHEAD = { x: -294, z: 79.8 };
 export const items: ItemDef[] = [
   {
     id: AMULET, name: 'Daos’ Syrian Amulet', latin: 'amuletum Syrium', type: 'misc', slot: 'neck', weight: 0.05, value: 0, questItem: true, icon: '◎', equipFlags: ['amulet'],
-    description: 'A little disc of black stone on a cord, cut with a many-rayed god of the Orontes whom Daos calls only “the god”. He wore it through the fever. Worn, it turns aside a bad omen and a curse tablet.',
+    description: 'A flat black stone on a cord, with a god from Daos’ home cut on it. He had it on all through the fever. Worn, it turns aside a bad omen and a curse tablet.',
     tags: ['amulet'],
   },
 ];
@@ -92,7 +92,7 @@ function clearSteward(q: QuestContext) {
 
 /** Steward and men are down to the quest: the player fists them, or is beaten. */
 function startBrawl(q: QuestContext) {
-  say(q.game, 'Stichus', 'Take him, then! Break his teeth if you must; the master pays for teeth!');
+  say(q.game, 'Stichus', 'Don’t break anything! I’d have to write it down!');
   const game = q.game as { combat?: { core?: { setHostile(a: string, b: string): void } } };
   game.combat?.core?.setHostile('daos-men', 'player');
   let spawned = 0;
@@ -103,7 +103,7 @@ function startBrawl(q: QuestContext) {
   });
   if (!spawned) {
     // No combat module in this build: two punches and they sit down hard.
-    q.notify('A few punches, and the steward’s two men sit down hard in the road.');
+    q.notify('The steward’s two men sit down in the road. They look relieved.');
     q.progress('ko', 2);
   }
 }
@@ -114,25 +114,25 @@ export default defineQuest({
   latin: 'Servus Aesculapii',
   category: 'misc',
   giver: DAOS,
-  summary: 'A sick slave was left on the Tiber Island to die. He got up. His master’s steward wants him back.',
+  summary: 'A cook was left on the Tiber Island to die, and he got better. Now they want him back.',
   stages: {
     start: {
-      journal: 'A notice at the Temple of Ceres said that a slave left at the temple of Aesculapius on the Tiber Island to die had recovered, and that by the edict of the deified Claudius he was free. Somebody had better tell his master’s steward that. The notice said where to find him.',
+      journal: 'There’s a notice at the Temple of Ceres. A cook was left at the temple on the Tiber Island to die, and he got better, and by law that makes him free. He’s asking for people who saw him arrive.',
       objectives: [{ id: 'daos', text: 'Find Daos on the Tiber Island, by the temple of Aesculapius', target: { kind: 'npc', id: DAOS } }],
       next: 'proofs',
     },
     proofs: {
-      journal: 'Daos was an old Syrian cook. His master’s household left him on the island when the fever took him, with a purse for the god’s fee and not a word after. He lived. Now the steward, Stichus, would come to the Fabrician Bridge at the third hour to take him back. By Claudius’s edict a slave left to die at the god’s house is free if he recovers, but an edict needs witnesses. I needed two of three: the temple attendant, a fellow patient, and the carter who brought him.',
+      journal: 'Daos cooked for one house for forty years. When he caught a fever they left him here on the doorstep. Now Stichus, the steward, is coming to the bridge at the third hour to fetch him home. If two people say they saw him left, he’s free. Philo at the temple, Cleon in the porch and Bato the carter all saw it.',
       objectives: [
-        { id: 'proofs', text: 'Gather two witnesses: the temple attendant, a fellow patient, the carter at the bridge', count: 2, target: { kind: 'location', id: 'island-attendant' } },
+        { id: 'proofs', text: 'Find two people who saw Daos left: Philo at the temple, Cleon in the porch, Bato at the bridge', short: 'Find two who saw Daos left', count: 2, target: { kind: 'location', id: 'island-attendant' } },
       ],
       next: 'bridge',
     },
     bridge: {
-      journal: 'I had two witnesses’ word. At the third hour the steward would be on the Fabrician Bridge with two men to collect Daos.',
+      journal: 'I’ve got two who’ll say what they saw. Stichus will be on the Fabrician Bridge at the third hour with two men.',
       objectives: [
-        { id: 'face', text: 'Face the steward on the Fabrician Bridge at the third hour (about 07:15 to 09:30)', target: { kind: 'location', id: 'pons-fabricius' } },
-        { id: 'more', text: 'A third witness would make him easier to persuade', optional: true, target: { kind: 'location', id: 'island-patients' } },
+        { id: 'face', text: 'Face the steward on the Fabrician Bridge at the third hour (about 07:15 to 09:30)', short: 'Face the steward on the Fabrician Bridge', target: { kind: 'location', id: 'pons-fabricius' } },
+        { id: 'more', text: 'Three would be better than two', short: 'Find a third', optional: true, target: { kind: 'location', id: 'island-patients' } },
       ],
       onEnter: (q) => {
         if (proofsOf(q).length >= 3) q.completeObjective('more');
@@ -140,20 +140,20 @@ export default defineQuest({
       },
     },
     fight: {
-      journal: 'The steward had a better answer than any edict: two large men. I put my hand to my belt and then took it away again. Fists, then. Nobody dies for a cook.',
+      journal: 'Stichus says the cook’s on his list. So it’s his two men, with fists. Neither of them looks very keen.',
       objectives: [{ id: 'ko', text: 'Knock out or make yield the steward’s two men (fists)', count: 2, target: { kind: 'location', id: 'pons-fabricius' } }],
       onEnter: (q) => startBrawl(q),
       next: 'report',
     },
     report: {
-      journal: 'Stichus gave way. Daos belongs to nobody but himself, and to the god. All that was left was to tell him.',
+      journal: 'Stichus has gone home without the cook. Somebody should tell the cook.',
       objectives: [{ id: 'free', text: 'Tell Daos he is free', target: { kind: 'npc', id: DAOS } }],
       onEnter: (q) => {
         clearSteward(q);
       },
     },
     done: {
-      journal: 'Daos wept, which embarrassed us both, and then he took the little black stone off his neck and put it in my hand. “For the road,” he said. “The god keeps what he is given.” I wear it on a cord. He was cooking again, he said, but for himself.',
+      journal: 'Daos is free. He gave me the stone he’d worn all through the fever and went straight into the temple kitchen to take a lid off something.',
       onEnter: (q) => {
         q.game.devotion?.gainPietas(5);
         q.giveReward({ items: [{ id: AMULET }], reputation: [{ faction: 'plebs', amount: 3 }], skills: [{ id: 'rhetoric', amount: 10 }] });
@@ -161,7 +161,7 @@ export default defineQuest({
       end: 'complete',
     },
     fail: {
-      journal: 'Steel on the Fabrician Bridge, and a man down who should not have been. The steward took Daos by the arm while I was still explaining. The god’s house cannot protect a man from a crime in the road.',
+      journal: 'It went wrong on the bridge. A man’s dead over it, and Daos has to go home with them.',
       onEnter: (q) => clearSteward(q),
       end: 'fail',
     },
@@ -208,7 +208,7 @@ export default defineQuest({
       if (isPlayer(e.victimId)) {
         // Beaten senseless on the bridge: they leave you in the road; come back another day.
         if (q.stage === 'fight') {
-          q.notify('They left you lying in the road. The steward will be back at the third hour.');
+          q.notify('They left you lying in the road. Stichus will be back at the third hour.');
           q.setStage('bridge');
         }
         return;
@@ -226,7 +226,7 @@ export default defineQuest({
       if (isPlayer(e.actorId)) {
         const inv = q.game.player?.inventory;
         if (inv) inv.spendDenarii(Math.round(inv.denarii * 0.1 * 16) / 16);
-        q.notify('They left you lying in the road. The steward will be back at the third hour.');
+        q.notify('They left you lying in the road. Stichus will be back at the third hour.');
         return q.setStage('bridge');
       }
       if (beatFoe(q, 'foes', e.actorId, MEN)) q.progress('ko');

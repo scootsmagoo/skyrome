@@ -406,12 +406,12 @@ const names: QuestStageDef = {
   journal:
     'His name’s Malchus. He sells pepper, and he’d like to be friends. There’s one sack I wasn’t to sit on. He pays five hundred to somebody he calls the Lion, and it goes down as presents.',
   objectives: [
-    { id: 'malchus', text: 'Find out what’s in the sack you weren’t to sit on', target: { kind: 'npc', id: MALCHUS } },
+    { id: 'malchus', text: 'Find out what’s in the sack you weren’t to sit on', short: 'See what’s in Malchus’s sack', target: { kind: 'npc', id: MALCHUS } },
     { id: 'chaldaean', text: 'See Malchus’s astrologer, on the Clivus Victoriae', hidden: true, target: { kind: 'location', id: 'asclepiodotus-door' } },
     { id: 'cipher', text: 'Show Gemellus the star table', hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } },
     { id: 'lion', text: 'Find out who the Lion is', target: { kind: 'npc', id: 'npc-pudens' } },
     { id: 'cave', text: 'Ask Cassius Ursus, in the cave under the Subura', hidden: true, target: { kind: 'location', id: 'mithraeum-door' } },
-    { id: 'box', text: 'Mardonius has had your bag out three times. See where he sleeps, in the couriers’ barracks', optional: true, hidden: true, target: { kind: 'location', id: 'peregrina-barracks-door' } },
+    { id: 'box', text: 'Mardonius has had your bag out three times. See where he sleeps, in the couriers’ barracks', short: 'See where Mardonius sleeps', optional: true, hidden: true, target: { kind: 'location', id: 'peregrina-barracks-door' } },
     { id: 'lamp', text: 'Take the lamp home to Fuscus', optional: true, hidden: true, target: LAMP_SHOP_TARGET },
     { id: 'forty', text: 'Ask Gemellus about the forty', optional: true, hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } },
     { id: 'supper', text: 'Be home for supper, at the lamp shop, when it gets dark', optional: true, target: LAMP_SHOP_TARGET },
@@ -440,7 +440,7 @@ const feast: QuestStageDef = {
   journal:
     'It was Mardonius. He had the back corner of the bier, on the right, with the nail in it. He and the pepper man and the astrologer have supper together in a cave under the Subura, when it’s dark, with a lot of soldiers. I can go if I behave.',
   objectives: [
-    { id: 'feast', text: 'Go down to the cave under the Subura when it’s dark', target: { kind: 'location', id: 'mithraeum-door' } },
+    { id: 'feast', text: 'Go down to the cave under the Subura when it’s dark', short: 'Go down to the cave when it’s dark', target: { kind: 'location', id: 'mithraeum-door' } },
     { id: 'rite', text: 'Take your place on the bench, and do what the others do', hidden: true, target: { kind: 'location', id: 'mithraeum-door' } },
     { id: 'confront', text: 'Speak to Mardonius', hidden: true, target: { kind: 'npc', id: MARDONIUS } },
   ],

@@ -33,6 +33,7 @@ export function questViewFrom(q: EngineQuestView, npcName?: (id: string) => stri
     .map((o) => ({
       id: o.id,
       text: o.text,
+      short: o.short,
       done: o.done,
       optional: o.optional || undefined,
       count: o.needed > 1 ? o.needed : undefined,

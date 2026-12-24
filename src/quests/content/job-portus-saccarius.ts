@@ -37,7 +37,7 @@ const DOOR = stationTarget(ST_HORREUM, { member: 0 });
 
 const take = (n: number, journal: string): JobStep => ({
   id: `take${n}`,
-  text: n === 1 ? 'Shoulder an amphora from the heap by the tally clerk' : 'Fetch the next amphora from the quay',
+  text: n === 1 ? 'Pick up a jar from the heap beside Thallus' : 'Fetch the next jar from the quay',
   target: HEAP,
   done: { use: 'act.portus.amphorae' },
   journal,
@@ -45,7 +45,7 @@ const take = (n: number, journal: string): JobStep => ({
 
 const carry = (n: number, journal: string): JobStep => ({
   id: `carry${n}`,
-  text: `Carry the amphora to Daphnus at the storeroom door (${n} of 3)`,
+  text: `Carry the jar to Daphnus at the storeroom door (${n} of 3)`,
   target: DOOR,
   done: { deliver: { item: AMPHORA, count: 1, to: 'keeper-portus-horrearius' } },
   give: [{ item: AMPHORA, count: 1 }],
@@ -57,7 +57,7 @@ export default defineJob(
     id: JOB_ID,
     title: 'Porter at the River Port',
     latin: 'Saccarius',
-    summary: 'Carry three amphorae of oil from the quay to the storeroom door for Thallus, the tally clerk of the river port.',
+    summary: 'Three jars of oil, from the quay to the storeroom door. Twelve asses.',
     giver: 'keeper-portus-tabularius',
     // Offered while Thallus is at his post (the port's working day); after the opening (defineJob).
     offer: {},
@@ -66,17 +66,17 @@ export default defineJob(
     limitHours: 6,
     pay: 12 * AS,
     steps: [
-      take(1, 'Thallus, the tally clerk at the river port, took me on as a porter: three amphorae of Spanish oil from the barge to the storeroom door, twelve asses for the lot.'),
-      carry(1, 'I got the first amphora onto my shoulder. It weighed as much as a child, and I could only walk with it.'),
-      take(2, 'Daphnus the storekeeper took the first jar at the door and scratched a line on his tablet. Two more were waiting on the quay.'),
-      carry(2, 'The second amphora went up onto my shoulder. My back had already made up its mind about the work.'),
-      take(3, 'Two jars in. Thallus watched me walk back for the last one and made a note of his own.'),
-      carry(3, 'The last amphora. The quay seemed longer than it had in the morning.'),
+      take(1, 'Thallus counts the jars at the river port. He’ll pay me twelve asses to carry three of them across to Daphnus. He says I’m not to talk to him while I do it.'),
+      carry(1, 'It’s on my shoulder. I can walk with it. I can’t do anything else with it.'),
+      take(2, 'That’s one. Two more on the quay.'),
+      carry(2, 'The second one’s heavier. Thallus says they’re all the same.'),
+      take(3, 'That’s two. Thallus thinks it’s one.'),
+      carry(3, 'The last one. Somebody’s made the quay longer.'),
     ],
     period: 'Saccarii at the river ports [A]; a labourer’s wage of about 12 asses a day [P]',
   },
   {
-    done: 'Daphnus counted three jars in, Thallus counted three jars out, and for once the numbers agreed. I was paid twelve asses.',
-    failed: 'I left the oil half carried, and Thallus found someone else’s shoulders. Nobody pays for half a load.',
+    done: 'Three jars. Thallus says three and Daphnus says three, and they both looked at me as if I’d done something. Twelve asses.',
+    failed: 'I didn’t finish the jars. Thallus has got the flute-player to do it.',
   },
 );

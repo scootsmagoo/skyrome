@@ -25,6 +25,8 @@ export interface ThingSpec {
   /** Height of the prompt above the ground (m). */
   height?: number;
   reach?: number;
+  /** A small lamp standing on it (the thing's own metres), lit from dusk to dawn; one of the pool's lights, never a new one. */
+  lamp?: { x: number; y: number; z: number };
   use: (game: Game) => void;
 }
 
@@ -41,6 +43,15 @@ export function placeThing(game: Game, spec: ThingSpec) {
     obj.rotation.y = spec.heading ?? 0;
     game.scene.add(obj);
     undo.push(() => obj.removeFromParent());
+  }
+  if (spec.lamp) {
+    const h = spec.heading ?? 0;
+    const { x, y, z } = spec.lamp;
+    const lamp = game.lights?.request?.({
+      position: { x: foot.x + x * Math.cos(h) + z * Math.sin(h), y: foot.y + y, z: foot.z - x * Math.sin(h) + z * Math.cos(h) },
+      intensity: 7, distance: 8, flicker: 0.2, night: true, glow: 0.16, priority: 1.4,
+    });
+    if (lamp) undo.push(() => lamp.remove());
   }
   const p = foot.clone().setY(foot.y + (spec.height ?? 0.8));
   if (game.interactions?.add) {

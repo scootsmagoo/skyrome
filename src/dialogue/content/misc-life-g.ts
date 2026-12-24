@@ -149,15 +149,15 @@ const curator = defineDialogue({
     },
     cToken: { speaker: 'narrator', text: 'He covers it with his hand. He looks at who is behind you, and who is behind them.', next: 'cRight' },
     cRight: {
-      text: 'It’s spelled right.',
+      text: 'Keep your voice down. It’s spelled right!',
       choices: [
         { text: 'And the real ones?', goto: 'cReal' },
         { text: 'Then why is it false?', goto: 'cReal' },
       ],
     },
     cReal: { text: 'Ours say FRVMETVM. There’s an N left out. Two hundred thousand had gone out before anybody read one.', choices: [{ text: 'Who left it out?', goto: 'cWho' }, { text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
-    cWho: { text: 'It was a very hot week.', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
-    cWhy: { text: 'And they’ll say, how can you tell?', next: 'cAsk' },
+    cWho: { text: 'My sister’s boy. He’d cut eleven that morning, and it was hot, and I’d told him to hurry! I had told him to hurry!', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
+    cWhy: { text: 'And they’ll say, how can you tell? And I’ll have to stand there and tell them!', next: 'cAsk' },
     cAsk: {
       text: 'There’s a man in the Subura with a mould who can spell. I want it. I’ll give you twenty denarii, and you needn’t say what it’s for.',
       choices: [
@@ -177,7 +177,7 @@ const curator = defineDialogue({
       ],
     },
     cLooks: { speaker: 'narrator', text: 'He fits the two halves together, and opens them, and looks inside for some time.', next: 'cWheat' },
-    cWheat: { text: 'He’s done every whisker on it.', choices: [{ text: 'Weren’t you going to break it?', goto: 'cBreak' }, { text: 'Twenty denarii.', goto: 'cBreak' }] },
+    cWheat: { text: 'Look at that. He’s done every whisker! Ours looks like a fish.', choices: [{ text: 'Weren’t you going to break it?', goto: 'cBreak' }, { text: 'Twenty denarii.', goto: 'cBreak' }] },
     cBreak: { speaker: 'narrator', text: 'He says yes. He puts it in the box with his seals, and moves the seals over to make room.', next: 'cBreak2' },
     cBreak2: { text: 'From next month, these are the real ones.', choices: [{ text: 'And everybody who has the old ones?', goto: 'cGive' }] },
     cGive: { text: 'Well, theirs will be false. Here’s your twenty.', end: true },
@@ -204,7 +204,7 @@ const curator = defineDialogue({
     cBaker: { text: 'Of course he is. Who else would want the grain?', next: 'cRufus' },
     cBack: { text: 'You wrote Ruf?', choices: [{ text: 'I wrote fur.', goto: 'cBack2' }] },
     cBack2: { speaker: 'narrator', text: 'He turns the token over. He says it under his breath one way, and then the other way.', next: 'cBack3' },
-    cBack3: { text: 'It’s easily done.', next: 'cRufusPaid' },
+    cBack3: { text: 'I did that once. On a wedding present!', next: 'cRufusPaid' },
     cRufusPaid: { text: 'I’ll let him go, then. Here’s ten. Would you mind not helping me again?', end: true },
     cAfter: { text: (c) => rotate(c, 'cAfter', ['No, that’s an old one. It’s false. I know I gave it to you.', 'There’s an N in it now. Look for the N. If there’s no N, it’s one of ours.']), end: true },
     cAfterSold: { text: 'Don’t show it to me. Is there an N in it? Just tell me.', end: true },
@@ -310,7 +310,7 @@ const caught = defineDialogue({
   priority: 85,
   start: (c) => {
     const s = stage(c, TESS);
-    if (s === 'follow') return questVar(c, TESS, 'ran') ? 'k0' : 't0';
+    if (s === 'follow' || s === 'run') return questVar(c, TESS, 'ran') ? 'k0' : 't0';
     return s === 'minted' && questVar(c, TESS, 'read') ? 'f0' : '';
   },
   nodes: {
@@ -388,6 +388,7 @@ export const crispina = defineDialogue({
 
 // ------------------------------------------------------------------ Mercury's Water: the aediles' clerk
 
+// Naevius loves a short measure and never catches one: every loaf in the street grows when he turns the corner.
 const clerk = defineDialogue({
   id: 'dlg-merc-clerk',
   npcs: [CLERK],
@@ -404,60 +405,66 @@ const clerk = defineDialogue({
   },
   nodes: {
     m0: {
-      text: '(A neat man at a trestle beside the aediles’ album, a stylus behind his ear.) Naevius, clerk to the plebeian aediles. Weights, measures, short loaves and bad fish: this is where you complain. On the Ides of May, the Mercuralia, every merchant in Rome goes to Mercury’s spring and washes his lies away. Nobody washes his measures. That is my department.',
+      text: 'You! Have you ever worked in a market? Does anybody in a market know your face? No? Oh, that’s good. That’s very good.',
       choices: [
-        { text: 'I’d like to see a measure proved. On the Ides.', goto: 'mAccept' },
-        { text: 'What do the aediles do about the Mercuralia?', goto: 'mAlbum' },
-        { text: 'Vale.', end: true },
+        { text: 'What do you want?', goto: 'mWhat' },
+        { text: 'I’m busy.', end: true },
       ],
     },
-    mAlbum: { text: 'Read the album. “Merchants, on the Ides of May, to the temple of Mercury.” The aediles order it; the god gets the credit. We get the quiet.', next: 'm0' },
-    mAccept: {
-      text: 'Come to me on the Ides, after the spring, and I will lend you the aediles’ sextarius, the true one, bronze, stamped. Ask no merchant to fill it if you do not want to lose a customer. Return it by dusk. The aediles like to know which of their merchants fear the god. It saves a great deal of walking.',
-      end: true,
+    mWhat: {
+      text: 'I check the measures. I come round the corner, and somebody shouts “Naevius!”, and every loaf in the street is suddenly the right size. Eleven years! I’ve never caught one.',
+      choices: [
+        { text: 'And they don’t know me.', goto: 'mAlbum' },
+        { text: 'Maybe they’re honest.', goto: 'mHonest', once: true },
+      ],
     },
-    mWait: { text: 'The Ides. Mercury’s spring at dawn, and my table from the third hour.', end: true },
+    mHonest: { text: 'I weighed a loaf the other day that had a stone in it. He’d heard I was coming and he’d run out of dough!', next: 'mAlbum' },
+    mAlbum: {
+      text: 'On the Ides they all go down to Mercury’s spring at dawn, to be forgiven for the year. Out loud! Stand near somebody and listen. Then come and tell me who.',
+      choices: [
+        { text: 'I’ll be there on the Ides.', goto: 'mAccept' },
+        { text: 'You want me to listen to people praying?', goto: 'mPray', once: true },
+        { text: 'No.', end: true },
+      ],
+    },
+    mPray: { text: 'I’d go myself. I went last year. They all prayed for me.', next: 'mAlbum' },
+    mAccept: { text: 'By the Capena Gate, before the third hour. Don’t mention me! If they ask you, you sell string.', end: true },
+    mWait: { text: 'It’s not the Ides yet. I’ve counted. Dawn, by the Capena Gate!', end: true },
     mSpring: {
-      text: '(He glances at the sky.) The spring? Half the Forum Boarium is there before the sun, laurel in one hand and a lie in the other.',
+      text: 'Why are you here? They’re all down there now, confessing!',
       choices: [
-        { text: 'Was Lucius Septimius at the spring?', goto: 'mTold' },
-        { text: 'Vale.', end: true },
+        { text: 'Did you hear anything yourself?', goto: 'mTold' },
+        { text: 'I’m going.', end: true },
       ],
     },
-    mTold: {
-      text: 'The oil-dealer? Since the first light, I hear, praying louder than the rest. “Wash away the short measure.” I would pay to know which short measure he means. (He pauses.) I would, as it happens. Pay, I mean. Do you want the aediles’ vessel?',
-      next: 'mClerk',
-    },
+    mTold: { text: 'Only what my wife says, she does eggs. She was next to Septimius, the oil man from the cattle market. He asked to be let off a short measure. She didn’t catch how short.', next: 'mClerk' },
     mClerk: {
-      text: 'The aediles’ sextarius. Bronze, stamped, exact. It holds what it holds.',
+      text: 'Septimius? He gave me a jar of olives at new year! It wasn’t full. I thought he’d had one.',
       choices: [
-        { text: 'Lend me the aediles’ sextarius.', goto: 'mGive' },
-        { text: 'Later.', end: true },
+        { text: 'How do I prove it?', goto: 'mGive' },
+        { text: 'I’ll come back for this.', end: true },
       ],
     },
-    mGive: { text: '(He unwraps a small bronze vessel with the aediles’ mark on its rim.) Fill it from a customer’s jar in front of other customers. Bring it back by dusk and tell me what it held.', end: true },
-    mTest: { text: 'Fill it at his stall, in front of his customers. A merchant cannot refuse the aediles’ measure, not in front of people.', end: true },
+    mGive: { text: 'With her. She’s the real one, she’s the one all the others are copied from. Have him fill her up in front of people. And don’t put her down on anything wet!', end: true },
+    mTest: { text: 'Have you done it? Is she all right? You haven’t left her with him?', end: true },
     mChoose: {
-      text: '(He sets his stylus down.) Well? What did it hold?',
+      text: 'Well? Don’t tell me. No, tell me.',
       choices: [
-        { text: 'A sixth short. Septimius’s measure is false. I’ll report him.', if: (c) => !!c.flag('merc-short'), goto: 'mReport' },
-        { text: 'I’ll deal with it another way.', end: true },
+        { text: 'He’s a sixth short.', if: (c) => !!c.flag('merc-short'), goto: 'mReport' },
+        { text: 'I haven’t finished.', end: true },
       ],
     },
-    mReport: {
-      text: 'A sixth! On oil! (He writes it on a tablet in a small, angry hand.) The aediles will seal his measures this afternoon and shut his stall for eight days. The fine is his; a tenth of it is the informer’s, by an old custom. (He counts ten denarii into your hand.)',
-      end: true,
-    },
+    mReport: { text: 'A sixth! Oh, that’s beautiful! That’s not a mistake, a sixth, you have to have a jar made! Ten denarii, that’s your part of the fine. I’m going to walk there. I’m going to walk there slowly.', end: true },
     mAfter: {
       text: (c) =>
         outcome(c, MERC) === 'done-report'
-          ? 'Septimius’s stall is sealed. The aediles are pleased; the Boarium is quiet. Quiet is the aediles’ favourite thing.'
+          ? rotate(c, 'mAfterR', ['I put the seal on it myself. He cried. I’ve still got the wax on my thumb, look.', 'My wife says I’m to stop telling people. A sixth!'])
           : outcome(c, MERC) === 'missed'
-            ? 'The Ides come round again. The god is patient. The aediles are not, but they are slow.'
-            : 'You returned the measure. It was true. That, in my trade, is the best news there is.',
+            ? 'You missed it. So did I. My wife says there was a man there who took an hour.'
+            : 'She came back dry, and you say he was honest. Well. I’m glad. I’m very glad. Septimius!',
       end: true,
     },
-    mIdle: { text: (c) => rotate(c, 'mIdle', ['Weights and measures by order of the aediles. Short measure is a fine; the fine is a tenth to the informer.', 'The album is public. The archive is not.']), end: true },
+    mIdle: { text: (c) => rotate(c, 'mIdle', ['Is that loaf yours? May I hold it? No, it’s all right. It’s a good loaf.', 'If it’s short, bring it to me. Don’t eat any first. People always eat some first.']), end: true },
   },
 });
 
@@ -468,7 +475,7 @@ const merchants = defineDialogue({
   start: () => 'w0',
   nodes: {
     w0: {
-      text: (c) => rotate(c, 'w0', ['Laurel and a jar. Cheaper than a lawyer.', 'A drop on the head and a drop on the goods, and the god goes blind for a year.', 'Wash it away, Mercury. All of it. Except the profit.']),
+      text: (c) => rotate(c, 'w0', ['I’m not finished. I’m only up to March.', 'Would you hold my laurel? I need both hands for the next one.', 'I said the fish was from today. It was from a today.']),
       end: true,
     },
   },
@@ -476,6 +483,7 @@ const merchants = defineDialogue({
 
 // ------------------------------------------------------------------ Mercury's Water: Lucius Septimius
 
+// Septimius cannot stop talking when he is frightened, and each reason he gives is a new one.
 const lucius = defineDialogue({
   id: 'dlg-merc-lucius',
   npcs: [LUCIUS],
@@ -489,55 +497,40 @@ const lucius = defineDialogue({
     return '';
   },
   nodes: {
-    lSealed: {
-      text: '(A clay seal of the aediles is stamped across the lid of his measure. Septimius sits behind it, very still, like a man at his own funeral.) Closed. By order of the aediles. Eight days. Do not look at me. Everyone looks at me.',
-      end: true,
-    },
+    lSealed: { text: 'I’m shut. Eight days. He’s been past four times this morning to look at it, and he waves.', end: true },
     l0: {
-      text: '(A round man with oil to the elbows wipes his hands on his apron.) A customer! What will it be, citizen? Oil from the best press in Latium, honest weight, honest price.',
+      text: 'Come in, come in, smell that! That’s Venafrum, that is, I know the tree! How much do you want? Have you brought something to put it in?',
       choices: [
-        { text: 'By the aediles’ leave, fill this sextarius from your measure.', if: (c) => c.hasItem(MEASURE), goto: 'lFill' },
-        { text: 'Show me your wares.', end: true, effects: (c) => c.openService('barter') },
-        { text: 'Vale.', end: true },
+        { text: 'This.', if: (c) => c.hasItem(MEASURE), goto: 'lFill' },
+        { text: 'Show me what you’ve got.', end: true, effects: (c) => c.openService('barter') },
+        { text: 'Not today.', end: true },
       ],
     },
-    lFill: {
-      text: '(He goes the colour of old wax. But the stall is full of watching customers, and an aedile’s vessel is an aedile’s vessel. He fills it from his own measure, slowly, and his hand does not shake until the end.)',
-      next: 'lShort',
-    },
-    lShort: {
-      speaker: 'player',
-      text: '(The oil stops a finger and a half below the rim. The aediles’ vessel does not lie. Septimius’s measure is a sixth short, and the whole stall has seen it.)',
-      next: 'lChoose',
-    },
+    lFill: { text: 'Of course! That’s a nice little... where did you get that? It’s got a stamp on it. No, no, I’ll fill it. One measure. Everybody can see it’s one measure.', next: 'lShort' },
+    lShort: { speaker: 'narrator', text: 'He pours in his whole measure and shakes out the last drop. The oil stops a finger and a half below the rim. The woman behind you leans over to look, and then looks at her own jar.', next: 'lChoose' },
     lChoose: {
-      text: '(Sweating.) It is the jar, citizen. The jar is chipped. A chipped jar, nothing more, a mistake any honest man could make, I am a pious man, I was at the spring this morning… What do you want?',
+      text: 'It’s the cold. Oil goes down in the cold. Or that’s a big one, they do come big. It was my mother’s, this measure! What do you want? Do you want some olives?',
       choices: [
-        { text: 'Fifteen denarii and I forget what I saw.', goto: 'lSqueezed' },
+        { text: 'Fifteen denarii, and it was the cold.', goto: 'lSqueezed' },
         {
-          text: 'Mercury heard you at the spring, Lucius. He is not a blind god.',
+          text: 'I was at the spring. I heard you tell him how short it was.',
           check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'lWarned', fail: 'lWarnFail' },
         },
-        { text: 'I am taking this to the aediles’ clerk.', goto: 'lClerk' },
-        { text: 'Show me your wares.', end: true, effects: (c) => c.openService('barter') },
-        { text: 'Vale.', end: true },
+        { text: 'I’m taking this back to Naevius.', goto: 'lClerk' },
+        { text: 'Show me what you’ve got.', end: true, effects: (c) => c.openService('barter') },
+        { text: 'I’ll think about it.', end: true },
       ],
     },
-    lSqueezed: {
-      text: '(He counts out fifteen denarii with shaking fingers, one at a time, and does not look at you.) You are no better than I am. Worse. I only cheat the customers.',
-      end: true,
-    },
-    lWarned: {
-      text: '(He looks up at the empty sky, and then at you, and the colour leaves his face.) I will fill every jar true from this day. I will sell to you at what it cost me, not a quadrans more, if you swear by Mercury not to tell. (He wets his lips.) A sixth. A sixth, and I thought nobody counts.',
-      end: true,
-    },
-    lWarnFail: { text: 'Mercury and I have an understanding. A tithe of the first jar, every year.', next: 'lChoose' },
-    lClerk: { text: 'No. Citizen, please. A sixth is… A sixth is a fine I can survive. A seal is not. (But you have already turned.)', end: true },
+    lSqueezed: { text: 'Fifteen? I only make that in... ten, eleven, that’s a bad one, sorry, fifteen. You’re not from the aediles at all, are you? You’re just like me!', end: true },
+    lWarned: { text: 'He told you? No. You heard. Did he hear? He must have, if you did! I’ll use the big one. I’ve got a big one, it’s under here. And yours at what it cost me. Is he still listening?', end: true },
+    lWarnFail: { text: 'That’s between me and him! I’ve paid for that! I gave him a whole jar. Nearly.', next: 'lChoose' },
+    lClerk: { text: 'Naevius? Oh, not Naevius. He’ll be so happy!', end: true },
   },
 });
 
 // ------------------------------------------------------------------ Free by the God's Hand: Daos
 
+// Forty years a cook: he minds the porridge here more than he minds having died.
 const daos = defineDialogue({
   id: 'dlg-daos',
   npcs: [DAOS],
@@ -554,41 +547,47 @@ const daos = defineDialogue({
   },
   nodes: {
     d0: {
-      text: '(An old man on a bench by the sleeping porch, thin as a rake, a black stone on a cord at his neck.) You are looking at me. Everyone looks at me. I am the cook who died. Forty years I cooked for the house of Aebutius Capito, and when the fever took me the master had me carried to the god’s island on a hurdle, with a purse for the god’s fee. He did not come back. Nor did I die.',
+      text: 'Taste that. No, don’t, you’ve got your health. They boil it with the lid on. I’m a cook, I was forty years a cook in one house, and I lie here and I can hear the lid.',
       choices: [
-        { text: 'And now?', goto: 'dNow' },
-        { text: 'The deified Claudius ruled that a slave left to die at the god’s house is free if he lives.', goto: 'dEdict' },
+        { text: 'How did you get here?', goto: 'dNow' },
+        { text: 'You’re free. It’s the law, if they left you here and you lived.', goto: 'dEdict' },
         { text: 'I’ll help you.', goto: 'dAccept' },
-        { text: 'Vale.', end: true },
+        { text: 'I have to go.', end: true },
       ],
     },
     dNow: {
-      text: 'Now the steward, Stichus, says I am a runaway. He will come to the bridge at the third hour with two big men, to take me home. Home! (He laughs; it turns into a cough.) I was left at the door of a god. I do not think I am anybody’s home.',
-      next: 'd0',
+      text: 'I had the fever. The master doesn’t like illness in a kitchen, so they put me on a cart and left me at the door. I was meant to die. I was going to, and then somebody brought me that.',
+      next: 'dSteward',
     },
-    dEdict: {
-      text: 'So the attendant told me. Claudius, who is a god now, or says he is. A man who can read says it is the law, and a man who can swing a fist says it is not. I would like someone to say it to the steward who can do both.',
-      next: 'd0',
-    },
+    dSteward: { text: 'Now Stichus wants me back. He’s the steward. He’s coming over the bridge at the third hour with two men, to carry me. I can walk!', next: 'd0' },
+    dEdict: { text: 'So they tell me. Claudius said it. It’s no good my saying it, I’m the cook. It wants somebody who saw me come in, and I was the only one lying down.', next: 'd0' },
     dAccept: {
-      text: 'The god keep you. Philo, the temple attendant, remembers me being brought. Cleon sleeps in the porch and saw the master’s men leave. Bato, the carter who brought me, drives from the bridge. Two will do, they say; three would be better.',
+      text: 'You want two who saw it. Philo, he looks after the temple. Cleon, in the porch, with the leg. And Bato drove the cart, he’s at the end of the bridge. Eat before you go. Not here.',
       end: true,
     },
     dWait: {
       text: (c) => {
         const n = proofs(c).length;
-        return n >= 3 ? 'Three of them! The god has a good memory. The steward comes at the third hour.' : n === 2 ? 'Two have spoken. Three would frighten the steward more. But the third hour is the third hour.' : n === 1 ? 'One. Good. Philo, Cleon, Bato: any two.' : 'Philo at the temple door, Cleon in the porch, Bato at the bridge. Any two will do.';
+        return n >= 3
+          ? 'All three? Even Bato? I threw up in his cart!'
+          : n === 2
+            ? 'That’s two. He comes to the bridge at the third hour. He’s never late. I used to do his breakfast by him.'
+            : n === 1
+              ? 'That’s one. It wants another. There’s Philo at the temple, Cleon in the porch, Bato at the bridge.'
+              : 'Philo at the temple, Cleon in the porch, Bato at the bridge. I’d come with you, but they count us at noon.';
       },
       end: true,
     },
-    dFight: { text: 'Go! Please! Fists only, citizen, I cannot bury another friend.', end: true },
+    dFight: { text: 'Not their heads! I’ve known those boys since they were on milk! Hit them lower down!', end: true },
     dFree: {
-      text: '(You tell him. He sits quite still, as if the news were a hot plate and he had been told to carry it. Then he takes the black stone from his neck and presses it into your hand.) The god keeps what he is given. And now I will cook for myself. I do not know yet what I like.',
-      end: true,
+      text: 'He’s gone? He’s just gone? What did he say about the eggs? The master has them soft, and nobody there knows how long.',
+      choices: [{ text: 'It isn’t your job now.', goto: 'dStone' }],
     },
-    dAfter: { text: (c) => rotate(c, 'dAfter', ['I cooked an egg this morning. For myself. I did not know I liked eggs.', 'The god’s house gave me my life, and you gave me my name.']), end: true },
-    dGone: { text: 'They took him, the steward’s men. The god’s house cannot keep a man from the road.', end: true },
-    dIdle: { text: (c) => rotate(c, 'dIdle', ['The god sent me out on my feet. It is something.', 'I am well. I keep telling them I am well.']), end: true },
+    dStone: { speaker: 'narrator', text: 'He thinks about that. Then he takes the black stone off his neck and puts it in your hand, and closes your fingers over it, hard, the way you’d shut a pie.', next: 'dKitchen' },
+    dKitchen: { text: 'That got me through the fever. You have it. I’m going to go in there and take the lid off.', end: true },
+    dAfter: { text: (c) => rotate(c, 'dAfter', ['They’ve given me the kitchen. Two people got up and walked this morning, and Philo’s put it down to the god.', 'I had an egg today. I did it for myself. I like them hard! All that time!']), end: true },
+    dGone: { speaker: 'narrator', text: 'He is rolling up his mat. He does not look round.', end: true },
+    dIdle: { text: (c) => rotate(c, 'dIdle', ['Is there a smell of burning? It’s from in there. It’s been burning since the Nones.', 'I’m better. I’m not well, with that food, but I’m better.']), end: true },
   },
 });
 
@@ -612,48 +611,57 @@ const witnesses = defineDialogue({
     return w.idle;
   },
   nodes: {
-    // The temple attendant
+    // Philo, the attendant: whispers, because they are asleep, and wants to know what everybody dreamt.
     aOffer: {
-      text: '(Philo, in a white tunic with the god’s serpent embroidered at the hem, rubs his chin.) The Syrian? Brought in on a hurdle on the day before the Nones of Februarius, by a carter and two men from a house on the Campus. A purse for the god’s fee and not a word after. The men were gone before the mule turned round. The priest has the tablet where I wrote it.',
+      text: 'Sh. They’re dreaming. The cook? Yes, I’ve got him here. “Before the Nones. One Syrian, hot. A purse. Two men, who ran.” I write it all down, in case it turns out to be the god.',
       choices: [
-        { text: 'Will you say so on the bridge, to the steward’s face?', goto: 'aProof' },
-        { text: 'Vale.', end: true },
+        { text: 'Would you say that to the steward, on the bridge?', goto: 'aProof' },
+        { text: 'I’ll let them sleep.', end: true },
       ],
     },
-    aProof: { text: 'On the bridge? I will stand beside you, if the steward’s men let me. The god’s attendants are not asked to speak often, but nobody has ever asked us to lie.', end: true },
-    aDone: { text: 'I will be there. The third hour. Mind your elbows with those two.', end: true },
-    aIdle: { text: (c) => rotate(c, 'aIdle', ['The god’s house is open to the sick, free and slave. He asks no difference.', 'A cock for the god, if you are cured. Or a hen. He is not particular.', 'There is an old Syrian cook on the bench. He should be dead. Ask him; he enjoys telling it.']), end: true },
-    // A fellow patient
+    aProof: { text: 'Out loud? I haven’t talked out loud since the winter. Yes. Yes, all right. I’ll bring the tablet, and if I can’t do it, you hold it up.', end: true },
+    aDone: { text: 'The third hour. I’ve been practising, down by the water. Hello! Like that.', end: true },
+    aIdle: {
+      text: (c) =>
+        rotate(c, 'aIdle', [
+          'Sh. That one’s nearly there, look at his feet.',
+          'If you want to be cured, you sleep here, and then you tell me what you saw. Don’t tell me about falling. Everybody falls.',
+          'The old cook on the bench got better, and he says he dreamt about onions. I don’t know what I’m supposed to do with onions.',
+        ]),
+      end: true,
+    },
+    // Cleon, with the leg: nine nights, and everybody else gets the snake.
     pOffer: {
-      text: '(Cleon looks over his shoulder.) I was here when they brought him. Two big men and a steward in a green cloak, in the morning, no breakfast. They set him down in the porch, took his sandals, and the steward said “he will be dead by the Nones, no use wasting a good bed.” They laughed. I remember that. Then the steward went away and I remember wanting to hit him.',
+      text: 'Has the god sent you? Oh. No, I saw it, I see everything, I don’t sleep. They put him down there and then they took his sandals off him. He was still in them!',
       choices: [
-        { text: 'Say that on the bridge and a man goes free.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'pProof', fail: 'pRefuse' } },
-        { text: '(Give him a denarius for the road.)', bribe: { amount: 1, goto: 'pProof' } },
-        { text: 'Vale.', end: true },
+        { text: 'Come and say that to the steward.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'pProof', fail: 'pRefuse' } },
+        { text: 'There’s a denarius in it.', bribe: { amount: 1, goto: 'pProof' } },
+        { text: 'I hope you sleep.', end: true },
       ],
     },
-    pProof: { text: 'The god’s house gave me back my leg. I suppose I can give it back a word. Third hour, you said? I will be there. Do not let them look at me too long.', end: true },
-    pRefuse: { text: 'I am here for my leg, not for the master’s steward. Ask the attendant.', end: true },
-    pDone: { text: 'Third hour, the bridge. My leg will carry me that far.', end: true },
-    pIdle: { text: (c) => rotate(c, 'pIdle', ['Nine nights in this porch and the god has dreamed nothing for me.', 'They bring them in on hurdles and carry them out on their own feet. Mostly.']), end: true },
-    // The carter
+    pProof: { text: 'It’d get me off this mat. I’m a slow walker, I’ll start now. If anybody dreams anything while I’m out, tell them it’s mine.', end: true },
+    pRefuse: { text: 'And lose my place? The man on this side got the snake last night. It’s working its way along.', end: true },
+    pDone: { text: 'I’m coming. I am coming. This is me coming.', end: true },
+    pIdle: { text: (c) => rotate(c, 'pIdle', ['Nine nights. Everybody else gets a snake. I got my brother-in-law, and he wanted his ladder.', 'Do I look asleep to you? I was trying to look asleep.']), end: true },
+    // Bato, the carter: half of it is to the mule.
     cOffer: {
-      text: '(Bato does not look up from the wheel.) I carried him. Two asses, paid by the steward himself, and a word: “leave him at the door, and don’t wait.” I left him at the door. I did not wait. I am a carter; I do not take sides.',
+      text: 'Stand still. Not you. Yes, I had him in the back. Two asses, and “don’t wait.” So I didn’t wait. Stand still! He was sick on the sacks and he said sorry to the mule.',
       choices: [
-        { text: 'You carried a man to die. Now you can carry the truth to the bridge.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'cProof', fail: 'cRefuse' } },
-        { text: '(Give him two denarii for the lost fare.)', bribe: { amount: 2, goto: 'cProof' } },
-        { text: 'Vale.', end: true },
+        { text: 'Say so to the steward. He’s coming here for him.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'cProof', fail: 'cRefuse' } },
+        { text: 'Here’s two denarii for the sacks.', bribe: { amount: 2, goto: 'cProof' } },
+        { text: 'Mind the mule.', end: true },
       ],
     },
-    cProof: { text: 'All right. All right! I carried him and I was paid to leave him. If a magistrate asks, I say so. Third hour, the bridge. The steward can glare at the mule.', end: true },
-    cRefuse: { text: 'The steward pays by the month. You pay by the word. I know which one comes back.', end: true },
-    cDone: { text: 'Third hour, the bridge. I will tie the mule where he can see it.', end: true },
-    cIdle: { text: (c) => rotate(c, 'cIdle', ['Anywhere on the Campus for an as, anywhere on the island for two. The bridge is narrow.', 'Not before the third hour. The steward’s men have the bridge.']), end: true },
+    cProof: { text: 'He did say sorry. Not many do. All right, I drove him, and I’ll say I drove him. Will you give over! That’s my sleeve!', end: true },
+    cRefuse: { text: 'I’ve got that house every month, for the slops. I can’t. Don’t look at me like that. She’s looking at me like that as well.', end: true },
+    cDone: { text: 'I said I would. I’ll stand her across the end, and then he can’t get by without hearing it.', end: true },
+    cIdle: { text: (c) => rotate(c, 'cIdle', ['Up on the island? You can walk that. I’d walk it, if I hadn’t got her.', 'Don’t stand behind her. Don’t stand in front of her either.']), end: true },
   },
 });
 
 // ------------------------------------------------------------------ Free by the God's Hand: the steward
 
+// Stichus has a list, and it has to come out right by the end of the month.
 const steward = defineDialogue({
   id: 'dlg-daos-steward',
   npcs: [STEWARD, ...MEN],
@@ -666,42 +674,43 @@ const steward = defineDialogue({
     return '';
   },
   nodes: {
-    mMan: { text: 'Talk to Stichus, citizen. We are only here to carry.', end: true },
-    mFighting: { text: 'Come on, then, hero!', end: true },
-    sLate: { text: '(Stichus checks the shadow of the parapet.) The third hour has not come, or it has gone. I am a punctual man. Come when I am here.', end: true },
+    mMan: { text: (c) => rotate(c, 'mMan', ['Is he better? Is he cooking? It’s been cold beans since he went.', 'Talk to Stichus. I’m only here for the feet end.']), end: true },
+    mFighting: { text: 'I don’t even want to!', end: true },
+    sLate: { text: 'The third hour. I’ve got you down for the third hour. This isn’t it.', end: true },
     s0: {
-      text: '(A neat man in a green cloak, a wax tablet at his belt, two large men behind him.) Citizen. You have been asking questions on the island about my master’s cook. Daos belongs to Marcus Aebutius Capito and has done since the Kalends of his purchase. He ran from his work and hides among the god’s lamp-trimmers. I am here to collect him. You are in my way.',
+      text: 'I’m doing the list for the end of the month. Kitchen: pots, nineteen. Knives, eight. Cook, one. I’ve got the pots and I’ve got the knives. Will you let us past?',
       choices: [
         {
-          text: 'The deified Claudius’s edict: a slave left sick at the god’s house is free if he recovers. I have the attendant’s word. Take it to a magistrate if you doubt me.',
+          text: 'You left him at the temple to die. By Claudius’ law he’s free. Two people saw you do it.',
           if: (c) => proofs(c).length === 2,
-          check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'sPersuaded', fail: 'sPersuadeFail' },
+          check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'sColumn', fail: 'sPersuadeFail' },
         },
         {
-          text: 'The deified Claudius’s edict: a slave left sick at the god’s house is free if he recovers. I have three witnesses, and they are standing on the bridge.',
+          text: 'You left him at the temple to die. By Claudius’ law he’s free. There are three people behind me who saw it.',
           if: (c) => proofs(c).length >= 3,
-          check: { skill: 'rhetoric', difficulty: 10, label: 'Persuade', pass: 'sPersuaded', fail: 'sPersuadeFail' },
+          check: { skill: 'rhetoric', difficulty: 10, label: 'Persuade', pass: 'sColumn', fail: 'sPersuadeFail' },
         },
         {
-          text: 'The deified Claudius’s edict: a slave left sick at the god’s house is free if he recovers.',
+          text: 'You left him at the temple to die. By Claudius’ law he’s free.',
           if: (c) => proofs(c).length < 2,
-          check: { skill: 'rhetoric', difficulty: 55, label: 'Persuade', pass: 'sPersuaded', fail: 'sPersuadeFail' },
+          check: { skill: 'rhetoric', difficulty: 55, label: 'Persuade', pass: 'sColumn', fail: 'sPersuadeFail' },
         },
-        { text: 'Ten denarii for your trouble, Stichus. Say you could not find him.', bribe: { amount: 10, goto: 'sBribed' } },
-        { text: 'Your men are big. Let us see how big.', goto: 'sFight' },
-        { text: 'Another time.', end: true },
+        { text: 'Ten denarii, and you couldn’t find him.', bribe: { amount: 10, goto: 'sBribed' } },
+        { text: 'No.', goto: 'sFight' },
+        { text: 'I’ll come back.', end: true },
       ],
     },
-    sPersuaded: {
-      text: '(He looks at the witnesses, at the crowd that has quietly gathered on the bridge, and at the sky. He is a steward, not a fool.) The master will hear of this. And he will hear that a magistrate would have heard it first. Go. Tell the cook he can keep his stone.',
-      end: true,
+    sColumn: {
+      text: 'You saw? He saw? Then what do I put? I can’t put “free”. There isn’t a column for it.',
+      choices: [
+        { text: 'Put “dead”. You were sure enough at the time.', goto: 'sPersuaded' },
+        { text: 'Put “cook, none”.', goto: 'sPersuaded' },
+      ],
     },
-    sPersuadeFail: { text: 'A slave’s edict from a dead emperor? You will have to do better than that, citizen. Or be quicker than my men.', next: 's0' },
-    sBribed: {
-      text: '(The coins vanish into his belt as if they never existed.) Daos? I have not found him. A man could search the island a year. Good day, citizen. I was never here.',
-      end: true,
-    },
-    sFight: { text: 'Boys! Teach the citizen about the master’s property!', end: true },
+    sPersuaded: { text: 'None. Then it comes out. Pots, nineteen, knives, eight, and I’ll have to tell him about the eggs. Come on, you two. Leave the hurdle.', end: true },
+    sPersuadeFail: { text: 'I dare say. I don’t do laws. I do pots, knives, cook.', next: 's0' },
+    sBribed: { text: 'Ten. Received. No, I won’t write that down. Then he died, poor old man, and I was very upset. Look upset, you two.', end: true },
+    sFight: { text: 'It’s on the list! Boys! Boys, it’s on the list!', end: true },
   },
 });
 

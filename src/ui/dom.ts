@@ -88,5 +88,7 @@ export function richText(text: string): Child[] {
 /** A key-cap chip ('E', 'Esc'). Symbols ('[', '↑↓') use the body face: Cinzel's are too thin. */
 export function keycap(label: string, extra = ''): HTMLElement {
   const sym = /[A-Za-z0-9]/.test(label) ? '' : ' sr-key-sym';
-  return h('span', { class: `sr-key${sym} ${extra}`.trim() }, label);
+  // Two arrows name keys for moving about: nothing a finger needs (ui-base.css).
+  const pair = label === '↑↓' || label === '←→' ? ' sr-key-pair' : '';
+  return h('span', { class: `sr-key${sym}${pair} ${extra}`.trim() }, label);
 }

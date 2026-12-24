@@ -57,19 +57,19 @@ export default defineQuest({
   latin: 'Rixa ad Metam',
   category: 'misc',
   giver: 'npc-bassulus',
-  summary: 'The fans of the murmillones and the thraeces are about to come to blows at the Meta Sudans.',
+  summary: 'Two brothers-in-law are arguing about shields at the Sweating Post, and they’ve seen you.',
   stages: {
     start: {
-      journal: 'At the Sweating Post the murmillo’s fans and the thraex’s fans were shouting about shields. Big ones or small ones. Then someone mentioned my bout.',
+      journal: 'A butcher and a tanner are shouting at each other by the Sweating Post about shields, big or small. The tanner’s married to the butcher’s sister. They both saw me fight today, so now I’m in it.',
       objectives: [{ id: 'choose', text: 'Talk to the fans', target: { kind: 'npc', id: 'npc-bassulus' } }],
     },
     rixa: {
-      journal: 'Fists, not blades: a brawl is a brawl. Draw iron and it becomes assault.',
+      journal: 'It’s come to fists. If anybody draws a blade it stops being about shields.',
       objectives: [{ id: 'ko', text: 'Knock out or make yield the other side’s brawlers', count: 3, target: { kind: 'location', id: 'meta-sudans' } }],
       onEnter: (q) => {
         const side = sideOf(q);
         const other = OTHER[side];
-        say(q.game, other === 'scutarii' ? 'Bassulus' : 'Anicetus', other === 'scutarii' ? 'Big shields, big men! Come on, then!' : 'Small shields, quick feet! Come on, then!');
+        say(q.game, other === 'scutarii' ? 'Bassulus' : 'Anicetus', other === 'scutarii' ? 'Come on, then! Come out where there’s room!' : 'Come here! No, you come here!');
         beat(q.game, QUEST_ID, 'brawl-start', { actors: [LEADER[side], LEADER[other]], at: 'meta-sudans' });
         let spawned = 0;
         // Each side is a team, hostile to the other: the rivals fight the player and the player's
@@ -94,14 +94,14 @@ export default defineQuest({
         if (spawned) hint(q.game, 'Sheathe your blade (R) and use your fists: fists always knock out. Drawing a blade turns this into assault. Hold Y for a second to yield.');
         else {
           // No combat module in this build: the crowd breaks it up after a few punches.
-          q.notify('A few punches, a lot of shouting, and the other side’s big man sits down hard in the fountain basin.');
+          q.notify('A few punches, a lot of shouting, and somebody’s brother-in-law sits down in the fountain.');
           q.progress('ko', 3);
         }
       },
       next: 'after',
     },
     after: {
-      journal: 'The watch arrived when it was over, as the watch always does.',
+      journal: 'The watch has turned up, now that it’s over.',
       objectives: [{ id: 'law', text: 'Deal with the patrol', target: { kind: 'npc', id: 'npc-verecundus' } }],
       onEnter: (q) => {
         q.setFlag('rixa-outcome', q.vars.beaten ? 'beaten' : 'won');
@@ -109,7 +109,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'The winners bought me Falernian and told me I was a true scutarius (or a true parmularius). I have never had a cheaper friendship or a better one.',
+      journal: 'My side bought me Falernian and hit me on the back until it hurt more than the fight. I still don’t know which shield is better.',
       onEnter: (q) => {
         const beaten = q.flag('rixa-outcome') === 'beaten';
         q.setFlag('rixa-outcome', beaten ? 'beaten' : 'won');
@@ -121,7 +121,7 @@ export default defineQuest({
       end: 'complete',
     },
     'done-peace': {
-      journal: 'Nobody hit anybody, and both sides went home disappointed. Rome has few greater achievements.',
+      journal: 'Nobody hit anybody. They’d both forgotten the lamb.',
       onEnter: (q) => {
         q.giveReward({ skills: [{ id: 'rhetoric', amount: 15 }] });
         q.game.factions?.addReputation('plebs', 3);
@@ -129,11 +129,11 @@ export default defineQuest({
       end: 'complete',
     },
     'done-walked': {
-      journal: 'I left them to it. By the time I reached the Colossus the shouting had become something louder. I did not turn round.',
+      journal: 'I left them to it. I could still hear them at the Colossus.',
       end: 'complete',
     },
     fail: {
-      journal: 'Blood at a brawl. The fans scattered and the watch came looking for me.',
+      journal: 'Somebody’s bleeding, and it isn’t from a fist. They’ve all run, and the watch is asking what I look like.',
       end: 'fail',
     },
   },

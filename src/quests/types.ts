@@ -18,7 +18,10 @@ export type MarkerTarget =
 
 export interface ObjectiveDef {
   id: string;
+  /** The whole sentence, as the journal has it. */
   text: string;
+  /** What the banner and the tracker say, where `text` is long (else cut from it: ui/hud/objectiveText.ts). About 40 characters. */
+  short?: string;
   target?: MarkerTarget;
   /** Count needed (kill 3, collect 5). Default 1. */
   count?: number;

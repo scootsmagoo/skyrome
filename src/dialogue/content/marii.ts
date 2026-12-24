@@ -375,7 +375,8 @@ const gemellus = defineDialogue({
     return c.hasItem('quest-clavis-cifrae') || completed(c, MQ3) ? 'later' : 'g0';
   },
   nodes: {
-    g0: { text: (c) => (c.flag('pot-banged') ? 'You are the person with the pot. Who had the pot, I should say. It’s my father’s pot.' : 'You were at the door, while they were doing the pot. While she was doing the pot. He did the beans.'), next: 'g0b' },
+    // (caught in the road: they have met, and the pot has come along)
+    g0: { text: (c) => questVar(c, MQ3, 'chase') === 'caught' ? 'You found the door. It’s the second one, people always go in at the first. …You’ve still got the pot. That’s my father’s, did he say that you could have it?' : (c.flag('pot-banged') ? 'You are the person with the pot. Who had the pot, I should say. It’s my father’s pot.' : 'You were at the door, while they were doing the pot. While she was doing the pot. He did the beans.'), next: 'g0b' },
     g0b: {
       text: 'He never let either of us touch it. We asked every year. Or Festus asked, and I stood next to him, so that it would count as both.',
       choices: [

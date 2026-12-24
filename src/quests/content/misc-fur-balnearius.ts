@@ -333,6 +333,9 @@ function sendBoy(q: QuestContext) {
   tail = new Tail(g, {
     npcId: BOY,
     speed: 2.3,
+    glance: [9, 15],
+    doubleBack: 2,
+    onDoubleBack: () => say(g, 'The bath boy', 'Did I shut the door? I shut the door.', 3),
     from: leg,
     legs: way.map((p, i) => ({
       ...p,
@@ -421,6 +424,8 @@ function dropBundle(q: QuestContext) {
     id: 'bath-bundle', at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A bundle in a bath towel',
     use: () => pickUp(q),
   });
+  q.reveal('pick');
+  q.completeObjective('bundle');
 }
 
 function pickUp(q: QuestContext) {
@@ -449,7 +454,7 @@ function handover(q: QuestContext) {
     .at(12.2, () => {
       ears = null;
       unstageBoy(g);
-      if (q.stage === 'follow') q.completeObjective('bundle');
+      if (q.stage === 'follow') q.setStage('choose');
     })
     .start();
 }
@@ -605,7 +610,10 @@ export default defineQuest({
     follow: {
       journal: 'A boy came out with a bundle on his shoulder and set off up the street. I went after him.',
       // No marker on him: he is a boy with a sack on his shoulder, and the player has eyes.
-      objectives: [{ id: 'bundle', text: 'See where the boy takes the bundle, without being seen' }],
+      objectives: [
+        { id: 'bundle', text: 'See where the boy takes the bundle, without being seen' },
+        { id: 'pick', text: 'Pick up the bundle he let go of', hidden: true },
+      ],
       onEnter: (q) => {
         attend(q);
         q.vars.leg = 0;
@@ -616,7 +624,7 @@ export default defineQuest({
     },
     lost: {
       journal: 'I lost him. He was making for the top of the Argiletum, where the doorways are. Somebody up there takes in cloaks.',
-      objectives: [{ id: 'doorway', text: 'Find out who takes in cloaks at the top of the Argiletum (afternoon to night)', target: { kind: 'location', id: 'argiletum-doorways' } }],
+      objectives: [{ id: 'doorway', text: 'Find out who takes in cloaks at the top of the Argiletum (afternoon to night)', short: 'Find out who takes in cloaks', target: { kind: 'location', id: 'argiletum-doorways' } }],
       onEnter: attend,
       next: 'choose',
     },

@@ -360,10 +360,10 @@ const names: QuestStageDef = {
     'He’s called Sextus Pinarius Avitus. He has three bays at the back, with his own seal on them over Primigenius’s, which has hurt Primigenius. Euhodus comes to see him, who sells swords on the Sacred Way, and a banker called Hermogenes from the Basilica Aemilia. That’s all three names. Primigenius thinks I’m the porter.',
   objectives: [
     // Only while they last, and then before everything else.
-    { id: 'load', text: 'Take the next sack from the pile at the gate', hidden: true, target: { kind: 'location', id: GATE } },
-    { id: 'sacks', text: 'Carry the sacks into Avitus’s bay, right at the back', count: 5, hidden: true, target: { kind: 'location', id: BAYS } },
+    { id: 'load', text: 'Take the next sack from the pile at the gate', short: 'Take a sack from the gate', hidden: true, target: { kind: 'location', id: GATE } },
+    { id: 'sacks', text: 'Carry the sacks into Avitus’s bay, right at the back', short: 'Carry the sacks into Avitus’s bay', count: 5, hidden: true, target: { kind: 'location', id: BAYS } },
     { id: 'scale', text: 'Put the sack down on the banker’s scale', hidden: true, target: { kind: 'npc', id: 'npc-hermogenes' } },
-    { id: 'other', text: 'See where the other porter is going with that sack', hidden: true, target: { kind: 'npc', id: 'npc-baiulus-alter' } },
+    { id: 'other', text: 'See where the other porter is going with that sack', short: 'See where the other porter is going', hidden: true, target: { kind: 'npc', id: 'npc-baiulus-alter' } },
     { id: 'euhodus', text: 'Find out what Euhodus sold Avitus', target: { kind: 'npc', id: 'npc-euhodus' } },
     { id: 'hermogenes', text: 'Find out what Hermogenes changes for him', target: { kind: 'npc', id: 'npc-hermogenes' } },
     { id: 'bays', text: 'See inside Avitus’s bays at the warehouse (they need a porter)', target: { kind: 'location', id: BAYS } },

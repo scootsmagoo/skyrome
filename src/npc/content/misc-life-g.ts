@@ -94,7 +94,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#ece4d0' }, { kind: 'lacerna', color: '#6b5a3c' }],
       footwear: 'calcei',
     },
-    barks: ['Weights and measures, by order of the aediles! Short measure is a fine, and the fine is a tenth to the informer.', 'The album is public. The archive is not.', 'No, the aediles do not discuss the price of fish.'],
+    barks: ['Is that a whole loaf? May I hold it?', 'Naevius, measures. No, don’t tell them I’m here!', 'Did you eat any of it first? You did, didn’t you.'],
     tags: ['plebs', 'official', 'dignitas:civis'],
   },
   ...(['a', 'b', 'c'] as const).map(
@@ -114,9 +114,9 @@ const npcs: NpcDef[] = [
         footwear: 'soleae',
       },
       barks: [
-        'Mercury, wash it away: last year’s lies and this year’s prices.',
-        'Laurel and a jar. Cheaper than a lawyer.',
-        'A drop on the head and a drop on the goods, and the god goes blind for a year.',
+        'And the cabbages. You remember the cabbages.',
+        'Is there a queue? Are you in the queue?',
+        'Don’t splash! I’ve done my hair!',
       ],
       tags: ['plebs', 'pious', 'merchant'],
     }),
@@ -140,7 +140,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#a8947a' }, { kind: 'apron', color: '#d8cfba' }],
       footwear: 'barefoot',
     },
-    barks: ['The god brought me to the god’s house on a hurdle. The god sent me out on my feet.', 'Forty years of other men’s dinners. I would like to eat one of mine.', 'I am well. I keep telling them I am well.'],
+    barks: ['Who’s put the lid on? Take the lid off!', 'No salt. Nine weeks!', 'I can smell that from here. That’s caught.'],
     tags: ['servus', 'pious', 'syrian'],
   },
   {
@@ -160,7 +160,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'paenula', color: '#7d8a74' }],
       footwear: 'soleae',
     },
-    barks: ['The god’s house is open to the sick. Free and slave, he asks no difference.', 'Sleep in the porch, wake with a dream, tell it to the priest.', 'A cock for the god, if you are cured. Or a hen. He is not particular.'],
+    barks: ['Sh.', 'Did you dream anything? Anything with a snake in it?', 'Mind their feet.'],
     tags: ['plebs', 'pious', 'temple'],
   },
   {
@@ -180,7 +180,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#cfc7b3' }, { kind: 'lacerna', color: '#8e8a80' }],
       footwear: 'barefoot',
     },
-    barks: ['Nine nights I have slept in this porch and the god has dreamed nothing for me.', 'My leg is better. It is the waiting that wears me out.', 'They bring them in on hurdles and carry them out on their own feet. Mostly.'],
+    barks: ['Is it morning? Then that’s another one.', 'He got the snake. He always gets the snake.', 'I wasn’t asleep.'],
     tags: ['plebs', 'sick'],
   },
   {
@@ -200,7 +200,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#8a7b60' }, { kind: 'paenula', color: '#5a4b3a' }],
       footwear: 'caligae',
     },
-    barks: ['Anywhere on the Campus for an as, anywhere on the island for two. The bridge is narrow.', 'Mind the wheel. It bites.', 'Not before the third hour. The steward’s men have the bridge.'],
+    barks: ['Stand still! Not you.', 'That’s my sleeve. Give it here.', 'Don’t get behind her.'],
     tags: ['plebs', 'carter'],
   },
   {
@@ -215,7 +215,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#9a8e6c' }, { kind: 'lacerna', color: '#4f5b4a' }, { kind: 'balteus', color: '#3c2c1c' }],
       footwear: 'calcei',
     },
-    barks: ['A slave is a slave in a fever or out of one.', 'The master’s property goes home with the master’s steward. It is simple.'],
+    barks: ['Pots, nineteen. Knives, eight.', 'It’s got to come out right by the end of the month.'],
     tags: ['servus', 'steward'],
   },
   ...(['a', 'b'] as const).map(
@@ -232,7 +232,7 @@ const npcs: NpcDef[] = [
         footwear: 'barefoot',
       },
       combat: archetype('collegium-bruiser', { kit: 0 }, { name: 'The steward’s man' }),
-      barks: ['Move along, citizen. Slave business.', 'We are collecting, not talking.'],
+      barks: ['Is he cooking yet?', 'I’ve got the feet end.'],
       tags: ['plebs', 'bruiser'],
     }),
   ),
