@@ -487,7 +487,7 @@ export interface UISources {
   resolveTarget?: (t: MarkerTarget) => { x: number; y?: number; z: number } | null;
   target?: () => TargetView | null;
   boss?: () => BossView | null;
-  /** Sneak detection 0 (hidden) .. 1 (detected); null when unknown. */
+  /** How much of the player the people watching for them have noticed, 0 (hidden) .. 1 (seen); null when nobody is watching. */
   detection?: () => number | null;
   inCombat?: () => boolean;
   itemName?: (itemId: string) => string | undefined;

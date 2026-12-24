@@ -254,11 +254,6 @@ export default defineLife({
             if: (c) => at(c, 'fence'),
             goto: 'potAsk',
           },
-          {
-            text: 'A slave brought you a bundle from the Baths of Titus.',
-            if: (c) => stage(c, BATH) === 'follow',
-            goto: 'bundleAsk',
-          },
         ],
         nodes: {
           potAsk: {
@@ -283,14 +278,6 @@ export default defineLife({
           },
           potRefused: {
             text: 'Noise? In the Subura? Citizen, noise is what we have instead of drains. Ten denarii, or go and find a vigil with a long memory.',
-            next: 'hub',
-          },
-          bundleAsk: {
-            text: '(She doesn’t even pretend.) A slave. From the Titus. With a bundle. Yes, citizen. Nicanor brings me one a day; a good cloak, in good wool, never more than one, because a man who takes two is a fool. I give him a fair half. If you say my name to him I’ll say yours to the prefect of the watch.',
-            next: 'bundleTold',
-          },
-          bundleTold: {
-            text: 'I don’t sell out my sellers, citizen, but a man who steals from the baths and keeps his place there is a man who’s grown careless. Do what you like with him. I’d rather he were punished than caught; punishment is slower.',
             next: 'hub',
           },
         },
@@ -330,18 +317,33 @@ export default defineLife({
         ],
         choices: [
           {
-            text: 'I need a curse tablet written against a bath thief. (1 den.)',
+            text: 'I want somebody cursed. He has my cloak. (1 den.)',
             if: (c) => stage(c, BATH) === 'choose' && !c.hasItem('defixio-furtum'),
             enabled: (c) => c.denarii() >= 1,
-            goto: 'tabletBought',
-            effects: (c) => {
-              if (c.pay(1)) c.giveItem('defixio-furtum');
-            },
+            goto: 'tabletWho',
           },
         ],
         nodes: {
+          tabletWho: {
+            text: 'Man or woman? I put both. Slave or free, I put both. You don’t want him getting out of it on the wording.',
+            choices: [
+              { text: 'What does it do?', goto: 'tabletDoes' },
+              { text: 'I know his name.', goto: 'tabletName' },
+            ],
+          },
+          tabletName: {
+            text: 'Put his name and you only get him. Put “whoever has it” and you get everybody who’s touched it. It’s the same price.',
+            next: 'tabletDoes',
+          },
+          tabletDoes: {
+            text: 'He can’t sleep and he can’t sit down till it’s back where it came from. Whoever he is.',
+            next: 'tabletBought',
+          },
           tabletBought: {
-            text: '(He scratches the name on a sheet of lead, in reverse, letter by letter, then folds it and puts a nail through it.) There. Mercury, Hermes, whoever. “Let him not sleep, nor eat, nor drink, until he brings it back.” Push it into the libation pipe of any tomb by the road, citizen: the dead carry messages. They have nothing else to do.',
+            text: 'There. Push it down the pipe of that round one over there. He was a grocer. He gets through a lot of post.',
+            effects: (c) => {
+              if (!c.hasItem('defixio-furtum') && c.pay(1)) c.giveItem('defixio-furtum');
+            },
             next: 'hub',
           },
         },

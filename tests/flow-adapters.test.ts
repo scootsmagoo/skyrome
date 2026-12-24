@@ -114,6 +114,12 @@ describe('dialogue adapter', () => {
     expect(changes).toBe(1);
     expect(v.choices).toEqual([]);
   });
+
+  it('shows the narrator without a name over the line', () => {
+    const view = { npcId: 'npc-festus', speaker: 'narrator', speakerName: 'narrator', text: 'It is getting light.', choices: [] };
+    const v = dialogueViewFrom({ view, active: true, onChange: () => () => {}, choose() {}, advance() {}, end() {} } as never, { name: () => 'Festus' });
+    expect(v.line).toEqual({ speaker: 'narrator', name: '', text: 'It is getting light.' });
+  });
 });
 
 describe('notification bridge', () => {

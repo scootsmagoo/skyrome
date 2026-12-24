@@ -1,14 +1,14 @@
 /**
  * People of the QUESTS II crew's side quests (docs/design/world-life.md §4.8 Q4-Q6):
  *
- *   Forged Tokens (misc-tesserae-falsae)    Eutychus the freedman, Pothinus the lead-worker
+ *   Forged Tokens (misc-tesserae-falsae)    Eutychus the freedman, Pothinus the lead-worker, Rufus the baker
  *   Mercury's Water (misc-mercuralia)       the aediles' clerk, three merchants at the spring
  *   Free by the God's Hand (misc-servus-aesculapii)
  *                                           Daos, the temple attendant Philo, the patient Cleon, the carter
  *                                           Bato, the steward Stichus and his two men
  *
  * The curator of the dole and Lucius Septimius are shopkeepers: keepers in src/life/data/keepers/quests-g.ts.
- * People with no home and no schedule (the merchants at the spring, the steward and his men) are never
+ * People with no home and no schedule (Rufus, the merchants at the spring, the steward and his men) are never
  * spawned by the schedule loop: their quest stages them where and when the story needs them.
  */
 import { at } from '../../content/hours';
@@ -35,7 +35,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#cdbf9f' }, { kind: 'lacerna', color: '#6e6a5a' }],
       footwear: 'soleae',
     },
-    barks: ['Six denarii! Six! And the curator held it to the light like a coin from a dead man.', 'Five modii a month, and I have a lead token and a broken heart.', 'A freedman’s grain is a freedman’s bread, curator!'],
+    barks: ['Six denarii.', 'I’m not in the queue. I’m only sitting.', 'What does yours say? No, on the front.'],
     tags: ['plebs', 'dignitas:libertus'],
   },
   {
@@ -56,8 +56,24 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7d7466' }, { kind: 'apron', color: '#4c453c' }],
       footwear: 'barefoot',
     },
-    barks: ['Ones and sixes! Dogs and senios, and a Venus for the man who pays!', 'Lead is lead. It goes where lead goes.', 'My thumb? Pipes. I make pipes.'],
+    barks: ['Who’s in? You’re in the light.', 'It’s from pipes. I make pipes.', 'That one fell off. Throw it again.'],
     tags: ['plebs', 'faber', 'dicer'],
+  },
+  {
+    // Never scheduled: the quest stands him by the curator's table when a token has his name on it.
+    id: 'npc-rufus-pistor',
+    name: 'Rufus',
+    title: 'Baker, in the queue for the dole',
+    dialogue: 'dlg-tess-rufus',
+    disposition: 'friendly',
+    appearance: {
+      sex: 'male', age: 'middle', build: 'stocky', height: 1.68, skin: '#c89470',
+      hair: { style: 'cropped', color: '#8a4a26' }, beard: 'none',
+      garments: [{ kind: 'tunica', color: '#d8ccb0' }, { kind: 'apron', color: '#bfb49a' }],
+      footwear: 'soleae',
+    },
+    barks: ['I’ve got loaves in.', 'I only said yes.'],
+    tags: ['plebs'],
   },
 
   // ---------------------------------------------------------------- misc-mercuralia

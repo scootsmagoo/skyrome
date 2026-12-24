@@ -31,6 +31,7 @@
 .speaker-player .dlg-line { font-style: italic; color: var(--sr-ink-2); }
 .speaker-player .dlg-name { color: var(--sr-ink-2); }
 .speaker-narrator .dlg-line { font-style: italic; color: var(--sr-ink-2); }
+.no-name .dlg-head { display: none; }
 .dlg-choices { display: flex; flex-direction: column; gap: 0.1rem; opacity: 0; transform: translateY(0.3rem); transition: opacity 0.18s, transform 0.18s var(--sr-ease); pointer-events: none; }
 .dlg-choices.is-visible { opacity: 1; transform: none; pointer-events: auto; }
 .dlg-choice {

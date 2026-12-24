@@ -189,7 +189,7 @@ export function wireUi(game: Game, ui: UIManager, rpg: RpgServices, flow: GameFl
     target: () => (game as Game & { combat?: { targetView?: () => ReturnType<NonNullable<UIManager['sources']['target']>> } }).combat?.targetView?.() ?? null,
     boss: () => (game as Game & { combat?: { bossView?: () => ReturnType<NonNullable<UIManager['sources']['boss']>> } }).combat?.bossView?.() ?? null,
     compassMarkers: () => (game as Game & { combat?: { compassMarkers?: () => ReturnType<NonNullable<UIManager['sources']['compassMarkers']>> } }).combat?.compassMarkers?.() ?? [],
-    detection: () => (game as Game & { stealth?: { detection?: () => number } }).stealth?.detection?.() ?? null,
+    detection: () => (game as Game & { stealth?: { detection?: () => number | null } }).stealth?.detection?.() ?? null,
   });
 
   // rpg:notify toasts the UI doesn't already announce.

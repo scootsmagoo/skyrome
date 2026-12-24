@@ -74,8 +74,11 @@ export interface DialogueChoice {
 }
 
 export interface DialogueNode {
-  /** Defaults to the NPC. 'player' renders as the player's line. */
-  speaker?: 'npc' | 'player' | string;
+  /**
+   * Defaults to the NPC. 'player' renders as the player's line. 'narrator' is what the player sees
+   * happen, printed in italics with no name over it: use it instead of (brackets) in a line.
+   */
+  speaker?: 'npc' | 'player' | 'narrator' | string;
   text: Text;
   choices?: DialogueChoice[];
   /** Continue to this node without a choice. */

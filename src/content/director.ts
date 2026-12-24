@@ -178,6 +178,7 @@ interface PopulationLike {
   pose?(npc: unknown, loop: string | null, face?: number | null): boolean;
   stage?(id: string, x: number, z: number, heading?: number, loop?: string | null, y?: number): boolean;
   unstage?(id: string): void;
+  hush?(seconds: number): void;
 }
 
 function population(game: Game): PopulationLike | undefined {
@@ -368,6 +369,8 @@ function releaseWhenGone(game: Game, id: string, release: () => void) {
 
 /** Show a subtitle line (barks, shouts, the crowd) when a UI is listening. */
 export function say(game: Game, speaker: string, text: string, duration?: number) {
+  // The crowd doesn't talk over it.
+  population(game)?.hush?.(duration ?? 3);
   game.events.emit('ui:subtitle', { speaker, text, duration });
 }
 

@@ -259,11 +259,12 @@ export class Hud {
     }
     setClass(this.prompt, 'is-visible', !!focus);
 
-    // ---- sneak eye
-    const sneaking = !!game.player?.sneaking;
-    setClass(this.sneak, 'is-visible', sneaking);
-    if (sneaking) {
-      const det = Math.max(0, Math.min(1, sources.detection?.() ?? 0));
+    // ---- sneak eye: while sneaking, and while somebody is watching out for the player (game.stealth)
+    const watched = sources.detection?.() ?? null;
+    const eye = !!game.player?.sneaking || watched !== null;
+    setClass(this.sneak, 'is-visible', eye);
+    if (eye) {
+      const det = Math.max(0, Math.min(1, watched ?? 0));
       this.sneakEye.style.transform = `scaleY(${(0.22 + det * 0.78).toFixed(3)})`;
       this.sneak.style.setProperty('--det', det.toFixed(3));
       setText(this.sneakLabel, det > 0.85 ? 'Detected' : det > 0.35 ? 'Caution' : 'Hidden');
