@@ -275,7 +275,7 @@ const lucrio = person({
   again: ['Three walls! Three, since breakfast! They’ll be sick! They’ll come down here and they’ll have to sit down!', 'I’m going to do it bigger! I’m going to do it so big he’ll have to fetch a ladder to rub it out! Have you got a ladder?', 'He says there’s a rule! I said, not on a wall there isn’t! It’s a wall! It’s for writing on!'],
   choices: [{ text: '(Read the wall.)', once: true, goto: 'wall' }],
   topics: [
-    { ask: 'I’m for the Greens.', say: 'You beauty! I knew it! Get over here, and when he looks round, shout, and wave your arms about, and be more than one person!', effects: (c) => c.setFlag('circus-leaning', 'prasina'), if: (c) => c.flag('circus-leaning') !== 'prasina' },
+    { ask: 'I’m for the Greens.', say: 'Yes! I knew it! I knew it when you came round the corner! Get over here, and when he looks round, shout, and wave your arms about, and be more than one person!', effects: (c) => c.setFlag('circus-leaning', 'prasina'), if: (c) => c.flag('circus-leaning') !== 'prasina' },
     { ask: 'I’m for the Blues.', say: 'What? And you walked up to me and said that? To my face? In front of my wall? …You can hold the chalk. But you’re not writing anything!', effects: (c) => c.setFlag('circus-leaning', 'veneta'), if: (c) => c.flag('circus-leaning') !== 'veneta' },
     { ask: 'I just like the horses.', say: 'The horses? Oh, the horses! That Hierax, with his ears! Don’t! I’ll cry! He’s the same about them, Sabellus is, he goes all quiet!', once: true },
     { ask: 'What if he stopped rubbing it out?', say: 'Stopped? Why, what’s the matter with him? He’s not ill, is he? He looked all right this morning! Did he say something to you?', once: true },

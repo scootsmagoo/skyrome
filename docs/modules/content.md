@@ -55,6 +55,14 @@ Dev switches: `?scene=rome&quick=1` (no menus), `&hour=5.5`, `&at=<landmark id>`
 | In the world | `src/content/install.ts` (`installContent`), `ground.ts` (where things may stand: out of buildings, at street level, walls), `standins.ts` (the visible things), `containers.ts`, `shrines.ts`, `lamps.ts`, `services.ts` |
 | Items and loot | `src/rpg/data/items/content.ts`, `quest.ts`, `loot.ts` (the bible's §4 and §6) |
 
+**Street people (`content/people.ts`, 24 Dec 2026).** Everybody's voice, threads and best scenes: `docs/design/story-street-2026-12.md`.
+`person({ flow: true })` drops the greeting between topics: an answer leads straight back to the choices with no "Vale" in between.
+Also there: `again` may be a function, `newsSay`, `haggleSay` (`pass`/`fail`/`done`), and `sees()` for a line the narrator says.
+`content/ringname.ts` holds what Asiaticus shouts for the player (`ludus-name`). The two racing fans are now `npc-lucrio` and
+`npc-sabellus` (was `npc-factio-fans`). Threads between neighbours are plain flags, all optional and all safe when missing in an old save:
+`cow-known`/`cow-told`, `goat-ill`/`goat-vinegar`, `aufidia-fees`, `latinus-shoe`, `fig-leaf`, `nine-swords`, `cake-thumb`,
+`toga-known`/`toga-sat`, `baker-loaf`, `pusio-ear`, `pullus-oven`, `chair-capito`, `cornix-wheel`, `trophimus-ask`, `ludus-send-to`, `cloak-returned`.
+
 `installContent(game)` is found and run by `src/game/optional.ts` (a two-line edit there: one `import.meta.glob`
 and one call), after the atlas locations are registered. It places everything below and answers
 `'dialogue:service'`. `game.content` reports what it placed.
