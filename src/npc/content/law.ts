@@ -34,7 +34,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', armor: { helmet: { kind: 'vigiles-cap' } }, weapon: 'torch',
     },
     combat: archetype('vigil', { kit: 1 }, { name: 'Sebaciarius of the Vigiles', loot: 'vigil' }),
-    barks: ['Is that lamp out? …Is it going to be?', 'I can smell that. What have you got on?', 'Who’s there? Say something. …All right, not that.', 'Two more years of this, and I’m a citizen.'],
+    barks: ['It’s only me, you carry on. …I’ll just put that out.', 'Don’t get up. That’s a lovely fire. …There. That was a lovely fire.', 'Is that your lamp? No, no, I’m only asking. I’ve asked it to go out.', 'You have your supper. It’s only a drop of water.'],
     tags: ['vigil', 'law', 'soldier', 'dignitas:latinus-iunianus'],
   },
 ];

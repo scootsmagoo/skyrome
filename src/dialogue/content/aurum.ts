@@ -152,7 +152,7 @@ export const ZENON_AURUM = {
   ] as DialogueChoice[],
   nodes: {
     zAsk: {
-      text: 'Anybody! Anybody who can’t draw a circle, and that’s all of them! Why? Is one of them wrong? Who says it’s wrong?',
+      text: 'I copy for a number of persons, and I’d rather not give the number. I copy what is put in front of me. Has somebody said that one of them is wrong? I don’t ask who. I only ask if it was in writing.',
       choices: [
         { text: 'There are two men from the camp round the corner. They could ask you.', check: { skill: 'rhetoric', difficulty: 25, kind: 'intimidate', label: 'Intimidate', pass: 'zTraced', fail: 'zNo' } },
         { text: 'I heard that they were all wrong.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'zTraced', fail: 'zNo' } },
@@ -160,7 +160,7 @@ export const ZENON_AURUM = {
       ],
     },
     zTraced: {
-      text: 'That’s not me! That is not me! That’s Asclepiodotus, on the Clivus Victoriae, and I told him! I said, you’ve got the sun in here twice! There’s only the one! He said, then copy it twice!',
+      text: 'I’ve nothing to say against Asclepiodotus, on the Clivus Victoriae. I did remark to him that he had the sun in it twice. I understand that there’s only the one, though I don’t insist on it.',
       effects: (c) => {
         c.setFlag('mq07-chaldaean-named', true);
         c.setFlag('mq07-chaldaean-named-zenon', true);
@@ -168,8 +168,8 @@ export const ZENON_AURUM = {
       },
       next: 'zTraced2',
     },
-    zTraced2: { text: 'Take it! Take it away! Do you know how long it is since I slept, with that in the house?', end: true },
-    zNo: { text: 'They’re right when they leave here! I can’t be blamed for the sky! It’s the sky that moves!', end: true },
+    zTraced2: { text: 'He said, then copy it twice. Now, I’m not giving you this. I’m putting it down here, at the edge, and I’m going to look at something else, and I may be some time.', end: true },
+    zNo: { text: 'They were right when they left here, so far as I’m aware, and I have never said that I was aware. If the sky has moved since then, that would be a matter for the sky.', end: true },
   } as Record<string, DialogueNode>,
 };
 

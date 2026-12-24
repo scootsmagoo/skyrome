@@ -224,7 +224,7 @@ export const EUHODUS_SACCULUS = {
   ] as DialogueChoice[],
   nodes: {
     eArrow: {
-      text: 'That’s one of mine! Look at that. That’s grey goose. You go to anybody else on this street, they’ll give you hen, and they’ll tell you it’s goose. Where’s that been?',
+      text: 'That’s one of mine! Look at that! That’s grey goose! They’d give you hen, next door, and tell you it was goose! I’ve done it myself, in a bad year! Where’s it been?',
       choices: [
         { text: 'In a centurion.', goto: 'eIn' },
         { text: 'I’ll take three hundred.', goto: 'eOrder' },
@@ -232,47 +232,47 @@ export const EUHODUS_SACCULUS = {
       ],
     },
     eIn: {
-      text: 'And look at it! It’s as straight as the day it went out. You can put that back on a string. …Is he all right?',
+      text: 'And look at it! As straight as the day it went out! Well, nearly! You could put that back on a string tomorrow! …Is he all right?',
       choices: [
         { text: 'He’ll live. Who did you sell it to?', check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'eConfess', fail: 'eDeny' } },
         { text: 'I’ll take three hundred.', goto: 'eOrder' },
       ],
     },
     // The daft way is the short way: he cannot help it.
-    eOrder: { text: 'Three hundred! With the red bands? They’re extra, the bands, but you’ll not lose them, you can see them in long grass, you can see them in anything. I only did them for the one customer.', choices: [{ text: 'I want the same as he had.', goto: 'eOrder2' }] },
-    eOrder2: { text: 'The same as Pinarius? What, the bows and everything?', next: 'eConfess' },
+    eOrder: { text: 'Three hundred! With the red bands? They’re extra, the bands, and they don’t do anything, I won’t lie to you, but you can see them in long grass! I only ever did them for the one customer!', choices: [{ text: 'I want the same as he had.', goto: 'eOrder2' }] },
+    eOrder2: { text: 'The same as Pinarius? What, the bows and everything? Oh, I knew you were somebody! I said so!', next: 'eConfess' },
     eConfess: {
-      text: 'It was two hundred of the curved knives, six bows and the arrows, and it all had to go in wheat sacks. He said people would talk. I said, I could do you a box.',
+      text: 'Two hundred of the curved knives, six bows and the arrows, and it all had to go in wheat sacks! He said people would talk! I said, I’ll do you a box! It’s a lovely box! It doesn’t shut!',
       effects: (c) => {
         c.memory.q6arrow = true;
       },
       next: 'eConfess2',
     },
-    eConfess2: { text: 'He’s a slow payer, Avitus. It came through Hermogenes in the end. But it was good money, I’ve no complaint about the money.', next: 'eConfessEnd' },
+    eConfess2: { text: 'He’s a slow payer, Avitus, it had to come through Hermogenes in the end! But it was good money! I never asked where it was from! …Should I have asked? You’d say, if I should have asked?', next: 'eConfessEnd' },
     eConfessEnd: {
-      text: 'I’ve the page here, if you’d like it in writing. Twelve.',
+      text: 'I’ve got the page here, if you’d like it in writing! My own hand! You can read nearly all of it! Twelve!',
       choices: [
         { text: 'Twelve.', if: (c) => !c.hasItem(PAGE), ...priced(12), goto: 'ePage' },
         { text: 'You want me to buy the proof?', if: (c) => !c.hasItem(PAGE), goto: 'eTen' },
         { text: 'I’ll do without.', end: true },
       ],
     },
-    eTen: { text: 'Ten, then. It’s good papyrus.', choices: [{ text: 'Ten.', ...priced(10), goto: 'ePage' }, { text: 'I’ll do without.', end: true }] },
-    ePage: { text: 'There’s a horse on the back, my boy did it. …You’ll want something to put it in. I’ve a very nice case.', effects: (c) => { if (!c.hasItem(PAGE)) c.giveItem(PAGE); }, end: true },
+    eTen: { text: 'Ten, then! It’s beautiful papyrus! There’s only one side been used! There’s only a horse on the other!', choices: [{ text: 'Ten.', ...priced(10), goto: 'ePage' }, { text: 'I’ll do without.', end: true }] },
+    ePage: { text: 'My boy did the horse! You can tell it’s a horse, once you’ve been told! …You’ll want something to put it in! I’ve got a very nice case, it’s hardly been in the river at all!', effects: (c) => { if (!c.hasItem(PAGE)) c.giveItem(PAGE); }, end: true },
     eDeny: {
-      text: 'I sell a lot of arrows. I sell them, and off they go, and people don’t come back and tell me where they’ve put them. Do you want anything? You’ve got no belt. You could do with a belt.',
+      text: 'I sell a great many arrows! I sell them, and off they go, and nobody’s ever come back to tell me where he put one! …You’ve got no belt! You could do with a belt! That one’s only a bit short!',
       effects: (c) => {
         c.memory.q6arrow = true;
       },
       end: true,
     },
     // Felix (below): somebody has been blamed for a page.
-    eBoy: { text: 'Was it? He never said it was you. He never said it wasn’t him, either. …That’s twelve, for the page.', choices: [
+    eBoy: { text: 'Was it you? He never told me it was you! He never told me it wasn’t him! And I shouted at him, and I’m a dreadful shouter, ask anybody! …That’s twelve, for the page!', choices: [
       { text: '(Pay him twelve.)', enabled: (c) => c.denarii() >= 12, effects: (c) => { c.pay(12); c.setFlag('mq06-felix', 'cleared'); }, goto: 'eBoy2' },
       { text: 'I haven’t got twelve.', if: (c) => c.denarii() < 12, end: true },
       { text: 'I’m not paying for it.', if: (c) => c.denarii() >= 12, end: true },
     ] },
-    eBoy2: { text: 'Felix! You can come out.', end: true },
+    eBoy2: { text: 'Felix! Felix, my dear boy! You can come out!', end: true },
   } as Record<string, DialogueNode>,
 };
 
