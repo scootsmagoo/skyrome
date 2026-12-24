@@ -128,6 +128,9 @@ export const FALLBACK_BOW: WeaponStats = { class: 'bow', skill: 'archery', damag
 export const PRACTICE_DAGGER: WeaponStats = { class: 'blade', skill: 'blades', damage: 6, damageType: 'blunt', speed: 1.3, reach: 0.55, stagger: 6, practice: true };
 
 const ZERO = { x: 0, z: 0 };
+/** On Normalis, this many on one man come at him one at a time; the next joins in only when somebody's turn has lasted `JOIN` s. */
+const CROWD = 4;
+const JOIN = 3;
 /** An NPC with an aggro radius notices a hostile this close without seeing it (it hears it). */
 export const HEAR = 5;
 /** An engaged NPC keeps track of its foe this close, round a corner or behind a cart. */
@@ -176,7 +179,7 @@ export class CombatCore {
   private perceptions = new Map<Combatant, Perception>();
 
   constructor(public env: CombatEnv = nullEnv) {
-    this.tokens = new AttackTokens((targetId) => (targetId === this.player?.id ? DIFFICULTY[this.difficulty].tokens : 2));
+    this.tokens = new AttackTokens((targetId) => (targetId === this.player?.id ? this.turns() : 2));
   }
 
   // ------------------------------------------------------------------ registry
@@ -225,6 +228,15 @@ export class CombatCore {
     if (a.target === b || b.target === a) return true;
     if (a.team === b.team) return false;
     return this.hostileTeams.has(`${a.team}|${b.team}`);
+  }
+
+  /** How many may go for the player at once. */
+  private turns(): number {
+    const n = DIFFICULTY[this.difficulty].tokens;
+    if (this.difficulty !== 'normalis') return n;
+    let on = 0;
+    for (const c of this.list) if (c.active && !c.isPlayer && c.target === this.player && c.brain?.state !== 'flee') on++;
+    return on >= CROWD && this.tokens.longest(this.player!.id, this.now) < JOIN ? n - 1 : n;
   }
 
   /** `a` fights `b` (and an idle `b` fights back). */
@@ -1675,7 +1687,6 @@ export class CombatCore {
       tp.open = !!ta && ta.resolved && ta.hitAt !== undefined ? Math.max(0, ta.end - now) : 0;
       // The friend whose turn it is with the same foe: the other one goes round behind.
       p.partner = null;
-      p.alone = true;
       for (const o of this.list) if (o !== c && !o.isPlayer && o.active && o.target === t && o.brain?.state !== 'flee') p.alone = false;
       for (const o of this.list) {
         if (o === c || !o.active || o.isPlayer || o.target !== t || o.group !== c.group || !this.tokens.holds(o.id, t.id)) continue;
