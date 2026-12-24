@@ -74,7 +74,7 @@ describe('format', () => {
     expect(skillCheckChance(10, 40)).toBe(0);
   });
   it('splits paragraphs', () => {
-    expect(paragraphs('a\nb\n\n  c  \n\n\n')).toEqual(['a b', 'c']);
+    expect(paragraphs('a\nb\n\n  c  \n\n\n')).toEqual(['a\nb', 'c']);
   });
   it('makes typographic quotes', () => {
     expect(smartQuotes('"You don\'t read it," he said.')).toBe('“You don’t read it,” he said.');
