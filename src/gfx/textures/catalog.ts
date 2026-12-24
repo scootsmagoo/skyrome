@@ -126,7 +126,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   bronze: { proc: 'bronze', tile: 1.2, normalize: false },
   iron: { proc: 'metal', tile: 1.0 },
   lead: { proc: 'metal', tile: 1.5 },
-  terracotta: { set: 'plaster', tile: 1.5, normal: 0.5, macro: 0.06, roughness: 0.8 },
+  terracotta: { set: 'plaster', tile: 1.5, normal: 0.5, macro: 0.16, roughness: 0.92 },
   // wood & fabric
   wood: { set: 'wood', tile: 1.8, macro: 0.08, weather: 0.4, detail: 0 },
   wood_dark: { set: 'wood_dark', tile: 2.0, macro: 0.06, weather: 0.3, detail: 0 },

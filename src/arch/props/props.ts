@@ -93,10 +93,10 @@ function lyingAmphora(d: Draw, x: number, y: number, z: number, flip: boolean) {
   amphoraTall(d.at(x, y, z, flip ? Math.PI : 0).sub(new THREE.Matrix4().makeTranslation(0, 0, -0.5).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))));
 }
 
-/** Amphorae lying in a pyramid stack (3-2-1). */
+/** Amphorae lying in a pyramid stack (3-2-1): the lowest bedded in the earth, each row in the hollows of the one below. */
 const amphora_stack: Builder = (d) => {
   [3, 2, 1].forEach((n, row) => {
-    for (let i = 0; i < n; i++) lyingAmphora(d, (i - (n - 1) / 2) * 0.31, 0.15 + row * 0.26, 0, (i + row) % 2 === 1);
+    for (let i = 0; i < n; i++) lyingAmphora(d, (i - (n - 1) / 2) * 0.31, 0.1 + row * 0.215, 0, (i + row) % 2 === 1);
   });
   d.solid(-0.5, 0, -0.55, 0.5, 0.75, 0.55);
 };
