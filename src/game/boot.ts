@@ -11,7 +11,7 @@
  *   &extent=city                build every landmark (default: the core)
  *   &menu=1                     show the title even with &at=
  */
-import { prewarmArrival } from '../gfx/prewarm';
+import { compileScene, prewarmArrival } from '../gfx/prewarm';
 import type { Game } from '../core/Game';
 import { whenTexturesLoaded } from '../gfx/materials';
 import { Interactions } from '../interaction/Interactions';
@@ -118,6 +118,10 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   await whenTexturesLoaded().catch(() => {});
   game.time.restore({ totalHours: params.quick ? START_HOUR : TITLE_HOUR });
   installSky(game);
+  // The city's programs start compiling now, in the browser's own time, while the people are made (with the sky's
+  // light baked: without it they would be other programs).
+  game.sky.lateUpdate(0);
+  compileScene(game);
 
   // The player stands at the Porta Capena from the start (the creation stage is there too).
   loading.progress(0.92, 'Waking the city');
