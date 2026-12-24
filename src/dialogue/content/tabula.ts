@@ -74,13 +74,13 @@ const capitoNight = defineDialogue({
         { text: 'Aren’t you usually at the gate?', goto: 'nGate' },
       ],
     },
-    nGate: { text: 'He said there was room. And it’s a dry stair. You can’t sit on a stair all day and not do anything, so I’m doing this.', next: 'nLive2' },
-    nLive: { text: 'So does everybody. It’s still an as.', next: 'nLive2' },
+    nGate: { text: 'I was. Eight years, and every time he came in under that arch he said, there’s room at ours, Capito, come round. So I’ve come round. Only you can’t sit on people’s stairs all day with nothing in your hand, it isn’t decent, so I’m doing this.', next: 'nLive2' },
+    nLive: { text: 'So does everybody that comes in off that road. If I do one for nothing they’ll all want it, and then it isn’t a stair, it’s the public street. It’s an as.', next: 'nLive2' },
     nLive2: { speaker: 'narrator', text: 'He moves his leg, so that you can get by it.', next: 'nPaid' },
     nPaid: { text: 'That’s two today, with yours.', choices: [{ text: 'Who was the other one?', goto: 'n1' }] },
-    n1: { text: 'He didn’t go up. He gave me one to tell him which was your bed.', choices: [{ text: 'And you told him?', goto: 'n2' }, { text: 'What did he want with my bed?', goto: 'n2' }] },
-    n2: { text: 'He’d paid. I said the top, on the inside, and it’s a short one. He wanted to know if you were a heavy sleeper. I said I couldn’t tell him that, you’ve not been to bed yet.', next: 'n3' },
-    n3: { text: 'He’s coming back when the lights are out. I said, it’s an as to go up. He said that was all right.', next: 'n4' },
+    n1: { text: 'I don’t know his name. Good boots. He didn’t go up, he gave me an as to tell him which was your bed, and I said, you don’t have to pay for that, that’s only asking, and he said I was to keep it.', choices: [{ text: 'And you told him?', goto: 'n2' }, { text: 'What did he want with my bed?', goto: 'n2' }] },
+    n2: { text: 'Well, he’d paid. So I said, it’s at the top, it’s on the inside, and it’s a short one. And he wanted to know if you were a heavy sleeper, and I said I couldn’t tell him that, you’ve not been to bed yet.', next: 'n3' },
+    n3: { text: 'And he’s coming back, when the lights are out. I told him, it’s another as to go up, it’s a separate thing from the asking. He was very nice about it. They’re not all nice about it.', next: 'n4' },
     n4: { speaker: 'narrator', text: 'Capito looks at the coin.', next: 'n5' },
     n5: {
       text: 'He might not be a friend of yours.',
@@ -120,10 +120,10 @@ const capitoNight = defineDialogue({
       ],
     },
     nQuiet: { text: 'What, not even mind the step?', effects: (c) => c.setFlag('mq05-capito', 'quiet'), choices: [{ text: 'Not even that.', goto: 'nQuiet2' }] },
-    nQuiet2: { text: 'I don’t like it. I say it to everybody.', next: 'nEnd' },
+    nQuiet2: { text: 'I don’t like it. There’s a way of doing this. You take the coin, and you say thank you, and you say mind the step. If a man goes down those stairs on his neck, and I’ve not said mind the step, that’s on me.', next: 'nEnd' },
     nShout: { text: 'What shall I shout?', effects: (c) => c.setFlag('mq05-capito', 'shout'), choices: [{ text: 'Anything. Loud.', goto: 'nShout2' }] },
-    nShout2: { text: 'I’ll shout what it costs, then. I’d be saying that anyway.', next: 'nEnd' },
-    nGo: { text: 'I’m asleep at that hour. He can leave it in the dish.', effects: (c) => c.setFlag('mq05-capito', 'dish'), next: 'nEnd' },
+    nShout2: { text: 'I could shout what it costs. I’ve a good voice. I could make them hear me at the fountain, before my chest. I’ll give him the price, then, and I’ll give it him properly.', next: 'nEnd' },
+    nGo: { text: 'I’m asleep at that hour, if it’s all the same to you. I’ll put the dish out. They’re mostly honest, with a dish.', effects: (c) => c.setFlag('mq05-capito', 'dish'), next: 'nEnd' },
     nEnd: { speaker: 'narrator', text: 'He tucks his foot in. You can go up.', end: true },
     nAgain: { text: 'He’s not been back yet. Are you going up?', next: 'nAsk' },
     nReady: { text: 'You’ve paid. Go on up.', end: true },
@@ -136,24 +136,24 @@ const lodger = defineDialogue({
   npcs: [],
   start: (c) => (questVar(c, MQ5, 'hitLodger') ? 'l0fell' : 'l0'),
   nodes: {
-    l0fell: { text: 'There’s oil on your stairs. Is this the top? Festus said there was room.', choices: lodgerChoices() },
-    l0: { text: 'Is this the top? I can’t see a thing. Festus said there was room.', choices: lodgerChoices() },
-    lDead: { text: '…I’ve got his blanket here. He lent it me at Beneventum. I said I’d bring it back.', effects: (c) => c.setFlag('lodger-told', true), choices: lodgerChoices() },
-    lNow: { text: 'Tonight?', choices: [{ text: 'Now.', goto: 'lNow2' }] },
+    l0fell: { text: 'There’s oil on your stairs. I went right over on it, I’m sorry, I think one of them’s broken. Is this the top? Festus said there was room.', choices: lodgerChoices() },
+    l0: { text: 'Is this the top? I’m sorry about the noise, I can’t see a thing. Festus said there was room. He said go up and shout, only I didn’t like to shout.', choices: lodgerChoices() },
+    lDead: { text: '…No. He can’t be. I’ve got his blanket here. It was raining, at Beneventum, and I’d only the one cloak, and he said, give it me back when you come. I’ve brought it back.', effects: (c) => c.setFlag('lodger-told', true), choices: lodgerChoices() },
+    lNow: { text: 'What, tonight?', choices: [{ text: 'Now.', goto: 'lNow2' }] },
     lNow2: {
-      text: 'I’ve walked from Brundisium. …Where do you want me?',
+      text: 'I’ve walked from Brundisium. I slept in a lime kiln, and I slept under a cart with a dead mule on it, and all the way I thought, well, there’s a bed at the end of it. …No, no, you weren’t to know. Where do you want me?',
       choices: [
         { text: 'Get in the bed.', goto: 'lBed' },
         { text: 'Get under the bed.', goto: 'lUnder' },
         { text: 'Go back down.', goto: 'lDown' },
       ],
     },
-    lBed: { text: 'I’ll just get my boots off.', effects: (c) => c.setFlag('mq05-lodger', 'bed'), choices: [{ text: 'Leave your boots on.', goto: 'lBed2' }] },
+    lBed: { text: 'In it? Oh, that’s good of you. That’s very good of you. I’ll just get my boots off.', effects: (c) => c.setFlag('mq05-lodger', 'bed'), choices: [{ text: 'Leave your boots on.', goto: 'lBed2' }] },
     lBed2: { speaker: 'narrator', text: 'He gets in with his boots on. By the time you have found the wall again he is asleep.', end: true },
-    lUnder: { text: 'There’s a box under here.', effects: (c) => c.setFlag('mq05-lodger', 'under'), choices: [{ text: 'Get round it.', goto: 'lUnder2' }] },
+    lUnder: { text: 'I don’t mind that. I’ve had worse than that. …There’s a box under here. Is it all right if I move the box?', effects: (c) => c.setFlag('mq05-lodger', 'under'), choices: [{ text: 'Don’t move the box.', goto: 'lUnder2' }] },
     lUnder2: { speaker: 'narrator', text: 'He gets round it. His boots stick out at the end.', end: true },
-    lDown: { text: 'I’ve only just paid to come up.', effects: (c) => c.setFlag('mq05-lodger', 'down'), choices: [{ text: 'You can come back up after.', goto: 'lDown2' }] },
-    lDown2: { text: 'Is that another one, or does the same one do?', end: true },
+    lDown: { text: 'I’ve only just paid to come up! No, I’m not complaining. It’s your house.', effects: (c) => c.setFlag('mq05-lodger', 'down'), choices: [{ text: 'You can come back up after.', goto: 'lDown2' }] },
+    lDown2: { text: 'And is that another one, then, to come up again, or does the same one do? I’ll ask him. I’ll ask him, don’t you worry about it.', end: true },
   },
 });
 
@@ -164,7 +164,7 @@ function lodgerChoices(): DialogueChoice[] {
     { text: 'Festus is dead.', if: (c) => !c.flag('lodger-told'), goto: 'lDead' },
   ];
 }
-lodger.nodes.lSsh = { text: 'Is somebody asleep?', choices: lodgerChoices() };
+lodger.nodes.lSsh = { text: 'Is somebody asleep? Sorry. Sorry. …Is this better? I’ve been told I don’t know how to whisper. Is it better?', choices: lodgerChoices() };
 
 /** The household on the landing, when it is over. */
 const tripped = (c: DialogueContext) => questVar(c, MQ5, 'hitLamps') === true;
@@ -173,10 +173,10 @@ const after = defineDialogue({
   npcs: [],
   start: () => 'a0',
   nodes: {
-    a0: { text: 'Are you cut? Show me. …Show me the other one.', next: 'a1' },
+    a0: { text: 'Are you cut? Show me. No, the other one. Turn round. You’re shaking. Sit down, sit on the bed, no, don’t sit on the bed, you’ve got him all down you.', next: 'a1' },
     a1: { speaker: 'narrator', text: 'Fuscus holds a light over the man on the floor, and then over the stairs.', next: 'a2' },
     a2: { speaker: FUSCUS, text: (c) => (tripped(c) ? 'He’s slipped on something.' : 'He’s come up here without wiping his feet.'), next: 'a3' },
-    a3: { text: (c) => (tripped(c) ? 'He’ll have had wet feet.' : 'He won’t be stopping.'), next: 'a4' },
+    a3: { text: (c) => (tripped(c) ? 'He’ll have had wet feet. People do. They come in out of the street with their feet wet, and they go straight up.' : 'He won’t be stopping.'), next: 'a4' },
     a4: {
       speaker: FUSCUS,
       text: (c) => (tripped(c) ? 'It’s not rained since the Nones.' : 'No.'),
@@ -186,7 +186,7 @@ const after = defineDialogue({
     },
     a5: { speaker: 'narrator', text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'Helpis looks at the bed. There is a man in it, asleep, with his boots on.' : 'Helpis looks at the bed.'), next: 'a6' },
     // The one that is not funny.
-    a6: { text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'He’s not to be woken. …That was Festus’s, that bed. I’d have put you by the kiln.' : 'That was Festus’s, that bed. I’d have put you by the kiln, if I’d thought.'), next: 'a7' },
+    a6: { text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'He’s not to be woken. …That was Festus’s, that bed. I always kept it made up. He’d never say what day he was coming, so I kept it made up, and yesterday I looked at it and I thought, well, it’s there. I’d have put you by the kiln.' : 'That was Festus’s, that bed. I always kept it made up. He’d never say what day he was coming, so I kept it made up, and yesterday I looked at it and I thought, well, it’s there. I’d have put you by the kiln.'), next: 'a7' },
     a7: { speaker: 'narrator', text: 'She pulls the blanket straight.', next: 'a8' },
     a8: {
       text: (c) => (c.flag('mq05-lodger') ? 'Has he eaten, the other one?' : 'I’ll get a cloth.'),
@@ -202,15 +202,15 @@ const after = defineDialogue({
     a10f: { speaker: 'narrator', text: 'Somebody else is coming up. It is Florus the cooper, in his bare feet.', next: 'f0' },
     f0: {
       speaker: FLORUS,
-      text: 'Has it come? Fuscus said there was a knife.',
+      text: 'Has it come? Fuscus said there was a knife, and I said, about time, I lent him that the winter before last, and I’ve been cutting hoops with my wife’s. So I sat up for it.',
       choices: [
         { text: 'It isn’t yours.', goto: 'f1' },
         { text: 'You can have this one. There’s poison on it.', goto: 'f2' },
       ],
     },
-    f1: { speaker: FLORUS, text: 'I had a note.', next: 'f3' },
-    f2: { speaker: FLORUS, text: '…How much?', effects: (c) => c.setFlag('mq05-florus-knife', true), choices: [{ text: 'I don’t know. Don’t cut anything with it.', goto: 'f2b' }] },
-    f2b: { speaker: FLORUS, text: 'What am I to do with it, then?', next: 'f3' },
+    f1: { speaker: FLORUS, text: 'I had a note! It was round a ladle. It said a knife, tonight, up the stairs. You can’t write that to a man and then tell him it isn’t his.', next: 'f3' },
+    f2: { speaker: FLORUS, text: 'Poison? What, on the blade? …Is it a lot? Could I wash it?', effects: (c) => c.setFlag('mq05-florus-knife', true), choices: [{ text: 'Don’t cut anything with it.', goto: 'f2b' }] },
+    f2b: { speaker: FLORUS, text: 'Then what am I meant to do with it? I’m a cooper! It’s all cutting! What do you think I do all day, I look at the wood?', next: 'f3' },
     f3: { speaker: 'narrator', text: 'Capito lets him down for nothing, since he was only asking.', next: 'aEnd' },
     aEnd: { speaker: 'narrator', text: 'The man on the floor is still there. Nobody has looked in his belt.', end: true },
   },
@@ -231,25 +231,25 @@ const custos = defineDialogue({
   nodes: {
     g0: { text: 'Token or business?', choices: gateChoices() },
     gToken: {
-      text: 'That’s Gratus’s. How is he? We heard it was the sun.',
+      text: 'That’s Gratus’s. How is he? We heard it was the sun. My sister’s husband had that, off a roof, and he talked to his mother for two days, and she’s in Capua.',
       choices: [
         { text: 'It was an arrow.', goto: 'gArrow' },
         { text: 'It was the sun.', goto: 'gSun' },
         { text: 'There was a hawk.', goto: 'gHawk' },
       ],
     },
-    gArrow: { text: 'There wasn’t an arrow. We’ve been told.', next: 'gateEnd' },
-    gSun: { text: 'You want a hat on, in May. I’ve always said it.', next: 'gateEnd' },
-    gHawk: { text: 'I saw that! I was stood here and I saw it.', choices: [{ text: 'You can’t see the Forum from here.', goto: 'gHawk2' }, { text: 'How big was it?', goto: 'gHawk3' }] },
-    gHawk2: { text: 'It was a big one.', next: 'gateEnd' },
+    gArrow: { text: 'There wasn’t an arrow. We’ve been told. They had us all out in the yard and told us, and then they came along the line and asked us one at a time what there wasn’t.', next: 'gateEnd' },
+    gSun: { text: 'You want a hat on, in May. I say it to everybody who goes out of here. They say, oh, it’s only May. Well, there you are, that’s a centurion.', next: 'gateEnd' },
+    gHawk: { text: 'I saw that! I was stood here, where I am now, and it came right over. I said to the other fellow, look at that! And by the time he’d turned round it had gone, he’s like that, he’s missed everything.', choices: [{ text: 'You can’t see the Forum from here.', goto: 'gHawk2' }, { text: 'How big was it?', goto: 'gHawk3' }] },
+    gHawk2: { text: 'Well, it was high up. It was a big one, and it was high up.', next: 'gateEnd' },
     // (It is as you told Pudens it was, and it has grown.)
-    gHawk3: { text: (c) => (c.flag('hawk-saw') === 'lamb' ? 'You know a goat? It was carrying one.' : c.flag('hawk-saw') === 'east' ? 'It was hard to tell. It was over Praeneste by then.' : 'You know a goat?'), next: 'gateEnd' },
-    gRing: { text: 'That’s the chief’s ring. …Have you got that off him, or did he give it you? No. Go in.', next: 'gateEnd' },
-    gTalked: { text: 'He did say there’d be somebody. He never said what you’d look like. I’ll say you showed me something.', next: 'gateEnd' },
-    gNo: { text: 'They all say that. There’s one comes every day and says it.', end: true },
+    gHawk3: { text: (c) => (c.flag('hawk-saw') === 'lamb' ? 'You know a goat? It was carrying one. I could see its feet.' : c.flag('hawk-saw') === 'east' ? 'It was hard to tell. It was over Praeneste by then. But I could see it, and it was over Praeneste, so you work it out.' : 'You know a goat? Well, then. Put wings on that.'), next: 'gateEnd' },
+    gRing: { text: 'That’s the chief’s ring. …Did he give you that, or have you had it off him? No, don’t say, I’d have to go and find somebody. Go in. Go in.', next: 'gateEnd' },
+    gTalked: { text: 'He did say there’d be somebody. He never says what they’ll look like! I’ve told him. I kept a man here all one morning, and he’d come about the drain. …Go on, I’ll say you showed me something.', next: 'gateEnd' },
+    gNo: { text: 'They all say that. There’s one comes every day and says it, and he’s good, he’s got a cloak and everything. He says it’s urgent. I say, it was urgent yesterday.', end: true },
     // The bag is evidence.
     gBag: { text: 'Leather. There’s one in the store, under Unclaimed, Wet.', choices: [{ text: 'It’s mine.', goto: 'gBag2' }] },
-    gBag2: { text: 'Then it’s not unclaimed, is it? It’s on the wrong shelf. I’ll have to have it moved.', choices: [{ text: 'Can I have it, when it’s been moved?', goto: 'gBag3' }] },
+    gBag2: { text: 'Then it’s not unclaimed, is it? Oh, that’s on the wrong shelf. That’ll have to be moved, that will, and he’s only just got that shelf how he likes it.', choices: [{ text: 'Can I have it, when it’s been moved?', goto: 'gBag3' }] },
     gBag3: { text: 'I’ll tell the store you asked. What’s your business?', effects: (c) => c.setFlag('mq05-bag-asked', true), choices: gateChoices() },
     gateEnd: { text: 'Mardonius! One for the chief!', end: true },
     gTomorrow: { text: 'He’s down in the Forum still, telling people what they saw. Come tomorrow. First light.', end: true },
@@ -297,7 +297,7 @@ const mardonius = defineDialogue({
     m0: {
       // (They carried Festus together the evening before. A save from before the funeral was written has not met him.)
       text: (c) =>
-        `There you are${called(c) ? `, ${called(c)}` : ''}! ${c.flag('mardonius-three') ? 'How’s the shoulder? I’ve still got the mark of that nail.' : 'Mardonius.'} It’s across the yard. Mind the chickens, they’re on the strength.`,
+        `There you are${called(c) ? `, ${called(c)}` : ''}! ${c.flag('mardonius-three') ? 'How’s the shoulder? I’ve still got the mark of that nail.' : 'Mardonius.'} It’s across the yard. Mind the chickens, they’re on the strength. The brown one gets her discharge in June, and I’ve told her, buy a bit of land, don’t buy a bar.`,
       effects: (c) => {
         c.memory.walked = true;
       },
@@ -546,7 +546,7 @@ const list = defineDialogue({
   nodes: {
     l0: { speaker: 'narrator', text: 'There are twelve small tablets on the table, tied to each other with red thread. All the threads go to one in the middle. The one in the middle is your shopping list.', next: 'l1' },
     l1: { text: 'This is what Festus was carrying. It’s taken four men two days.', choices: listChoices() },
-    l2: { text: 'Forty long ones. That’s swords, we’re all agreed about that. The blue thread will be so that they know each other. We’ve got as far as the foot.', next: 'lPigNo' },
+    l2: { text: 'Forty long ones. That’s swords, we’re all agreed about that. The blue thread will be so that they know each other in the dark. Then there’s the foot. We think it’s the foot of something. I’ve had a man go and stand at the foot of nearly everything.', next: 'lPigNo' },
     lPigNo: { text: 'I don’t let them work on the pig after dark.', choices: listChoices() },
     lFish: { text: 'There are two hundred and eleven men who sell fish in Rome. I’ve six of them across the yard.', choices: [{ text: 'What have they said?', goto: 'lFish2' }] },
     lFish2: { text: 'That it was fresh.', choices: listChoices() },
@@ -606,21 +606,21 @@ const g5Choices = (): DialogueChoice[] => [
 ];
 
 export const GRATUS_TABULA: Record<string, DialogueNode> = {
-  g5: { text: 'Shut that. I’m to have no light. It’s for the sunstroke.', choices: g5Choices() },
+  g5: { text: 'Shut that! I’m to have no light. It’s for the sunstroke. I haven’t got sunstroke! There’s a man comes in twice a day and puts a wet leaf on my head, and I’ve to say thank you.', choices: g5Choices() },
   g5more: { text: 'What else?', choices: g5Choices() },
-  g5sun: { text: 'It went in here and it came out there.', next: 'g5more' },
+  g5sun: { text: 'It went in here and it came out there. Put your thumb there. No, don’t. And he looks at it, he looks straight at it, and he writes down, sun.', next: 'g5more' },
   g5want: {
     text: 'He’ll be polite, and then he’ll stop talking. You’ll want to say something. Don’t. That’s how I told him what road Festus was on.',
     next: 'g5more',
   },
   g5camp: {
-    text: 'I did. I told Pudens, and I told nobody else. So I’ve been lying here trying to remember if I talk in my sleep. …Do I look like a man who would?',
+    text: 'I did. I told Pudens. I didn’t tell my clerk, I didn’t tell my brother, I told Pudens, and I’ve been lying here in the dark trying to remember if I talk in my sleep. I’ve asked the man with the leaf. …Do I look like a man who would?',
     next: 'g5more',
   },
   // He bought four pounds of it, to look like a customer.
-  g5pep: { text: 'It’s in with my boots. They’ve asked me what it was for, and I’ve to put it down on a form. …What would you say it was for?', choices: [{ text: 'Cooking.', goto: 'g5pepA' }, { text: 'Tell them the truth.', goto: 'g5pepB' }] },
+  g5pep: { text: 'It’s in with my boots, and I’ll never get it out of them. It was the camp’s money, so I’ve to write down what it was for. Four pounds! What does anybody want with four pounds of pepper? What would you put?', choices: [{ text: 'Cooking.', goto: 'g5pepA' }, { text: 'Tell them the truth.', goto: 'g5pepB' }] },
   g5pepA: { text: 'Four pounds? They’ve seen what I eat.', next: 'g5more' },
-  g5pepB: { text: 'I can’t. It’s for the sun.', next: 'g5more' },
+  g5pepB: { text: 'What, that I was watching a pepper merchant? They pin it up! Everybody who comes in for his boots can read it!', next: 'g5more' },
   g5after: { text: 'Don’t stand in the light. Has Pudens seen you?', end: true },
   g5done: { text: 'You’re working for him, then. I wasn’t asked. Bring me the name first, if you get one. Then him.', end: true },
 };
