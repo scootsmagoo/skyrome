@@ -135,13 +135,15 @@ export class BloodFx {
 
   /**
    * A burst of droplets from `at` along `dir` (unit), `n` of them, in a cone of `spread` (0..1),
-   * at `speed` m/s (±40 %). `splat`: the share of them that leave a mark where they land.
+   * at `speed` m/s (a quarter of it to 1.6 times). `splat`: the share of them that leave a mark where they land.
    */
   burst(at: THREE.Vector3Like, dir: THREE.Vector3Like, n: number, speed = 3, spread = 0.55, splat = 0.18, ground?: number) {
     const g = ground ?? this.groundBelow(at.x, at.y, at.z).y;
     for (let i = 0; i < n; i++) {
       const k = this.count < MAX_DROPS ? this.count++ : Math.floor(this.rng() * MAX_DROPS);
-      const s = speed * (0.6 + this.rng() * 0.8);
+      // Most of it slow, a few drops far ahead: a gout, not a swarm.
+      const q = this.rng();
+      const s = speed * (0.25 + q * q * 1.35);
       const dx = dir.x + (this.rng() - 0.5) * 2 * spread;
       const dy = dir.y + (this.rng() - 0.3) * 2 * spread;
       const dz = dir.z + (this.rng() - 0.5) * 2 * spread;

@@ -110,7 +110,7 @@ export class GoreSystem implements System {
     dir.set(def.position.x - att.position.x, 0, def.position.z - att.position.z);
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(att.heading), 0, Math.cos(att.heading));
     dir.normalize();
-    tmp.set(def.position.x - dir.x * 0.12, def.position.y + 1.25 * s, def.position.z - dir.z * 0.12);
+    tmp.set(def.position.x - dir.x * 0.12, def.position.y + (e.kind === 'riposte' && !blunt ? 1.02 : 1.25) * s, def.position.z - dir.z * 0.12); // (a riposte is a thrust, low)
     dir.y = 0.35;
     const n = dropletsFor(e.damage, blunt, level);
     const ground = this.blood.groundBelow(def.position.x, def.position.y + 0.5, def.position.z);
