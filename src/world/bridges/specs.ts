@@ -39,7 +39,7 @@ export const BRIDGE_STYLES: Record<string, BridgeStyle> = {
     trim: 'travertine',
     inscription: {
       lines: ['L·FABRICIVS·C·F·CVR·VIAR', 'FACIVNDVM·COERAVIT'],
-      parapet: ['Q·LEPIDVS·M·F·M·LOLLIVS·M·F·COS', 'EX·S·C·PROBAVERVNT'],
+      parapet: ['Q·LEPIDVS·M’·F·M·LOLLIVS·M·F·COS', 'EX·S·C·PROBAVERVNT'],
     },
     abutmentHerms: true,
     note: '62 BC (L. Fabricius, curator viarum); tested by the consuls of 21 BC.',

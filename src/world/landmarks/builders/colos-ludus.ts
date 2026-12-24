@@ -599,7 +599,7 @@ function buildLudusMagnus(ctx: LandmarkContext): LandmarkBuild {
       at: new THREE.Vector3(gx, y0 + 1.55, gz - 0.02),
       reach: 3,
       title: 'Graffiti in the barracks',
-      text: 'NEREVS · RET · V · XXXI\n\n*"Nereus, retiarius: 31 wins."* Next to it he’s drawn a net, with a fish in it. The fish is smiling.\n\nAVCTVS · THR · XXX · V · XVIII · M · XI · ST · I\n\n*"Auctus, thraex: 30 bouts, 18 won, 11 spared, 1 draw."*\n\nPVLLVS · MATRI · SALVTEM · PISTOR · SVM\n\n*"Pullus to his mother, greetings: I\'m a baker."*\n\nDIZAS · MVS · FVR · EST\n\n*"Dizas the Mouse is a thief."* Someone has scratched a cloak next to it, and then scratched it out.\n\nTIRO · HODIE · CRAS · HEROS · POSTRIDIE · CINIS\n\n*"Today a recruit, tomorrow a hero, the day after, ash."*',
+      text: 'NEREVS · RET · V · XXXI\n\n*"Nereus, retiarius: 31 wins."* Next to it he’s drawn a net, with a fish in it. The fish is smiling.\n\nAVCTVS · THR · XXX · V · XVIII · M · XI · ST · I\n\n*"Auctus, thraex: 30 bouts, 18 won, 11 spared, 1 draw."*\n\nPVLLVS · MATRI · SALVTEM · PISTOR · SVM\n\n*"Pullus to his mother, greetings: I\'m a baker."*\n\nDIZAS · MVS · FVR · EST\n\n*"Dizas the Mouse is a thief."* Someone has scratched a cloak next to it, and then scratched it out.\n\nTIRO · HODIE · CRAS · HEROS · PERENDIE · CINIS\n\n*"Today a recruit, tomorrow a hero, the day after, ash."*',
     });
   }
   // Aliases under the location ids the content bible uses for NPC schedules (CONTENT §1.1):

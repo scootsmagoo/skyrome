@@ -40,7 +40,7 @@ export default defineLife({
           result: ['There. You press your thumb on it while it’s soft. I’ve put “with all my heart” at the end. It’s inside, so nobody can see.', 'Folded, tied, sealed. It’s a very civil letter. You only have to say who it’s for.'],
         },
       ],
-      period: 'Letter-writers and scribes in the Forum and by the courts of the Basilica Julia (Horace Sat. 1.6.73-75; the librarii and scribae) [A]; the keeper [G]',
+      period: 'Letter-writers and scribes in the Forum and by the courts of the Basilica Julia (the librarii and scribae) [A]; the keeper [G]',
     },
     {
       id: 'keeper-sacra-piperarius',
