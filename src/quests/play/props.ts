@@ -3,7 +3,7 @@
  * one draw call, and a few hundred triangles. They share one material.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 let material: THREE.MeshStandardMaterial | null = null;
 const mat = () => (material ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }));
@@ -167,6 +167,8 @@ export function makePot(r: number, shine: boolean): THREE.Mesh {
     part(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x * r, y * r)), 20), c),
     ...[1, -1].map((s) => part(new THREE.TorusGeometry(r * 0.26, r * 0.055, 5, 12), shine ? 0xb87a38 : 0x5d432a, s * r * 1.02, r * 1.12, 0)),
   ]);
+  // Turned on a wheel: round, with its edges.
+  m.geometry.copy(toCreasedNormals(m.geometry, 0.7));
   if (shine) m.material = bronze ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.85, side: THREE.DoubleSide });
   return m;
 }

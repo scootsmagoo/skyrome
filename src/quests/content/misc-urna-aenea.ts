@@ -377,6 +377,8 @@ function setDown(q: QuestContext) {
   held?.();
   held = null;
   onItsChain(q);
+  // In the middle of the talk (a paused world draws only when told): it is out of the player's arms now.
+  q.game.invalidate?.();
 }
 
 export default defineQuest({
