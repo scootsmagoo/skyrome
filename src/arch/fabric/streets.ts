@@ -82,7 +82,7 @@ export const END_APRON = 1.8;
  */
 export const EARTH_K = 0.6;
 /** The paving that wears so (the recipes with an `edge`); any other stone keeps a built edge. */
-export const EARTH_MATS: ReadonlySet<MaterialId> = new Set<MaterialId>(['paving_basalt', 'cobbles', 'gravel']);
+export const EARTH_MATS: ReadonlySet<MaterialId> = new Set<MaterialId>(['paving_basalt', 'cobbles', 'gravel', 'dirt']);
 /** Earth at a lane's edge line, at a sidewalk's outer edge, at a square's rim, and in the gutter. */
 const EARTH_LANE = 0.6, EARTH_WALK = 0.38, EARTH_RIM = 0.45, EARTH_GUTTER = 0.16;
 

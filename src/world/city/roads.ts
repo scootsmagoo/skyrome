@@ -893,7 +893,8 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   for (const pz of plan.piazzas) {
     if (!inArea(pz.center[0], pz.center[1])) continue;
     const rng = new Rng(`piazza:${pz.id}`);
-    const y = H(pz.center[0], pz.center[1]) + LIFT.piazza;
+    const shape = piazzaShape(plan, pz), lift = shape ? LIFT.piazza : 0;
+    const y = H(pz.center[0], pz.center[1]) + lift;
     const rot = pz.facing + Math.PI; // local −z faces the street
     const fwd: Vec2 = [Math.sin(pz.facing), Math.cos(pz.facing)];
     const right: Vec2 = [Math.cos(pz.facing), -Math.sin(pz.facing)];
@@ -908,7 +909,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     let fixLo = Infinity, fixHi = -Infinity;
     for (const [sx, sz] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const lx = sx * 1.4, lz = fixZ + sz * 1.4;
-      const g = H(pz.center[0] + Math.cos(rot) * lx + Math.sin(rot) * lz, pz.center[1] + Math.cos(rot) * lz - Math.sin(rot) * lx) + LIFT.piazza - y;
+      const g = H(pz.center[0] + Math.cos(rot) * lx + Math.sin(rot) * lz, pz.center[1] + Math.cos(rot) * lz - Math.sin(rot) * lx) + lift - y;
       fixLo = Math.min(fixLo, g);
       fixHi = Math.max(fixHi, g);
     }
@@ -941,16 +942,18 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     rng.chance(0.5); // (the paving was drawn by lot: the furniture below keeps its places)
     const amphorae = rng.chance(0.4) && level(pz.r - 1.4, 2.2);
     const seed = rng.int(0, 1e9);
-    const { poly, material } = piazzaShape(plan, pz);
-    const pid = reg(pz.center[0], pz.center[1], RANK.piazza, poly, 0);
-    add(pz.center[0], pz.center[1], T(`piazza:${pz.id}`, (b) => {
-      buildConformPlaza(b, poly, H, { material, lift: LIFT.piazza, bevel: 0.45, ...conformOf(pid), paved: (x, z) => pave.any(x, z, pid) });
-    }));
+    if (shape) {
+      const { poly, material } = shape;
+      const pid = reg(pz.center[0], pz.center[1], RANK.piazza, poly, 0);
+      add(pz.center[0], pz.center[1], T(`piazza:${pz.id}`, (b) => {
+        buildConformPlaza(b, poly, H, { material, lift: LIFT.piazza, bevel: 0.6, ...conformOf(pid), paved: (x, z) => pave.any(x, z, pid) });
+      }));
+    }
     add(pz.center[0], pz.center[1], (b) => {
       const r = new Rng(seed);
       const d = new Draw(b).at(pz.center[0], y, pz.center[1], rot);
       // Props stand on the paving, which follows the terrain (local y of the surface at each spot).
-      const gnd = groundIn(d, (x, z) => H(x, z) + LIFT.piazza);
+      const gnd = groundIn(d, (x, z) => H(x, z) + lift);
       const on = (x: number, z: number) => gnd(x, z);
       if (pz.kind === 'lacus' && fixture) {
         lacus(d.at(0, fixY, 0.2, 0), r);
@@ -1142,7 +1145,8 @@ function edgeDist(p: Vec2, poly: readonly Vec2[]): number {
 
 /** The paved roads, and the flights of steps, as the terrain should paint them (`Terrain.markRoads`; plan.drop follows the same lines). */
 export function pavedLines(plan: CityPlan): { points: Vec2[]; half: number }[] {
-  return plan.roads.filter((r) => r.style === 'paved' || r.style === 'stairs').map((r) => ({ points: r.points as Vec2[], half: r.half }));
+  // (The carriageway: out of town and across a square the road is laid no wider, and more would show beside it.)
+  return plan.roads.filter((r) => r.style === 'paved' || r.style === 'stairs').map((r) => ({ points: r.points as Vec2[], half: r.carriage / 2 }));
 }
 
 /** Ground the town's feet keep bare. */
@@ -1204,11 +1208,11 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
  * street's own paving, in that street's own stone (it was a disc of cobbles or slabs, by lot, that stood in the
  * earth beside the street like a mat). A court at a street's dead end is the same shape across the end.
  */
-export function piazzaShape(plan: CityPlan, pz: PlanPiazza): { poly: Polygon; material: 'cobbles' | 'paving_basalt' } {
+export function piazzaShape(plan: CityPlan, pz: PlanPiazza): { poly: Polygon; material: 'cobbles' | 'paving_basalt' } | null {
   const [cx, cz] = pz.center, r = pz.r;
   // Toward the street (local +v), and along it (u).
   const v: Vec2 = [Math.sin(pz.facing), Math.cos(pz.facing)], u: Vec2 = [v[1], -v[0]];
-  let st: PlanStreet | null = null, best = Infinity;
+  let st = null as PlanStreet | null, best = Infinity;
   for (const s of plan.streets) {
     if (s.points.length < 2) continue;
     const n = nearestOnPolyline(pz.junction, s.points as Vec2[]);
@@ -1217,16 +1221,17 @@ export function piazzaShape(plan: CityPlan, pz: PlanPiazza): { poly: Polygon; ma
       st = s;
     }
   }
-  // How far toward the street the square goes: to the foot of its sidewalk, or just under its lane's edge.
-  let near = r * 0.9;
-  if (st) {
-    const n = nearestOnPolyline(pz.center, st.points as Vec2[]);
-    const side = (n.p[0] - cx) * v[0] + (n.p[1] - cz) * v[1];
-    if (side > r * 0.5) near = Math.min(r + 1.6, Math.max(r * 0.8, side - st.width / 2 - (st.kind === 'vicus' ? 0.5 : 0.05)));
-  }
+  // An alley is trodden earth, and so is a square on one.
+  if (!st || best > 12 || st.kind === 'alley') return null;
+  // How far toward the street each side of the square goes: to the foot of its sidewalk, or just under its lane's edge.
+  const reach = st.width / 2 + (st.kind === 'vicus' ? 0.5 : -0.25), line = st.points as Vec2[];
+  const near = (a: number) => {
+    for (let b = 0; b <= r + 4; b += 0.1) if (nearestOnPolyline([cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b], line).d <= reach) return Math.max(b, r * 0.5);
+    return r * 0.9;
+  };
   const w = r * 0.94, far = -r * 0.92, cut = r * 0.34;
-  const local: Vec2[] = [[-w, near], [-w, far + cut], [-w + cut, far], [w - cut, far], [w, far + cut], [w, near]];
-  const material = st && st.kind === 'lane' && st.wealth > 0.45 ? 'paving_basalt' : 'cobbles';
+  const local: Vec2[] = [[-w, near(-w)], [-w, far + cut], [-w + cut, far], [w - cut, far], [w, far + cut], [w, near(w)]];
+  const material = st.kind === 'lane' && st.wealth > 0.45 ? 'paving_basalt' : 'cobbles';
   return { poly: local.map(([a, b]) => [cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b] as Vec2), material };
 }
 

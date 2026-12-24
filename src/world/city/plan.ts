@@ -1051,7 +1051,7 @@ export function drawnDrop(hm: HeightSource, planRoads?: readonly PlanRoad[]): ((
   // (The paved roads as planned, bent round buildings: Terrain.markRoads paints them there too.)
   const lines = [
     ...(feat.roads ?? []).filter((r) => !planRoads || !isPaved(r.paving)),
-    ...(planRoads ?? []).filter((r) => r.style === 'paved' || r.style === 'stairs').map((r) => ({ points: r.points.map((q) => [q[0] / S, q[1] / S] as P2), width: (r.half * 2) / S, paving: 'basalt' })),
+    ...(planRoads ?? []).filter((r) => r.style === 'paved' || r.style === 'stairs').map((r) => ({ points: r.points.map((q) => [q[0] / S, q[1] / S] as P2), width: r.carriage / S, paving: 'basalt' })),
   ];
   for (const r of lines) {
     const half = (r.width * S) / 2, road = isPaved(r.paving);

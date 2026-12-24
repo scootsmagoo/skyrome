@@ -122,8 +122,8 @@ export function splatWeights(p: SplatInput, out = new Float32Array(LAYER_COUNT))
   const slopeDeg = (Math.acos(Math.min(1, Math.max(-1, p.ny))) * 180) / Math.PI;
   overlay(out, smoothstep(31, 41, slopeDeg + (n3 - 0.5) * 9), L.rock);
   // Building pads: travertine (fora, monuments), gravel or trodden earth.
-  // (Earth trodden over their rim, in and out by a metre: a cut line of cream slabs in the dirt had no reason.)
-  const pad = 1 - smoothstep(-1.1, 0.1, p.padSd + ((n3 - 0.5) * 0.9 + (n4 - 0.5) * 1.1) * fine);
+  // (Earth trodden over their rim, stone by stone over a metre: a cut line of cream slabs in the dirt had no reason.)
+  const pad = 1 - smoothstep(-1.0, 0.1, p.padSd + ((n3 - 0.5) * 0.4 + (n4 - 0.5) * 0.45) * fine);
   const trav = smoothstep(0.7, 0.9, p.padKind);
   const grav = (1 - trav) * smoothstep(0.2, 0.4, p.padKind);
   overlay(out, pad * trav, L.travertine);
@@ -183,7 +183,7 @@ void splatWeights( vec2 p, float ny, float nz, float hw, float roadSd, float pad
   tOverlay( w, 1.0 - smoothstep( -0.05, 0.22, hw + ( n.z - 0.5 ) * 0.25 ), 5 );
   float slopeDeg = degrees( acos( clamp( ny, -1.0, 1.0 ) ) );
   tOverlay( w, smoothstep( 31.0, 41.0, slopeDeg + ( n.z - 0.5 ) * 9.0 ), 3 );
-  float pad = 1.0 - smoothstep( -1.1, 0.1, padSd + ( ( n.z - 0.5 ) * 0.9 + ( n.w - 0.5 ) * 1.1 ) * fine );
+  float pad = 1.0 - smoothstep( -1.0, 0.1, padSd + ( ( n.z - 0.5 ) * 0.4 + ( n.w - 0.5 ) * 0.45 ) * fine );
   float trav = smoothstep( 0.7, 0.9, padKind );
   float grav = ( 1.0 - trav ) * smoothstep( 0.2, 0.4, padKind );
   tOverlay( w, pad * trav, 8 );

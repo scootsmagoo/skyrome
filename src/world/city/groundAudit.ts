@@ -75,7 +75,7 @@ export function auditGround(m: GroundMap): GroundAudit {
   const stack: number[] = [];
   for (let k0 = 0; k0 < surf.length; k0++) {
     if (seen[k0] || !LAID(surf[k0])) continue;
-    let n = 0, open = true;
+    let n = 0, walls = 0, open = true;
     stack.push(k0);
     seen[k0] = 1;
     while (stack.length) {
@@ -83,15 +83,17 @@ export function auditGround(m: GroundMap): GroundAudit {
       if (LAID(surf[k])) n++;
       // (Cut by the map's own border, or part of a monument's court: not a mat.)
       if (i === 0 || j === 0 || i === nx - 1 || j === nz - 1 || surf[k] === SURF.landmark || surf[k] === SURF.slabs) open = false;
-      if (!open && n * s * s > MAT_AREA) continue;
       for (const q of [i > 0 ? k - 1 : -1, i + 1 < nx ? k + 1 : -1, k - nx, k + nx]) {
-        if (q < 0 || q >= surf.length || seen[q] || !joins(surf[q])) continue;
+        if (q < 0 || q >= surf.length) continue;
+        if (surf[q] === SURF.house) walls++;
+        if (seen[q] || !joins(surf[q])) continue;
         seen[q] = 1;
         if (surf[q] !== SURF.landmark) stack.push(q);
         else open = false;
       }
     }
-    if (open && n * s * s < MAT_AREA) {
+    // (A sliver of a street a house stands across is not one either.)
+    if (open && n * s * s < MAT_AREA && !(walls && n * s * s < 12)) {
       out.mats++;
       out.matsArea += n * s * s;
     }

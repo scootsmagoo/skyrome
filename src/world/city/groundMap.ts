@@ -1,6 +1,6 @@
 /**
  * What the ground of the city is made of, place by place, without a renderer: the street cells' own
- * triangles, the blocks' yards and houses, and the terrain's splat under them, laid on one raster
+ * triangles, the blocks' houses, and the terrain's splat under them, laid on one raster
  * with the highest surface winning, as it does in the game. For audits (groundAudit.ts) and maps
  * (scripts/audit/ground-map.mjs). Pure: a landmark's own floors are not built here, its footprint is
  * one surface.
@@ -14,7 +14,6 @@ import type { Heightmap } from '../terrain/heightmap';
 import { romeTerrainInputs } from '../terrain/romeInputs';
 import { L, LAYER_COUNT, splatWeights } from '../terrain/splat';
 import { buildTerrainData, decodeSdf, markTownGrid, sampleChannel, stampRoads, WATER_OFFSET_RANGE, type TerrainData } from '../terrain/terrainData';
-import { fillUnits } from './fill';
 import { layoutBlock } from './massing';
 import type { Bounds, CityPlan } from './plan';
 import { K, type Pt } from './raster';
@@ -151,7 +150,7 @@ export function groundMap(hm: Heightmap, plan: CityPlan, work: StreetWork, data:
     layBuilder(b);
   }
 
-  // ---- the blocks: yards, then houses on top of everything
+  // ---- the houses, on top of everything (yards are the terrain's own earth)
   const poly = (p: readonly Pt[], id: number) => {
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const [x, z] of p) {
@@ -171,8 +170,6 @@ export function groundMap(hm: Heightmap, plan: CityPlan, work: StreetWork, data:
   for (const blk of plan.blocks) {
     if (blk.kind !== 'built' || !inRect({ minX: blk.centroid[0] - blk.radius, maxX: blk.centroid[0] + blk.radius, minZ: blk.centroid[1] - blk.radius, maxZ: blk.centroid[1] + blk.radius })) continue;
     const layout = layoutBlock(blk, H);
-    if (blk.yard !== 'dirt') layBuilder((fillUnits(blk, layout, 'low', H).next().value as { builder: MeshBuilder }).builder);
-    for (const p of layout.lots) if (p.kind === 'piazza') poly(obbCorners(p.obb), SURF.cobbles);
     for (const m of layout.masses) poly(obbCorners(m.obb), SURF.house);
   }
   return { x0, z0, s, nx, nz, surf, up, soft };

@@ -180,10 +180,11 @@ ${STONE_COLOR}
   float skN1 = skNoise2( vSkWorld.xz * 0.55 + 3.0 );
   #if SK_EDGE == 2
     float skN2 = skNoise2( vSkWorld.xz * 2.7 + 19.0 );
-    vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w ).rgb * skEarthK.rgb * ( 0.88 + 0.24 * skN1 );
+    // (Softened and a shade darker, as the terrain's own mix of its samples, grit and damp comes out.)
+    vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 1.0 ).rgb * skEarthK.rgb * ( 0.77 + 0.2 * skN1 );
   #else
     float skN2 = skN1;
-    vec3 skEc = skEarthK.rgb;
+    vec3 skEc = skEarthK.rgb * 0.87;
   #endif
   // Joints are dark in the paving's own picture and hollow in its occlusion: together they tell a joint from a dark stone.
   float skTop = 0.5;
