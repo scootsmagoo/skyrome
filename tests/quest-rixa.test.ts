@@ -100,6 +100,21 @@ describe('Brawl at the Fountain: the water and the lamb', () => {
     expect(w.said).toContain('Big.');
   });
 
+  it('the watch does turn up, once she has finished', () => {
+    const w = world();
+    const talks: string[] = [];
+    Object.assign(w.game, { dialogue: { active: false, start: (id: string) => talks.push(id) } });
+    w.hit('rixa-parm-a', 0.5);
+    w.hit('rixa-parm-b', 0.5);
+    w.run(12, () => w.st().stage === 'rixa');
+    w.run(15);
+    expect(w.said).not.toContain('Break it up! …Oh. You have.');
+    w.run(25, () => !w.said.includes('Break it up! …Oh. You have.'));
+    expect(w.said).toContain('Break it up! …Oh. You have.');
+    w.run(12, () => !talks.length);
+    expect(talks).toEqual(['npc-verecundus']);
+  });
+
   it('who yields says so and gets up by himself, before combat’s choice (rob him, kill him) comes up', () => {
     const w = world();
     w.game.events.emit('actor:yielded', { actorId: 'npc-anicetus', byId: 'player' } as never);

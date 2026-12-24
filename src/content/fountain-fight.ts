@@ -14,7 +14,7 @@ import { body, puff, walkable, type Point } from '../quests/play';
 import { makeLadle } from '../quests/play/props';
 import { Walker } from '../quests/play/walker';
 import { WORLD_SCALE } from '../world/coords';
-import { groundAt, say } from './director';
+import { groundAt, say, stage, unstage } from './director';
 import { stageTicker } from './sequence';
 import { Tableau } from './tableau';
 
@@ -268,6 +268,58 @@ function later(s: number, f: () => void) {
       f();
     },
   };
+}
+
+/** The night watch has the city from about sunset. */
+const DUSK = 19.1;
+
+/** The watch turns up, now that it is over: he comes to whoever is left standing, and asks. */
+export function patrol(g: Game, live: () => boolean) {
+  const me = g.player?.position;
+  if (owner !== g || !me || !centre(g)) return;
+  const h = g.time?.hour ?? 12;
+  const night = h >= DUSK || h < 5;
+  const who = night ? 'npc-primigenius' : 'npc-verecundus';
+  // Not into the middle of what she has to say.
+  let wait = tableau?.get('bassa') ? 21 : 4;
+  let walker: Walker | null = null;
+  let shout = false;
+  let asked = false;
+  let step = 0;
+  const off = stageTicker(g).add({
+    update(dt) {
+      if (g.paused || g.dialogue?.active || (wait -= dt) > 0) return;
+      if (!live()) return leave();
+      const p = g.player.position;
+      if (!walker) {
+        const a = g.player.yaw + 2.6;
+        const from = walkable(g, { x: p.x - Math.sin(a) * 19, z: p.z - Math.cos(a) * 19 }, 6);
+        if (!stage(g, who, { x: from.x, y: 0, z: from.z }, Math.atan2(p.x - from.x, p.z - from.z), 'stand') || !body(g, who)) return void (wait = 1);
+        unstage(g, who);
+        walker = new Walker(g, who);
+      }
+      const n = body(g, who);
+      if (!n) return void ((walker = null), (wait = 1));
+      const d = Math.hypot(n.position.x - p.x, n.position.z - p.z);
+      if (!shout && d < 14) {
+        shout = true;
+        say(g, night ? 'Primigenius' : 'Verecundus', 'Break it up! …Oh. You have.', 2.8);
+      }
+      if (d < 2.4 && !asked) {
+        asked = true;
+        if (g.dialogue?.start(who)) return;
+      }
+      if ((step -= dt) > 0) return;
+      step = 0.6;
+      if (d > 2) walker.go(p, d > 9 ? 3.2 : 1.7, 1.7);
+    },
+  });
+  const leave = () => {
+    off();
+    walker?.stop();
+    walker = null;
+  };
+  undo.push(leave);
 }
 
 /** They are left as they are (sitting in the water) until the player has gone. */

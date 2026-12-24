@@ -20,7 +20,7 @@
  * Without a combat module the brawl is over in a few punches.
  */
 import { beat, fight, hint, say, spawnEnemy } from '../../content/director';
-import { attendFountain, lamb, leaveFountain, untilGone } from '../../content/fountain-fight';
+import { attendFountain, lamb, leaveFountain, patrol, untilGone } from '../../content/fountain-fight';
 import { addFoe, beatenCount, beatFoe, foes, isPlayer } from '../../content/questkit';
 import { defineQuest, type QuestContext } from '../types';
 
@@ -158,11 +158,12 @@ export default defineQuest({
     },
     after: {
       journal: 'The watch has turned up, now that it’s over.',
-      objectives: [{ id: 'law', text: 'Deal with the patrol', target: { kind: 'npc', id: 'npc-verecundus' } }],
+      objectives: [{ id: 'law', text: 'Deal with the patrol', target: { kind: 'location', id: 'meta-sudans' } }],
       onEnter: (q) => {
         q.setFlag('rixa-outcome', q.vars.beaten ? 'beaten' : 'won');
         untilGone(q.game);
         beltOn(q);
+        patrol(q.game, () => q.stage === 'after');
       },
       next: 'done',
     },
@@ -258,6 +259,9 @@ export default defineQuest({
     'save:loaded': (q) => {
       leaveFountain();
       if (q.stage === 'rixa') brawl(q, downed(q));
+      if (q.stage !== 'after') return;
+      watchBasin(q);
+      patrol(q.game, () => q.stage === 'after');
     },
     'crime:committed': (q, e) => {
       if (q.stage === 'rixa' && (e.crime === 'vis' || e.crime === 'homicidium' || e.crime === 'caedes-supplicis')) q.setStage('fail');
