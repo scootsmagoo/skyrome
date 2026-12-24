@@ -57,7 +57,7 @@ export function installTryphon(game: Game): () => void {
   }
   const lamp = game.lights?.request?.({
     position: fromSeat(BOOKSELLER_TABLE.x + 0.44, BOOKSELLER_TABLE.top + 0.2, BOOKSELLER_TABLE.seat - BOOKSELLER_TABLE.z),
-    color: 0xffb060, intensity: 3.2, distance: 5.5, flicker: 0.12, dayScale: 0.35, glow: 0.12, priority: 2,
+    color: 0xffb060, intensity: 3.2, distance: 5.5, flicker: 0.12, night: true, glow: 0.12, priority: 2,
   });
   return () => {
     sign?.removeFromParent();
