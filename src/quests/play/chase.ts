@@ -28,6 +28,8 @@ export interface ChaseSpec {
   beats?: readonly { at: number; run: (npc: Npc) => void }[];
   onCaught: (npc: Npc) => void;
   onAway: () => void;
+  /** He got to the end of his way (he had a reason to go there). Without it he turns back. */
+  onEnd?: () => void;
 }
 
 const SWING = 2.4;
@@ -141,6 +143,9 @@ export class Chase implements Ticked {
         this.i++;
         this.go();
         this.stuck = 0;
+      } else if (this.spec.onEnd) {
+        this.stop(true);
+        this.spec.onEnd();
       } else if (d > 14) this.away();
       else if ((this.stuck += dt) > 1.2) {
         // At the end of his way with the player on his heels: back the way he came.

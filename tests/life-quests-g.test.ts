@@ -159,13 +159,24 @@ function toLucrio(w: World) {
   goTo(w, 'minucia-dole');
   talk(w, 'npc-eutychus-libertus', 'I’ll find out who is making these.');
   close(w);
-  talk(w, 'keeper-minucia-curator', 'I’ll find the mould.');
+  talk(w, 'keeper-minucia-curator', 'wrong with it?', 'real ones', 'Who left it out', 'Tell the aediles', 'I’ll get you the mould');
   close(w);
   waitUntil(w, 20.5);
   away(w);
 }
 
 describe('misc-tesserae-falsae: Forged Tokens', () => {
+  const EUTYCHUS = 'npc-eutychus-libertus';
+  const CURATOR = 'keeper-minucia-curator';
+  const LUCRIO = 'npc-lucrio-plumbarius';
+  const moulds = (w: World) => w.rpg.inventory.count('forma-tesserarum');
+  /** Under the heap: what the prompt on it opens. */
+  const heap = (w: World, ...picks: string[]) => {
+    w.rpg.dialogue.start(LUCRIO, { dialogueId: 'dlg-tess-yard', name: '' });
+    for (const p of picks) pick(w, p);
+    close(w);
+  };
+
   it('the scene at the dole shows once, in the morning after the opening, and Eutychus offers the quest', () => {
     const w = world();
     const subs: string[] = [];
@@ -177,9 +188,10 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
     waitUntil(w, 9);
     goTo(w, 'minucia-dole');
     expect(flag(w, 'tess-scene')).toBe(true);
+    w.step(20);
     expect(subs[0]).toBe('Curator of the dole');
     expect(status(w, TESS)?.running ?? false).toBe(false); // a scene is not an acceptance
-    talk(w, 'npc-eutychus-libertus', 'Who sold it to you?');
+    talk(w, EUTYCHUS, 'Who sold it to you?');
     expect(w.rpg.dialogue.view!.text).toContain('Pothinus');
     pick(w, 'I’ll find out');
     expect(status(w, TESS)).toMatchObject({ running: true, stage: 'curator' });
@@ -187,42 +199,40 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
     expect(w.rpg.quests.tracked).toBe(MAIN); // never takes the tracker from the main quest
   });
 
-  it('persuade Pothinus → the yard → the curator: 20 den., Fama plebs +5, Pothinus is taken away (through a reload)', () => {
+  it('praise Pothinus → the yard → the curator: 20 den., Fama plebs +5, Pothinus is taken away (through a reload)', () => {
     const w = world();
     toLucrio(w);
     expect(status(w, TESS)).toMatchObject({ running: true, stage: 'lucrio' });
     expect(w.rpg.quests.tracked).toBe(MAIN);
     pass(w);
-    talk(w, 'npc-lucrio-plumbarius', 'Eutychus bought a token');
+    talk(w, LUCRIO, 'find anything wrong', 'see the mould');
     close(w);
     expect(status(w, TESS)!.stage).toBe('yard');
     expect(flag(w, 'tess-consent')).toBe(true);
-    expect(w.placed).toContain('content:tess-moulds');
     // He told me where: no theft, even with a witness about.
     w.pop.witness = ['npc-passer-by'];
-    w.events.emit('content:interact', { id: 'tess-moulds' });
-    expect(w.rpg.inventory.count('forma-tesserarum')).toBe(1);
+    heap(w, 'Take the moulds');
+    expect(moulds(w)).toBe(1);
     expect(w.rpg.crime.bounty()).toBe(0);
     expect(status(w, TESS)!.stage).toBe('choose');
-    // Not before the curator is at his table: he is in the dialogue wherever the player finds him.
     const before = w.rpg.inventory.denarii;
     const rep = w.rpg.factions.reputation('plebs');
-    talk(w, 'keeper-minucia-curator', 'Here are the moulds');
+    talk(w, CURATOR, 'Put the moulds', 'going to break it', 'the old ones');
     close(w);
     expect(status(w, TESS)).toMatchObject({ completed: true, stage: 'done-curator' });
     expect(w.rpg.inventory.denarii).toBe(before + 20);
     expect(w.rpg.factions.reputation('plebs')).toBe(rep + 5);
-    expect(w.rpg.inventory.count('forma-tesserarum')).toBe(0);
-    expect(w.held).toContain('npc-lucrio-plumbarius');
+    expect(moulds(w)).toBe(0);
+    expect(w.held).toContain(LUCRIO);
     expect(flag(w, 'tess-lucrio-taken')).toBe(true);
-    expect(lastJournal(w, TESS)).toContain('I gave the moulds');
+    expect(lastJournal(w, TESS)).toContain('I gave the curator the moulds');
     expect(w.rpg.quests.tracked).toBe(MAIN);
     // The trigger keeps him out after a load.
     w.held.length = 0;
     w.events.emit('save:loaded', {} as never);
-    expect(w.held).toEqual(['npc-lucrio-plumbarius']);
-    // The talk afterwards.
-    expect(talk(w, 'npc-eutychus-libertus')!.text).toContain('four denarii');
+    expect(w.held).toEqual([LUCRIO]);
+    // The one good token in Rome.
+    expect(talk(w, EUTYCHUS)!.text).toContain('only man on the list');
   });
 
   it('stake Pothinus at tali: lose twice and the table closes; win once and he talks', () => {
@@ -230,23 +240,23 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
     toLucrio(w);
     fail(w);
     const purse = w.rpg.inventory.denarii;
-    talk(w, 'npc-lucrio-plumbarius', 'Deal me in');
+    talk(w, LUCRIO, 'I’m playing');
     expect(w.rpg.dialogue.view!.nodeId).toBe('lThrow');
     expect(w.rpg.inventory.denarii).toBe(purse - 2);
     pick(w, 'Another throw'); // back to l0 with the stake
     expect(w.rpg.dialogue.view!.nodeId).toBe('l0');
-    pick(w, 'Deal me in');
+    pick(w, 'I’m playing');
     expect(w.rpg.dialogue.view!.nodeId).toBe('lThrow');
     expect(w.rpg.inventory.denarii).toBe(purse - 4);
     expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).not.toContain('Another throw.');
     close(w);
     expect(status(w, TESS)!.stage).toBe('lucrio');
     // Enough of your luck for one day: the table closes, and opens again tomorrow night.
-    expect(() => talk(w, 'npc-lucrio-plumbarius', 'Deal me in')).toThrow(/no choice/);
+    expect(() => talk(w, LUCRIO, 'I’m playing')).toThrow(/no choice/);
     close(w);
     w.game.time.advanceHours(24);
     pass(w);
-    talk(w, 'npc-lucrio-plumbarius', 'Deal me in');
+    talk(w, LUCRIO, 'I’m playing');
     expect(w.rpg.dialogue.view!.nodeId).toBe('lThrow');
     pick(w, 'You owe me a word');
     close(w);
@@ -254,54 +264,153 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
     expect(flag(w, 'tess-consent')).toBe(true);
   });
 
-  it('follow Pothinus home, take the moulds with a witness about: theft, then sell them to Crispina (30 den., Infamia +5, the tokens stay about)', () => {
+  it('sit by, follow him home, take the moulds with a witness about: theft, then sell them to Crispina (30 den., Infamia +5, the tokens stay about)', () => {
     const w = world();
     toLucrio(w);
-    talk(w, 'npc-lucrio-plumbarius', 'Say nothing');
+    talk(w, LUCRIO, 'Sit against the wall');
+    // He gets up when the talk is over, not in the middle of it.
+    expect(status(w, TESS)!.stage).toBe('lucrio');
     close(w);
     expect(status(w, TESS)!.stage).toBe('follow');
-    expect(w.walked).toContain('npc-lucrio-plumbarius'); // he walks to the yard and the player follows
     expect(flag(w, 'tess-consent')).toBeUndefined();
-    goTo(w, 'lucrio-yard');
+    w.rpg.quests.completeObjective(TESS, 'follow');
     expect(status(w, TESS)!.stage).toBe('yard');
     w.pop.witness = ['npc-passer-by'];
-    w.events.emit('content:interact', { id: 'tess-moulds' });
-    expect(w.rpg.inventory.count('forma-tesserarum')).toBe(1);
+    heap(w, 'Take the moulds');
+    expect(moulds(w)).toBe(1);
     expect(w.rpg.crime.bounty()).toBeGreaterThan(0); // furtum, seen
     // The curator would pay; the fence pays more.
     const before = w.rpg.inventory.denarii;
     const infamia = w.rpg.standing.infamia;
     expect(talk(w, 'keeper-subura-receptatrix')!.nodeId).toBe('sOffer');
-    pick(w, 'Thirty. Done.');
+    pick(w, 'grain tokens');
+    pick(w, 'nothing wrong');
+    pick(w, 'Thirty.');
     close(w);
     expect(status(w, TESS)).toMatchObject({ completed: true, stage: 'done-sold' });
     expect(w.rpg.inventory.denarii).toBe(before + 30);
     expect(w.rpg.standing.infamia).toBeGreaterThan(infamia);
     expect(flag(w, 'tokens-still-about')).toBe(true);
     expect(w.held).toEqual([]); // Pothinus is still at his dice
-    expect(talk(w, 'npc-eutychus-libertus')!.text).toContain('still about');
+    expect(talk(w, EUTYCHUS)!.nodeId).toBe('eSold');
   });
 
-  it('an unseen theft is no crime; killing Pothinus still leaves the way to the yard', () => {
+  it('caught with the sack he hands over the moulds; caught before it he tells where they are', () => {
     const w = world();
     toLucrio(w);
-    kill(w, 'npc-lucrio-plumbarius', ['dead']);
-    expect(status(w, TESS)!.stage).toBe('yard');
+    w.rpg.quests.state(TESS)!.vars.ran = true;
+    w.rpg.quests.setStage(TESS, 'follow');
+    talk(w, LUCRIO, 'Do you want a hand');
+    close(w);
+    expect(moulds(w)).toBe(1);
+    expect(status(w, TESS)!.stage).toBe('choose');
+
+    const w2 = world();
+    toLucrio(w2);
+    w2.rpg.quests.setStage(TESS, 'follow');
+    talk(w2, LUCRIO, 'You make tokens', 'spelled right');
+    close(w2);
+    expect(status(w2, TESS)!.stage).toBe('yard');
+    expect(flag(w2, 'tess-consent')).toBe(true);
+  });
+
+  /** To the dole the morning after writing in the mould, through the scene there. */
+  function nextMorning(w: World) {
+    away(w);
+    waitUntil(w, 9);
+    goTo(w, 'minucia-dole');
+    w.step(60 * 25);
+  }
+
+  it('RVF in the mould reads FVR on the tokens: he runs, and the curator can say what is wrong with them', () => {
+    const w = world();
+    toLucrio(w);
+    heap(w, 'Scratch RVF');
+    expect(status(w, TESS)!.stage).toBe('minted');
+    expect(moulds(w)).toBe(0);
+    // Not before the morning.
+    expect(talk(w, CURATOR)!.nodeId).toBe('cWait');
+    close(w);
+    const subs: string[] = [];
+    w.events.on('ui:subtitle', (e) => subs.push(e.text));
+    nextMorning(w);
+    expect(subs).toContain('That’s the maker’s name.');
+    expect(w.staged.some((s) => s.id === LUCRIO)).toBe(true);
+    const before = w.rpg.inventory.denarii;
+    talk(w, CURATOR, 'I wrote it', 'You said twenty');
+    close(w);
+    expect(status(w, TESS)).toMatchObject({ completed: true, stage: 'done-fur' });
+    expect(w.rpg.inventory.denarii).toBe(before + 20);
+    expect(flag(w, 'tess-lucrio-taken')).toBe(true);
+  });
+
+  it('FVR in the mould reads RVF: a man called Rufus says yes, and has to be got out of it', () => {
+    const w = world();
+    toLucrio(w);
+    heap(w, 'Scratch FVR');
+    nextMorning(w);
+    expect(status(w, TESS)!.stage).toBe('rufus');
+    expect(w.staged.some((s) => s.id === 'npc-rufus-pistor')).toBe(true);
+    talk(w, 'npc-rufus-pistor', 'What do they want', 'What did you say', 'I’ll talk to him');
+    close(w);
+    // Leaving him to it leaves him there.
+    talk(w, CURATOR, 'Leave him');
+    close(w);
+    expect(status(w, TESS)!.stage).toBe('rufus');
+    const before = w.rpg.inventory.denarii;
+    talk(w, CURATOR, 'He’s a baker', 'It prints backwards', 'I wrote fur');
+    close(w);
+    expect(status(w, TESS)).toMatchObject({ completed: true, stage: 'done-rufus' });
+    expect(w.rpg.inventory.denarii).toBe(before + 10);
+    waitUntil(w, 20.5);
+    expect(talk(w, LUCRIO)!.nodeId).toBe('lRufus');
+  });
+
+  it('by day he sleeps beside his lead and has nothing to say; an unseen theft is no crime', () => {
+    const w = world();
+    toLucrio(w);
+    waitUntil(w, 12);
+    expect(talk(w, LUCRIO)!.nodeId).toBe('lAsleep');
+    close(w);
     w.pop.witness = [];
-    w.events.emit('content:interact', { id: 'tess-moulds' });
+    heap(w, 'Take the moulds');
     expect(w.rpg.crime.bounty()).toBe(0);
     expect(status(w, TESS)!.stage).toBe('choose');
   });
 
-  it('a reload in the yard puts the search back', () => {
+  it('killing Pothinus still leaves the way to the yard', () => {
     const w = world();
     toLucrio(w);
-    pass(w);
-    talk(w, 'npc-lucrio-plumbarius', 'Eutychus bought a token');
-    close(w);
-    w.placed.length = 0;
+    kill(w, LUCRIO, ['dead']);
+    expect(status(w, TESS)!.stage).toBe('yard');
+    heap(w, 'Take the moulds');
+    expect(status(w, TESS)!.stage).toBe('choose');
+  });
+
+  it('near the row the three yards are out, and a reload puts them back; one has a heap of pigs', () => {
+    const w = world();
+    toLucrio(w);
+    goTo(w, 'lucrio-yard');
+    w.step(60);
+    const yards = ['thing:tess-yard-weights', 'thing:tess-yard-pigs', 'thing:tess-yard-pipes'];
+    expect(yards.every((y) => w.placed.includes(y))).toBe(true);
     w.events.emit('save:loaded', {} as never);
-    expect(w.placed).toEqual(['content:tess-moulds']);
+    expect(w.placed.some((p) => yards.includes(p))).toBe(false);
+    w.step(60);
+    expect(yards.every((y) => w.placed.includes(y))).toBe(true);
+  });
+
+  it('old saves: the first version’s "follow" has got him home; one saved while he ran with the sack starts again at the dice', () => {
+    for (const [vars, stage] of [[{}, 'yard'], [{ leg: 1, ran: true }, 'lucrio']] as const) {
+      const w = world();
+      toLucrio(w);
+      const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
+      Object.assign(saved.states[TESS], { stage: 'follow', vars });
+      const w2 = world();
+      w2.rpg.quests.restore(saved);
+      w2.events.emit('save:loaded', {} as never);
+      expect(status(w2, TESS)!.stage).toBe(stage);
+    }
   });
 });
 

@@ -118,6 +118,8 @@ let chase: Chase | null = null;
 let ears: Sequence | null = null;
 let pipe: (() => void) | null = null;
 let ticker: (() => void) | null = null;
+/** The game the ticker runs in (tests make many). */
+let owner: Game | null = null;
 let talk: (() => void) | null = null;
 let watched: (() => void) | null = null;
 /** Seconds Nicanor has not been looking at the player; seconds until he looks up from his pegs, or down again. */
@@ -144,7 +146,8 @@ function tidy(q: QuestContext) {
 
 /** The people and things of this stage, looked after twice a second while the quest runs. */
 function attend(q: QuestContext) {
-  if (ticker) return;
+  if (ticker && owner === q.game) return;
+  owner = q.game;
   let t = 0;
   ticker = stageTicker(q.game).add({
     update(dt) {
