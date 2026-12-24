@@ -1,12 +1,13 @@
 # Shops, street, school and crowd, old and new
 
-Part C (everybody with a name who sells, begs, sweeps or patrols, and the gladiators' school) and part E (the crowd) of
+Part C (everybody with a name who sells, begs, sweeps or patrols, and the gladiators' school), part E (the crowd) and part F
+(the keepers, the monuments, items and everything written down) of
 [story-edit-2026-12.md](story-edit-2026-12.md). First everybody in a line, then the threads that run between them, then the
 ten best scenes, old words beside new.
 
 **The rule here:** you meet these people in passing, on a phone, more than once. Each is in the middle of one small thing
 when you arrive. A shop is one line and then the goods. No two neighbours talk at the same length or in the same rhythm.
-Dry understatement belongs to other people (Helpis, Pudens, Chrysippus). Hermogenes comes nearest to it here.
+Dry understatement belongs to other people (Helpis, Pudens, Chrysippus).
 
 ---
 
@@ -30,7 +31,7 @@ Dry understatement belongs to other people (Helpis, Pudens, Chrysippus). Hermoge
 | **Philadelphus**, baker | Four more months of flour, and he's a citizen | Counting sacks out loud; loses his place because of you | Primigenius, who puts his oven out |
 | **Fadia**, perfume | To get her lies written down before the fifteenth | Confiding, "dear", and smells where you have been | Licinia's bees; Tryphon, who fried an egg in her rose oil |
 | **Dama**, the inn | Quiet upstairs | Talks to you and shouts at Gaius in one line | Whoever is singing |
-| **Hermogenes**, money | The eleven asses he is out | Exact, slow, correct, tired | Himself |
+| **Hermogenes**, money | To be your friend, at one in the hundred a month | Much too fond of you; figs, and he writes down the figs | A friend who went out by the window |
 | **Tychicus**, clothes | Your shoulders, for a dead man's toga | So polite that it is rude | The son, whom he puts off with pleasure |
 
 ### The street
@@ -227,3 +228,39 @@ A few have something odd in them, and a street can't carry many more than that.
   Prima's wall, the grating, the burned shop) in the same voice as the rest.
 - **Small scenes** (`npc/vignettes`, `content/vignettes.ts`) are plain: a bad coin, a dropped shoe, water through a ceiling.
 - **Out:** Latin greetings, "citizen" as a form of address, sayings about Rome, everybody being a philosopher.
+
+---
+
+## 5. Keepers and paper
+
+**Keepers** (`src/life/data/keepers`, `keepers.ts`) are the same kind of people as in part 1, with less room: something went
+wrong this morning, and they tell you while they serve you.
+
+| Who | This morning | How they talk |
+|---|---|---|
+| **Atrectus**, books | The boy writes down whatever he hears | A whisper |
+| **Sentius**, shoes | Nails in his mouth | "Mm. Mm-mm." |
+| **Zosimus**, letters | A different pen for angry | Asks before you've said |
+| **Hanno**, spices | How tall was the deceased? | Careful, foreign, exact |
+| **Servilius**, pearls | A lady has swallowed one, and is waiting behind the curtain | Hushed |
+| **Phrixus**, dice | They aren't playing, they dropped something | Innocent |
+| **Mnester**, dice | His case is on next. It has been since last summer | All the time in the world |
+| **Sulpicius**, butcher | He knows them all by name | Fond |
+| **Volusius**, cheese | Watches your face | Orders, one word at a time |
+| **Plotius**, silk | Your hands | So sorry |
+| **Caecilius**, oil | The floor | Shouts at you to stop where you are |
+| **Vettienus**, cookshop | There is a fighter asleep on the counter | Under his breath |
+| **Stephanus**, fuller | He can't stop treading | Left. Right. Left |
+| **Anteros**, barber | He promised his wife: not a word | Everything he isn't telling you |
+
+**Threads:** the ring in the beans (Bulbus and Phryne, `bean-ring`); one jar too few and one too many (Thallus and Daphnus,
+`jar-lost`, `jar-told`); Licinia's bees and the honey-woman (`licinia-bees`).
+
+**At the monuments** (`src/world/landmarks/builders/capfora/people.ts`) people in one group no longer say the same thing: `members` gives each their own words.
+They are at work or waiting for somebody. None of them explains the building; the look at the building does that, in one plain line.
+
+**Paper.** An item is one plain line: what it is, and what is wrong with it if something is. A wall text is what somebody wanted
+the street to know. Real inscriptions keep their own words and their sources; a book by a real author quotes only lines that author wrote;
+what is invented is signed by somebody invented. Sources are kept in the data (`source`) and are not printed in the text.
+
+**Out:** "Vale." and "Salve!" as defaults (it is "Goodbye."), brackets that describe acting, museum cards, last lines that sum up.

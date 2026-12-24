@@ -28,6 +28,12 @@ export const freeArray = function (this: THREE.BufferAttribute) {
   (this as unknown as { array: ArrayLike<number> | null }).array = null;
 };
 
+/** The same for a batch's index: an empty array of its type stays, as each draw list is written in bytes of it (gfx/fastCull, BatchedMesh). */
+export const freeIndex = function (this: THREE.BufferAttribute) {
+  if (KEEP_CPU) return;
+  (this as unknown as { array: ArrayLike<number> }).array = this.array instanceof Uint16Array ? new Uint16Array(0) : new Uint32Array(0);
+};
+
 /**
  * Memo caches that only the world's build uses (column parts, prepared instance shapes, the
  * landmark kits' pieces): geometry made once per key so twenty temples share one column. Once Rome

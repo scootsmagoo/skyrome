@@ -213,14 +213,6 @@ const successus = defineDialogue({
 
 // ------------------------------------------------------------------ Asiaticus (the referee)
 
-/** Who it is today, as he tells it (the regulars themselves: src/life/jobs/lusio.ts). */
-const LUSIO_CALLS: Record<string, string> = {
-  'npc-pullus': '“Pullus! In his fifth week!” He’s learned to keep his shield up, and he’s very proud of it, so do me a kindness and don’t go under it straight away.',
-  'npc-auctus': '“Auctus! Eighteen wins!” He asked for you specially. He says he can hear in that ear again, so if you could leave the ear.',
-  'lusio-ursio': '“Ursio! The long spear, and the short knife!” Far off, he’s got you. Close up, he’s got you. There’s a bit in the middle. I’d go and stand in that.',
-  'lusio-callinicus': '“Callinicus! The man with no face!” He can hardly see out of that helmet, so he just keeps walking till he comes to somebody. Don’t call out.',
-};
-
 const asiaticus = defineDialogue({
   id: 'npc-asiaticus',
   npcs: ['npc-asiaticus'],
@@ -240,10 +232,7 @@ const asiaticus = defineDialogue({
   },
   nodes: {
     lusio: {
-      text: (c) => {
-        const foe = lusioFoe(c.game.time?.dayIndex ?? 0);
-        return LUSIO_CALLS[foe.id] ?? foe.call;
-      },
+      text: (c) => lusioFoe(c.game.time?.dayIndex ?? 0).call,
       choices: [{ text: 'Ready.', goto: 'lusioBegin' }, { text: 'One moment.', end: true }],
     },
     lusioBegin: { text: 'Wait for the horn. …That was it. Go on!', end: true },
@@ -318,9 +307,15 @@ const auctus = defineDialogue({
       choices: [
         { text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'mus' },
         { text: 'How do I beat Nereus?', goto: 'a1' },
+        { text: 'How’s the ear?', if: (c) => !c.memory.ear, goto: 'ear' },
+        { text: 'Did Hermippus look at it?', if: (c) => !!c.memory.ear && !c.memory.pea, goto: 'pea' },
+        { text: 'You’ve won eighteen?', if: (c) => !c.memory.won, goto: 'won' },
         { text: 'Goodbye.', end: true },
       ],
     },
+    ear: { text: 'It’s stopped buzzing, and it’s started on a tune. I hummed it to Nereus, to see if he knew it. He does know it. He says I’m not to hum it when his sister’s here.', effects: (c) => { c.memory.ear = true; }, next: 'a0' },
+    pea: { text: 'He had a good look, and he got a chickpea out. So that wasn’t you at all! He asked me how long I’d been deaf on that side, and I said, since my wedding.', effects: (c) => { c.memory.pea = true; }, next: 'a0' },
+    won: { text: 'Eighteen, out of thirty! I can tell you all about the eighteen. I don’t know so much about the others, I was lying down. You’d have to ask Glaucus. He’s got it written down who by.', effects: (c) => { c.memory.won = true; }, next: 'a0' },
     a1: { text: 'He’s very polite. When he’s being polite to you, look where the net is. If it’s on you, get your shield up, and pull. Don’t lie there thinking about it. I lay there thinking about it.', choices: [{ text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'mus' }, { text: 'Goodbye.', end: true }] },
     mus: {
       text: 'With his elbow out, like that? That’s Dizas. That’s the Mouse! He’s in the burned shop, off the Vicus Tuscus. Don’t tell Glaucus about the elbow, will you? He’ll only want to go round there.',

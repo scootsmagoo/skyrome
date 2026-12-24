@@ -281,7 +281,7 @@ function buildDolabella(ctx: LandmarkContext): LandmarkBuild {
       at: new THREE.Vector3(0, top + 0.5, -1.55),
       reach: 6,
       title: 'Arch of Dolabella',
-      text: 'P · CORNELIVS · P · F · DOLABELLA / C · IVNIVS · C · F · SILANVS · FLAMEN · MARTIAL / COS / EX · S · C / FACIVNDVM · CVRAVERVNT · IDEMQVE · PROBAVER\n\n*Publius Cornelius Dolabella, son of Publius, and Gaius Junius Silanus, son of Gaius, priest of Mars, consuls, saw to its building by decree of the Senate and likewise approved it.*\n\nThe consuls of the year 10 rebuilt the old Caelian gate in travertine. Nero later laid his aqueduct across its back; water runs over the heads of the people walking through.',
+      text: 'P · CORNELIVS · P · F · DOLABELLA / C · IVNIVS · C · F · SILANVS · FLAMEN · MARTIAL / COS / EX · S · C / FACIVNDVM · CVRAVERVNT · IDEMQVE · PROBAVER\n\n*Publius Cornelius Dolabella, son of Publius, and Gaius Junius Silanus, son of Gaius, priest of Mars, consuls, saw to its building by decree of the Senate and likewise approved it.*\n\nThat was in the year 10. Then Nero put his aqueduct across the top, so there’s water going over your head while you read this.',
     },
   ]);
   return { object, colliders: b.colliders, spots, cullDistance: 900 };

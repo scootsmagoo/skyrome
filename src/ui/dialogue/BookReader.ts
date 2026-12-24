@@ -36,7 +36,7 @@ export class BookReader extends BaseModal {
     const b = this.book;
     const rule = h('div', { class: 'bk-rule' });
     rule.innerHTML = laurelRule(220, 28);
-    const paras = paragraphs(b.text).map((p, i) => h('p', { class: i === 0 ? 'first' : '' }, richText(p)));
+    const paras = paragraphs(b.text).map((p, i) => h('p', { class: `${i === 0 ? 'first' : ''}${p.includes('\n') ? ' lines' : ''}`.trim() }, richText(p)));
     this.flow.replaceChildren(
       h('header', { class: 'bk-head' }, h('div', { class: 'bk-title' }, b.title), b.author ? h('div', { class: 'bk-author' }, b.author) : null, rule),
       ...paras,

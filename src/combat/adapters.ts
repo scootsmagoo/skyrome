@@ -107,6 +107,14 @@ export class AvatarCombatView implements CombatView {
     this.avatar.setCharge?.(c);
   }
 
+  holdAction(on: boolean) {
+    this.avatar.holdAction?.(on);
+  }
+
+  cancelAction() {
+    this.avatar.cancelAction?.();
+  }
+
   setDead(dead: boolean) {
     this.avatar.setDead(dead);
   }

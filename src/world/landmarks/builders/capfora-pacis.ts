@@ -259,7 +259,7 @@ function buildPacis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       spotAt('forma-urbis', 'inscription', (x0 + x1) / 2, ys, hz - t - 6, (x0 + x1) / 2, hz - t, {
         label: 'A marble plan of the city',
         text: 'FORMA VRBIS',
-        gloss: 'A plan of Rome incised on marble slabs, ward by ward, every house and colonnade drawn in red. (Hypothetical Flavian predecessor of the Severan plan that will hang here after 203.)',
+        gloss: 'A plan of Rome incised on marble slabs, ward by ward, every house and colonnade drawn in red. (Reconstructed: the plan that is known is a later one.)',
       }),
     );
   }

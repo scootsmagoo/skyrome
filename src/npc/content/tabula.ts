@@ -2,14 +2,15 @@
  * The people of mq-05-tabula, "The Board" (docs/STORY.md chapter 5), 13 May AD 113 on the Caelian:
  * the soldier on the Castra Peregrina's gate, Mardonius the courier (one of the plotters, in the
  * Eastern Gold; nothing in Act I says so), the water-carrier who warns the player about the man
- * following them, and Bitus as Pudens's prisoner when the player spared him on the Column.
+ * following them, the man from Brundisium who has Festus's bed, and Bitus as Pudens's prisoner when
+ * the player spared him on the Column.
  *
- * Pudens, Gratus and the sicarius are elsewhere (npc/content/columna.ts, main-quest.ts; the
- * sicarius is an unnamed foe the quest spawns). The water-carrier and the prisoner have no home
- * and no schedule: the quest stages them.
+ * Pudens and Gratus are elsewhere (npc/content/columna.ts, main-quest.ts). The water-carrier, the
+ * man from Brundisium and the prisoner have no home and no schedule: the quest stages them.
  */
 import { at } from '../../content/hours';
 import { archetype, SICARIUS_PROFILE, tier } from '../../content/profiles';
+import { LODGER_LOOK } from '../../content/stairNight';
 import type { NpcDef } from '../types';
 
 const npcs: NpcDef[] = [
@@ -34,7 +35,7 @@ const npcs: NpcDef[] = [
       weapon: 'gladius', shield: { model: 'scutum-oval', color: '#7a3a2e', emblem: 'thunderbolt' },
     },
     combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Soldier of the Castra Peregrina' }),
-    barks: ['Token or business. Pick one.', 'The chief’s in. The chief’s always in.', 'Couriers in, couriers out. Nobody stays long but the flies.'],
+    barks: ['Not through here.', 'Is that yours? Then pick it up.', 'It doesn’t open till it’s light.', 'Wipe your feet.'],
     tags: ['soldier', 'frumentarius', 'dignitas:civis'],
   },
   {
@@ -59,7 +60,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', weapon: 'pugio',
     },
     combat: tier('civilian', { name: 'Courier', health: 45, weapon: 'pugio', skill: 30 }),
-    barks: ['Six days to Brundisium if the horses hold. They never hold.', 'Ask me anything. I hear it all, sooner or later.', 'The chief likes figs. Bring him figs and he’ll like you.'],
+    barks: ['Mind the grey one. She bites from the left.', 'You look better than yesterday.', 'Has anybody fed you?', 'I owe that man a cloak.'],
     tags: ['soldier', 'frumentarius', 'dignitas:civis'],
   },
   {
@@ -75,7 +76,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#8a7a5c' }],
       footwear: 'barefoot',
     },
-    barks: ['Water! Fresh from the arches!', 'Two asses a jar, and I carry it up.'],
+    barks: ['Water! Two asses the jar!', 'Mind your back.', 'It was full when I started.'],
     tags: ['plebs', 'aquarius'],
   },
   {
@@ -92,8 +93,19 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#4a4038' }, { kind: 'paenula', color: '#2a2622' }],
       footwear: 'soleae', weapon: 'sica',
     },
-    barks: ['…', 'Walk on, new one.', 'Nothing personal.'],
+    barks: ['…'],
     tags: ['sicarius', 'cabal'],
+  },
+  {
+    id: 'npc-brundisinus',
+    name: 'Man from Brundisium',
+    title: 'Lodger',
+    // No home and no schedule: he is on the stairs over the lamp shop for a night (content/stairNight.ts), and in the bed after it.
+    dialogue: 'npc-brundisinus',
+    disposition: 'friendly',
+    appearance: LODGER_LOOK,
+    barks: ['Festus said there was room.', 'Is it morning?'],
+    tags: ['plebs'],
   },
   {
     id: 'npc-bitus-vinctus',
@@ -109,7 +121,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#8e8a80', sleeves: 'long' }, { kind: 'braccae', color: '#5e5040' }],
       footwear: 'barefoot',
     },
-    barks: ['Still here, Roman.', 'They feed me better than the forum did.'],
+    barks: ['Is it day?', 'No more soup.'],
     tags: ['dacian', 'captive', 'prisoner'],
   },
 ];

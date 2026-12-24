@@ -4,7 +4,7 @@
  * The texts follow real ones in form (CIL IV and VI), fitted to Rome in AD 113: no election
  * notices — Rome's magistrates were chosen by the Senate by now — but games, rooms to let, a
  * reward for a lost pot, the charioteers' factions, good wishes, and the famous warning to people
- * who relieve themselves against the wall (CIL VI 13740, from Rome).
+ * who relieve themselves against the wall (cacator cave malum, CIL IV 3782 and others).
  */
 import * as THREE from 'three';
 import type { Rng } from '../../core/Rng';
@@ -16,7 +16,7 @@ export const NOTICES: readonly (readonly [readonly string[], string])[] = [
   [['CACATOR', 'CAVE MALVM'], '#1d1712'],
   [['LOCANTVR', 'CENACVLA', 'EX K IVL'], '#9a3a24'],
   [['GLADIATORVM PARIA XX', 'PVGNABVNT', 'VENATIO VELA ERVNT'], '#9a3a24'],
-  [['VRNA AENEA PERIIT', 'QVI RETTVLERIT', 'DABVNTVR HS LXV'], '#9a3a24'],
+  [['VRNA AENIA PEREIT', 'SI QVIS RETTVLERIT', 'DABVNTVR HS LXV'], '#9a3a24'],
   [['VINCAS PRASINE'], '#2b4a2a'],
   [['NIKA VENETE'], '#24395e'],
   [['IMP TRAIANO', 'FELICITER'], '#9a3a24'],

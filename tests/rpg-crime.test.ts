@@ -348,6 +348,9 @@ describe('crime and bounty', () => {
     expect(c2.serialize()).toEqual(crime.serialize());
     expect(c2.guardResponse()).toBe('none');
     time.advanceHours(2);
+    expect(c2.guardResponse()).toBe('arrest');
+    crime.resistArrest();
+    c2.restore(JSON.parse(JSON.stringify(crime.serialize())));
     expect(c2.guardResponse()).toBe('attack');
     expect(c2.alert('velabrum')).toBe(1);
     c2.restore({ bounties: { urbs: -5, palatium: 'x' }, booked: { urbs: ['vis', 'nope'] }, condemned: { ledger: 'urbs', bouts: 0 } });

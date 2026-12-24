@@ -11,7 +11,7 @@
 import type { Rng } from '../core/Rng';
 import type { DayPhase } from './crowd/budget';
 
-export type BarkKind = 'greet' | 'ambient' | 'shoved' | 'dazed' | 'dropped' | 'weapon' | 'thunder' | 'flee' | 'gawk' | 'guard' | 'brushoff' | 'vendor' | 'crime' | 'sordidus' | 'lautus';
+export type BarkKind = 'greet' | 'ambient' | 'shoved' | 'dazed' | 'dropped' | 'weapon' | 'thunder' | 'flee' | 'grazed' | 'gawk' | 'guard' | 'brushoff' | 'vendor' | 'crime' | 'sordidus' | 'lautus';
 
 type Table = Record<string, readonly string[]>;
 
@@ -194,6 +194,15 @@ const PHASE: Partial<Record<DayPhase, readonly string[]>> = {
   predawn: ['Is it morning, or haven’t we been to bed?', 'You can smell the bread.'],
 };
 
+/** Caught by a stray blow in someone else's fight. */
+const GRAZED: readonly string[] = [
+  'Ow! I’m not in this!',
+  'The other one! Hit the other one!',
+  'My arm! I only came out for bread.',
+  'I was just standing here!',
+  'Is that sharp? That’s sharp!',
+  'Do that somewhere else!',
+];
 const SHOVED: readonly string[] = ['Careful!', 'Hey!', 'That was my foot!', 'Look where you’re going!', 'Do you mind?', 'What’s the hurry?', 'Ow! My elbow!'];
 const SHOVED_SLAVE: readonly string[] = ['Sorry! Sorry.', 'My fault.', 'Sorry, I didn’t see you.'];
 
@@ -290,6 +299,8 @@ export function barkLines(ctx: BarkContext): readonly string[] {
       return THUNDER;
     case 'flee':
       return FLEE;
+    case 'grazed':
+      return GRAZED;
     case 'gawk':
       return GAWK;
     case 'guard':

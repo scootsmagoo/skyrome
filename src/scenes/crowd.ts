@@ -192,7 +192,7 @@ const scene: SceneDef = {
             { from: 19, at: 'plaza-portico', activity: 'wander' },
             { from: 21, at: 'plaza-shops', activity: 'sleep' },
           ],
-          barks: ['Bread! Fresh from the oven!', 'Salve! The loaves are still warm.'],
+          barks: ['Bread! Fresh from the oven!', 'The loaves are still warm!'],
           tags: ['test'],
         },
         {

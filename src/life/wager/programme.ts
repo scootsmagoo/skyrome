@@ -59,16 +59,16 @@ const pairLine = (p: Pair) => `${introduce(p.a)}, against ${introduce(p.b)}`;
 /** The printed programme: who gives the games, the order of the day, and the next pairs. */
 export function programmeText(game: Game): string {
   const day = gamesToday(game);
-  if (!day) return 'The programme-seller has none today: the arena rests.';
+  if (!day) return 'There’s no games today, so this is last time’s. I’ve crossed out the date.';
   const phase = munusPhase(dayPos(game));
   const head = day.grand
-    ? `Games ${day.occasion}: a great day, more pairs and a fuller house, awnings against the sun (VELA ERUNT). The editor: ${day.editor}.`
-    : `Games ${day.occasion}: pairs of gladiators, awnings against the sun (VELA ERUNT). The editor: ${day.editor}.`;
-  const order = 'In the morning the novices practise with wooden arms; after the midday interval comes the procession, and then the pairs, with iron.';
-  if (phase === 'closed' || phase === 'exit') return `${head} ${order} The day’s fighting is over; the house is emptying.`;
+    ? `Games ${day.occasion}, given by ${day.editor}. Extra pairs. There will be awnings.`
+    : `Games ${day.occasion}, given by ${day.editor}. There will be awnings.`;
+  const order = 'Morning: novices, wooden swords. Midday: an interval. Afternoon: the procession, then the pairs, sharp swords.';
+  if (phase === 'closed' || phase === 'exit') return `${head} ${order} That’s all been, it’s finished.`;
   const a = upcoming(game, 1);
   const b = upcoming(game, 2);
-  const next = a ? ` Next on the sand: ${pairLine(a)}.` : '';
+  const next = a ? ` Next: ${pairLine(a)}.` : '';
   const then = b ? ` Then: ${pairLine(b)}.` : '';
   return `${head} ${order}${next}${then}`;
 }

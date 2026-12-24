@@ -39,7 +39,7 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `life.ts` | Street life: wall torches on shop fronts, landmark-frontage dressing (stalls, goods, amphorae, benches, statue bases, braziers, lampstands, shade trees), washing lines across dense lanes. |
 | `lamps.ts` | `CityLamps`: the city's torches and lamps as light-pool requests near the camera. |
 | `streamer.ts` | `CityStreamer`: lazy LOD for blocks and street cells (below), block levels built as jobs of `fillUnits`, look-ahead, the mid-level shadow budget. |
-| `batches.ts` | `BatchPool`: every static city mesh lives in a few dozen `BatchedMesh`es (one per material × shadow × ground offset × tag), so the city costs ~100–130 draw calls whatever is built. The batches draw with the pool's own copies of the library materials (no program thrash with the landmarks' plain meshes), unsorted, and give capacity back when geometry streams out (`trim`). They are culled per instance by `gfx/fastCull.ts`: each pass keeps its own draw list (the indirect texture is re-uploaded only when the pass's instance list changed), and a batch with nothing in view is left out of the main pass before three.js walks the scene. Their matrices are frozen (they never move). Normals are stored as normalized bytes (`gfx/release.packNormals`, applied in `Batch.add`/`instance`/`shape`/`addGeometry`), which saves 9 of every 12 normal bytes, in the CPU copy and on the GPU; every geometry a batch takes must go through those four calls so the batch's attribute types stay the same. The city's batches start at 2048 vertices (half of them never hold more than a few thousand), and the far batch (massing and street ribbons, only shown and hidden after the boot) is `finish`ed at the end of the boot: shrunk to its live size, its arrays let go once uploaded (23 MB, memory audit phase 3). |
+| `batches.ts` | `BatchPool`: every static city mesh lives in a few dozen `BatchedMesh`es (one per material × shadow × ground offset × tag), so the city costs ~100–130 draw calls whatever is built. The batches draw with the pool's own copies of the library materials (no program thrash with the landmarks' plain meshes), unsorted, and give capacity back when geometry streams out (`trim`). They are culled per instance by `gfx/fastCull.ts`: each pass keeps its own draw list (the indirect texture is re-uploaded only when the pass's instance list changed), and a batch with nothing in view is left out of the main pass before three.js walks the scene. Their matrices are frozen (they never move). Normals are stored as normalized bytes (`gfx/release.packNormals`, applied in `Batch.add`/`instance`/`shape`/`addGeometry`), which saves 9 of every 12 normal bytes, in the CPU copy and on the GPU; every geometry a batch takes must go through those four calls so the batch's attribute types stay the same. They also give it an index in which a vertex that repeats another to the last bit is shared (`gfx/shareVertices.ts`; the builders merge without one): half the vertices, 30 % less on the GPU, the same pixels. The city's batches start at 2048 vertices (half of them never hold more than a few thousand), and the far batch (massing and street ribbons, only shown and hidden after the boot) is `finish`ed at the end of the boot: shrunk to its live size, its arrays let go once uploaded (23 MB, memory audit phase 3). |
 | `monuments.ts` | Servian wall stretches and the agger promenade, gates that are not landmarks, aqueduct arcades along `channelElevation`. |
 | `trees.ts` | `TreeLayer`: instanced trees per species × variant, near / far models by distance, culled per 96 m cell. |
 | `vegetation.ts` | Where trees grow: horti and groves, hill flanks, riverbanks (reeds), countryside, scraps; lusher inside the core. |
@@ -69,9 +69,10 @@ is the landmark crews'), `GARDEN`, `WATER`, `STEEP`, `WALL`, `AQUEDUCT`, `PIAZZA
   Velabrum, the Vicus Tuscus and the street to the Pons Aemilius are always built, packed with
   shops (density ≥ 0.9 blended in), and get more torches, stalls and braziers. Regio I (0.35) and
   the Palatine (0.15) would otherwise leave the way into the city half gardens.
-- **Detail area.** Blocks inside `CORE_BOUNDS` + 150 m (real), and inside the boxes of the golden-path
-  corridors grown by their radius + 150 m, are detailed (`plan.detailRects`, `plan.inDetail`): the
-  Via Appia outside the Porta Capena, where the game starts, is real streets, not far massing.
+- **Detail area.** The whole plan (`wholeCity`, index.ts): every block is detailed and every street laid, wherever
+  the player can walk (phones: the 450 m round the core that they plan at all). `planCity`'s `detailBounds` and
+  `corridorDetail` still limit it for tests and tools. The old area (`CORE_BOUNDS` + 150 m and the corridors' boxes, + 60 m)
+  lives on as `inHome`: where the city also dresses the open ground (below).
 - **Extra roads** (`EXTRA_ROADS`): the atlas ends the Via Appia at the Porta Capena and starts the
   valley roads ~150 m inside it, so the city adds the road through the gate, forking to the street
   under the Palatine (and the triumphal road) and to the street under the Aventine.
@@ -99,21 +100,27 @@ lifts the every-other-frame rule. So the longest frame of streaming is one unit'
 (perf audit, October 2026: it was a unit plus its commit plus a whole cell, 15–21 ms; the Forum's
 pan went from 8 slow frames to 1–2). Build order and reach use the
 nearer of the camera and where it will be in 2 s, so blocks ahead of a walker are ready first. A
-coarser built level stands in while a finer one is being built. Outside the detail area only the
-far massing exists; its buildings get box colliders within 80 m of the player (`ProximityColliders`,
-dropped beyond 110 m), like the trees (60 / 85 m) and the walls and arcades (90 / 125 m), so the
-city keeps ~1.5 k colliders instead of 13 k. `extent: 'city'` streams detail everywhere.
+coarser built level stands in while a finer one is being built. A building's colliders come with its
+full level; those of the trees (60 / 85 m) and the walls and arcades (90 / 125 m) exist only near the
+player too (`ProximityColliders`). The per-frame loops run over the blocks and cells near the camera
+(`CityStreamer.scan`: looked up again every 24 m), not over the city's 2,500.
+
+What the whole city costs at rest is its plan: the work items of a cell are closures over the plan, run only when the cell
+is built. The one big structure was the index of every street's footprint (`PavingIndex`: 40 MB of small arrays), kept
+packed since (`PackedShape`), a cell's worth unpacked at a time.
 
 **Shadow budget.** Full and mid levels cast shadows, low and far do not. The mid level's batches
 are tagged apart: when a frame passes 2.45 M triangles (`game.stats`) their shadows go off as a
 whole, and come back below 2.0 M (the mid level's shadows are ~0.25 M triangles at the spawn).
 
 **Ground shared with the terrain dressing** (`terrain/dress.ts`, run after the city). The city
-dresses its own ground: in the detail area everything but landmark footprints and the river
-(streets, ground cover, the city's grass and trees), beyond it the blocks of massing, street
-ribbons, walls, aqueduct lines and fora (`coversGround`); the dressing plants no grass, stones,
-kerbs or trees there. Trees: the city plants its regions and all of the detail area (`ownsTrees`);
-the dressing plants the countryside, the riverbanks and the landmarks' open ground. Before the
+dresses its own ground: the blocks, roads, streets, squares, walls, aqueduct lines and fora
+everywhere, and round the core and the golden path (`inHome`) the open ground too, with its own thicker
+grass and trees (`coversGround`); the dressing plants no grass, stones, kerbs or trees there. Beyond, the
+gardens, slopes and the countryside inside the walls keep the dressing's grass, which matches the ground the
+terrain paints (the city's grass is drier: it stood yellow on green lawns), and the city plants the trees
+of its regions (`ownsTrees`). The countryside outside the streets has no houses; the
+dressing plants it, the riverbanks and the landmarks' open ground. Before the
 street graph the city steps the physics world once (nothing has stepped it during the load, and
 Rapier only finds colliders in ray casts after a step), which also lets the dressing's own probe see
 the landmarks.
@@ -358,7 +365,7 @@ Physics and memory at the spawn: ~1.5 k city colliders (16.8 k in the world, 12.
 dressing's trees outside the city), 1.5 ms per physics step (2.3 ms with `?city=0`, where the
 dressing plants the whole city), ~2 MB of heap churn per frame. JS heap 755 MB (398 MB with
 `?city=0`); the batches hold 7.1 M live vertices at the spawn (capacity 8.2 M) and 3.4 M after a
-walk to the Forum (capacity 4.8 M, trimmed). `extent: 'city'` boots in ~8.5 s too.
+walk to the Forum (capacity 4.8 M, trimmed).
 
 Walk tests (scripted, player physics, `scripts/shot.mjs`): the 183 s walk from the spawn to the
 Rostra along the street graph has p99 23 ms per frame and no frame over 33 ms (the longest
@@ -392,7 +399,6 @@ The far massing material is flat-shaded (no normal variance), so it needs none.
   walker may slide back.
 - Gates that are landmarks (the Porta Capena…) are other crews' work; until its hero builder lands
   the fallback gate has a passage (tiny change in `landmarks/builders/fallback.ts`).
-- `extent: 'city'` streams everywhere but has not been profiled across the whole city.
 - No NPCs here: `game.streets` and its spots are ready for the crowd module.
 
 ### M5a review fixes

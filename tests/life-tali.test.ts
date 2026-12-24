@@ -166,7 +166,7 @@ describe('the watch rule', () => {
     expect(near.game.lifeTali.watchNear('keeper-test-aleator')).toBe(true);
     const refused = near.game.lifeTali.round('keeper-test-aleator', 0);
     expect(refused.ok).toBe(false);
-    expect(refused.text).toBe('Not with the watch looking.');
+    expect(refused.text).toBe('Not while the watch are looking.');
     expect(near.spent).toEqual([]);
 
     const far = table([{ x: 140, z: 100 }]);
@@ -191,7 +191,7 @@ describe('the watch rule', () => {
     t.game.life.store.addToday('net:wgr.tali.test', 3);
     const r = t.game.lifeTali.round('keeper-test-aleator', 0);
     expect(r.ok).toBe(false);
-    expect(r.text).toBe('Enough of your luck for one day.');
+    expect(r.text).toBe('They won’t play you any more today.');
   });
 });
 
@@ -256,7 +256,7 @@ describe('bets on the games', () => {
     expect(collectOwed(game, 'keeper-colos-sponsor')).toMatch(/won/);
     expect(denarii).toBeCloseTo(4.3125, 6);
     expect(owedNow(game)).toBe(0);
-    expect(collectOwed(game, 'keeper-colos-sponsor')).toMatch(/Nothing owed/);
+    expect(collectOwed(game, 'keeper-colos-sponsor')).toMatch(/Nothing owing/);
     expect(denarii).toBeCloseTo(4.3125, 6);
   });
 });

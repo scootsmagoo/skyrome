@@ -34,7 +34,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', armor: { helmet: { kind: 'vigiles-cap' } }, weapon: 'torch',
     },
     combat: archetype('vigil', { kit: 1 }, { name: 'Night watchman', loot: 'vigil' }),
-    barks: ['Fourth year in the watch. Two more and I’m a citizen. Two more!', 'Lamp out? Good. Lamp lit? Mind it.', 'Beans tonight, friend. Ghosts about. Stay in.', 'Quis est? Oh. Just you. Walk on.'],
+    barks: ['It’s only me, you carry on. …I’ll just put that out.', 'Don’t get up. That’s a lovely fire. …There. That was a lovely fire.', 'Is that your lamp? No, no, I’m only asking. I’ve asked it to go out.', 'You have your supper. It’s only a drop of water.'],
     tags: ['vigil', 'law', 'soldier', 'dignitas:latinus-iunianus'],
   },
 ];

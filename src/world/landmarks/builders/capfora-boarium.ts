@@ -100,7 +100,7 @@ function buildTwins(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
   spots.push(spotAt('matron', 'npc', 0, y, -h + 4, 7.2, 0, { label: 'A matron, married once, bringing cakes for the Matralia' }));
   spots.push(spotAt('area-sacra', 'spawn', 0, y, -h + 2, 0, 0, { label: 'The twin temples' }));
   const text = inscription(b, ['FORTVNAE ET MATRI MATVTAE'], 4.4, 0.5, T(-(4.5 + h) / 2, y + 0.65, -h - 0.02), 'carved', { depth: 0.04 });
-  spots.push(spotAt('boundary', 'inscription', -(4.5 + h) / 2, y, -h - 1.8, -(4.5 + h) / 2, -h, { label: 'Fortuna and Mater Matuta', text, gloss: 'Servius Tullius founded both temples, they say; women married only once may enter the temple of Mater Matuta at the Matralia (11 June).' }));
+  spots.push(spotAt('boundary', 'inscription', -(4.5 + h) / 2, y, -h - 1.8, -(4.5 + h) / 2, -h, { label: 'Fortuna and Mater Matuta', text, gloss: 'King Servius founded both of them, they say. On the goddess’s day, the 11th of June, only women who’ve been married once may go in.' }));
 }
 
 function twinsFar(b: MeshBuilder) {

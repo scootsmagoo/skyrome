@@ -113,7 +113,7 @@ export function setResult(owner: string, text: string) {
 
 // ------------------------------------------------------------------ everything a person does
 
-const DELIVERED = ['Good. Put it there.', 'About time. Here, it’s counted.', 'That’s the lot? Good.'];
+const DELIVERED = ['Put it there. No, there.', 'Is that all of it? Then that’s all of it.', 'Mind the step. …Thank you.'];
 let delivered = 0;
 
 /**
@@ -143,7 +143,7 @@ export function lifeChoices(npcId: string, back = 'hub'): { choices: DialogueCho
   if (wager) {
     const def = active.wagers.find((w) => w.id === wager);
     choices.push({
-      text: def?.game === 'munus' ? 'I’d like to place a bet.' : 'Deal me in. (Dice)',
+      text: def?.game === 'munus' ? 'I’d like to place a bet.' : 'I’ll play. (Dice)',
       if: (c) => !!c.game.life && open(c) && !!def && WAGERS.has(def.game),
       effects: (c) => void (def && WAGERS.get(def.game)?.(c.game, def, npcId)),
       end: true,
@@ -156,7 +156,7 @@ export function lifeChoices(npcId: string, back = 'hub'): { choices: DialogueCho
       if: (c) => !!c.game.life && open(c) && !!JOBS.get(id)?.offerable(c.game),
       effects: (c) => {
         const ok = c.game.quests?.start(id);
-        results.set(npcId, ok ? (JOBS.get(id)?.def.summary ?? 'There’s work. Off you go.') : 'Not now. Come back later.');
+        results.set(npcId, ok ? (JOBS.get(id)?.def.summary ?? 'There’s work. Off you go.') : 'Not now. Come back later on.');
       },
       goto: RESULT_NODE,
     });

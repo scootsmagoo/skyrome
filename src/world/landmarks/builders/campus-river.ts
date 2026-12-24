@@ -71,7 +71,7 @@ function buildEmporium(ctx: LandmarkContext): LandmarkBuild {
   const f = d.at(sx0, sg + 0.05, sz0);
   if (sg - ctx.groundAt(sx0, sz0) > 0.1) d.span('brick', sx0 - 5, sg - 1.5, sz0 - 3, sx0 + 5, sg + 0.04, sz0 + 3, { collide: true });
   hall(f, -5, -3, 5, 3, { mat: 'brick', height: 4.6, roof: 'hip', doors: 1, detail, windowRows: 0, dado: 'plaster_red' });
-  inscriptionPanel(f.b, { lines: ['STATIO PORTVS', 'VECTIGAL QVADRAGESIMAE'], width: 3.4, height: 0.9, style: 'painted', interpunct: false }, mul(f.m, T(0, 3.6, -3.06)), { depth: 0.04 });
+  inscriptionPanel(f.b, { lines: ['STATIO PORTVS', 'VECTIGAL ANSARII'], width: 3.4, height: 0.9, style: 'painted', interpunct: false }, mul(f.m, T(0, 3.6, -3.06)), { depth: 0.04 });
   spots.push(
     spot(`${lm.id}:statio`, 'npc', sx0 + 1.2, sg + 0.1, sz0 - 4, Math.PI),
     spot(`${lm.id}:tariff`, 'inscription', sx0, sg + 0.1, sz0 - 4.5, 0),
@@ -311,7 +311,7 @@ function buildCestius(ctx: LandmarkContext): LandmarkBuild {
     inscriptionPanel(d.b, { lines, width, height, style: 'carved' }, mul(m, TRS(0, 0, 0, Math.PI / 2 - slope, 0, 0)), { depth: 0.04 });
   };
   for (const back of [false, true]) onFace(CESTIUS, y0 + (H - y0) * 0.62, side * 0.3, 1.0, back);
-  onFace(['OPVS APSOLVTVM EX TESTAMENTO DIEBVS CCCXXX', 'ARBITRATV PONTI P F CLA MELAE HEREDIS ET POTHI L'], y0 + 2.4, side * 0.5, 0.6, false);
+  onFace(['OPVS APSOLVTVM EX TESTAMENTO DIEBVS CCCXXX', 'ARBITRATV L PONTI P F CLA MELAE HEREDIS ET POTHI L'], y0 + 2.4, side * 0.5, 0.6, false);
   // The little enclosure: a low wall round it with columns at the corners and bronze statues.
   const e = w / 2 + 3.6;
   const corners: [number, number][] = [[-e, -e], [e, -e], [e, e], [-e, e]];

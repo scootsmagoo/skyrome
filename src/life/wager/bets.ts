@@ -50,13 +50,13 @@ export function collectOwed(game: Game, owner: string): string {
   const keep = bets.filter((b) => b.day >= game.time.dayIndex || b.state === 'open' || ((b.state === 'won' || b.state === 'void') && !b.paid));
   saveBets(game, keep);
   if (total <= 0) {
-    last = 'He runs a finger down his tablet. “Nothing owed to you, citizen. Not yet.”';
+    last = 'You’re not down here! I’ve got a Quintus, and I’ve got a man with a goat. Nothing owing. Not yet!';
     return last;
   }
   const parts: string[] = [];
-  if (won > 0) parts.push(`Your man won, and that is ${priceText(won)}.`);
-  if (back > 0) parts.push(`Your stake comes back: ${priceText(back)}.`);
-  last = `(He runs a finger down his tablet, nods, and counts coin into your palm.) Quite right. ${parts.join(' ')} Always a pleasure to lose to an honest man.`;
+  if (won > 0) parts.push(`He won, so that’s ${priceText(won)}.`);
+  if (back > 0) parts.push(`They both walked off, so you have your ${priceText(back)} back.`);
+  last = `Here you are, yes, that’s you! ${parts.join(' ')} Don’t count it out loud, there’s people behind you!`;
   return last;
 }
 

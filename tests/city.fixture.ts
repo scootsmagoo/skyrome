@@ -2,6 +2,7 @@
 import * as atlas from '../src/data/atlas';
 import { buildHeightmap, type Heightmap } from '../src/world/terrain/heightmap';
 import { landmarkPads } from '../src/world/rome/buildRome';
+import { wholeCity } from '../src/world/city/index';
 import { planCity, scaleBounds, type CityPlan } from '../src/world/city/plan';
 
 /** Real-meter area: the core plus a ring (hills, river, Subura, Caelian, Aventine). */
@@ -22,8 +23,8 @@ let gameHm: Heightmap | null = null;
 const gamePlans = new Map<string, CityPlan>();
 
 /**
- * The plan exactly as the game builds it (buildRome + buildCity, core extent): the whole
- * CITY_BOUNDS raster. Heavy, built lazily; `closeStubs: false` is the plan before the M3 rework, `detourRoads: false` the one before the M5a road detours.
+ * The plan exactly as the game builds it (buildRome + buildCity): the whole
+ * CITY_BOUNDS raster, every block detailed. Heavy, built lazily; `closeStubs: false` is the plan before the M3 rework, `detourRoads: false` the one before the M5a road detours.
  */
 export function gameFixture(closeStubs = true, detourRoads = true) {
   if (!gameHm) {
@@ -37,7 +38,7 @@ export function gameFixture(closeStubs = true, detourRoads = true) {
   const pk = `${closeStubs}:${detourRoads}`;
   let plan = gamePlans.get(pk);
   if (!plan) {
-    plan = planCity(atlas, gameHm, { detailBounds: scaleBounds(atlas.CORE_BOUNDS, 150), corridorDetail: 150, closeStubs, detourRoads });
+    plan = wholeCity(atlas, gameHm, { closeStubs, detourRoads }).plan;
     gamePlans.set(pk, plan);
   }
   return { hm: gameHm, plan };

@@ -438,7 +438,7 @@ function buildTrajanBlock(ctx: LandmarkContext, b: MeshBuilder, d: Draw, root: T
       at: new THREE.Vector3(0, 8.6, zF - 4.9),
       reach: 10,
       title: 'Baths of Trajan',
-      text: 'IMP · CAESAR · DIVI · NERVAE · F · NERVA · TRAIANVS · AVG / GERM · DACICVS · PONT · MAX · TRIB · POT · XIII · IMP · VI / COS · V · P · P · THERMAS · FECIT\n\n*The Emperor Caesar Nerva Trajan Augustus, son of the deified Nerva, conqueror of the Germans and the Dacians, chief priest, in the thirteenth year of his tribunician power, six times hailed imperator, five times consul, father of his country, built these baths.*\n\nDedicated four years ago, in June of the year 109, over the buried wing of Nero\'s Golden House. Entry costs a quadrans, the smallest coin there is.',
+      text: 'IMP · CAESAR · DIVI · NERVAE · F · NERVA · TRAIANVS · AVG / GERM · DACICVS · PONT · MAX · TRIB · POT · XIII · IMP · VI / COS · V · P · P · THERMAS · FECIT\n\n*The Emperor Caesar Nerva Trajan Augustus, son of the deified Nerva, conqueror of the Germans and the Dacians, chief priest, in the thirteenth year of his tribunician power, six times hailed imperator, five times consul, father of his country, built these baths.*\n\nThey opened four years ago, in June. There’s a bit of Nero\'s house underneath, filled in. It’s a quadrans to go in.',
     },
   ]);
   spots.push({ id: 'trajan-entrance', kind: 'door', position: new THREE.Vector3(0, 0.35, zF - 1), heading: 0 });
@@ -1013,7 +1013,7 @@ function buildBathsTitus(ctx: LandmarkContext): LandmarkBuild {
       at: new THREE.Vector3(0, 6.55, -hd - 3.75),
       reach: 8,
       title: 'Baths of Titus',
-      text: 'IMP · TITVS · CAESAR · DIVI · F · VESPASIANVS · AVG / PONT · MAX · TRIB · POT · X · IMP · XVII · COS · VIII · P · P / THERMAS · FECIT\n\n*The Emperor Titus Caesar Vespasian Augustus, son of the deified Vespasian, chief priest, in the tenth year of his tribunician power, seventeen times hailed imperator, eight times consul, father of his country, built these baths.*\n\nBuilt in a hurry for the year the amphitheatre opened, thirty-three years ago; the broad steps on the far side run straight down to its plaza. Trajan\'s new baths up the hill have stolen most of the custom.',
+      text: 'IMP · TITVS · CAESAR · DIVI · F · VESPASIANVS · AVG / PONT · MAX · TRIB · POT · X · IMP · XVII · COS · VIII · P · P / THERMAS · FECIT\n\n*The Emperor Titus Caesar Vespasian Augustus, son of the deified Vespasian, chief priest, in the tenth year of his tribunician power, seventeen times hailed imperator, eight times consul, father of his country, built these baths.*\n\nThat was thirty-three years ago, and they were in a hurry. Most people go to the new ones up the hill now, so there’s room.',
     },
   ]);
   // Palaestrae either side (open courts with colonnades), ranges at the sides.

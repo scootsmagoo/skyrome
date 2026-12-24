@@ -395,6 +395,14 @@ export class HumanoidAvatar implements CombatAvatar {
     this.anim.setCharge(charge);
   }
 
+  holdAction(on: boolean) {
+    this.anim.holdAction(on);
+  }
+
+  cancelAction() {
+    this.anim.cancelAction();
+  }
+
   play(clip: ActionClip, opts?: PlayOptions) {
     this.anim.play(clip, opts);
   }

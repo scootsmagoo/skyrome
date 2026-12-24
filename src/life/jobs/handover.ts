@@ -113,7 +113,7 @@ function goOn(c: DialogueContext) {
 }
 
 const ON: DialogueChoice = { text: 'Something else.', effects: goOn };
-const VALE: DialogueChoice = { text: 'Vale.', end: true };
+const VALE: DialogueChoice = { text: 'Goodbye.', end: true };
 
 /** "Here: Basket of Bread. (The Bread Round)" for each delivery due. */
 const handChoices = (): DialogueChoice[] =>

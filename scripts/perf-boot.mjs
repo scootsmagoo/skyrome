@@ -3,7 +3,10 @@
  * Boot-time probe: what the 20 s before the first frame are spent on.
  *
  *   node scripts/perf-boot.mjs [--query 'at=rostra&hour=10'] [--runs 1] [--profile] [--top 30]
- *                              [--graphics high|medium|low] [--browser webkit]
+ *                              [--graphics high|medium|low] [--browser webkit] [--prod]
+ *
+ * --prod boots the production build (vite build into .cache/bootprod; its names kept with --profile), as players
+ * load it: the dev server adds a second or so of module requests and slower code.
  *
  * Prints the loading screen's labels with the time each one appeared (the boot's phases), the
  * game's own timings (window.__skyrome.readyMs, the city's and the landmarks' console reports),
@@ -22,7 +25,14 @@ const top = Number(args.top ?? 30);
 
 let server = null;
 let baseUrl = args.url;
-if (!baseUrl) {
+if (!baseUrl && args.prod) {
+  const vite = await import('vite');
+  const port = await freePort();
+  const outDir = resolve(root, '.cache/bootprod');
+  await vite.build({ root, logLevel: 'error', build: { outDir, emptyOutDir: true, minify: args.profile ? false : undefined } });
+  server = await vite.preview({ root, logLevel: 'error', build: { outDir }, preview: { port, strictPort: true, host: '127.0.0.1' } });
+  baseUrl = `http://127.0.0.1:${port}/`;
+} else if (!baseUrl) {
   const { createServer } = await import('vite');
   const port = await freePort();
   server = await createServer({ root, logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1', hmr: false } });
@@ -124,7 +134,7 @@ function summarize(profile) {
     const seen = new Set();
     for (let id = profile.samples[i]; id !== undefined; id = parent.get(id)) {
       const k = key(byId.get(id));
-      if (seen.has(k) || !k.includes(' src/')) continue;
+      if (seen.has(k) || !(k.includes(' src/') || k.includes('/assets/'))) continue;
       seen.add(k);
       incl.set(k, (incl.get(k) ?? 0) + dt);
     }

@@ -17,11 +17,15 @@ import { mergeVertices } from './weld';
 import { Layer } from '../core/Physics';
 import { getMaterial } from './materials';
 import type { MaterialId } from './materialIds';
+import { installFastGeometry } from './fastGeometry';
+import { transformedPart } from './meshPart';
 import { boxProjectUVs, roofProjectUVs } from './uv';
 import { UV_AUDIT, uvAuditRecord } from './uvstretch';
 import { separateCoplanar } from './coplanar';
 import { AUDIT, auditRecordBuild, currentAuditSource } from '../dev/audit/geomAudit';
 import { SurfaceIndex, standingHeight } from './surfaceIndex';
+
+installFastGeometry();
 
 export type ColliderSpec =
   /** `view`: only the camera keeps out of it (an open door leaf); people walk past as before. */
@@ -152,6 +156,21 @@ export function weldLater(root: THREE.Object3D): number {
   return n;
 }
 
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitBoxAt = (unitBox.getAttribute('position').array as Float32Array).slice();
+/** `new BoxGeometry(w, h, d)`, the same one every time at another size (`add` copies what it is given): half the houses are boxes. */
+function sizedBox(w: number, h: number, d: number): THREE.BufferGeometry {
+  const a = unitBox.getAttribute('position').array as Float32Array;
+  for (let i = 0; i < a.length; i += 3) {
+    a[i] = unitBoxAt[i] * w;
+    a[i + 1] = unitBoxAt[i + 1] * h;
+    a[i + 2] = unitBoxAt[i + 2] * d;
+  }
+  unitBox.boundingBox = null;
+  unitBox.boundingSphere = null;
+  return unitBox;
+}
+
 export class MeshBuilder {
   private parts = new Map<string, THREE.BufferGeometry[]>();
   private shadow = new Map<string, boolean>();
@@ -189,14 +208,16 @@ export class MeshBuilder {
    */
   add(geometry: THREE.BufferGeometry, material: MaterialId | THREE.Material, matrix?: THREE.Matrix4, opts: AddOptions = {}): this {
     if (material === 'marble' && (opts.uv ?? 'box') === 'box' && masonryBox(geometry, matrix)) material = 'marble_ashlar';
-    let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const boxed = (opts.uv ?? 'box') === 'box' || !geometry.getAttribute('uv');
+    const fast = opts.shelter ? null : transformedPart(geometry, matrix, boxed ? opts.uvScale ?? 2 : null);
+    let g = fast ?? (geometry.index ? geometry.toNonIndexed() : geometry.clone());
     const open = opts.shelter && shelterOfPoints(g, opts.shelter);
-    if (matrix) g.applyMatrix4(matrix);
-    if (!g.getAttribute('normal')) g.computeVertexNormals();
-    if ((opts.uv ?? 'box') === 'box' || !g.getAttribute('uv')) {
-      g = boxProjectUVs(g, opts.uvScale ?? 2);
-      if (material === 'roof_tile') roofProjectUVs(g, opts.uvScale ?? 2);
+    if (!fast) {
+      if (matrix) g.applyMatrix4(matrix);
+      if (!g.getAttribute('normal')) g.computeVertexNormals();
+      if (boxed) g = boxProjectUVs(g, opts.uvScale ?? 2);
     }
+    if (boxed && material === 'roof_tile') roofProjectUVs(g, opts.uvScale ?? 2);
     if (open) scaleNormals(g, open);
     // Keep only the attributes every part shares so merging never fails.
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
@@ -215,7 +236,7 @@ export class MeshBuilder {
 
   /** Axis-aligned box (before `matrix`) with optional matching collider. */
   box(material: MaterialId | THREE.Material, w: number, h: number, d: number, matrix?: THREE.Matrix4, opts: AddOptions & { collide?: boolean } = {}): this {
-    this.add(new THREE.BoxGeometry(w, h, d), material, matrix, opts);
+    this.add(sizedBox(w, h, d), material, matrix, opts);
     if (opts.collide) {
       const m = matrix ?? new THREE.Matrix4();
       m.decompose(tmpPos, tmpQuat, tmpScale);
@@ -423,9 +444,13 @@ function preparedInstance(key: string, make: () => InstancePart[]) {
   if (prepared) return prepared;
   const lists = new Map<string, { geoms: THREE.BufferGeometry[]; material: THREE.Material | MaterialId; castShadow: boolean }>();
   for (const part of make()) {
-    let g = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
-    if (!g.getAttribute('normal')) g.computeVertexNormals();
-    if ((part.uv ?? 'box') === 'box' || !g.getAttribute('uv')) g = boxProjectUVs(g, part.uvScale ?? 2);
+    const boxed = (part.uv ?? 'box') === 'box' || !part.geometry.getAttribute('uv');
+    const fast = transformedPart(part.geometry, undefined, boxed ? part.uvScale ?? 2 : null);
+    let g = fast ?? (part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone());
+    if (!fast) {
+      if (!g.getAttribute('normal')) g.computeVertexNormals();
+      if (boxed) g = boxProjectUVs(g, part.uvScale ?? 2);
+    }
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
     g.morphAttributes = {};
     if (UV_AUDIT) uvAuditRecord(g, typeof part.material === 'string' ? part.material : part.material.name, (part.uv ?? 'box') === 'box' ? part.uvScale ?? 2 : 2);

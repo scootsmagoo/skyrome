@@ -32,6 +32,9 @@ const NEAR_IK = 40;
 /** Seconds between ground samples for the feet by distance (m): close figures are watched, far ones are not. */
 const probeInterval = (d: number) => (d < 15 ? 1 / 30 : d < 28 ? 1 / 20 : 1 / 10);
 /** Foot-contact strength by gait (a heavy stride lands harder). */
+/** Reactions to a blow: they show on the frame it lands. */
+const STRUCK = new Set(['hitFront', 'hitBack', 'hitLeft', 'hitRight', 'stagger', 'knockdown', 'blockHit', 'recoil']);
+
 const CONTACT_STRENGTH: Record<string, number> = { sneak: 0.25, walk: 0.5, run: 0.8, sprint: 1 };
 /** Share of the loose-part springs by gait: a stride shakes the limbs more than standing. */
 const LOOSE_BY_GAIT = { idle: 0.55, walk: 0.7, run: 1, sprint: 1.25, sneak: 0.45 };
@@ -43,6 +46,8 @@ interface Playing {
   t: number;
   speed: number;
   w: number;
+  /** Stopped where it is (holdAction). */
+  held?: boolean;
   fadeIn: number;
   fadeOut: number;
   fading: boolean;
@@ -434,12 +439,16 @@ export class AnimationController {
       this.charge = 0;
     }
     const fadeIn = info.fadeIn ?? 0.12;
+    // A blow shows on the frame it lands: the world stops for it (hit-stop), so the body must
+    // already be giving way, not still in its stance.
+    const struck = STRUCK.has(name);
+    if (struck) t = Math.min(info.clip.duration * 0.12, 0.05);
     this.actions.push({
       name,
       info,
       t,
       speed: opts?.speed ?? 1,
-      w: 0,
+      w: struck ? 0.75 : 0,
       fadeIn,
       fadeOut: info.fadeOut ?? 0.18,
       fading: false,
@@ -456,6 +465,17 @@ export class AnimationController {
       this.commitDrawn(dir > 0);
       this.avatar.equipment.setVisualDrawn(dir < 0);
     }
+  }
+
+  /** Stop the playing action where it is, or let it run on (a swing whose key is still down). */
+  holdAction(on: boolean) {
+    const a = this.actions.find((x) => !x.fading);
+    if (a) a.held = on;
+  }
+
+  /** Break off the playing action: it fades back into the stance. */
+  cancelAction() {
+    for (const a of this.actions) if (!a.fading) this.endAction(a, true);
   }
 
   /**
@@ -955,7 +975,7 @@ export class AnimationController {
       const a = list[i];
       const clip = a.info.clip;
       const prevT = a.t;
-      if (!a.fading || !a.info.hold) a.t += dt * a.speed;
+      if ((!a.fading || !a.info.hold) && !a.held) a.t += dt * a.speed;
       if (a.info.hold && a.t > clip.duration) a.t = clip.duration;
       // Events.
       if (!a.hitFired && a.info.hit !== undefined && a.t >= a.info.hit && prevT <= a.info.hit + 1e-6) {

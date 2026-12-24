@@ -171,11 +171,11 @@ describe('keepers', () => {
     expect(def.appearance.garments.length).toBeGreaterThan(0);
     expect(rpg.barter.merchant(KEEPER)!.stock.length).toBeGreaterThan(0);
     const v = rpg.dialogue.start(KEEPER)!;
-    expect(v.choices.map((c) => c.text)).toEqual(expect.arrayContaining(['Show me your wares.', 'Pour me a taste (1 as)']));
+    expect(v.choices.map((c) => c.text)).toEqual(expect.arrayContaining(['What have you got?', 'Pour me a taste (1 as)']));
     rpg.dialogue.end();
     game.time.advanceHours(9);
     const shut = rpg.dialogue.start(KEEPER)!;
-    expect(shut.choices.map((c) => c.text)).not.toContain('Show me your wares.');
+    expect(shut.choices.map((c) => c.text)).not.toContain('What have you got?');
     rpg.dialogue.end();
   });
 

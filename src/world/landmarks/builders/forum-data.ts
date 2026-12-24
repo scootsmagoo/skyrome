@@ -237,10 +237,10 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
     note: 'Augustus set the milestone up as curator viarum (20 BC); what it said is unknown (atlas FLAG). The list of cities is a modern conjecture and is not shown.',
   },
   'rostra-duilius': {
-    latin: ['C Duilius M F M N Cos', 'Classeis Poenicas Primos', 'Ornavet Navebos Cepet'],
-    english: 'Gaius Duilius, son of Marcus, grandson of Marcus, consul: he first fitted out a fleet and took the Punic ships.',
-    conf: 'B',
-    note: 'Abridged from the elogium on the Columna Rostrata (CIL VI 1300, an early imperial re-cutting in archaising Latin).',
+    latin: ['Rem Navebos Marid Consol', 'Primos Ceset Copiasque', 'Clasesque Navales Primos', 'Ornavet Paravetque'],
+    english: 'As consul he was the first to do a deed at sea with ships, and the first to fit out and train crews and fleets.',
+    conf: 'A',
+    note: 'One sentence, about Gaius Duilius, from the elogium on the Columna Rostrata (CIL VI 1300, an early imperial re-cutting in archaising Latin).',
   },
   'curia-julia': {
     latin: ['Senatus'],
@@ -249,10 +249,10 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
     note: 'A label for the Senate House; the façade inscription of Domitian\'s restoration is lost.',
   },
   'temple-saturn': {
-    latin: ['L Munatius L F Plancus Imp Iter De Manibiis'],
-    english: 'Lucius Munatius Plancus, son of Lucius, twice hailed imperator, (built this) from the spoils of war.',
-    conf: 'B',
-    note: 'Plancus rebuilt the temple from war booty after 42 BC (his epitaph at Gaeta: aedem Saturni fecit de manibiis). The frieze wording is reconstructed.',
+    latin: ['L Plancus L F Cos Imp Iter De Manib'],
+    english: 'Lucius Plancus, son of Lucius, consul, twice hailed imperator, (built this) from the spoils of war.',
+    conf: 'A',
+    note: 'CIL VI 1316, a stone found in the Forum below the Capitol. Plancus rebuilt the temple from war booty after 42 BC (his epitaph at Gaeta, CIL X 6087, says so too).',
   },
   'temple-vespasian-titus': {
     latin: ['Divo Vespasiano Augusto S P Q R'],
@@ -290,10 +290,10 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
     note: 'CIL VI 36908, from the Porticus of Gaius and Lucius in front of the Basilica Aemilia.',
   },
   'arch-augustus': {
-    latin: ['Senatus Populusque Romanus', 'Imp Caesari Divi F Augusto', 'Civibus et Signis Militaribus', 'A Parthis Recuperatis'],
-    english: 'The Senate and People of Rome to Imperator Caesar Augustus, son of the Divine, for the citizens and military standards recovered from the Parthians.',
+    latin: ['Senatus Populusque Romanus', 'Imp Caesari Aug Cos XI Tr Pot VI', 'Civib et Sign Milit', 'A Part Recup'],
+    english: 'The Senate and People of Rome to Imperator Caesar Augustus, eleven times consul, in his sixth year of tribunician power, for the citizens and military standards recovered from the Parthians.',
     conf: 'C',
-    note: 'The wording follows CIL VI 31277 / the SIGNIS RECEPTIS coinage; which arch carried which text is debated.',
+    note: 'The stone is lost. The wording is the legend on the coins that show the arch (18–17 BC, RIC I² Augustus 131); which arch carried which text is debated.',
   },
   'arch-tiberius': {
     latin: ['Ti Caesari Divi Augusti F Augusto', 'Ob Signa cum Varo Amissa', 'Ductu Germanici Auspiciis Tiberi Recepta'],
@@ -336,10 +336,10 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
     note: 'CIL VI 1314 (78 BC).',
   },
   'lacus-curtius-naevius': {
-    latin: ['L Naevius L F Surdinus Pr', 'Inter Cives et Peregrinos'],
-    english: 'Lucius Naevius Surdinus, son of Lucius, praetor for cases between citizens and foreigners (paved this).',
+    latin: ['L Naevius L F', 'Surdinus Pr'],
+    english: 'Lucius Naevius Surdinus, son of Lucius, praetor (paved this).',
     conf: 'A',
-    note: 'CIL VI 1468, bronze letters set in the travertine paving beside the Lacus Curtius (Augustan).',
+    note: 'CIL VI 37068, bronze letters set in the travertine paving (Augustan). The same man’s other stone, CIL VI 1468, on the back of the Curtius relief, says which praetor: inter civis et peregrinos.',
   },
   'lacus-juturnae-puteal': {
     latin: ['M Barbatius Pollio Aed Cur', 'Iuturnai Sacrum Rest'],
@@ -355,7 +355,7 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'lapis-niger': {
     latin: ['Quoi Hon', 'Sakros Es', 'Ed Sord'],
-    english: 'Under the black stones: an archaic pillar whose few legible words curse whoever violates the place ("…let him be accursed…").',
+    english: 'There’s a pillar under the black stones, so old that nobody can read most of it. The part that they can read is a curse on whoever moves it.',
     conf: 'A',
     note: 'CIL I² 1, the Forum cippus, fragmentary. Buried under the black paving long before 113: known only by tradition, so the player reads the legend, not the stone.',
   },
@@ -384,10 +384,10 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
     note: 'CONTENT.md T10 (a rad-vicus seed).',
   },
   'basilica-iulia-lampoon': {
-    latin: ['De Columna'],
-    english: 'A lampoon chalked on the step: "A hundred feet of Luna stone, and every foot a war…" (Juvenal, asked, says he has never seen it before in his life.)',
+    latin: ['Columna Scalas Habet', 'Quanti Locatur'],
+    english: '“The Column’s got stairs in it. How much is it to rent?”',
     conf: 'C',
-    note: 'CONTENT.md T5 (prop-lampoon); the full verse lives with the content; the vigiles wash it off at dusk.',
+    note: 'CONTENT.md T5 (prop-lampoon); the whole of it is content/texts.ts t5-lampoon; the vigiles wash it off at dusk.',
   },
   'castor-loculi-plaque': {
     latin: ['Loculi Depositorum'],
@@ -397,7 +397,7 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'basilica-iulia-tabula-lusoria': {
     latin: [],
-    english: 'Gaming boards scratched into the marble steps: the nested squares of the mill game, a wheel of eight spokes, and the three rows of twelve for duodecim scripta.',
+    english: 'Gaming boards, scratched in the steps: squares inside squares, a wheel with eight spokes, and three rows of twelve. You can see which one’s been sat on most.',
     conf: 'A',
   },
   'porticus-margaritaria': {

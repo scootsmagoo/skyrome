@@ -212,6 +212,26 @@ describe('the night crowd (AC-10)', () => {
   }, 90000);
 });
 
+describe('a street that has emptied', () => {
+  it('fills again one person at a time: no frame builds three bodies', async () => {
+    const weights = { citizen: 3, 'citizen-woman': 2, porter: 1 }; // no one with an escort
+    const h = await npcHarness({ hour: 10, opts: { lanes: lanes(), district: { ...STREET, id: 'test-empty', density: 1, weights }, density: 1 } });
+    h.face(Math.PI / 2);
+    h.run(1);
+    const full = h.pop.list.length;
+    expect(full).toBeGreaterThan(12);
+    for (const n of [...h.pop.list]) h.pop.despawn(n);
+    let was = h.pop.list.length;
+    let most = 0;
+    h.run(4, () => {
+      most = Math.max(most, h.pop.list.length - was);
+      was = h.pop.list.length;
+    });
+    expect(most).toBe(1);
+    expect(was).toBeGreaterThan(full * 0.4);
+  }, 60000);
+});
+
 describe('named NPCs at buildings', () => {
   it('appear at street level beside a building, not on top of it', async () => {
     const h = await npcHarness({

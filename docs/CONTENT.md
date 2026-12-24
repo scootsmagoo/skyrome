@@ -2772,7 +2772,7 @@ Thirteen original texts (none is copied from an ancient source; formulae such as
 > DIZAS · MVS · FVR · EST
 > *"Dizas the Mouse is a thief." (Someone has scratched a cloak next to it, and then scratched it out.)*
 >
-> TIRO · HODIE · CRAS · HEROS · POSTRIDIE · CINIS
+> TIRO · HODIE · CRAS · HEROS · PERENDIE · CINIS
 > *"Today a recruit, tomorrow a hero, the day after, ash."*
 
 **T5 — "On the Column", a lampoon** (chalked on the steps of the Basilica Julia, near Juvenal's usual place; `basilica-julia-gradus`, readable prop `prop-lampoon`; the vigiles wash it off at v1)
@@ -3033,7 +3033,7 @@ Romans did not post street-name signs; places were found by landmarks and asking
 | `tabernae-aemiliae` | TONSTRINA (with a painted razor and mirror) · MENSA · HERMOGENIS (with a painted coin) · MEDICVS (with a painted cupping vessel) | "Barber" · "Hermogenes' table" · "Physician" | painted signs |
 | `seplasia-vici-tusci` | VNGVENTA · TVS · MYRRHA · NARDVS | "Perfumes, incense, myrrh, nard" | painted sign |
 | `pistrinum-velabri` | PANIS · CALIDVS (a painted donkey turning a mill) | "Hot bread" | painted sign |
-| `fullonica-velabri` | FVLLONES · ET · VLVLAM · CANO (an owl, Minerva's bird) | "I sing of fullers and the owl" (a fullers' joke) | graffito-style sign [the joke parodies a Pompeian graffito, CIL IV 9131] |
+| `fullonica-velabri` | FVLLONES · VLVLAMQVE · CANO · NON · ARMA · VIRVMQVE (an owl, Minerva's bird) | "I sing of fullers and the owl, not of arms and the man" (a fullers' joke) | graffito-style sign [a Pompeian graffito, CIL IV 9131] |
 | `excubitorium-velabri` | COH · V · VIGILVM · EXCVBITORIVM | "Watch post of the 5th Cohort of the Vigiles" | painted, with the fire notice T8 |
 | `statio-cohortium-urbanarum` | COH · X · VRB | "Tenth Urban Cohort" | painted |
 | `ludus-magnus` gate | LVDVS · MAGNVS | "The Great School" | carved |

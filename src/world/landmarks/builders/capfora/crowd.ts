@@ -220,7 +220,7 @@ export class SmallTalk implements DialogueView {
 
   private refresh() {
     const topics = this.def.topics ?? [];
-    this.choices = [...topics.map((t, i) => ({ text: t.ask, seen: this.asked.has(i) })), { text: 'Farewell.', exit: true }];
+    this.choices = [...topics.map((t, i) => ({ text: t.ask, seen: this.asked.has(i) })), { text: 'Goodbye.', exit: true }];
   }
 
   choose(index: number) {

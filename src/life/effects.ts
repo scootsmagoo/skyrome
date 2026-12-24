@@ -40,11 +40,11 @@ export function missing(game: Game, effects: readonly Effect[]): string | null {
 }
 
 const OMEN_LINES = {
-  good: ['The signs are clean and full. Something stands at your shoulder today, or seems to.', 'Every lobe where it should be. Go about your business; the day is with you.'],
-  bad: ['A blemish on the lobe. He looks at it a long time, and tells you only to be careful today.', 'The bird flew left, then would not fly at all. He wipes his hands and says nothing more than he must.'],
-  amulet: ['A blemish on the lobe. Your hand finds the amulet at your throat, and he nods, as if that settled it.'],
-  none: ['The signs say nothing either way. Nothing is also an answer.', 'Neither good nor bad. The gods, it seems, are busy elsewhere.'],
-  done: ['The signs have been asked once today. Asking twice is how people end up in Livy.'],
+  good: ['It’s good. It’s all where it should be. You can go and do whatever it was.', 'That’s a good one. You’ll be all right today.'],
+  bad: ['I don’t like that. Look, there. I’d stay off ladders today.', 'It’s not good, I’m sorry. I’d go home by the wide streets.'],
+  amulet: ['It’s not good. What’s that round your neck? …Oh, well, then. That’ll see to it.'],
+  none: ['It doesn’t say. Some days it doesn’t.', 'Nothing there, either way. You’ll have to see how it goes.'],
+  done: ['You’ve asked once today. It won’t have changed.'],
 };
 
 /** Run effects in order. */
@@ -93,7 +93,7 @@ function run(game: Game, e: Effect, ctx: EffectCtx) {
       if (!deps) break;
       const hours = hoursUntil(at(e.until), game.time.hour) || 24;
       const r = sleep(deps, hours, e.bed);
-      if (!r.ok) ctx.lines.push(r.reason === 'trespassing' ? 'You cannot sleep here.' : 'You cannot sleep with enemies about.');
+      if (!r.ok) ctx.lines.push(r.reason === 'trespassing' ? 'You can’t sleep here.' : 'You can’t sleep. There’s somebody about who wants to hurt you.');
       ctx.dims = r.ok;
       break;
     }
@@ -154,7 +154,7 @@ function run(game: Game, e: Effect, ctx: EffectCtx) {
           mended++;
         } else if (r.reason === 'no-money') poor = true;
       }
-      ctx.lines.push(mended ? `(${mended} piece${mended > 1 ? 's' : ''} mended for ${priceText(total)}.)` : poor ? '(You cannot pay for the mending.)' : '(Nothing you wear needs mending.)');
+      ctx.lines.push(mended ? `That’s ${mended} mended, and ${priceText(total)}.` : poor ? 'You haven’t the money for it.' : 'There’s nothing wrong with any of it.');
       ctx.detail.mended = mended;
       break;
     }

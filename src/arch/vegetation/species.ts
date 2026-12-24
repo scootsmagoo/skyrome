@@ -12,7 +12,7 @@
  * - oleander: flowering shrub; reeds (Arundo donax): riverbank canes.
  */
 import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../gfx/weld';
 import { Rng } from '../../core/Rng';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
 import { clump, leafCards, mergeParts, noise3, taperedTube, tintGeometry, twoSided, type CardSpec } from './geom';

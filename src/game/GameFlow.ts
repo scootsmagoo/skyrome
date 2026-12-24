@@ -31,6 +31,7 @@ import { FirstStepsGuide, GUIDE_STEPS } from './guide';
 import { PresetPicker } from './PresetPicker';
 import { controlState, guessPreset, presetValues, settingsFixups, type ControlPreset } from './settings';
 import type { GameAudio } from './audio';
+import { lookRound } from '../gfx/prewarm';
 
 export type FlowState = 'boot' | 'title' | 'creation' | 'spawning' | 'playing';
 
@@ -395,6 +396,7 @@ export class GameFlow implements System {
       await this.spawnAt(this.spawnPoint());
       loading.progress(1, 'Porta Capena');
       await frames(3);
+      await lookRound(this.game);
     } catch (err) {
       console.error('[flow] new game failed', err);
     } finally {

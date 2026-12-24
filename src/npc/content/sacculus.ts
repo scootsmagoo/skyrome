@@ -36,7 +36,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#a89a78' }, { kind: 'lacerna', color: '#6e6450' }],
       footwear: 'soleae',
     },
-    barks: ['Every bay has a lease and every lease has a name. I know them all.', 'Cloth on the left, oil on the right, and nothing in the passage.', 'Tally first, trust after. Thirty years and I have never been short.'],
+    barks: ['Cloth on the left. Oil on the right. Nothing in the passage.', 'That’s forty-one. Who’s got the other one?', 'Who’s left that there?'],
     tags: ['plebs', 'dignitas:libertus', 'horrearius'],
   },
   {
@@ -60,7 +60,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#b8ab8c' }],
       footwear: 'barefoot',
     },
-    barks: ['Mind the blades, sir. They bite, and the master bills for it.', 'Whetstone, oil, rag. Whetstone, oil, rag.', 'Master says a shop boy is a pair of ears with legs.'],
+    barks: ['He says the string’s extra.', 'I’m on arrows this week. I was on helmets.', 'I wasn’t sitting down.'],
     tags: ['puer', 'servus'],
   },
   {
@@ -79,7 +79,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae',
     },
     combat: tier('civilian', { name: 'Night porter', health: 60, weapon: 'fustis', skill: 30 }),
-    barks: ['Nothing moves in here after dark that I haven’t counted.', 'Cold on the feet, this watch. Warm on the purse, if the master’s generous.', 'Keys are the keeper’s. Eyes are mine.'],
+    barks: ['Did you hear that?', 'It’s only the cloth. It’s the wind, in the cloth.', 'I’d stand under something, if I were you.'],
     tags: ['plebs', 'ianitor'],
   },
   {
@@ -102,7 +102,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }],
       footwear: 'soleae',
     },
-    barks: ['Count it yourself if you don’t trust me. Everyone does.', 'My master’s busy. My master is always busy.', 'A stylus behind the ear, wax in the hand, and still I lose things.'],
+    barks: ['Has anybody moved this?', 'Ninety-one. Ninety-two. …Ninety-two.', 'Please don’t lean on the table. That’s how it started.'],
     tags: ['plebs', 'dignitas:libertus', 'coniuratio-unwitting'],
   },
   {
@@ -121,7 +121,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4', clavi: 'narrow' }, { kind: 'lacerna', color: '#6a2a44', trim: '#c9a43c' }],
       footwear: 'calcei',
     },
-    barks: ['A war is the best customer Rome has.', 'I do not hold a knife. I hold a warehouse.', 'Everything has a price. Name yours.'],
+    barks: ['How much was that?', 'It was four as cheaper in March.', 'Who’s paying for that lamp?'],
     tags: ['dignitas:eques', 'coniuratio-masked', 'contractor'],
   },
 ];
