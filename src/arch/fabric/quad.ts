@@ -194,7 +194,7 @@ function bendGeometry(g: THREE.BufferGeometry, bend: Bend) {
 
 const _x = new THREE.Vector3(), _z = new THREE.Vector3();
 
-/** A collider in the bent building: a turned box where one fits to 4 cm, else the bent box as a closed mesh. */
+/** A collider in the bent building: a turned box where one fits to 4 cm, else the bent box as a solid prism. */
 function bendCollider(s: ColliderSpec, bend: Bend): ColliderSpec {
   if (s.kind === 'trimesh') return s;
   const [cx, cz] = bendPoint(bend, s.center.x, s.center.z);
@@ -223,7 +223,10 @@ function bendCollider(s: ColliderSpec, bend: Bend): ColliderSpec {
   if (off < 0.04) {
     return { kind: 'box', center: new THREE.Vector3(mx, s.center.y, mz), half: new THREE.Vector3(hx, s.half.y, hz), rotation: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-u[1], u[0])) };
   }
-  return { kind: 'trimesh', geometry: prism(to, s.center.y - s.half.y, s.center.y + s.half.y) };
+  const geometry = prism(to, s.center.y - s.half.y, s.center.y + s.half.y);
+  // (as a hollow mesh its inside read as open floor to the nav grid, and people walked into the walls)
+  geometry.userData.solid = true;
+  return { kind: 'trimesh', geometry };
 }
 
 /** A closed prism over a quad (12 triangles, faces outward). */
