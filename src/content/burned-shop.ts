@@ -63,15 +63,28 @@ export function leaveShop() {
   walker?.stop();
   walker = null;
   away = 0;
+  if (noise && owner) keepRuin(owner, noise);
   seat = noise = null;
-  removeThing('mus-beam');
   removeThing('mus-key');
+}
+
+/** The corner of wall is there until the player is far off: it does not vanish because the Mouse has. */
+function keepRuin(g: Game, at: Point) {
+  const off = stageTicker(g).add({
+    update() {
+      if (noise === at) return off();
+      if (apart(g, at) < 80 && noise === null) return;
+      off();
+      if (noise === null) removeThing('mus-beam');
+    },
+  });
 }
 
 export function attendShop(g: Game, hooks: ShopHooks) {
   if (owner !== g) {
     undo = [];
     walker = null;
+    noise = null;
   }
   leaveShop();
   owner = g;
@@ -92,7 +105,7 @@ export function attendShop(g: Game, hooks: ShopHooks) {
           hooks.misses();
           return errand(g, step);
         }
-        if (apart(g, n.position) > 40) return;
+        if (apart(g, n.position) > 75) return;
         if (!seat) settle(g, hooks);
         if (inHearing(g)) hooks.hears();
         else hooks.misses();

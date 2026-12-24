@@ -140,6 +140,10 @@ describe('The Sealed Tablet: the burned shop', () => {
     expect(w.flag('mus-fate')).toBe('fled');
     expect(w.st().stage).toBe('dusk');
     w.run(1);
+    // What is left of the shop does not vanish in front of the player.
+    expect(thingPlaced('mus-beam')).toBe(true);
+    w.player.position.set(0, 0, -120);
+    w.run(1);
     expect(thingPlaced('mus-beam')).toBe(false);
   });
 
