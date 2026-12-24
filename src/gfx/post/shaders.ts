@@ -85,12 +85,13 @@ void main() {
 /**
  * Final composite: scene + bloom → exposure + tone mapping → vignette → sRGB → the grade, a 3D
  * LUT built in code (saturation, split toning: warm highlights, cool shadows, contrast) → dither.
- * TONEMAP: 0 ACES, 1 AgX, 2 Neutral. With FXAA after it, alpha carries luma.
+ * TONEMAP: 0 ACES, 1 AgX, 2 Neutral. With FXAA after it, alpha carries luma (uLumaOut); on the screen alpha is 1.
  */
 export const COMPOSITE_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform sampler2D tBloom;
 uniform sampler2D tAo;
+uniform float uLumaOut;     // 1: alpha carries luma for FXAA; 0: straight to the screen, alpha 1
 uniform float uAoOn;
 uniform float uContact;     // strength of the contact shadows (green channel of tAo)
 uniform sampler2D tShafts;
@@ -145,6 +146,6 @@ void main() {
   // so slow night gradients dissolve into noise instead of showing one-level steps.
   vec2 dp = gl_FragCoord.xy + fract(uTime) * 61.0;
   s += (hash(dp) + hash(dp + 17.37) - 1.0) / 255.0;
-  gl_FragColor = vec4(s, dot(s, vec3(0.299, 0.587, 0.114)));
+  gl_FragColor = vec4(s, mix(1.0, dot(s, vec3(0.299, 0.587, 0.114)), uLumaOut));
 }
 `;
