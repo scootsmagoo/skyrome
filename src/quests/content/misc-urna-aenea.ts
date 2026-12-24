@@ -314,6 +314,7 @@ function headPrompt(q: QuestContext) {
     g.interactions.add({
       id: 'urna-head',
       reach: 3,
+      common: true, // people and doors in front of it come first
       position: () => {
         const p = g.player.position;
         const h = -Math.PI + (g.player.yaw ?? 0);

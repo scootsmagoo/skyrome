@@ -152,6 +152,7 @@ describe('The Bronze Pot: across Rome with it', () => {
     w.player.velocity.set(0, 0, 0);
     w.run(1.5);
     const head = w.things.get('urna-head')!;
+    expect((head as { common?: boolean }).common).toBe(true); // it must not cover "Talk Primus"; seen in the game
     expect(head.enabled!()).toBe(true);
     head.interact(w.game);
     expect(w.st().vars.head).toBe(true);
