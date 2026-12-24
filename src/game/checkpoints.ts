@@ -94,8 +94,9 @@ function afterColumn(game: Game, sameDay = false) {
 
 /** The night on the lamp shop's stairs behind them, and the knife-man's tablet in the belt (mq-05). */
 function afterStairs(game: Game) {
-  afterColumn(game);
+  // (first: near the camp the man in the dark cloak would come out for the player as soon as mq-05 starts)
   for (const [k, v] of [['mq05-sicarius-dead', true], ['mq05-night', 'stairs'], ['mq05-capito', 'quiet'], ['mq05-lodger', 'bed']] as const) game.quests.flags.set(k, v);
+  afterColumn(game);
   give(game, 'quest-tabula-sicarii');
 }
 
