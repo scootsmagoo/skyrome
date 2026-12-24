@@ -4,8 +4,8 @@ Everything on the right is in the game now. The old words are on the left. *Ital
 the new version prints them without a name above them. A line that starts with **You** is something the player can pick.
 Where one answer leads somewhere different, the table says so.
 
-Chapter 2, which comes between scenes 3 and 5, has a script of its own: `story-chapter2-2026-12.md`. Gemellus, and Gratus
-from the morning of the Column on, still talk the old way.
+Chapter 2, which comes between scenes 3 and 5, has a script of its own: `story-chapter2-2026-12.md`. So have the end of
+Chapter 3 and Chapter 4: `story-chapter4-2026-12.md`.
 
 To play it: the first ten minutes of the story are Chapter 1. The lamp shop is in the Velabrum, and is best seen by day
 first and then again that night.

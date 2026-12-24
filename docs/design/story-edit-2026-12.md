@@ -134,15 +134,15 @@ twin, and the bed he promised you. What you find out, in order:
 - *Goes wrong:* he looks exactly like the man you saw die. He is also faster than he looks, until he meets a mule.
 - *Turn:* he read the warning two days ago. If he had walked to the gate, his brother might have lived. He knows it.
 - *Leaves you asking:* do I tell his mother that? And who picked up the beans?
-- *Cost:* small now; the chase is **new**. Until it exists he runs, and is found at Tryphon's as at present.
+- *Cost:* done, but for the chase, which is **new**. Until it exists he runs, and is found at Tryphon's.
 
 **4. One Hundred Feet**
-- *Hands:* carry one corner of the bier. Four bearers of four heights, a flute-player who only knows a wedding tune, and
-  the Capena Gate, which is narrower than the bier. Then the Column, the stair and the archer, as built.
+- *Hands:* be the door. The Column, the stair and the archer, as built. Then, in the evening, one corner of the bier: a
+  flute-player who only knows a wedding tune, and two oxen in the Capena Gate that don't go back.
 - *Goes wrong:* the stone. Fuscus will not have the mason touch it. He has cut FESTV and there is no room for the S.
 - *Turn:* there was no arrow. You are paid to have seen a hawk. (The plant, for later: "Three, I heard.")
 - *Leaves you asking:* who is Pudens protecting?
-- *Cost:* medium for the funeral; carrying the bier is **new** (something awkward). Until then, walk beside it.
+- *Cost:* done (`story-chapter4-2026-12.md`). Carrying the bier is **new** (something awkward); until then it is a fade.
 
 **5. The Board**
 - *Hands:* a man with a knife is coming to the lamp shop tonight. You have an hour, a staircase, oil, dried beans, a
@@ -284,6 +284,45 @@ is because it is true, and the scene does not stop for it. The comedy before and
 | **Chreste** | To be paid. | Prices, who owes what | Has a bar full of spies and charges them for the stool |
 | **Capito** | One coin and a dry place. | From the ground: feet, knees, the wall | Treats begging as a trade with standards |
 | **The player** | Their bag. A bed. | Few words | Sensible person, silly day |
+
+### Who sounds like what (the covered-name test)
+
+Added after Chapters 1 to 4 were read together: nearly everybody had come to speak in the same short, dry way, with a
+second dry line after the first. That is one voice, not twenty. **Deadpan belongs to three people: Helpis, Pudens and
+Chrysippus.** Nobody else may understate. If a line would do for one of those three, it is wrong for the rest.
+
+Limits are per screen (200 characters). A long speech is two or three screens running, not one full of commas.
+
+| Who | How long | How it goes | When nervous | Never |
+|---|---|---|---|---|
+| **Helpis** *(deadpan)* | 2 to 8 words | A job, or a question off to one side | Does housework | Finishes a sad sentence. Raises her voice |
+| **Pudens** *(deadpan)* | One polite sentence, then he waits | Agrees with you, and it isn't agreement | Eats, or folds something | Answers the question. Hurries. Exclaims |
+| **Chrysippus** *(deadpan)* | One rule at a time | Reads you the rule as if it were news | Goes back to the list | Guesses. Has an opinion |
+| **Festus** | Runs on, 15 to 30 words | Friendly, then a new subject before you can ask | Offers you food, or a bed | Stops of his own accord |
+| **Fuscus** | Orders, 3 to 10 words, **loud** | A sergeant: "You! Other end! Lift!" Everything twice | More orders | Is quiet, except about his sons. Then he is very quiet, and it is only facts |
+| **Gemellus** | Long, full, careful sentences | Corrects a word half-way, then the correction: "the man who, whom, no, who" | Gets more exact | Leaves a mistake alone. Shouts |
+| **Gratus** | A heap: an order, a complaint and three questions, and no gap for the answers | Indignant. Things have been done to him, by name, in order | Asks what he has already been told | Is dry. Sees that something is funny. Waits |
+| **Verecundus** | Long and cheerful, full of figures | A man showing you round his collection. Delighted by a round number | Adds up again | Is sorry. Lowers his voice |
+| **Crito** | The whole answer, in order, 25 to 40 words | A lecture: what it is, what it isn't, what he told the last man, what you must do. Asked or not | Starts again from the beginning | Gives a short answer, except with his hands in a wound |
+| **Dromo** | Runs on and loses the thread | "And", "only", "I said to him"; the oxen, his master, a cousin; comes back in at the wrong place | Denies it first, then tells you all of it | Gets to the end of a story in the same order twice |
+| **Flute-player** | Runs on | Who told him, who told her, and whose husband she is. The news comes last, if at all | Offers to play | Says anything on his own authority |
+| **Glaucus** | Two people at once | Breaks off to shout at a pupil, comes back in the middle. Then a lecture, warmly, on how it should be done | Corrects your feet | Is shocked by the right thing |
+| **The Mouse** | A long boast, then a shorter true one | Starts high and comes down by stages when somebody looks at him | Boasts again | Stops at the first number |
+| **Bassus and the others** | Full, fair, reasonable sentences | A grievance, properly set out, with dates | More polite | Threatens anybody |
+| **Philetus** | Sings out, chatters | "Morning!" and what he has washed, and who has walked on it | n/a: he isn't | Whispers |
+| **Similis** | Shouts, 3 to 8 words | Parade ground, to people one pace away | Shouts at somebody else | Discusses it |
+| **Mardonius** | Easy, 10 to 25 words | Makes you the clever one. The only real wit | Is funnier | Is the first to stop smiling |
+| **Bitus** | 3 to 12 words, little Latin | Present tense. Things, not reasons | Counts | Makes a speech |
+| **Chreste** | Flatters, 15 to 30 words | "My lovely", "a face like yours", and then the price | Lowers the price of something else | Says a price without a compliment |
+| **Capito** | Talks as long as you stand there | From the ground up: boots, knees, the wall, the weather | Asks for the coin again | Hurries, or says thank you |
+| **Tryphon** | Sells, and won't stop to breathe | Every answer turns into a book he happens to have | Recommends a longer one | Lets a customer finish |
+| **The player** | 1 to 12 words | See below | | Is sarcastic about grief |
+
+- **No button.** If the speech stands without its last sentence, cut the last sentence. Most scenes should end because
+  somebody goes, or something happens, and not on a line.
+- **A narrator line is not a joke either.** At most one in a scene may be the laugh.
+- **The picks differ in attitude, not only in topic.** Where there are two or more, one is kind or careful, one is blunt or
+  impatient, one is daft or bold, and they get different answers. "Yes." and "Why?" are still fine.
 
 ### Class and trade
 Slaves say who will be blamed. Freedmen in trade are touchy about being hurried. Soldiers ask where, how many, and who
