@@ -1,0 +1,243 @@
+/**
+ * Chapter 2, the burned shop off the Vicus Tuscus (docs/STORY.md chapter 2; docs/design/quests-2026-12.md §5): the
+ * Mouse on his strongbox, two men in the cellar under him, and the player trying to get their own bag
+ * back. Around the talking (dialogue 'npc-mus') there is now something to do:
+ *
+ *   listen    keep out of his sight, within hearing, until the argument is over ('mus-overheard')
+ *   the beam  a burnt beam leaning on the wall over there falls if it is pushed. He goes to look, and
+ *             his key stays behind on the box
+ *   the fourth man   seen creeping about, the player is taken for the man who has not been paid since
+ *             the Kalends (dialogue 'mus-fourth'), and may be put in charge of the box ('mus-fourth')
+ *
+ * Without a street (tests, bare scenes) nothing of this is there, and the quest goes by place and time.
+ * Nothing is saved: the quest puts it back on 'save:loaded'.
+ */
+import * as THREE from 'three';
+import type { Game } from '../core/Game';
+import { body, placeThing, removeThing, stealthOf, walkable, type Point } from '../quests/play';
+import { Walker } from '../quests/play/walker';
+import { release, say } from './director';
+import { stageTicker } from './sequence';
+
+export const MOUSE = 'npc-mus';
+const KEY = 'clavis-cellae-muris';
+const UNDER = 'Voice under the floor';
+/** How far his voice carries (m). */
+export const HEARING = 11;
+
+export interface ShopHooks {
+  /** The Mouse can still be robbed, paid or fought. */
+  live(): boolean;
+  /** Somebody within hearing whom he has not seen: the argument may begin. */
+  hears(): void;
+  /** Out of hearing again (or he has got up). */
+  misses(): void;
+  /** He looks round and there is somebody. */
+  seen(): void;
+  /** The key has been lifted while he was looking at the beam. */
+  tookKey(): void;
+}
+
+let owner: Game | null = null;
+let undo: (() => void)[] = [];
+let walker: Walker | null = null;
+/** 0 he sits; 1 on his way to the noise; 2 looking at it; 3 on his way back. */
+let away = 0;
+let left = 0;
+let seat: Point | null = null;
+let seatHeading = 0;
+let noise: Point | null = null;
+let leaving: Point | null = null;
+
+export const staged = (g: Game) => !!(g.population as { direct?: unknown } | undefined)?.direct && !!(g.population as { stage?: unknown } | undefined)?.stage;
+
+const apart = (g: Game, p: Point | null | undefined) => (p && g.player?.position ? Math.hypot(p.x - g.player.position.x, p.z - g.player.position.z) : Infinity);
+/** The Mouse sits within hearing of the player. */
+export const inHearing = (g: Game) => apart(g, body(g, MOUSE)?.position) < HEARING;
+export const lookingAtNoise = () => away > 0;
+
+/** A charred beam on end, and the same beam lying down. */
+function makeBeam(down: boolean): THREE.Mesh {
+  const g = new THREE.BoxGeometry(0.24, 2.7, 0.2);
+  if (down) g.rotateZ(Math.PI / 2).translate(0, 0.12, 0);
+  else g.translate(0, 1.33, 0).rotateX(-0.2);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x241d19, roughness: 0.95 }));
+  m.castShadow = true;
+  m.addEventListener('removed', () => {
+    g.dispose();
+    (m.material as THREE.Material).dispose();
+  });
+  return m;
+}
+
+export function leaveShop() {
+  for (const f of undo) f();
+  undo = [];
+  walker?.stop();
+  walker = null;
+  away = 0;
+  seat = noise = null;
+  removeThing('mus-beam');
+  removeThing('mus-key');
+}
+
+export function attendShop(g: Game, hooks: ShopHooks) {
+  if (owner !== g) {
+    undo = [];
+    walker = null;
+  }
+  leaveShop();
+  owner = g;
+  if (!staged(g)) return;
+  let t = 0;
+  undo.push(
+    stageTicker(g).add({
+      update(dt) {
+        if (g.paused || g.dialogue?.active) return;
+        t += dt;
+        if (t < 0.25) return;
+        const step = t;
+        t = 0;
+        if (!hooks.live()) return leaveShop();
+        const n = body(g, MOUSE);
+        if (!n || n.isFighting?.()) return;
+        if (away) {
+          hooks.misses();
+          return errand(g, step);
+        }
+        if (apart(g, n.position) > 40) return;
+        if (!seat) settle(g, hooks);
+        if (inHearing(g)) hooks.hears();
+        else hooks.misses();
+      },
+    }),
+  );
+}
+
+/** The player has come near for the first time: he watches the road, and the beam leans where it leans. */
+function settle(g: Game, hooks: ShopHooks) {
+  const n = body(g, MOUSE)!;
+  seat = { x: n.position.x, z: n.position.z };
+  seatHeading = n.heading;
+  undo.push(
+    stealthOf(g).watch({
+      npcId: MOUSE,
+      // He is listening to Bassus with most of his head.
+      scale: () => (away === 1 || away === 3 ? 1 : 0.45),
+      onSuspicious: () => !away && say(g, 'The Mouse', 'What was that?', 2),
+      onNoticed: () => {
+        stealthOf(g).reset(MOUSE);
+        hooks.seen();
+      },
+    }),
+  );
+  // Behind him, eight or nine metres off, where a wall is near.
+  let best: Point | null = null;
+  let worst = -Infinity;
+  for (let i = 0; i < 12; i++) {
+    const a = seatHeading + Math.PI + (i - 5.5) * 0.35;
+    const p = walkable(g, { x: seat.x + Math.sin(a) * 8.5, z: seat.z + Math.cos(a) * 8.5 }, 2);
+    const d = Math.hypot(p.x - seat.x, p.z - seat.z);
+    // The farther the ground had to be looked for, the nearer the wall.
+    const moved = Math.hypot(p.x - (seat.x + Math.sin(a) * 8.5), p.z - (seat.z + Math.cos(a) * 8.5));
+    const score = moved - Math.abs(d - 8.5) - Math.abs(i - 5.5) * 0.05;
+    if (d > 5.5 && score > worst) {
+      worst = score;
+      best = p;
+    }
+  }
+  if (!best) return;
+  noise = best;
+  const face = Math.atan2(seat.x - best.x, seat.z - best.z);
+  placeThing(g, {
+    id: 'mus-beam', at: best, heading: face, object: () => makeBeam(false), height: 1.2, reach: 2.2, verb: 'Push', label: 'A burnt beam',
+    enabled: () => !away && hooks.live(),
+    use: () => {
+      placeThing(g, { id: 'mus-beam', at: best, heading: face + 0.4, object: () => makeBeam(true), height: 0.2, reach: 0.1, verb: 'Look at', label: 'A burnt beam', enabled: () => false, use: () => {} });
+      g.audio?.play?.('body.fall', { rate: 0.6, volume: 0.9, position: groundOf(g, best) });
+      g.audio?.play?.('block.shield', { rate: 0.5, volume: 0.9, position: groundOf(g, best) });
+      sent(g, hooks);
+    },
+  });
+}
+
+const groundOf = (g: Game, p: Point) => new THREE.Vector3(p.x, g.player.position.y, p.z);
+
+/** "Bassus, go and look." */
+function sent(g: Game, hooks: ShopHooks) {
+  const n = body(g, MOUSE);
+  if (!n || !noise || !seat) return;
+  stealthOf(g).reset(MOUSE);
+  away = 1;
+  left = 4.2;
+  say(g, 'The Mouse', 'What was that? Bassus! Go and look!', 2.2);
+  walker = new Walker(g, MOUSE);
+  const key = walkable(g, { x: seat.x + 0.5, z: seat.z + 0.4 }, 1.5);
+  placeThing(g, {
+    id: 'mus-key', at: key, height: 0.6, reach: 2.2, verb: 'Take', label: 'A key, on the Mouse’s stool', illegal: () => true,
+    enabled: () => away > 0,
+    use: () => {
+      removeThing('mus-key');
+      hooks.tookKey();
+    },
+  });
+}
+
+function errand(g: Game, dt: number) {
+  const w = walker!;
+  if (away === 1) {
+    if (left > 0) {
+      const was = left;
+      left -= dt;
+      if (was > 2 && left <= 2) say(g, UNDER, 'You go. I’ve only got the one sock on.', 2.4);
+      if (left <= 0) w.go(noise!, 1.3, 1.4);
+      return;
+    }
+    if (w.there) {
+      away = 2;
+      left = 7;
+      w.stand('stand', null);
+      say(g, 'The Mouse', 'It’s only a beam. …It was up this morning.', 3);
+    }
+    return;
+  }
+  if (away === 2) {
+    left -= dt;
+    if (left <= 0) {
+      away = 3;
+      w.go(seat!, 1.3, 0.8);
+    }
+    return;
+  }
+  if (!w.there) return;
+  away = 0;
+  removeThing('mus-key');
+  w.stop();
+  walker = null;
+}
+
+/** He has a fourth man on the box, and goes off up the road to look for forty with blue thread on. */
+export function goesOut(g: Game, then: () => void) {
+  const n = body(g, MOUSE);
+  leaveShop();
+  if (!n || !staged(g)) return then();
+  const me = g.player.position;
+  const a = Math.atan2(n.position.x - me.x, n.position.z - me.z);
+  leaving = walkable(g, { x: n.position.x + Math.sin(a) * 34, z: n.position.z + Math.cos(a) * 34 }, 14);
+  const w = new Walker(g, MOUSE);
+  w.go(leaving, 1.7, 2);
+  let t = 0;
+  const off = stageTicker(g).add({
+    update(dt) {
+      if (g.paused) return;
+      t += dt;
+      if (t < 25 && !w.there) return;
+      off();
+      w.stop();
+      release(g, MOUSE);
+    },
+  });
+  then();
+}
+
+export const heldKey = KEY;

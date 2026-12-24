@@ -17,9 +17,12 @@
  * Hooks (node ids and flags): npc-chrysippus 'fetch', npc-gratus 'gratusDay' / 'delivered',
  * npc-glaucus 'demo' (a practice bout: flag 'glaucus-demo') and 'named' (flag 'clue-mus'; Auctus 'mus'
  * and the street gossip set it too), npc-mus 'surrender' / 'dialogue:attack', the item
- * 'quest-sacculum-festi'. Standing in the burned shop until the argument is over sets 'mus-overheard'.
+ * 'quest-sacculum-festi'. Within hearing of the Mouse, unseen, until the argument is over sets 'mus-overheard'.
+ * The beam, his key, and the fourth man (dialogue 'mus-fourth' 'f4', flag 'mus-fourth') are staged by
+ * src/content/burned-shop.ts.
  * Gratus keeps the strongrooms from the first hour through the night while the story needs him there.
  */
+import { attendShop, goesOut, inHearing, leaveShop, lookingAtNoise, staged } from '../../content/burned-shop';
 import { fight, hint, isDusk, placeExamine, removeExamine, say, spawnEnemy } from '../../content/director';
 import { MUS_PROFILE, PULLUS_PROFILE } from '../../content/profiles';
 import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
@@ -146,11 +149,16 @@ const ARGUMENT = [
   [36.5, 'Another voice', 'So can we have last week’s?'],
 ] as const;
 
-const inShop = (q: QuestContext) => !!q.game.locations?.isInside?.('taberna-collapsa');
+/** Within hearing of him, with him still in his place (in a bare world: in the shop). */
+const inShop = (q: QuestContext) => (staged(q.game) ? inHearing(q.game) && !lookingAtNoise() : !!q.game.locations?.isInside?.('taberna-collapsa'));
 
 function overhear(q: QuestContext) {
   if (q.stage !== 'mus' || q.flag('mus-fate') || q.flag('mus-overheard') || q.vars.musfoes) return;
-  hint(q.game, 'They haven’t noticed you. You could stand here and listen.');
+  if (staged(q.game)) {
+    if (q.vars.arguing) return;
+    q.vars.arguing = true;
+  }
+  hint(q.game, staged(q.game) ? 'He’s talking to somebody under the floor, and he hasn’t seen you. Stay behind him, and you can listen.' : 'They haven’t noticed you. You could stand here and listen.');
   tell(
     q,
     'argument',
@@ -158,6 +166,32 @@ function overhear(q: QuestContext) {
     () => q.stage === 'mus' && !q.vars.musfoes && !q.game.dialogue?.active && inShop(q),
     () => q.setFlag('mus-overheard', true),
   );
+}
+
+/** The Mouse in his place, for as long as he has the bag (src/content/burned-shop.ts). */
+function hideout(q: QuestContext) {
+  delete q.vars.arguing;
+  attendShop(q.game, {
+    live: () => q.stage === 'mus' && !q.flag('mus-fate') && !q.vars.musfoes,
+    hears: () => !q.vars.met && overhear(q),
+    // Half an argument is no use to anybody: it starts again.
+    misses: () => {
+      if (!q.vars.arguing) return;
+      delete q.vars.arguing;
+      const all = tellings.get(q.game);
+      all?.set('argument', (all.get('argument') ?? 0) + 1);
+    },
+    seen: () => {
+      // A second look and he knows who it is, or who it isn't.
+      const first = !q.vars.met && !q.vars.fourth;
+      if (first) q.vars.fourth = true;
+      q.game.dialogue?.start('npc-mus', first ? { dialogueId: 'mus-fourth' } : undefined);
+    },
+    tookKey: () => {
+      if (!hasItem(q, 'clavis-cellae-muris')) giveItem(q, 'clavis-cellae-muris');
+      hint(q.game, 'His key. The box is in the corner, and he’ll be back when he’s finished with the beam.');
+    },
+  });
 }
 
 export default defineQuest({
@@ -201,7 +235,8 @@ export default defineQuest({
       journal: 'His name is Dizas, and he calls himself the Mouse. Glaucus knew him by his elbow. He was put out of the school for stealing a cloak from the sick-room with a man still under it. He’s in the burned shop off the Vicus Tuscus. So is my bag, I hope.',
       objectives: [{ id: 'hideout', text: 'Get your bag back from the Mouse, in the burned shop off the Vicus Tuscus', target: { kind: 'npc', id: 'npc-mus' } }],
       onEnter: (q) => {
-        if (q.flag('mus-fate')) q.completeObjective('hideout');
+        if (q.flag('mus-fate')) return q.completeObjective('hideout');
+        hideout(q);
       },
       next: 'satchel',
     },
@@ -209,6 +244,7 @@ export default defineQuest({
       journal: 'My bag is in the Mouse’s strongbox, in the corner of the burned shop.',
       objectives: [{ id: 'satchel', text: 'Get your bag out of the Mouse’s strongbox', target: { kind: 'location', id: 'taberna-collapsa' } }],
       onEnter: (q) => {
+        if (!q.flag('mus-fourth')) leaveShop();
         if (hasSatchel(q)) q.completeObjective('satchel');
         else hint(q.game, 'The Mouse’s key opens his strongbox, in the corner of the burned shop.');
       },
@@ -241,8 +277,17 @@ export default defineQuest({
       if (e.dialogueId === 'npc-chrysippus' && e.nodeId === 'fetch') q.completeObjective('castor');
       if (e.dialogueId === 'npc-gratus' && e.nodeId === 'gratusDay') q.completeObjective('talk');
       if (e.dialogueId === 'npc-gratus' && e.nodeId === 'delivered') q.completeObjective('give');
+      if (e.dialogueId === 'npc-mus') q.vars.met = true;
       if (e.dialogueId === 'npc-mus' && e.nodeId === 'surrender') musFate(q, 'fled');
       if (e.dialogueId === 'npc-glaucus' && e.nodeId === 'demo') startDemo(q);
+    },
+    'dialogue:ended': (q, e) => {
+      if (e.npcId !== 'npc-mus' || q.stage !== 'mus' || q.flag('mus-fate')) return;
+      // Put on the box: they have gone out, and the key is in the player's hand.
+      if (e.dialogueId === 'mus-fourth' && hasItem(q, 'clavis-cellae-muris')) {
+        q.setFlag('mus-fourth', true);
+        goesOut(q.game, () => musFate(q, 'fled'));
+      } else if (e.dialogueId === 'mus-fourth') q.game.dialogue?.start('npc-mus');
     },
     'flag:changed': (q, e) => {
       if (e.name === 'clue-mus' && e.value === true && q.stage === 'ludus') q.completeObjective('ask');
@@ -293,6 +338,10 @@ export default defineQuest({
       if (e.itemId !== 'quest-sacculum-festi') return;
       // Helped yourself, with the lock picked and nobody asked: he will find out.
       if (q.stage === 'mus') musFate(q, 'fled');
+      if (q.flag('mus-fourth') && !q.isObjectiveDone('satchel')) {
+        say(q.game, 'Voice under the floor', 'Is that somebody at the box?', 3);
+        if (typeof setTimeout === 'function') setTimeout(() => say(q.game, 'Voice under the floor', '…Oh, no. It’s only you.', 3), 3400);
+      }
       q.completeObjective('satchel');
     },
     'content:interact': (q, e) => {
@@ -305,6 +354,8 @@ export default defineQuest({
       if (q.stage === 'start' && !q.isObjectiveDone('search')) placeExamine(q.game, BODY);
       // A bout is not saved: Pullus has gone back to his post, and the kit goes back with him.
       endDemo(q, 'left');
+      leaveShop();
+      if (q.stage === 'mus' && !q.flag('mus-fate')) hideout(q);
     },
   },
   rewards: { skills: [{ id: 'rhetoric', amount: 10 }] },
