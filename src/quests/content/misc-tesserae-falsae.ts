@@ -199,10 +199,27 @@ function attend(q: QuestContext) {
       if (t < 0.5 || q.game.paused || !q.running) return;
       t = 0;
       if (!q.game.dialogue?.active) yards(q);
+      if (q.stage === 'lucrio') comesToDice(q);
       if (q.stage === 'minted') atTheDole(q);
       if (q.stage === 'rufus') standRufus(q);
     },
   });
+}
+
+let late: { x: number; z: number; looks: number } | null = null;
+
+/** Evenings he walks to the dice. If he has got no nearer for six seconds (shut in behind a house), he has got there. */
+function comesToDice(q: QuestContext) {
+  const g = q.game;
+  const n = body(g, LUCRIO);
+  const p = n && dicing(g) ? g.locations?.get('lucrio-dice')?.position : null;
+  if (!n || !p || n.talking || n.inView || Math.hypot(n.position.x - p.x, n.position.z - p.z) < 5) return void (late = null);
+  if (!late || Math.hypot(n.position.x - late.x, n.position.z - late.z) > 1.5) late = { x: n.position.x, z: n.position.z, looks: 0 };
+  else if (++late.looks >= 12) {
+    late = null;
+    const to = walkable(g, p, 4);
+    if (stage(g, LUCRIO, to, 0, 'stand')) unstage(g, LUCRIO);
+  }
 }
 
 // ------------------------------------------------------------------ the lead-workers' row

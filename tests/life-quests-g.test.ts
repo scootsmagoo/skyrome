@@ -177,6 +177,25 @@ describe('misc-tesserae-falsae: Forged Tokens', () => {
     close(w);
   };
 
+  it('Pothinus, shut in somewhere on his way to the dice, turns up at the table; walking there he is left alone', () => {
+    const w = world();
+    w.rpg.quests.start('misc-tesserae-falsae');
+    w.rpg.quests.setStage('misc-tesserae-falsae', 'lucrio');
+    w.game.time.advanceHours(20.4 - w.game.time.hour);
+    const dice = w.rpg.locations.get('lucrio-dice')!.position;
+    const man = { id: 'npc-lucrio-plumbarius', position: new Vector3(dice.x + 30, 0, dice.z), inView: false, talking: false };
+    (w.pop as { get: unknown }).get = (id: string) => (id === man.id ? man : { id });
+    (w.game.player!.position as Vector3).set(dice.x, 0, dice.z);
+    const at = () => w.staged.filter((x) => x.id === man.id && Math.hypot(x.x - dice.x, x.z - dice.z) < 5).length;
+    for (let i = 0; i < 16; i++) {
+      man.position.x -= 1;
+      w.step(60);
+    }
+    expect(at()).toBe(0);
+    w.step(8 * 60);
+    expect(at()).toBe(1);
+  });
+
   it('the scene at the dole shows once, in the morning after the opening, and Eutychus offers the quest', () => {
     const w = world();
     const subs: string[] = [];
