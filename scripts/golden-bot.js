@@ -149,10 +149,11 @@
     if (!core || !pc) return [];
     // A player goes after the quest's own foes too (the brawl's rivals), not only whoever attacks.
     const questFoe = (c) => !!L.goal && (c.tags ?? []).includes(L.goal.quest) && !(c.tags ?? []).includes('rixa-ally');
-    // Inside a cell the stair's other floors are out of reach: only foes within 2 m up or down. Outside, one left behind
+    // Inside a cell the stair's other floors are out of reach: a blow reaches 1.6 m up or down (geometry.ts
+    // HEIGHT.melee), so a man further up the stair is climbed to, not struck at. Outside, one left behind
     // in a cell (100 m under the street) is.
     const cell = inCell();
-    const floor = (c) => Math.abs(c.position.y - p.position.y) < (cell ? 2 : 8);
+    const floor = (c) => Math.abs(c.position.y - p.position.y) < (cell ? 1.5 : 8);
     // A foe the player spared is on the player's side again (CombatCore.decideYielded: team 'spared:<id>'): no swings at him.
     const spared = (c) => String(c.team ?? '').startsWith('spared');
     // One who runs is let go (he is gone after 30 m or 15 s), unless he runs past.
