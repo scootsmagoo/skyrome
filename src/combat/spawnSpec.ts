@@ -6,6 +6,7 @@
  * NPC module by engaging an actor it already placed. This turns any of them into one archetype
  * spec, profile, look, team and opener.
  */
+import { styleOf, type FightStyle } from '../ai/combat/types';
 import type { Appearance } from '../actors/appearance';
 import type { CombatProfile } from '../rpg/types';
 import type { ItemDb } from '../rpg/items';
@@ -74,6 +75,10 @@ export interface ResolvedSpawn {
   nereus: boolean;
 }
 
+/** The thug tier's health (rpg/data/combatants.ts), and what each way of fighting makes of it. */
+const THUG_HEALTH = 45;
+const STURDY: Record<FightStyle, number> = { knife: 60, heavy: 80, drunk: 80, shield: 60 };
+
 /** A knife thug for anything unknown: the city's commonest enemy, with the requested name. */
 function fallbackSpec(id: string): EnemySpec {
   return { ...ENEMIES.grassator, id, name: id.charAt(0).toUpperCase() + id.slice(1) };
@@ -96,6 +101,11 @@ export function resolveSpawn(req: SpawnRequest, items: ItemDb, questIndex = 0): 
   // The caller's own stat block (content's profiles) wins over both.
   if (req.profile) profile = practice({ ...profile, ...req.profile, archetype: req.profile.archetype ?? profile.archetype }, o);
   if (req.yieldAt !== undefined) profile = { ...profile, yieldAt: req.yieldAt };
+  // Street fighters last long enough to show what they do [design]: at the tier's 45 health a man
+  // is down in three cuts, about two seconds, before his first swing has come round. A profile
+  // with its own health keeps it.
+  const style = styleOf(profile);
+  if (profile.tier === 'thug' && profile.health === THUG_HEALTH && style && !lusio) profile = { ...profile, health: STURDY[style], poise: Math.max(profile.poise ?? 0, style === 'heavy' ? 45 : 30) };
   const nereus = spec.id === 'boss-nereus' || profile.archetype === 'boss-nereus';
   const tags = [...(req.tags ?? [])];
   if (req.quest && !tags.includes(req.quest)) tags.push(req.quest);

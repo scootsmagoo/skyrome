@@ -353,7 +353,7 @@ describe('blocking and parrying (§6.4)', () => {
     expect(difficultyMult('normalis', false)).toBe(1);
     expect(difficultyMult('difficilis', false)).toBe(1.5);
     expect(difficultyMult('normalis', false, false)).toBe(1);
-    expect(difficultyMult('tiro', false)).toBe(0.5);
+    expect(difficultyMult('tiro', false)).toBe(0.4);
     expect(difficultyMult('herculea', true)).toBe(0.75);
   });
 });

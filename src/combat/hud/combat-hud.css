@@ -46,6 +46,34 @@
   background: var(--cb-cinnabar);
 }
 
+/* ---- a swing on its way: two points close on a lozenge; when it lights, a parry would land */
+.cb-tell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  --gap: 2rem;
+  --tell: #f0cf86;
+}
+.cb-tell.is-on { opacity: 1; }
+.cb-tell.is-heavy { --tell: #ff5a3c; }
+.cb-tell i {
+  position: absolute;
+  top: -0.4rem;
+  width: 0.95rem;
+  height: 0.8rem;
+  background: var(--tell);
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 3px rgba(0, 0, 0, 0.85));
+}
+.cb-tell .l { right: 0; clip-path: polygon(0 0, 100% 50%, 0 100%, 35% 50%); transform: translateX(calc(-1 * var(--gap))); }
+.cb-tell .r { left: 0; clip-path: polygon(100% 0, 0 50%, 100% 100%, 65% 50%); transform: translateX(var(--gap)); }
+.cb-tell .c { left: -0.3rem; top: -0.45rem; width: 0.6rem; height: 0.9rem; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: 0.35; }
+.cb-tell.is-heavy i:not(.c) { width: 1.35rem; height: 1.15rem; top: -0.575rem; }
+.cb-tell.is-now .c { opacity: 1; background: #fffbe9; transform: scale(1.45); }
+.cb-tell.is-off { scale: 1.25; }
+
 /* ---- crowd favor (right edge, vertical) */
 .cb-favor {
   position: absolute;

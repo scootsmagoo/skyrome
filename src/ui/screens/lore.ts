@@ -9,7 +9,7 @@ export interface Quote {
 
 export const QUOTES: Quote[] = [
   { latin: 'Panem et circenses.', english: 'Bread and circuses.', source: 'Juvenal, Satires X.81' },
-  { latin: 'Quis custodiet ipsos custodes?', english: 'Who will guard the guards themselves?', source: 'Juvenal, Satires VI' },
+  { latin: 'Quis custodiet ipsos custodes?', english: 'Who will guard the guards themselves?', source: 'Juvenal, Satires VI.347–348' },
   { latin: 'Mens sana in corpore sano.', english: 'A sound mind in a sound body.', source: 'Juvenal, Satires X.356' },
   { latin: 'Ubi solitudinem faciunt, pacem appellant.', english: 'They make a desert and call it peace.', source: 'Tacitus, Agricola 30' },
   { latin: 'Tu regere imperio populos, Romane, memento.', english: 'Remember, Roman, to rule the peoples with your power.', source: 'Virgil, Aeneid VI.851' },
@@ -18,11 +18,11 @@ export const QUOTES: Quote[] = [
   { latin: 'Carpe diem, quam minimum credula postero.', english: 'Seize the day, trusting as little as possible in tomorrow.', source: 'Horace, Odes I.11' },
   { latin: 'Nihil est ab omni parte beatum.', english: 'Nothing is blessed in every part.', source: 'Horace, Odes II.16' },
   { latin: 'Omnia mutantur, nihil interit.', english: 'Everything changes; nothing perishes.', source: 'Ovid, Metamorphoses XV.165' },
-  { latin: 'Festina lente.', english: 'Make haste slowly.', source: 'Augustus, in Suetonius, Augustus 25' },
-  { latin: 'Fortes fortuna adiuvat.', english: 'Fortune favors the brave.', source: 'Terence, Phormio 203' },
-  { latin: 'Multum, non multa.', english: 'Much, not many things.', source: 'Pliny the Younger, Letters VII.9' },
-  { latin: 'Non est vivere, sed valere vita est.', english: 'Life is not merely living, but living well.', source: 'Martial, Epigrams VI.70' },
-  { latin: 'Ave, imperator, morituri te salutant.', english: 'Hail, emperor — those about to die salute you.', source: 'Suetonius, Claudius 21' },
+  { latin: 'Sat celeriter fieri quidquid fiat satis bene.', english: 'Whatever is done well enough is done fast enough.', source: 'Augustus, in Suetonius, Augustus 25' },
+  { latin: 'Fortis fortuna adiuvat.', english: 'Fortune favors the brave.', source: 'Terence, Phormio 203' },
+  { latin: 'Multum legendum esse, non multa.', english: 'You should read much, not many things.', source: 'Pliny the Younger, Letters VII.9' },
+  { latin: 'Non est vivere, sed valere vita est.', english: 'Life isn’t being alive, it’s being well.', source: 'Martial, Epigrams VI.70' },
+  { latin: 'Have imperator, morituri te salutant.', english: 'Hail, emperor — those about to die salute you.', source: 'Suetonius, Claudius 21' },
 ];
 
 type TipFn = (key: (a: Action) => string) => string;

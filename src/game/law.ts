@@ -6,6 +6,8 @@
  *   murder (homicidium: 1,000), and so is killing one of the watch while you are the aggressor.
  *   A crime counts when someone saw it: the victim of an assault always did; a killing needs a
  *   witness in sight (`population.witnesses`).
+ * - A stray blow in a fight with real enemies is no crime ('combat:graze', CombatCore.accident): the
+ *   one it caught swears and gets out of the way. Aimed at them, or again and again, it is one.
  * - Witnesses raise the alarm: the crowd scatters and guards nearby come for you.
  * - With a bounty, a guard who sees you walks up and stops you ("Stop right there!"): pay the fine,
  *   talk your way out (bounty under 200), bribe him (a corruptible guard, 200 or less), go quietly
@@ -13,6 +15,10 @@
  *   sight). Walking away from the talk is resisting; running from the guard adds 10 %.
  * - At 1,000 or more (murder), or after resisting, guards attack on sight. Hold Y while the watch
  *   is fighting you to give yourself up into the same talk.
+ *
+ * - The watch that came running for an assault wants an arrest, not a corpse: stop striking for a few
+ *   seconds and they lower their arms and come to talk. Resisting makes them attack on sight for a
+ *   game hour (CRIME.resistHours), not for ever.
  *
  * The rules live in rpg/crime.ts; combat reports the blows ('combat:assault', 'actor:killed'); the
  * NPC module provides guards, witnesses and the alarm. Missing modules make this a no-op.
@@ -45,6 +51,8 @@ export const LAW = {
   quiet: 30,
   /** Further than this from the guard who came for you counts as running from the watch (m). */
   fleeDistance: 40,
+  /** The player has struck nobody for this long (s): the watch fighting them over a small bounty lowers its arms and talks. */
+  standOff: 5,
   /** Enforcement checks per second. */
   rate: 4,
 };
@@ -174,7 +182,8 @@ export class LawSystem implements System {
     }
     // A bounty, not yet a hunt: a guard comes to stop you (not in the middle of a fight).
     const now = this.game.elapsed;
-    if (combat.active || now < this.quietUntil) return;
+    if (combat.active && !this.standOff(combat, p)) return;
+    if (now < this.quietUntil) return;
     if (!this.confront) {
       const guard = pop.near(p.position, LAW.noticeRadius, (n) => pop.isGuard(n) && !n.isFighting() && !n.talking).find((n) => this.sees(n));
       if (!guard || !pop.direct(guard, p.position.x, p.position.z, 3.2, LAW.talkReach * 0.6)) return;
@@ -198,6 +207,23 @@ export class LawSystem implements System {
     }
     if (d <= LAW.talkReach) return this.openTalk(g);
     pop.direct(g, p.position.x, p.position.z, d > 8 ? 3.8 : 2.6, LAW.talkReach * 0.6);
+  }
+
+  /**
+   * In a fight over a small bounty: when only the watch is left fighting the player, and the player has struck nobody
+   * for a while, the watch lowers its arms. True when nobody is fighting the player now (the talk can begin).
+   */
+  private standOff(combat: CombatSystem, p: { id: string }): boolean {
+    const core = combat.core;
+    const pc = core.get(p.id);
+    if (!pc) return false;
+    const foes = core.list.filter((c) => c !== pc && c.active && c.target === pc && c.brain?.state !== 'flee');
+    if (!foes.length) return true;
+    if (foes.some((c) => !c.lawful) || core.now - pc.lastAttackAt < LAW.standOff) return false;
+    for (const c of foes) core.disengage(c);
+    combat.clearAggressor();
+    this.quietUntil = Math.min(this.quietUntil, this.game.elapsed);
+    return true;
   }
 
   /** Can this NPC see the player (head to chest, no wall between)? */

@@ -294,6 +294,11 @@ export class PostFX implements System {
     });
   }
 
+  /** What the scene itself is drawn into (null: the canvas). A program is made for one or the other: compile ahead for this. */
+  get sceneTarget(): THREE.WebGLRenderTarget | null {
+    return this.enabled ? this.hdr : null;
+  }
+
   /** High shadows = the High tier's AO (12 samples) and contact shadows; otherwise 8 samples and none. */
   private applyQuality(d: { shadows?: string }) {
     const high = d.shadows === 'high';

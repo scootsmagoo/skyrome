@@ -103,6 +103,39 @@ export interface HeightmapOptions {
   quays?: readonly TerrainQuay[];
   /** Terrain profile (profile.ts); default `terrainProfile()` (the URL, the environment, else v2). */
   profile?: TerrainProfile;
+  /** The natural ground already sampled over the whole grid (`naturalRows`, in workers: rome/naturalGround.ts). */
+  natural?: NaturalGround;
+}
+
+/** The natural terrain at the grid's samples (real m), with how far each lies in a water band and in a cliff's reach (v2). */
+export interface NaturalGround {
+  real: Float32Array;
+  band: Float32Array;
+  cliff: Float32Array;
+}
+
+/** The heightmap grid of a source (game m). */
+export function heightGrid(src: Pick<TerrainSource, 'bounds'>, spacing = 2) {
+  const S = WORLD_SCALE, b = src.bounds;
+  return { minX: b.minX * S, minZ: b.minZ * S, spacing, nx: Math.floor((b.maxX - b.minX) * S / spacing) + 1, nz: Math.floor((b.maxZ - b.minZ) * S / spacing) + 1 };
+}
+
+/** The natural ground of the grid's rows iz0 to iz1 (exclusive): two thirds of the heightmap's time, and every row stands alone. */
+export function naturalRows(src: TerrainSource, opts: HeightmapOptions, iz0: number, iz1: number): NaturalGround {
+  const S = WORLD_SCALE;
+  const { minX, minZ, spacing, nx } = heightGrid(src, opts.spacing);
+  const natural = makeNaturalElevation(src, { noise: opts.noise, seed: opts.seed, quays: opts.quays ?? TIBER_QUAYS, profile: opts.profile ?? terrainProfile() });
+  const n = nx * (iz1 - iz0);
+  const real = new Float32Array(n), band = new Float32Array(n), cliff = new Float32Array(n);
+  for (let iz = iz0, k = 0; iz < iz1; iz++) {
+    const z = (minZ + iz * spacing) / S;
+    for (let ix = 0; ix < nx; ix++, k++) {
+      real[k] = natural((minX + ix * spacing) / S, z);
+      if (natural.band > 0) band[k] = natural.band;
+      cliff[k] = natural.cliff;
+    }
+  }
+  return { real, band, cliff };
 }
 
 /** Signed distance from p to a closed polygon (negative inside). */
@@ -1429,36 +1462,15 @@ export function retainingRuns(hm: Heightmap, roads: readonly TerrainRoad[]): Ret
  */
 export function buildHeightmap(src: TerrainSource, opts: HeightmapOptions = {}): Heightmap {
   const S = WORLD_SCALE;
-  const spacing = opts.spacing ?? 2;
-  const b = src.bounds;
-  const minX = b.minX * S;
-  const minZ = b.minZ * S;
-  const nx = Math.floor((b.maxX - b.minX) * S / spacing) + 1;
-  const nz = Math.floor((b.maxZ - b.minZ) * S / spacing) + 1;
+  const { minX, minZ, spacing, nx, nz } = heightGrid(src, opts.spacing);
   const profile = opts.profile ?? terrainProfile();
   const hm = new Heightmap(minX, minZ, spacing, nx, nz, profile);
   const quays = opts.quays ?? TIBER_QUAYS;
-  const natural = makeNaturalElevation(src, { noise: opts.noise, seed: opts.seed, quays, profile });
   const v2 = profile !== 'v1';
 
   // 1. Natural terrain (real meters), and how far each sample lies in a water band (v2).
-  const real = new Float32Array(nx * nz);
-  const band = v2 ? new Float32Array(nx * nz) : null;
-  const cliff = v2 ? new Float32Array(nx * nz) : null;
-  let anyBand = false;
-  for (let iz = 0; iz < nz; iz++) {
-    const z = (minZ + iz * spacing) / S;
-    for (let ix = 0; ix < nx; ix++) {
-      const x = (minX + ix * spacing) / S;
-      const k = iz * nx + ix;
-      real[k] = natural(x, z);
-      if (band && natural.band > 0) {
-        band[k] = natural.band;
-        anyBand = true;
-      }
-      if (cliff) cliff[k] = natural.cliff;
-    }
-  }
+  const { real, band, cliff } = opts.natural ?? naturalRows(src, { ...opts, quays, profile }, 0, nz);
+  const anyBand = v2 && band.some((w) => w > 0);
 
   // 2–3. Roads and pads.
   const roads = (src.ROADS ?? []).filter((r) => r.points.length >= 2);
@@ -1467,8 +1479,8 @@ export function buildHeightmap(src: TerrainSource, opts: HeightmapOptions = {}):
   const out = new Float32Array(real);
   if (!v2) stampV1(grid, real, out, roads, pads, hm.roadMask, hm.padMask);
   else {
-    stampV2(grid, real, out, roads, pads, hm.roadMask, hm.padMask, cliff!);
-    if (band && anyBand) {
+    stampV2(grid, real, out, roads, pads, hm.roadMask, hm.padMask, cliff);
+    if (anyBand) {
       // The water bands keep v1's roads and pads: the channel, the quays and the canal stay put.
       // Only the roads and pads that reach a band sample change one (v1 stamps each from the
       // natural ground alone, so leaving the others out changes nothing there).

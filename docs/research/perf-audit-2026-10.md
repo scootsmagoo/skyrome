@@ -479,3 +479,47 @@ and WebKit renders the patched shaders.
   explicit gradients, priced on a quiet machine.
 - **The post chain at the MacBook's resolution** (AO, bloom, composite: 1–2.5 ms of a 7–9 ms frame): AO
   from a half-resolution depth copy.
+
+## Loading and the first look round (24 December 2026)
+
+Numbers are the production build served from disk at the Forum (`?at=rostra`), old and new in alternating runs
+on a machine that was not idle; the old build is f98d4f3.
+
+**The arrival prewarm had done nothing.** `prewarmArrival` ran before `game.start()`, so not one frame of the game had
+been run: the sky's light was not baked, the camera stood where it was made and nobody was in the street. It compiled
+119 programs for the canvas (sRGB written into each) and not one was ever drawn with; the real ones were compiled as
+things came into view, which was the Forum's spike when you turn (72 to 86 ms, once 150, nearly all of it
+`getProgramInfoLog` waiting for a link). It now runs the game's first two frames itself, compiles for the
+picture's own target (`PostFX.sceneTarget`), and draws the other three quarters of the view once
+(`lookRound`; a new game does that too). Programs linked at the Forum: 297 to 140, and none after the loading screen.
+
+Its first frame takes no time, as the loop's own first frame does. Without that a fixed step ran before the systems that
+set themselves up in their first `update`: `MunusDirector` had not yet closed the Colosseum's sand, and forty townspeople
+were placed on it (75 more draws there, 1.5 ms: `perf-budget` showed it).
+
+**Where the boot's time went** (profile, `node scripts/perf-boot.mjs --prod --profile`), largest first:
+
+| Work | What was done |
+|---|---|
+| Landmark geometry (9.6 s offline, all 208) | 5.8 s: parts made in one pass, bounds without a call per vertex, grids with five samples a point, welds by numbers. The arrays are the same to the bit |
+| Inscription panels (2.5 s) | 1.2 s: one tight loop, no relief for painted signs |
+| The natural ground (1.3 s) | in up to four workers, started as the page sets itself up |
+| The street graph (1.8 s for the core) | the whole city's in less: number keys, rays that build nothing |
+| Programs (above) | half as many, compiling while the people are made |
+
+**Vertices.** The builders merge without an index, so every flat quad was six vertices in the batches.
+`gfx/shareVertices.ts` indexes what the batches take in, sharing vertices equal to the last bit: 15.5 M landmark vertices
+are 7.6 M, and the GPU's vertex buffers go from 406 to 294 MB at the Forum, 531 to 388 MB in the Subura (on a phone 317
+to 224 and 434 to 317). The picture, the draws and the triangles are the same.
+
+**Quiet-machine numbers** (`--alone`, production build, two runs each, before the merge with the houses and the paving):
+loading 22.2 and 22.3 s to 18.2 and 18.3 s; worst frame of a turn in the Forum 67 and 65 ms to 33 and 37 ms, mean CPU the
+same (14.3 ms). Emulated phone (4x CPU throttle, `graphics=low`): loading 59.6 and 58.4 s to 46.6 and 46.9 s, mean CPU 46.8
+and 40.5 ms to 42.3 and 39.8 ms: no real change.
+
+**Tried and dropped:** `simplifyByGrid` on number tables (10 % of 0.5 s); drawing people behind the camera once so their
+meshes are on the GPU before you turn (nothing to gain once the programs were there).
+
+**What is left in the boot:** the plan (about 1 s), landmark twins (0.5 s), KTX2 uploads (0.5 s), the first crowd's
+bodies (6 ms each, up to 20). In play, one new person still costs a frame 6 to 20 ms, mostly hair (`Scalp`) and
+cloth (`UnderCloth`): building heads in a worker would be the next thing to do.

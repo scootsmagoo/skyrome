@@ -63,6 +63,8 @@ export class CameraRig implements System {
   /** Extra sideways offset of the over-the-shoulder camera (m): a gun in hand wants the body out of the way. */
   shoulderExtra = 0;
   private shoulderBlend = 1;
+  /** How far out the shoulder may stand now (m), eased: less with a wall beside it. */
+  private shoulderRoom = CAMERA.shoulder;
   /** Mouse preset: zooming fully in enters first person, out leaves it (off in Trackpad/Keyboard). */
   zoomToFirstPerson = true;
   /** Ride the avatar's head bone in first person when it has one. */
@@ -128,7 +130,13 @@ export class CameraRig implements System {
     } else {
       // Pivot over the shoulder, blended from the eye so the switch is continuous.
       pivot.set(feet.x, feet.y + CAMERA.pivotHeight, feet.z);
-      offset.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).multiplyScalar((CAMERA.shoulder + this.shoulderExtra) * this.shoulderBlend);
+      const out = (CAMERA.shoulder + this.shoulderExtra) * this.shoulderBlend;
+      offset.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).multiplyScalar(Math.sign(out) || 1);
+      // A wall beside the shoulder: the pivot stays on this side of it, or the camera looks out from inside.
+      const beside = Math.abs(out) > 0.05 ? physics.raycast(pivot, offset, Math.abs(out) + CAMERA.collisionPadding, Layer.World | Layer.CameraBlock) : null;
+      const room = beside ? clamp(beside.distance - CAMERA.collisionPadding, 0, Math.abs(out)) : Math.abs(out);
+      this.shoulderRoom += (room - this.shoulderRoom) * damp(room < this.shoulderRoom ? 18 : 5, dt);
+      offset.multiplyScalar(Math.min(this.shoulderRoom, Math.abs(out)));
       pivot.add(offset).lerp(eye, 1 - this.blend);
       dir.set(0, 0, 1).applyEuler(camera.rotation); // backwards from the camera's view
       const wantDist = Math.max(p.zoom, this.framingDistance) * this.blend;

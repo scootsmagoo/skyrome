@@ -20,14 +20,14 @@ export const PALCIRC_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'arch-titus-circus-inscription': {
     title: 'Arch of Titus in the Circus',
-    latin: 'SENATVS · POPVLVSQVE · ROMANVS · IMP · TITO · CAESARI · DIVI · VESPASIANI · F · VESPASIANO · AVG · PONTIF · MAX · TRIB · POT · X · IMP · XVII · COS · VIII · P · P · PRINCIPI · SVO · QVOD · PRAECEPTIS · PATRIS · CONSILIISQ · ET · AVSPICIS · GENTEM · IVDAEORVM · DOMVIT · ET · VRBEM · HIERVSOLYMAM · OMNIBVS · ANTE · SE · DVCIBVS · REGIBVS · GENTIBVS · AVT · FRVSTRA · PETITAM · AVT · OMNINO · INTEMPTATAM · DELEVIT',
+    latin: 'SENATVS · POPVLVSQVE · ROMANVS · IMP · TITO · CAESARI · DIVI · VESPASIANI · F · VESPASIANO · AVG · PONTIF · MAX · TRIB · POT · X · IMP · XVII · COS · VIII · P · P · PRINCIPI · SVO · QVOD · PRAECEPTIS · PATRIS · CONSILIISQ · ET · AVSPICIIS · GENTEM · IVDAEORVM · DOMVIT · ET · VRBEM · HIERVSOLYMAM · OMNIBVS · ANTE · SE · DVCIBVS · REGIBVS · GENTIBVS · AVT · FRVSTRA · PETITAM · AVT · OMNINO · INTEMPTATAM · DELEVIT',
     english: 'The Senate and People of Rome to the Imperator Titus Caesar Vespasianus Augustus, son of the Deified Vespasian, ... their princeps, because by his father\'s precepts, counsel and auspices he subdued the Jewish people and destroyed the city of Jerusalem, which all generals, kings and peoples before him had either attacked in vain or not attempted at all.',
     source: '[A] CIL VI 944 (recorded by the Einsiedeln itinerary; AD 81). The carved attic shows an abridgement.',
   },
   'circus-dedication': {
     title: 'Dedication of the Circus Maximus',
-    latin: 'IMP · CAESAR · DIVI · NERVAE · F · NERVA · TRAIANVS · AVG · GERM · DACICVS · PONT · MAX · TRIB · POT · VII · IMP · IIII · COS · V · P · P · CIRCVM · MAXIMVM · AMPLIATVM · ET · EXORNATVM',
-    english: 'Imperator Caesar Nerva Traianus Augustus, son of the Deified Nerva, conqueror of Germany and Dacia, Pontifex Maximus, in his seventh year of tribunician power, hailed Imperator four times, consul five times, Father of his Country: the Circus Maximus, enlarged and adorned.',
+    latin: 'IMP · CAESAR · DIVI · NERVAE · F · NERVA · TRAIANVS · AVG · GERM · DACICVS · PONT · MAX · TRIB · POT · VII · IMP · IIII · COS · V · P · P · CIRCVM · MAXIMVM · AMPLIAVIT · ET · EXORNAVIT',
+    english: 'Imperator Caesar Nerva Traianus Augustus, son of the Deified Nerva, conqueror of Germany and Dacia, Pontifex Maximus, in his seventh year of tribunician power, hailed Imperator four times, consul five times, Father of his Country, enlarged and adorned the Circus Maximus.',
     source: '[G] composed for the game from Trajan\'s titles in AD 103 and Pliny, Panegyricus 51 (the real dedication is lost)',
   },
   'porta-capena-arch': {
@@ -70,7 +70,7 @@ export const PALCIRC_INSCRIPTIONS: Record<string, InscriptionText> = {
     title: 'Bench Tomb on the Via Appia',
     latin: 'SISTE · VIATOR · ET · LEGE',
     english: 'Stop, traveller, and read.',
-    source: '[G] the commonest appeal of Roman roadside epitaphs (e.g. CIL VI 11252 and many others); this schola bench is composed for the game.',
+    source: '[G] the commonest appeal of Roman roadside epitaphs ("hospes resiste", ILS 7602, also from the Via Appia); this schola bench is composed for the game.',
   },
   'appia-tomb-1': {
     title: 'Tomb on the Via Appia',

@@ -128,17 +128,93 @@ function fontFamily() {
 interface Rendered {
   w: number;
   h: number;
+  /** Rows run up the texture (row 0 = v 0), as a DataTexture's do. */
   color: Uint8ClampedArray;
-  normal: Uint8ClampedArray;
-  arm: Uint8ClampedArray;
+  /** Relief and AO / roughness / metalness; absent when the caller has no use for them (painted atlas panels). */
+  normal?: Uint8ClampedArray;
+  arm?: Uint8ClampedArray;
 }
 
-/** Copy canvas RGBA (row 0 = top) into a rows-up array (row 0 = v 0) for DataTexture. */
-function flipRows(src: Uint8ClampedArray, w: number, h: number): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(src.length);
-  const row = w * 4;
-  for (let y = 0; y < h; y++) out.set(src.subarray((h - 1 - y) * row, (h - y) * row), y * row);
-  return out;
+/**
+ * A panel's pixels from its letters: `soft` (the bevel; carved and bronze only) and `sharp` (the ink), canvas RGBA with
+ * row 0 at the top, white on black. `G` and `I`: ground and ink, sRGB 0..255. Pure, and written for speed: the city's
+ * inscriptions are some four million pixels, drawn while the player waits.
+ */
+export function shadePanel(style: InscriptionStyle, G: readonly number[], I: readonly number[], soft: Uint8ClampedArray | null, sharp: Uint8ClampedArray, w: number, h: number, opts: { border?: boolean; relief?: boolean } = {}): Rendered {
+  const relief = opts.relief !== false;
+  const color = new Uint8ClampedArray(w * h * 4);
+  const arm = relief ? new Uint8ClampedArray(w * h * 4) : undefined;
+  const height = relief ? new Float32Array(w * h) : null;
+  const [g0, g1, g2] = G;
+  const d0 = I[0] - g0, d1 = I[1] - g1, d2 = I[2] - g2;
+  const carved = style === 'carved', bronze = style === 'bronze';
+  // The minimal standard generator (× 16807 mod 2³¹ − 1), the modulo folded: a float % is several times dearer.
+  let seed = 1234567;
+  for (let y = 0; y < h; y++) {
+    // Canvas rows run top-down, a texture's up.
+    let o = (h - 1 - y) * w;
+    for (let i = y * w, end = i + w; i < end; i++, o++) {
+      const m = soft ? soft[i * 4] / 255 : 0;
+      const sm = sharp[i * 4] / 255;
+      let p = seed * 16807, hi = Math.floor(p / 2147483648);
+      seed = p - hi * 2147483648 + hi;
+      if (seed >= 2147483647) seed -= 2147483647;
+      const n = (seed / 2147483647 - 0.5) * 0.05;
+      const j = o * 4;
+      let t: number, k: number, rough: number, metal = 0, z: number;
+      if (carved) {
+        // Recessed letters: darker in the groove, rubricated.
+        t = sm * 0.85;
+        k = 1 - 0.12 * m + n;
+        rough = 0.5 + 0.25 * sm;
+        z = -m;
+      } else if (bronze) {
+        t = metal = sm;
+        k = 1 + n;
+        rough = 0.5 - 0.22 * sm;
+        z = m;
+      } else {
+        p = seed * 16807;
+        hi = Math.floor(p / 2147483648);
+        seed = p - hi * 2147483648 + hi;
+        if (seed >= 2147483647) seed -= 2147483647;
+        t = sm * (0.85 + (seed / 2147483647) * 0.15);
+        k = 1 + n * 1.6;
+        rough = 0.85;
+        z = n * 0.5;
+      }
+      color[j] = (g0 + d0 * t) * k;
+      color[j + 1] = (g1 + d1 * t) * k;
+      color[j + 2] = (g2 + d2 * t) * k;
+      color[j + 3] = 255;
+      if (arm) {
+        arm[j] = carved ? 255 * (1 - 0.35 * m) : 255;
+        arm[j + 1] = rough * 255;
+        arm[j + 2] = metal * 255;
+        arm[j + 3] = 255;
+        height![o] = z;
+      }
+    }
+  }
+  if (opts.border) {
+    // Thin incised border (a simple frame line) 6% in from the edge.
+    const bx = Math.round(w * 0.04);
+    const by = Math.round(h * 0.07);
+    const lw = Math.max(2, Math.round(h / 120));
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const onX = (Math.abs(x - bx) < lw || Math.abs(x - (w - 1 - bx)) < lw) && y >= by && y <= h - 1 - by;
+        const onY = (Math.abs(y - by) < lw || Math.abs(y - (h - 1 - by)) < lw) && x >= bx && x <= w - 1 - bx;
+        if (onX || onY) {
+          const i = y * w + x;
+          if (height) height[i] = Math.min(height[i], -0.8);
+          color[i * 4] *= 0.8;
+          color[i * 4 + 1] *= 0.8;
+          color[i * 4 + 2] *= 0.8;
+        }
+      }
+  }
+  return { w, h, color, arm, normal: height ? heightToNormal(height, w, h, style === 'painted' ? 0.5 : 2.2) : undefined };
 }
 
 function drawText(ctx: CanvasRenderingContext2D, spec: InscriptionSpec, w: number, h: number, fill: string, blur = 0) {
@@ -182,101 +258,30 @@ export function panelPixels(spec: InscriptionSpec, ppm: number, max: number): { 
 
 let sharedCanvas: HTMLCanvasElement | null = null;
 
-function render(spec: InscriptionSpec, size = panelPixels(spec, spec.pxPerMeter ?? 220, 2048)): Rendered {
+function render(spec: InscriptionSpec, size = panelPixels(spec, spec.pxPerMeter ?? 220, 2048), relief = true): Rendered {
   const { w, h } = size;
   const style = spec.style ?? 'carved';
   const canvas = (sharedCanvas ??= document.createElement('canvas'));
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  // Letter mask (white on black), softened for V-cut bevels.
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, w, h);
-  drawText(ctx, spec, w, h, '#fff', style === 'carved' ? Math.max(0.6, h / 300) : 0.4);
-  const mask = ctx.getImageData(0, 0, w, h).data;
-  // Sharp mask for the ink.
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, w, h);
-  drawText(ctx, spec, w, h, '#fff', 0);
-  const sharp = ctx.getImageData(0, 0, w, h).data;
-
+  const letters = (blur: number) => {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    drawText(ctx, spec, w, h, '#fff', blur);
+    return ctx.getImageData(0, 0, w, h).data;
+  };
+  // Letter mask (white on black), softened for V-cut bevels (paint has none); and sharp, for the ink.
+  const soft = style === 'painted' ? null : letters(style === 'carved' ? Math.max(0.6, h / 300) : 0.4);
+  const sharp = letters(0);
   const ground = new THREE.Color(spec.ground ?? (style === 'painted' ? '#e8e0cc' : '#ebe6db'));
-  const inkHex = spec.ink ?? (style === 'carved' ? '#8c2a1c' : style === 'bronze' ? '#e8b85a' : '#a32418');
-  const ink = new THREE.Color(inkHex);
+  const ink = new THREE.Color(spec.ink ?? (style === 'carved' ? '#8c2a1c' : style === 'bronze' ? '#e8b85a' : '#a32418'));
   // THREE.Color stores linear; convert back to sRGB bytes.
   const toSrgb = (c: THREE.Color) => {
     const s = c.clone().convertLinearToSRGB();
     return [s.r * 255, s.g * 255, s.b * 255];
   };
-  const G = toSrgb(ground);
-  const I = toSrgb(ink);
-  const color = new Uint8ClampedArray(w * h * 4);
-  const arm = new Uint8ClampedArray(w * h * 4);
-  const height = new Float32Array(w * h);
-  let seed = 1234567;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < w * h; i++) {
-    const m = mask[i * 4] / 255;
-    const sm = sharp[i * 4] / 255;
-    const n = (rnd() - 0.5) * 0.05;
-    const j = i * 4;
-    let rgb: number[];
-    let rough: number;
-    let metal = 0;
-    if (style === 'carved') {
-      // Recessed letters: darker in the groove, rubricated.
-      const t = sm * 0.85;
-      rgb = [G[0] + (I[0] - G[0]) * t, G[1] + (I[1] - G[1]) * t, G[2] + (I[2] - G[2]) * t].map((c) => c * (1 - 0.12 * m + n));
-      rough = 0.5 + 0.25 * sm;
-      height[i] = -m;
-    } else if (style === 'bronze') {
-      rgb = [G[0] + (I[0] - G[0]) * sm, G[1] + (I[1] - G[1]) * sm, G[2] + (I[2] - G[2]) * sm].map((c) => c * (1 + n));
-      rough = 0.5 - 0.22 * sm;
-      metal = sm;
-      height[i] = m;
-    } else {
-      const t = sm * (0.85 + rnd() * 0.15);
-      rgb = [G[0] + (I[0] - G[0]) * t, G[1] + (I[1] - G[1]) * t, G[2] + (I[2] - G[2]) * t].map((c) => c * (1 + n * 1.6));
-      rough = 0.85;
-      height[i] = n * 0.5;
-    }
-    color[j] = rgb[0];
-    color[j + 1] = rgb[1];
-    color[j + 2] = rgb[2];
-    color[j + 3] = 255;
-    arm[j] = 255 * (style === 'carved' ? 1 - 0.35 * m : 1);
-    arm[j + 1] = rough * 255;
-    arm[j + 2] = metal * 255;
-    arm[j + 3] = 255;
-  }
-  if (spec.border) {
-    // Thin incised border (a simple frame line) 6% in from the edge.
-    const bx = Math.round(w * 0.04);
-    const by = Math.round(h * 0.07);
-    const lw = Math.max(2, Math.round(h / 120));
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const onX = (Math.abs(x - bx) < lw || Math.abs(x - (w - 1 - bx)) < lw) && y >= by && y <= h - 1 - by;
-        const onY = (Math.abs(y - by) < lw || Math.abs(y - (h - 1 - by)) < lw) && x >= bx && x <= w - 1 - bx;
-        if (onX || onY) {
-          const i = y * w + x;
-          height[i] = Math.min(height[i], -0.8);
-          color[i * 4] *= 0.8;
-          color[i * 4 + 1] *= 0.8;
-          color[i * 4 + 2] *= 0.8;
-        }
-      }
-  }
-  // Canvas rows run top-down; DataTexture rows run up the texture.
-  const flipH = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) flipH.set(height.subarray((h - 1 - y) * w, (h - y) * w), y * w);
-  return {
-    w,
-    h,
-    color: flipRows(color, w, h),
-    arm: flipRows(arm, w, h),
-    normal: heightToNormal(flipH, w, h, style === 'painted' ? 0.5 : 2.2),
-  };
+  return shadePanel(style, toSrgb(ground), toSrgb(ink), soft, sharp, w, h, { border: spec.border, relief });
 }
 
 function dataTex(data: Uint8ClampedArray, w: number, h: number, srgb: boolean) {
@@ -310,8 +315,8 @@ export function inscriptionMaterial(spec: InscriptionSpec): THREE.MeshStandardMa
     const old = [mat!.map, mat!.normalMap, mat!.roughnessMap];
     // Each (re)draw makes fresh textures, so their pixels can go once uploaded (gfx/release).
     mat!.map = releaseTextureAfterUpload(dataTex(r.color, r.w, r.h, true));
-    mat!.normalMap = releaseTextureAfterUpload(dataTex(r.normal, r.w, r.h, false));
-    const arm = releaseTextureAfterUpload(dataTex(r.arm, r.w, r.h, false));
+    mat!.normalMap = releaseTextureAfterUpload(dataTex(r.normal!, r.w, r.h, false));
+    const arm = releaseTextureAfterUpload(dataTex(r.arm!, r.w, r.h, false));
     mat!.roughnessMap = arm;
     mat!.aoMap = arm;
     if (style === 'bronze') mat!.metalnessMap = arm;
@@ -487,8 +492,8 @@ function blit(page: AtlasPage, e: AtlasEntry, r: Rendered) {
     return;
   }
   const S = ATLAS_PAGE;
-  const copy = (dst: Uint8ClampedArray | undefined, src: Uint8ClampedArray) => {
-    if (!dst) return;
+  const copy = (dst: Uint8ClampedArray | undefined, src: Uint8ClampedArray | undefined) => {
+    if (!dst || !src) return;
     for (let y = -PAD; y < r.h + PAD; y++) {
       const sy = Math.min(r.h - 1, Math.max(0, y));
       const ty = e.y + PAD + y;
@@ -520,21 +525,20 @@ function gpuBlit(gpu: NonNullable<AtlasPage['gpu']>, e: AtlasEntry, r: Rendered)
   const W = r.w + 2 * PAD;
   const H = r.h + 2 * PAD;
   const at = new THREE.Vector2(e.x, e.y);
-  const send = (dst: THREE.DataTexture | undefined, src: Uint8ClampedArray) => {
-    if (!dst || !gpuRenderer) return;
-    // RG pages take the first two channels of each pixel.
+  const send = (dst: THREE.DataTexture | undefined, src: Uint8ClampedArray | undefined) => {
+    if (!dst || !src || !gpuRenderer) return;
+    // Whole pixels at a time; RG pages take the first two channels of each (its low half: every platform is little-endian).
     const rg = dst.format === THREE.RGFormat;
-    const c = rg ? 2 : 4;
-    const out = new Uint8ClampedArray(W * H * c);
+    const from = new Uint32Array(src.buffer, src.byteOffset, r.w * r.h);
+    const to = rg ? new Uint16Array(W * H) : new Uint32Array(W * H);
     for (let y = 0; y < H; y++) {
-      const sy = Math.min(r.h - 1, Math.max(0, y - PAD));
-      for (let x = 0; x < W; x++) {
-        const sx = Math.min(r.w - 1, Math.max(0, x - PAD));
-        const si = (sy * r.w + sx) * 4;
-        const ti = (y * W + x) * c;
-        for (let k = 0; k < c; k++) out[ti + k] = src[si + k];
-      }
+      const row = Math.min(r.h - 1, Math.max(0, y - PAD)) * r.w;
+      const o = y * W + PAD;
+      for (let x = -PAD; x < 0; x++) to[o + x] = from[row];
+      for (let x = 0; x < r.w; x++) to[o + x] = from[row + x];
+      for (let x = r.w; x < r.w + PAD; x++) to[o + x] = from[row + r.w - 1];
     }
+    const out = new Uint8ClampedArray(to.buffer);
     const tmp = new THREE.DataTexture(out, W, H, rg ? THREE.RGFormat : THREE.RGBAFormat, THREE.UnsignedByteType);
     gpuRenderer.copyTextureToTexture(tmp, dst, null, at);
     tmp.dispose();
@@ -564,12 +568,12 @@ export function atlasEntry(spec: InscriptionSpec): { material: THREE.MeshStandar
     hit = { page, entry };
     atlasCache.set(key, hit);
     if (typeof document !== 'undefined') {
-      blit(page, entry, render(spec, { w, h }));
+      blit(page, entry, render(spec, { w, h }, style !== 'painted'));
       if (fontState !== 'ready' && !atlasRedrawQueued) {
         // Redraw every atlas entry once the font arrives.
         atlasRedrawQueued = true;
         redraw.add(() => {
-          for (const p of pages) for (const e of p.entries) blit(p, e, render(e.spec, { w: e.w, h: e.h }));
+          for (const p of pages) for (const e of p.entries) blit(p, e, render(e.spec, { w: e.w, h: e.h }, p.style !== 'painted'));
           atlasRedrawQueued = false;
         });
         loadInscriptionFont();

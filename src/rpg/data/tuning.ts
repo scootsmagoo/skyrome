@@ -162,7 +162,8 @@ export const COMBAT = {
 /** §6.12 Difficulty. `taken` applies only to damage dealt to the player. */
 export const DIFFICULTY = {
   // Normalis is Skyrim's Adept (blows land as written both ways); Difficilis is its Expert.
-  tiro: { name: 'Tiro', dealt: 1.5, taken: 0.5, parryWindow: 0.4, tokens: 1 },
+  // Tiro also makes up for the sturdier street thugs and quicker guards of the ways of fighting (ai/combat/types.ts).
+  tiro: { name: 'Tiro', dealt: 1.9, taken: 0.4, parryWindow: 0.4, tokens: 1 },
   facilis: { name: 'Facilis', dealt: 1.25, taken: 0.75, parryWindow: 0.32, tokens: 2 },
   normalis: { name: 'Normalis', dealt: 1, taken: 1, parryWindow: 0.26, tokens: 2 },
   difficilis: { name: 'Difficilis', dealt: 0.85, taken: 1.5, parryWindow: 0.18, tokens: 3 },
@@ -261,6 +262,8 @@ export const BARTER = {
 /** §14.1 Crime and bounty. */
 export const CRIME = {
   attackOnSight: 1000,
+  /** After resisting arrest the watch attacks on sight this long (game hours: 20 to the real hour); below attackOnSight it then comes to arrest again. */
+  resistHours: 1,
   /** Fugitivarii (3 hunters and a Molossian hound) come for you at or above this. */
   hunters: 2000,
   /** Carcer: ceil(bounty / 100) days, at most 10; citizens serve 25% less. */

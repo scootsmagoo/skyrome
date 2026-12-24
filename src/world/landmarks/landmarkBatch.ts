@@ -68,7 +68,7 @@ export class LandmarkBatcher implements System, ShadowHook {
   private readonly swapped: Entry[] = [];
   private finished = false;
   readonly stats = { meshes: 0, instances: 0, lodEntries: 0 };
-  /** Prepared (position + packed normal + uv, non-indexed) copies of source geometries (dropped at `finish`). */
+  /** Prepared (position + packed normal + uv) copies of source geometries (dropped at `finish`). */
   private prepared = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 
   constructor(private readonly game: Game) {
@@ -131,19 +131,19 @@ export class LandmarkBatcher implements System, ShadowHook {
     return true;
   }
 
-  /** Position + packed normal + uv, non-indexed: what every geometry of the pool must look like. */
-  private prep(src: THREE.BufferGeometry): THREE.BufferGeometry {
-    let g = this.prepared.get(src);
+  /** Position + packed normal + uv (and the source's index, if any): what every geometry of the pool must look like. */
+  private prep(source: THREE.BufferGeometry): THREE.BufferGeometry {
+    let g = this.prepared.get(source);
     if (g) return g;
-    const flat = src.index ? src.toNonIndexed() : src;
-    const pos = flat.getAttribute('position') as THREE.BufferAttribute;
+    // Without normals its faces are flat ones: no corner shared.
+    const src = source.index && !source.getAttribute('normal') ? source.toNonIndexed() : source;
+    const pos = src.getAttribute('position') as THREE.BufferAttribute;
     const n = pos.count;
     g = new THREE.BufferGeometry();
-    // Plain float arrays are copied (or taken over, from a fresh non-indexed copy) in one go; the
-    // per-vertex accessors were ~0.5 s of the boot.
+    // Plain float arrays are copied in one go; the per-vertex accessors were ~0.5 s of the boot.
     const pa = floats(pos, 3);
     let P: Float32Array;
-    if (pa) P = flat === src ? pa.slice() : pa;
+    if (pa) P = pa.slice();
     else {
       P = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) {
@@ -153,8 +153,8 @@ export class LandmarkBatcher implements System, ShadowHook {
       }
     }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-    if (!flat.getAttribute('normal')) flat.computeVertexNormals();
-    const nor = flat.getAttribute('normal') as THREE.BufferAttribute;
+    if (!src.getAttribute('normal')) src.computeVertexNormals();
+    const nor = src.getAttribute('normal') as THREE.BufferAttribute;
     const N = new Int8Array(n * 3);
     const na = floats(nor, 3);
     for (let i = 0; i < n; i++) {
@@ -168,13 +168,13 @@ export class LandmarkBatcher implements System, ShadowHook {
       N[i * 3 + 2] = Math.round((z / l) * 127);
     }
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
-    const uv = flat.getAttribute('uv') as THREE.BufferAttribute | undefined;
+    const uv = src.getAttribute('uv') as THREE.BufferAttribute | undefined;
     const ua = uv ? floats(uv, 2) : null;
-    const U = ua ? (flat === src ? ua.slice() : ua) : new Float32Array(n * 2);
+    const U = ua ? ua.slice() : new Float32Array(n * 2);
     if (uv && !ua) for (let i = 0; i < n; i++) { U[i * 2] = uv.getX(i); U[i * 2 + 1] = uv.getY(i); }
     g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
-    if (flat !== src) flat.dispose();
-    this.prepared.set(src, g);
+    if (src.index) g.setIndex(src.index);
+    this.prepared.set(source, g);
     return g;
   }
 

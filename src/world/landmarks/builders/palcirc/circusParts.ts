@@ -327,7 +327,7 @@ export function buildCarceres(b: MeshBuilder, spots: Spots, detail: 'high' | 'lo
   inscriptionPanel(
     b,
     {
-      lines: ['Imp Caesar Divi Nervae F Nerva Traianus', 'Aug Germ Dacicus Pont Max Trib Pot VII', 'Imp IIII Cos V P P', 'Circum Maximum Ampliatum Et Exornatum'],
+      lines: ['Imp Caesar Divi Nervae F Nerva Traianus', 'Aug Germ Dacicus Pont Max Trib Pot VII', 'Imp IIII Cos V P P', 'Circum Maximum Ampliavit Et Exornavit'],
       width: 8.6,
       height: 2.3,
       style: 'bronze',
