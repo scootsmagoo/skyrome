@@ -1276,6 +1276,7 @@ export class CombatCore {
     b.finish(winner);
     if (b.reported) return;
     b.reported = true;
+    b.crowdLeaves = this.now + 4;
     const w = b.winner ?? winner;
     this.env.emit('combat:bout', { phase: 'end', lusio: b.lusio, winner: w, favor: b.favor, purse: w === 'player' ? b.purse() : undefined });
   }
