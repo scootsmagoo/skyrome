@@ -80,7 +80,7 @@ export function barterViewFor(game: Game, npcId: string): BarterView | null {
         const unit = barter.sellPrice(npcId, l.itemId);
         const unitStolen = takeStolen ? barter.sellPrice(npcId, l.itemId, true) : null;
         if (l.count > Math.max(0, clean) + stolen || unit === null) return { ok: false, reason: 'You do not have that to sell.' };
-        if (takeStolen && unitStolen === null) return { ok: false, reason: 'Stolen goods: no honest merchant will touch them.' };
+        if (takeStolen && unitStolen === null) return { ok: false, reason: 'That’s stolen. They won’t touch it.' };
         sellTotal += roundPrice(unit * Math.min(l.count, Math.max(0, clean))) + (takeStolen ? roundPrice((unitStolen ?? 0) * takeStolen) : 0);
       }
       if (inv.denarii + sellTotal + 1e-9 < buyTotal) return { ok: false, reason: 'You cannot afford that.' };
@@ -115,15 +115,15 @@ function train(game: Game, npcId: string) {
   const npc = game.npcs?.get(npcId);
   const sheet = game.player?.sheet;
   const inv = game.player?.inventory;
-  if (!npc?.trainer || !sheet || !inv) return toast(game, `${npc?.name ?? 'They'} cannot teach you anything.`, 'warning');
+  if (!npc?.trainer || !sheet || !inv) return toast(game, `${npc?.name ?? 'They'} can’t teach you anything.`, 'warning');
   const grade = npc.trainer.maxLevel <= 40 ? 'common' : npc.trainer.maxLevel <= 70 ? 'expert' : 'master';
   const skill = npc.trainer.skill;
   const name = sheet.skillDef(skill)?.name ?? skill;
   const blocker = sheet.trainingBlocker(skill, grade);
-  if (blocker === 'cap') return toast(game, `${npc.name} has taught you all he can in ${name}.`, 'warning');
-  if (blocker === 'lessons') return toast(game, 'You have had enough lessons for one level. Practise, then come back.', 'warning');
+  if (blocker === 'cap') return toast(game, `${npc.name} has nothing more to teach you about ${name}.`, 'warning');
+  if (blocker === 'lessons') return toast(game, 'That’s enough lessons for this level. Practise, then come back.', 'warning');
   const cost = sheet.trainingCost(skill);
-  if (!inv.spendDenarii(cost)) return toast(game, `${npc.name} asks ${cost} denarii for a lesson in ${name}. You cannot pay.`, 'warning');
+  if (!inv.spendDenarii(cost)) return toast(game, `${npc.name} wants ${cost} denarii for a lesson in ${name}. You haven’t got it.`, 'warning');
   sheet.train(skill, grade);
   toast(game, `${npc.name} teaches you ${name} (${cost} denarii).`, 'skill');
 }
@@ -149,9 +149,9 @@ function heal(game: Game) {
   const inv = game.player?.inventory;
   const sheet = game.player?.sheet;
   if (!inv || !sheet) return;
-  if (!inv.spendDenarii(2)) return toast(game, 'Two denarii for the physician, and you have not got them.', 'warning');
+  if (!inv.spendDenarii(2)) return toast(game, 'The doctor wants 2 denarii. You haven’t got them.', 'warning');
   treatWounds(game);
-  toast(game, 'The physician treats your wounds (2 denarii).');
+  toast(game, 'The doctor sees to your wounds (2 denarii).');
 }
 
 function rent(game: Game) {
@@ -161,7 +161,7 @@ function rent(game: Game) {
   if (!inv.spendDenarii(0.25)) return toast(game, 'A bed costs four asses. You cannot pay.', 'warning');
   const hours = Math.max(1, Math.round(((6 - game.time.hour + 24) % 24) || 8));
   const r = sleep({ sheet, standing: game.standing, inventory: inv, time: game.time, events: game.events }, hours, 'rented');
-  toast(game, r.ok ? 'You sleep in a rented bed until the sixth hour.' : 'You cannot rest now.', r.ok ? 'info' : 'warning');
+  toast(game, r.ok ? 'You sleep in a rented bed until the sixth hour.' : 'You can’t rest now.', r.ok ? 'info' : 'warning');
 }
 
 /** Answer 'dialogue:service' requests; returns the unsubscribe. */

@@ -39,7 +39,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#2f5a6e', trim: '#c9a43c', sleeves: 'long' }, { kind: 'lacerna', color: '#7a2f3a', trim: '#c9a43c' }],
       footwear: 'calcei',
     },
-    barks: ['Pepper by the shipload, silk by the bolt. Smell that? That is India.', 'Everyone in Rome is a friend of a friend.', 'I never haggle. A fair price is a fair price.'],
+    barks: ['Have a stick of cinnamon. Go on!', 'Is that your sister? Is she well?', 'Not on that one! …On this one.'],
     tags: ['dignitas:eques', 'coniuratio-masked', 'mercator', 'palmyrene'],
   },
   {
@@ -63,7 +63,7 @@ const npcs: NpcDef[] = [
       footwear: 'soleae',
     },
     combat: tier('civilian', { name: 'Clerk', health: 40, skill: 10 }),
-    barks: ['Weighed and sealed, or it doesn’t leave the bay.', 'Mind the pepper. It gets in everything, and in the nose most of all.', 'Every sack has a number and every number has a name.'],
+    barks: ['Seven the pound.', '…No. It’s gone.', 'Don’t breathe in, if you can help it.'],
     tags: ['plebs', 'dignitas:libertus', 'scriba'],
   },
   {
@@ -83,7 +83,7 @@ const npcs: NpcDef[] = [
       footwear: 'soleae',
     },
     combat: tier('civilian', { name: 'Asclepiodotus', health: 40, skill: 5 }),
-    barks: ['The stars incline. They do not compel.', 'Saturn is in the house of the hidden. A fine hour for a secret.', 'Your hour of birth, and I will tell you your death. Not the day.'],
+    barks: ['That can’t be right.', 'Who’s moved Saturn?', 'They all say dawn.'],
     tags: ['dignitas:peregrinus', 'coniuratio-masked', 'astrologus'],
   },
   {
@@ -102,7 +102,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', weapon: 'gladius',
     },
     combat: tier('miles', { name: 'Cassius Ursus', health: 85, weapon: 'gladius', skill: 55 }),
-    barks: ['The god sees every man who comes down the stair.', 'Forty years of the legion, and the god is the only officer I never wanted to leave.', 'We keep no secrets here. We keep silence. They are not the same.'],
+    barks: ['Mind the third step.', 'Not on the bench. Not with those boots.', 'Twenty-one. Who’s had the other lamp?'],
     tags: ['soldier', 'dignitas:civis', 'mithras', 'veteranus'],
   },
   {
@@ -119,12 +119,12 @@ const npcs: NpcDef[] = [
       footwear: 'caligae',
     },
     combat: tier('miles', { name: 'Initiate of Mithras', health: 65, weapon: 'gladius', skill: 40 }),
-    barks: ['The god watches. Say little.', 'We are all brothers here, and nobody asks whose.', 'Sit. Eat. The Father speaks when the lamps are trimmed.'],
+    barks: ['I’m being a Raven.', 'I’m only to say “bread”.', 'Don’t knock me. It’s hot.'],
     tags: ['soldier', 'dignitas:civis', 'mithras'],
   },
   {
     id: 'npc-initiate-2',
-    name: 'Verecundus',
+    name: 'Modestus',
     title: 'Soldier, initiate of Mithras',
     // No home and no schedule: seated on a bench of the cave (`mithraeum-subura:initiate-2`) from 19:00 to 24:00.
     dialogue: 'npc-initiate-2',
@@ -136,7 +136,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae',
     },
     combat: tier('miles', { name: 'Initiate of Mithras', health: 55, weapon: 'gladius', skill: 35 }),
-    barks: ['I have not slept since the last feast. The bread keeps me awake.', 'Seven steps down and the whole city is gone.', 'The Raven carries the word. The Lion keeps the fire.'],
+    barks: ['Is it now?', 'Which eye was it?', 'What are they doing? Are we doing it?'],
     tags: ['soldier', 'dignitas:civis', 'mithras'],
   },
 ];

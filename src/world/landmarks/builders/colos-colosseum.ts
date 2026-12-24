@@ -711,7 +711,7 @@ export function buildColosseum(ctx: LandmarkContext) {
       at: new THREE.Vector3().setFromMatrixPosition(fr.clone().multiply(new THREE.Matrix4().makeTranslation(0, 2.615, -0.64))),
       reach: 4,
       title: 'Shrine of Nemesis',
-      text: 'NEMESI · AVG · SACRVM\n\n*Sacred to Nemesis Augusta.*\n\nThe goddess who weighs fortune and pays back pride. Fighters touch the altar on their way to the sand. The bronze doors are shut for the days of the Lemuria; a wreath and a cold lamp lie on the altar all the same.',
+      text: 'NEMESI · AVG · SACRVM\n\n*Sacred to Nemesis Augusta.*\n\nThe fighters touch the altar on their way out to the sand. One corner of it’s quite smooth. The doors are shut for the Lemuria, and somebody’s left a wreath anyway.',
     });
   }
   // The underside of the summum seating over the third-storey inner ambulatory: seen from outside
@@ -843,7 +843,7 @@ export function buildColosseum(ctx: LandmarkContext) {
         at: new THREE.Vector3().setFromMatrixPosition(fr.clone().multiply(new THREE.Matrix4().makeTranslation(0, yA + 0.28 + (yT - 0.22 - yA - 0.28) / 2, -pd - 0.3))),
         reach: 8,
         title: 'Dedication of the Amphitheatre',
-        text: 'IMP · T · CAES · VESPASIANVS · AVG / AMPHITHEATRVM · NOVVM / EX · MANVBIS · FIERI · IVSSIT\n\n*The Emperor Titus Caesar Vespasian Augustus ordered the new amphitheatre to be built from the spoils of war.*\n\nGilded bronze letters pinned into the marble of the west porch. The spoils were Judaea\'s: the Temple of Jerusalem, sacked forty-three years ago, paid for these walls.',
+        text: 'IMP · T · CAES · VESPASIANVS · AVG / AMPHITHEATRVM · NOVVM / EX · MANVBIS · FIERI · IVSSIT\n\n*The Emperor Titus Caesar Vespasian Augustus ordered the new amphitheatre to be built from the spoils of war.*\n\nGilded letters, pinned to the marble. The spoils were from Jerusalem, forty-three years ago.',
       });
       spots.push({ id: 'colos-spawn-west', kind: 'spawn', position: new THREE.Vector3().setFromMatrixPosition(fr.clone().multiply(new THREE.Matrix4().makeTranslation(2.5, 0.05, -9))), heading: Math.PI / 2 });
     }

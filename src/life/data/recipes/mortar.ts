@@ -78,7 +78,7 @@ export default defineLife({
     {
       id: 'rec.mortar.soporificum',
       bench: 'mortar',
-      name: 'Prepare a soporific',
+      name: 'Make a sleeping draught',
       skill: 'medicina',
       minLevel: 40,
       inputs: [
@@ -93,7 +93,7 @@ export default defineLife({
     {
       id: 'rec.mortar.theriaca',
       bench: 'mortar',
-      name: 'Compound a theriac',
+      name: 'Make a theriac',
       skill: 'medicina',
       minLevel: 55,
       inputs: [

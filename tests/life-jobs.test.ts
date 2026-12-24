@@ -284,7 +284,7 @@ describe('the handover (deliveries where the person’s own talk has no life lin
     d.pick(/^Here: Basket of Bread/);
     expect(game.quests.status(BREAD)?.completed).toBe(true);
     expect(inv.denarii - money).toBeCloseTo(6 * AS, 6);
-    d.pick(/^Vale/);
+    d.pick(/^Goodbye/);
     expect(game.dialogue.active).toBe(false);
     // Nothing due: E on Dama stays in his own talk.
     game.dialogue.start('npc-dama', { dialogueId: 'npc-dama' });

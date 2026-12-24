@@ -83,7 +83,7 @@ export class CreditsScreen extends BaseModal {
       ...Object.keys(files)
         .sort()
         .map((k) => h('section', { class: 'credits-sec' }, renderMarkdown(files[k]))),
-      h('p', { class: 'credits-end' }, 'Ave atque vale.'),
+      h('p', { class: 'credits-end' }, 'Thank you for playing.'),
     );
     this.el.replaceChildren(
       h('div', { class: 'sr-backdrop' }),

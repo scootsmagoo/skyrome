@@ -134,9 +134,9 @@ describe('other services', () => {
     expect(w.text().some((t) => t.includes('teaches you Blades'))).toBe(true);
     w.rpg.sheet.setSkill('blades', 70);
     w.events.emit('dialogue:service', { npcId: 'npc-glaucus', service: 'train' });
-    expect(w.text().some((t) => t.includes('all he can'))).toBe(true);
+    expect(w.text().some((t) => t.includes('nothing more to teach'))).toBe(true);
     w.events.emit('dialogue:service', { npcId: 'npc-festus', service: 'train' });
-    expect(w.text().some((t) => t.includes('cannot teach'))).toBe(true);
+    expect(w.text().some((t) => t.includes('can’t teach'))).toBe(true);
   });
 
   it('repair: the arms dealer mends what is worn at the smith’s price', () => {

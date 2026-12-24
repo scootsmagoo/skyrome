@@ -44,12 +44,12 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   'ara-maxima:dedication': {
     title: 'Base of the Hercules of the Ara Maxima',
     latin: 'HERCVLI / INVICTO',
-    gloss: 'To Hercules the Unconquered. Here, they say, Hercules himself set up the Greatest Altar after killing the cattle thief Cacus. Merchants still pay him a tenth of their profits; no women may take part in the rite.',
+    gloss: 'To Hercules the Unconquered. Here, they say, Hercules himself set up the Greatest Altar after killing the cattle thief Cacus. Traders still bring him a tenth of what they’ve made. Women aren’t allowed at the sacrifice.',
   },
   'forum-holitorium:measures': {
     title: 'Table of standard measures',
     latin: 'MENSA·PONDERARIA / AED·CVR',
-    gloss: 'Table of measures, set up by the curule aediles. Buyers who doubt a greengrocer\'s measure may test it in these hollows.',
+    gloss: 'Table of measures, set up by the curule aediles. If you think that you’ve been sold short, you tip it in one of these hollows and see.',
   },
   'forum-holitorium:edict': {
     title: 'Edict of the aediles',
@@ -74,7 +74,7 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   'columna-lactaria:inscription': {
     title: 'The Milk Column',
     latin: 'COLVMNA / LACTARIA',
-    gloss: 'The Milk Column. Parents who cannot feed a child leave it here; wet-nurses wait to be hired, and milk is poured out as an offering.',
+    gloss: 'The Milk Column. People leave a baby here when they can’t feed it. Women who’ve got milk wait here to be hired.',
   },
   'theatre-marcellus:playbill': {
     title: 'Playbill',
@@ -124,12 +124,12 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   'island-prow:relief': {
     title: 'Relief on the prow',
     latin: '',
-    gloss: 'Carved in the travertine of the island\'s prow: Aesculapius with his staff, the sacred serpent coiled round it. The serpent came from Epidaurus by ship in 291 BC and swam ashore here.',
+    gloss: 'Carved in the travertine of the island\'s prow: Aesculapius, with a snake round his stick. The snake came from Epidaurus by ship, in 291 BC, and it got off here.',
   },
   'island-obelisk:glyphs': {
     title: 'The island\'s obelisk',
     latin: '',
-    gloss: 'Egyptian signs cut in the granite: birds, eyes, reeds. Nobody in Rome can read them. The obelisk stands for the mast of the stone ship.',
+    gloss: 'Egyptian signs cut in the granite: birds, eyes, reeds. Nobody in Rome can read them. The island’s a stone ship, and this is the mast.',
   },
   'forum-boarium:edict': {
     title: 'Notice by the cattle pens',

@@ -323,6 +323,11 @@ export function enterThroughDoor(game: Game, door: DoorDef, kitId: string, opts:
   void game.interiors.enter(id, plan.entry.position, plan.entry.heading);
 }
 
+/** The lamps of a built generic cell, in the order its kit lists them (a scene that puts out the light). */
+export function cellLamps(game: Game, id: string): readonly LightHandle[] {
+  return stateOf(game).lamps.get(id) ?? [];
+}
+
 /** Called by the interiors installer (install.ts): the kits, and the save part before any save or load. */
 export function registerGenericInteriors(game: Game) {
   for (const k of KITS) registerKit(k);

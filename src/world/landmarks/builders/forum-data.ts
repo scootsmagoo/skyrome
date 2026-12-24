@@ -355,7 +355,7 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'lapis-niger': {
     latin: ['Quoi Hon', 'Sakros Es', 'Ed Sord'],
-    english: 'Under the black stones: an archaic pillar whose few legible words curse whoever violates the place ("…let him be accursed…").',
+    english: 'There’s a pillar under the black stones, so old that nobody can read most of it. The part that they can read is a curse on whoever moves it.',
     conf: 'A',
     note: 'CIL I² 1, the Forum cippus, fragmentary. Buried under the black paving long before 113: known only by tradition, so the player reads the legend, not the stone.',
   },
@@ -384,10 +384,10 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
     note: 'CONTENT.md T10 (a rad-vicus seed).',
   },
   'basilica-iulia-lampoon': {
-    latin: ['De Columna'],
-    english: 'A lampoon chalked on the step: "A hundred feet of Luna stone, and every foot a war…" (Juvenal, asked, says he has never seen it before in his life.)',
+    latin: ['Columna Scalas Habet', 'Quanti Locatur'],
+    english: '“The Column’s got stairs in it. How much is it to rent?”',
     conf: 'C',
-    note: 'CONTENT.md T5 (prop-lampoon); the full verse lives with the content; the vigiles wash it off at dusk.',
+    note: 'CONTENT.md T5 (prop-lampoon); the whole of it is content/texts.ts t5-lampoon; the vigiles wash it off at dusk.',
   },
   'castor-loculi-plaque': {
     latin: ['Loculi Depositorum'],
@@ -397,7 +397,7 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'basilica-iulia-tabula-lusoria': {
     latin: [],
-    english: 'Gaming boards scratched into the marble steps: the nested squares of the mill game, a wheel of eight spokes, and the three rows of twelve for duodecim scripta.',
+    english: 'Gaming boards, scratched in the steps: squares inside squares, a wheel with eight spokes, and three rows of twelve. You can see which one’s been sat on most.',
     conf: 'A',
   },
   'porticus-margaritaria': {

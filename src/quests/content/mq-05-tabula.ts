@@ -1,8 +1,13 @@
 /**
- * mq-05-tabula "The Board" (docs/STORY.md chapter 5). Main quest, 13 May AD 113: Pudens hires the
- * player at the Castra Peregrina on the Caelian, and shows them the conspiracy board. End of Act I.
+ * mq-05-tabula "The Board" (docs/STORY.md chapter 5). Main quest, 12 to 13 May AD 113: a night on the
+ * lamp shop's stairs with a man coming up them; then Pudens hires the player at the Castra Peregrina on
+ * the Caelian, and shows them the board. End of Act I.
  *
- *   summons   go to the Castra Peregrina                                  → followed (near the camp)
+ *   summons   a bed at the lamp shop till first light (→ night), or go to the
+ *             Castra Peregrina                                            → followed (near the camp)
+ *   night     set the stairs, put out the light, wait: the man from Brundisium,
+ *             then the man in the dark cloak (content/stairNight.ts)      → search (he dies)
+ *             Walked out on, or beaten: back to summons, and he waits on the Caelian instead.
  *   followed  the water-carrier's warning; the man in the dark cloak attacks → search (he dies)
  *   search    search his body: the couriers' own tablet                     → gate
  *   gate      show the guard Gratus's token (Mardonius walks you in)        → pudens
@@ -25,10 +30,12 @@ import type { IdleLoop } from '../../actors/Actor';
 import type { Game } from '../../core/Game';
 import { BOARD_FLAG } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, streetPoint, unstage } from '../../content/director';
+import { currentNight, goUp, LIGHT, STAIR_CELL, StairNight, stairFoot, trapId } from '../../content/stairNight';
 import { SICARIUS_PROFILE } from '../../content/profiles';
 import { giveItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
-import { CAMP_OPEN_FLAG, WATER_CARRIER_WARNING } from '../../dialogue/content/tabula';
+import { sleep } from '../../rpg/rest';
+import { CAMP_OPEN_FLAG, LIST_FLAG, NIGHT_FLAG, WATER_CARRIER_WARNING } from '../../dialogue/content/tabula';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 
 export const QUEST_ID = 'mq-05-tabula';
@@ -36,7 +43,10 @@ export const QUEST_ID = 'mq-05-tabula';
 const SICARIUS = 'npc-sicarius-caelius';
 const TABLET = 'quest-tabula-sicarii';
 const BOARD_EXAMINE = 'mq05-board';
-const PUDENS_SUMUP = 'Four groups, three men in each. Unmask enough of them to break three groups, and we’ll know enough to stop October. Start wherever you like.';
+const PUDENS_SUMUP = 'Three of the four would do. The other one will know we’re coming by then.';
+const STAIRS = 'mq05-stairs';
+const BED = 'mq05-bed';
+const CAPITO = 'npc-capito';
 
 /** The camp's places (content/places.ts; the builder's spots replace the fallbacks). */
 const GATE = 'peregrina-gate-front';
@@ -52,11 +62,11 @@ const NEAR_CAMP = 70;
 
 const firstLight = (h: number) => h >= 5.5 && h < 19.5;
 const base = (id: string) => id.split('~')[0];
-const BEFORE_GATE = new Set(['summons', 'followed', 'search', 'gate']);
+const BEFORE_GATE = new Set(['summons', 'night', 'followed', 'search', 'gate']);
 
-// Per game (not saved): the poll and the board's interaction.
+// Per game (not saved): the poll and the interactions (the board, the stairs, the bed).
 const polls = new WeakMap<Game, () => void>();
-const boardOffs = new WeakMap<Game, () => void>();
+const marks = new WeakMap<Game, Map<string, () => void>>();
 
 // ------------------------------------------------------------------ places and staging
 
@@ -96,6 +106,9 @@ function applyStaging(q: QuestContext): boolean {
   stageAtSpot(g, 'npc-gratus', INFIRMARY, 'stand');
   if (q.flag('bitus-fate') === 'spared') stageAtSpot(g, 'npc-bitus-vinctus', CELL, 'sitGround');
   if (BEFORE_GATE.has(q.stage) && !q.vars.walkedIn) stageMardonius(g);
+  // Capito has the lamp shop's stairs for as long as this lasts.
+  const foot = stairFoot(g);
+  if (foot) stage(g, CAPITO, { x: foot.x + 0.9, y: foot.y, z: foot.z + 0.5 }, Math.PI, 'sitGround');
   return true;
 }
 
@@ -133,7 +146,111 @@ function hintShut(q: QuestContext) {
   const why = q.vars.calDone ? 'dark' : 'tomorrow';
   if (campOpen(q) || q.vars.hintedShut === why) return;
   q.vars.hintedShut = why;
-  hint(q.game, q.vars.calDone ? 'Pudens sees visitors from first light. Press T to wait until about 06:00.' : 'Pudens said tomorrow: the camp opens to you at first light on 13 May. Press T to wait.');
+  hint(q.game, q.vars.calDone ? 'Pudens sees people from first light. Press T to wait.' : 'Pudens said tomorrow, at first light. There’s a bed at the lamp shop.');
+}
+
+// ------------------------------------------------------------------ interactions
+
+/** A prompt at a world point (worked out when asked), kept until `unmark`; using it emits 'content:interact'. */
+function mark(g: Game, id: string, at: () => { x: number; y: number; z: number } | null, up: number, verb: string, label: string, reach = 2.6) {
+  let m = marks.get(g);
+  if (!m) marks.set(g, (m = new Map()));
+  const inter = g.interactions as unknown as { add?(t: object): unknown } | undefined;
+  if (m.has(id) || !inter?.add) return;
+  const pos = new THREE.Vector3();
+  const off = inter.add({
+    id: `content:${id}`,
+    reach,
+    position: () => {
+      const p = at();
+      return p ? pos.set(p.x, p.y + up, p.z) : pos.set(0, -1e4, 0);
+    },
+    verb: () => verb,
+    label: () => label,
+    interact: (gg: Game) => gg.events.emit('content:interact', { id }),
+  });
+  if (typeof off === 'function') m.set(id, off as () => void);
+}
+
+function unmark(g: Game, id: string) {
+  marks.get(g)?.get(id)?.();
+  marks.get(g)?.delete(id);
+}
+
+// ------------------------------------------------------------------ the night on the stairs
+
+/** The door of the stairs, and the bed when it is over. */
+function placeStairs(q: QuestContext) {
+  const g = q.game;
+  const foot = stairFoot(g);
+  if (foot && (q.stage === 'summons' || q.stage === 'night' || q.stage === 'search' || q.stage === 'gate')) mark(g, STAIRS, () => foot, 1.1, 'Go up', 'The stairs over the lamp shop');
+  else unmark(g, STAIRS);
+  if (q.stage === 'gate' && q.flag(NIGHT_FLAG) === 'stairs') mark(g, BED, () => g.interiors?.toWorld?.(STAIR_CELL, { x: 5, y: 3.3, z: 9.8 }) ?? null, 0.6, 'Lie down', q.flag('mq05-lodger') === 'bed' ? 'The floor by the bed' : 'Festus’s bed');
+  else unmark(g, BED);
+}
+
+/** The stairs in the street: Capito first, then up. */
+function useStairs(q: QuestContext) {
+  const g = q.game;
+  if (q.stage === 'summons' && !q.vars.nightOver) {
+    // Nobody to answer (no such person about): straight up.
+    if (!g.dialogue?.start(CAPITO, { dialogueId: 'mq05-capito' })) startNight(q);
+    return;
+  }
+  goUp(g);
+}
+
+function startNight(q: QuestContext) {
+  if (q.stage !== 'summons') return;
+  q.setStage('night');
+  goUp(q.game);
+}
+
+/** The player walked out in the dark, or was carried off: the man goes away, and tries again on the Caelian. */
+function nightLost(q: QuestContext, line: boolean) {
+  const g = q.game;
+  currentNight(g)?.dispose();
+  const c = g.combat as unknown as { get?(id: string): unknown; despawn?(c: unknown): void } | undefined;
+  const foe = c?.get?.(SICARIUS);
+  if (foe) c?.despawn?.(foe);
+  q.vars.nightOver = true;
+  q.vars.nightPhase = 'over';
+  q.vars.sicariusSpawned = false;
+  if (line) say(g, 'Capito', 'He’s been up and he’s gone again. He wanted his as back.', 5);
+  q.setStage('summons');
+}
+
+/** Afterwards the household comes up to see. */
+function household(q: QuestContext) {
+  const g = q.game;
+  if (q.vars.householdUp || g.interiors?.current?.() !== STAIR_CELL) return;
+  if (g.dialogue?.active || g.paused) return later(q, 1.5, () => household(q));
+  q.vars.householdUp = true;
+  currentNight(g)?.gather();
+  g.dialogue?.start('npc-helpis', { dialogueId: 'mq05-after' });
+}
+
+/** Helpis and Fuscus go back to their shop when the player has left the stairs. */
+function householdDown(g: Game) {
+  for (const id of ['npc-helpis', 'npc-marius-fuscus']) {
+    const n = g.population?.get?.(id);
+    if (!n || g.interiors?.cellAt?.(n.position) !== STAIR_CELL) continue;
+    unstage(g, id);
+    g.population?.despawn?.(n);
+  }
+}
+
+/** To first light. */
+function lieDown(q: QuestContext) {
+  const g = q.game;
+  const sheet = g.player?.sheet;
+  const hours = (5.6 - hourOf(g) + 24) % 24;
+  if (!sheet || hours > 14) return;
+  const fade = (g.getSystem?.('ui') as unknown as { fade?(): Promise<void> } | undefined)?.fade?.() ?? Promise.resolve();
+  void fade.then(() => {
+    const r = sleep({ sheet: sheet as never, standing: g.standing as never, time: g.time, events: g.events }, hours, 'own');
+    if (r.ok) hint(g, q.flag('mq05-lodger') === 'bed' ? 'It’s getting light. He hasn’t moved.' : 'It’s getting light. It’s a short bed.');
+  });
 }
 
 // ------------------------------------------------------------------ the follower
@@ -182,7 +299,8 @@ function spawnSicarius(q: QuestContext) {
 }
 
 function startFollower(q: QuestContext) {
-  if (q.stage !== 'summons' || !nearCamp(q.game)) return;
+  if ((q.stage !== 'summons' && q.stage !== 'night') || !nearCamp(q.game)) return;
+  currentNight(q.game)?.dispose();
   q.setStage('followed');
 }
 
@@ -191,26 +309,26 @@ function startFollower(q: QuestContext) {
 /** The board on Pudens's table: an interaction just behind where he stands. */
 function placeBoard(q: QuestContext) {
   const g = q.game;
-  if (boardOffs.has(g)) return;
   const office = where(g, OFFICE);
-  const inter = g.interactions as unknown as { add?(t: object): unknown } | undefined;
-  if (!office || !inter?.add) return;
+  if (!office) return;
   const h = facing(g, office, PRINCIPIA_GATE);
-  const pos = new THREE.Vector3(office.x - Math.sin(h) * 0.8, office.y + 0.95, office.z - Math.cos(h) * 0.8);
-  const off = inter.add({
-    id: `content:${BOARD_EXAMINE}`,
-    reach: 2.8,
-    position: () => pos,
-    verb: () => 'Look at',
-    label: () => 'The board',
-    interact: (gg: Game) => gg.events.emit('content:interact', { id: BOARD_EXAMINE }),
-  });
-  if (typeof off === 'function') boardOffs.set(g, off as () => void);
+  const at = { x: office.x - Math.sin(h) * 0.8, y: office.y, z: office.z - Math.cos(h) * 0.8 };
+  mark(g, BOARD_EXAMINE, () => at, 0.95, 'Look at', 'The board', 2.8);
 }
 
-function removeBoard(g: Game) {
-  boardOffs.get(g)?.();
-  boardOffs.delete(g);
+/** Pudens shows you what is in the middle of it; then the board itself, in the journal. */
+function lookAtBoard(q: QuestContext) {
+  const g = q.game;
+  if (q.stage !== 'board') return;
+  if (!q.flag(LIST_FLAG) && g.dialogue?.start('npc-pudens', { dialogueId: 'mq05-list' })) return;
+  boardSeen(q);
+}
+
+function boardSeen(q: QuestContext) {
+  if (q.stage !== 'board') return;
+  showBoard(q.game);
+  say(q.game, 'Pudens', PUDENS_SUMUP, 7);
+  q.completeObjective('board');
 }
 
 /** Open the journal's Board page, if there is a UI. */
@@ -263,6 +381,11 @@ function afterIn(q: QuestContext, seconds: number, fn: () => void) {
     .start();
 }
 
+/** Run `fn` after `seconds` of game time, whatever stage the quest is in by then. */
+function later(q: QuestContext, seconds: number, fn: () => void) {
+  new Sequence(q.game).at(seconds, () => q.running && fn()).start();
+}
+
 /** Mardonius takes over from the guard: his talk opens once, a moment after the gate's. */
 function openMardonius(q: QuestContext) {
   const g = q.game;
@@ -283,8 +406,11 @@ function passGate(q: QuestContext) {
 
 const summons: QuestStageDef = {
   journal:
-    'Pudens had told me to come to the Castra Peregrina, the couriers’ camp on the Caelian, the day after the Column. He had named the place out loud, in a forum full of people. Anyone could have heard him.',
-  objectives: [{ id: 'camp', text: 'Go to the Castra Peregrina on the Caelian', target: { kind: 'location', id: GATE } }],
+    'Pudens wants to see me tomorrow, at the couriers’ camp on the Caelian. First light. He said it in front of the whole Forum. Until then there’s a bed for me over the lamp shop. It was Festus’s, and it’s shorter than I am.',
+  objectives: [
+    { id: 'bed', text: 'Get some sleep, over the lamp shop', optional: true, target: { kind: 'location', id: 'insula-mariorum' } },
+    { id: 'camp', text: 'Go to the camp on the Caelian at first light', target: { kind: 'location', id: GATE } },
+  ],
   onEnter: (q) => {
     // mq-04 ended after midnight, or the date is already past 12 May: "tomorrow" is today.
     if (hourOf(q.game) < 4) stepCalendar(q);
@@ -292,13 +418,31 @@ const summons: QuestStageDef = {
     ensurePoll(q);
     stageNow(q);
     syncOpen(q);
+    placeStairs(q);
     startFollower(q);
   },
 };
 
+const nightStage: QuestStageDef = {
+  journal:
+    'A man has given Capito an as to tell him which is my bed. He’s coming back when the lights are out. I have six lamps that Fuscus isn’t happy with, what’s left of the beans, and the bronze pot.',
+  objectives: [
+    { id: 'stairs', text: 'Set the stairs over the lamp shop', optional: true, target: { kind: 'location', id: 'insula-mariorum' } },
+    { id: 'light', text: 'Put out the light, and wait', target: { kind: 'location', id: 'insula-mariorum' } },
+  ],
+  onEnter: (q) => {
+    q.vars.nightPhase = 'set';
+    for (const k of ['setLamps', 'setBeans', 'setPot', 'setLampsEver', 'setBeansEver', 'setPotEver', 'hitLodger', 'hitLamps']) delete q.vars[k];
+    q.completeObjective('bed');
+    stageNow(q);
+    placeStairs(q);
+    new StairNight(q);
+  },
+};
+
 const followed: QuestStageDef = {
-  journal: 'On the slope below the Arch of Dolabella a water-carrier stopped me. A man in a dark cloak had been walking where I walked since the Colosseum.',
-  objectives: [{ id: 'follower', text: 'You are being followed', target: { kind: 'npc', id: SICARIUS } }],
+  journal: 'A water-carrier on the hill says there’s been a man in a dark cloak behind me since the Colosseum. He told me not to look round. I looked round.',
+  objectives: [{ id: 'follower', text: 'The man in the dark cloak', target: { kind: 'npc', id: SICARIUS } }],
   onEnter: (q) => {
     stageNow(q);
     warn(q);
@@ -307,10 +451,11 @@ const followed: QuestStageDef = {
 };
 
 const search: QuestStageDef = {
-  journal: 'He came at me under the arch with a poisoned blade, and he fought until he died. Nobody walks up the Caelian with a knife like that for a purse.',
+  journal: 'He never said a word, not even at the end. There was something smeared on the knife. I don’t know anybody in Rome well enough for that.',
   objectives: [{ id: 'search', text: 'Search the man in the dark cloak', target: { kind: 'npc', id: SICARIUS } }],
   onEnter: (q) => {
     stageNow(q);
+    placeStairs(q);
     unstage(q.game, 'npc-aquarius-caelius');
     if (q.vars.searched) {
       q.completeObjective('search');
@@ -321,24 +466,26 @@ const search: QuestStageDef = {
 
 const gate: QuestStageDef = {
   journal:
-    'He carried a little wax tablet: THE NEW ONE. CAELIAN. BEFORE THE CAMP. The wax was red, and the frame was stamped with a horseman and a spear. The couriers’ own tablets.',
-  objectives: [{ id: 'gate', text: 'Get into the camp: show the guard Gratus’s token', target: { kind: 'npc', id: 'npc-custos-peregrinus' } }],
+    'He had a tablet in his belt. THE NEW ONE. AT THE LAMPS, OR BEFORE THE CAMP. That’s me. It’s red wax, and there’s a horseman with a spear stamped on the frame. It’s the same as the one Festus carried.',
+  objectives: [{ id: 'gate', text: 'Get into the camp on the Caelian: show the guard Gratus’s token', target: { kind: 'npc', id: 'npc-custos-peregrinus' } }],
   onEnter: (q) => {
     stageNow(q);
     syncOpen(q);
+    placeStairs(q);
   },
 };
 
 const pudens: QuestStageDef = {
-  journal: 'A courier called Mardonius walked me across the camp’s yard, friendly and full of questions. Pudens’s office was on the far side of the court, behind the shrine of the standards.',
+  journal: 'Mardonius took me across the yard. He helped carry Festus, and he’s the only one here who’s said hello. Pudens is in the room on the right.',
   objectives: [
     { id: 'pudens', text: 'Speak to Pudens', target: { kind: 'npc', id: 'npc-pudens' } },
-    { id: 'accept', text: 'Accept Pudens’s offer', hidden: true, target: { kind: 'npc', id: 'npc-pudens' } },
-    { id: 'gratus', text: 'Visit Gratus in the infirmary', optional: true, target: { kind: 'npc', id: 'npc-gratus' } },
+    { id: 'accept', text: 'Say yes to Pudens, or no', hidden: true, target: { kind: 'npc', id: 'npc-pudens' } },
+    { id: 'gratus', text: 'See Gratus, in the sick-room', optional: true, target: { kind: 'npc', id: 'npc-gratus' } },
     { id: 'bitus', text: 'See Bitus in the cell', optional: true, hidden: true, target: { kind: 'npc', id: 'npc-bitus-vinctus' } },
   ],
   onEnter: (q) => {
     q.vars.walkedIn = true;
+    placeStairs(q);
     unstage(q.game, 'npc-mardonius');
     q.vars.staged = '';
     stageNow(q);
@@ -347,7 +494,7 @@ const pudens: QuestStageDef = {
 
 const board: QuestStageDef = {
   journal:
-    'Pudens told me what the arrow was: a rehearsal. The real blow is meant for Caesar in October, when he rides out for the East. His camp leaks, so he cannot use his own men. I said I would work for him. Then he unlocked a chest and spread its tablets across the table.',
+    'I work for Pudens now. It’s a hundred denarii, and if it goes badly we’ve never met. Somebody means to kill Caesar in October. Somebody in this camp is helping, so he can’t ask the people in this camp. He made me wipe my hands before he opened the chest.',
   objectives: [{ id: 'board', text: 'Look at the board', target: { kind: 'location', id: OFFICE } }],
   onEnter: (q) => {
     q.setFlag(BOARD_FLAG, true);
@@ -359,15 +506,16 @@ const board: QuestStageDef = {
 
 const done: QuestStageDef = {
   journal:
-    'Four groups of plotters, three faces in each, all of them hidden: the Purse, the Eastern Gold, the Dacian Blades and the Toga. What I had carried since the gate was pinned under them. “Start wherever you like,” Pudens said. I work for the couriers now, and nobody is to know it.',
+    'It’s Rufa’s list. It’s in the middle of the table with a thread to everything, and four grown men have been at it for two days. Round it there are four lots of three people, and Pudens hasn’t a name for any of them. He’d begin with the money. What I’d like to know is who sat in this camp and copied out my shopping.',
   onEnter: (q) => {
     const g = q.game;
-    removeBoard(g);
+    for (const id of [BOARD_EXAMINE, STAIRS, BED]) unmark(g, id);
+    currentNight(g)?.dispose();
     // The spared archer stays in his cell; everyone else goes back to their own day.
-    for (const id of ['npc-pudens', 'npc-gratus', 'npc-mardonius', 'npc-aquarius-caelius']) unstage(g, id);
+    for (const id of ['npc-pudens', 'npc-gratus', 'npc-mardonius', 'npc-aquarius-caelius', CAPITO]) unstage(g, id);
     stopPoll(g);
     // Act II begins: the player picks a group by asking Pudens (mq-06, The Purse, is the first built).
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Board', subtitle: 'Start wherever you like: ask Pudens about a group.', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Board', subtitle: 'Ask Pudens where to begin', duration: 7 });
   },
   end: 'complete',
 };
@@ -378,10 +526,11 @@ export default defineQuest({
   latin: 'Tabula',
   category: 'main',
   giver: 'npc-pudens',
-  summary: 'Pudens, chief of the couriers, has summoned me to the Castra Peregrina on the Caelian, the day after the Column.',
+  summary: 'Pudens, who runs the couriers, wants to see me at first light. Somebody else wants to see me before that.',
   stages: {
     start: summons,
     summons,
+    night: nightStage,
     followed,
     search,
     gate,
@@ -400,6 +549,11 @@ export default defineQuest({
   },
   on: {
     'location:entered': (q, e) => {
+      // Capito, from the foot of the stairs, to anybody who comes near them.
+      if (e.locationId === 'insula-mariorum' && q.stage === 'summons' && !q.vars.nightOver && !q.vars.capitoCalled) {
+        q.vars.capitoCalled = true;
+        say(q.game, 'Capito', 'Are you going up? It’s an as.', 4);
+      }
       if (e.locationId === GATE) {
         q.completeObjective('camp');
         hintShut(q);
@@ -407,6 +561,20 @@ export default defineQuest({
       if ((e.locationId === PRINCIPIA_GATE || e.locationId === OFFICE) && q.stage === 'gate') passGate(q);
       startFollower(q);
       stageNow(q);
+    },
+    'interior:exited': (q, e) => {
+      if (e.id !== STAIR_CELL) return;
+      if (q.stage === 'night' && currentNight(q.game)?.dark) nightLost(q, true);
+      householdDown(q.game);
+    },
+    'dialogue:ended': (q, e) => {
+      if (e.dialogueId === 'mq05-lodger' && q.stage === 'night') {
+        if (!q.flag('mq05-lodger')) q.setFlag('mq05-lodger', 'down');
+        currentNight(q.game)?.settle();
+      }
+      // Capito knows what he is to do: up you go.
+      if (e.dialogueId === 'mq05-capito' && q.flag('mq05-capito')) startNight(q);
+      if (e.dialogueId === 'mq05-list' && q.flag(LIST_FLAG)) boardSeen(q);
     },
     'time:hour': (q, e) => {
       if (e.hour === 0) stepCalendar(q);
@@ -436,17 +604,22 @@ export default defineQuest({
       }
     },
     'content:interact': (q, e) => {
-      if (e.id !== BOARD_EXAMINE || q.stage !== 'board') return;
-      showBoard(q.game);
-      say(q.game, 'Pudens', PUDENS_SUMUP, 8);
-      q.completeObjective('board');
+      if (e.id === BOARD_EXAMINE) lookAtBoard(q);
+      else if (e.id === STAIRS) useStairs(q);
+      else if (e.id === BED) lieDown(q);
+      else if (e.id === LIGHT || (['lamps', 'beans', 'pot'] as const).some((t) => trapId(t) === e.id)) currentNight(q.game)?.use(e.id);
     },
     'actor:killed': (q, e) => {
       if (base(e.victimId) !== SICARIUS) return;
       q.setFlag('mq05-sicarius-dead', true);
-      if (q.stage === 'followed') {
+      if (q.stage === 'followed' || q.stage === 'night') {
+        if (q.stage === 'night') {
+          q.setFlag(NIGHT_FLAG, 'stairs');
+          currentNight(q.game)?.over();
+        }
         q.completeObjective('follower');
         q.setStage('search');
+        if (q.flag(NIGHT_FLAG) === 'stairs') later(q, 4, () => household(q));
         // Knocked out rather than killed: there is no body to search, so the tablet is taken from him now.
         if (e.tags?.includes('ko') || e.tags?.includes('fled')) giveItem(q, TABLET);
       }
@@ -463,13 +636,14 @@ export default defineQuest({
     // when the player comes to the camp again.
     'combat:rescued': (q) => {
       if (q.stage === 'followed') q.vars.sicariusSpawned = false;
+      if (q.stage === 'night') nightLost(q, false);
     },
     'save:loaded': (q) => {
       // Staging, the poll, the board and the foe are not saved: put back what this stage needs.
       const g = q.game;
       q.vars.staged = '';
       q.vars.sicariusSpawned = false;
-      removeBoard(g);
+      for (const id of [BOARD_EXAMINE, STAIRS, BED]) unmark(g, id);
       ensurePoll(q);
       syncOpen(q);
       // The body is not saved: a dead follower can no longer be searched.
@@ -478,6 +652,12 @@ export default defineQuest({
         q.setStage('gate');
       }
       if (q.stage === 'followed') spawnSicarius(q);
+      // Saved in the middle of the night: the stairs are to be set again.
+      if (q.stage === 'night') {
+        q.vars.nightPhase = 'set';
+        new StairNight(q);
+      }
+      placeStairs(q);
       if (q.stage === 'board') placeBoard(q);
       stageNow(q);
     },

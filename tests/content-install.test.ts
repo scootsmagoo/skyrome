@@ -171,7 +171,7 @@ describe('landmark things', () => {
     col.interact(w.game);
     expect(w.books[0].kind).toBe('tablet');
     expect(w.books[0].text.startsWith('SENATVS')).toBe(true);
-    expect(w.books[0].text).toContain('hundred feet of marble');
+    expect(w.books[0].text).toContain('show how high the hill was');
     const circus = w.find('thing:circus-maximus');
     expect(circus.verb()).toBe('Look');
     circus.interact(w.game);

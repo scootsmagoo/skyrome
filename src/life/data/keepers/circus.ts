@@ -15,19 +15,20 @@ export default defineLife({
       member: 0,
       name: 'Gaius Cassius Bulbus',
       title: 'Popina keeper',
-      barks: ['Hot puls! Hot sausage! Out of the draught, under the arch!', 'A cup of wine and a bowl of beans for the price of a bad seat!'],
+      barks: ['Beans! Beans and pork!', 'Who had the spoon last?', 'Out of the wind, under the arch! Beans!'],
       shop: {
         vendor: 'popina',
         stock: stock(['puls', 12], ['botulus', 8], ['lupini', 10], ['panis', 10], ['vinum', 14], ['posca', 10]),
       },
       talk: {
-        greet: '(A broad man with a wet cloth over one shoulder and a ladle in the other hand.) In out of the wind! Bulbus keeps the best bean-pot under the Circus, and no, I won’t say who told you otherwise.',
+        greet: 'Beans and pork, two asses, and that pot’s not been empty since the Dacian games. You don’t wash it. You’d only be throwing it away.',
+        again: ['You want it off the top, or from the bottom? The bottom’s older.', 'Eat up, there’s a man waiting for that spoon. He’s been very good about it.'],
         topics: [
-          { ask: 'Is it always this crowded?', say: 'On a race day you cannot get a bowl for love or money, and on a day with no race I get the men who make the race happen. Charioteers’ grooms, stable-boys, the man who rakes the sand. They eat like they run: all at once, and late.' },
-          { ask: 'What is in the pot?', say: 'Beans, spelt, a bone, an onion if the onion man is honest. Puls is what built this city, friend. Your grandfather ate it, and he died of old age, so don’t sneer.' },
-          { ask: 'The fortune-teller across the way.', say: 'Keep your coins in your belt, I say, but half my customers have been to her first and come to me to forget what she told them. Good for business. I wish her long life.' },
+          { ask: 'What’s in the pot?', say: 'Beans, spelt, there’s a bone, there’s an onion. That’s what I put in. One of the grooms had a ring in his this morning. It’s not mine. I’ve asked round.', once: true, effects: (c) => c.setFlag('bean-ring', 'asked') },
+          { ask: 'It’s the fortune-teller’s ring.', say: 'Is it? Well, she might have said! She’s come over here and looked in that pot every day since March, and I thought she liked the beans!', once: true, if: (c) => c.flag('bean-ring') === 'known', effects: (c) => c.setFlag('bean-ring', 'told') },
+          { ask: 'Is it always this crowded?', say: 'Race days I can’t get out from behind here. This morning it’s only grooms, and the man who rakes the sand. They all eat standing up, as if somebody’s about to blow a horn.', once: true },
         ],
-        news: 'What do the grooms say?',
+        news: 'Any news?',
       },
       services: [
         {
@@ -35,7 +36,7 @@ export default defineLife({
           text: 'A hot cup',
           price: 2 * AS,
           effects: [{ kind: 'restore', target: 'stamina', amount: 10 }, ...condition('calefactus')],
-          result: ['(He ladles hot water into wine and passes it over the counter.) Calda. Drink it slowly or burn your tongue. Your choice.', 'There. The warmest thing you will be handed all day.'],
+          result: ['Wine and hot water. Mind your tongue, it’s only just off the boil.', 'There. Hold it in both hands, that’s half of what you’re paying for.'],
         },
       ],
       period: 'Popinae with counters and dolia sunk in them, Pompeii and Ostia [A]; Horace Sat. 1.6.113 (leeks, chickpeas and fritters at a stall) [A]; the keeper [G]',
@@ -50,15 +51,16 @@ export default defineLife({
       get appearance() {
         return look('keeper-circus-sortilega', 'plebeian-woman');
       },
-      barks: ['Your lot, your fate, two asses! The Circus girl knows her lot!', 'Draw and be told. I only read what is written.'],
+      barks: ['Two asses, draw a lot!', 'Don’t tell me! Just draw!', 'Who’s next? Not the dog.'],
       talk: {
-        greet: '(A woman sits on a folded cloak, a clay bowl of wooden lots between her knees.) Sit, if you want to hear it. Stand, if you only want to look. Either way the lots are the same.',
+        greet: 'Two asses, and you draw one. Don’t tell me what it’s about. They will tell me what it’s about, and then there’s nothing left for me to say.',
+        again: ['Is it the same question? You’ll get the same answer, then, there’s only forty of them in there.', 'Mind your foot, that’s somebody’s future. …Oh, no, it’s a bit of the awning.'],
         topics: [
-          { ask: 'How do the lots work?', say: 'You draw one, I read what is cut into it. I do not make the future. I only say what the wood says. If you do not like it, take it up with the wood.' },
-          { ask: 'Who comes to you?', say: 'Girls from the Subura who want to know about a man. Men who want to know about a horse. Both ask the same question: will it win? And I say the same thing: the gods have not told me yet.' },
-          { ask: 'Is it true what they say about your kind?', say: 'That we are cheats? Some of us. The magistrates have thrown us out of the city more than once, and we come back in the next dry season. People like to be told. I like to be paid. We have an understanding.' },
+          { ask: 'How do the lots work?', say: 'You pull out a stick, and there’s something cut on it, and I say it to you slowly. There’s forty. There were forty-one, only a dog went off with “a long journey”.', once: true },
+          { ask: 'Somebody found a ring in the beans, across the road.', say: 'Is it a snake, with one green eye? That’s mine! I lost it in March! I’ve been telling that man for two months that he’d come into gold, so that he’d look!', once: true, if: (c) => c.flag('bean-ring') === 'asked', effects: (c) => c.setFlag('bean-ring', 'known') },
+          { ask: 'Who comes to you?', say: 'Girls, about a man, and men, about a horse. I had a girl this morning about a horse, and I’d said he was tall and dark before I’d noticed.', once: true },
         ],
-        news: 'Anything in the lots for the city?',
+        news: 'Any news?',
       },
       services: [
         {
@@ -67,7 +69,7 @@ export default defineLife({
           price: 2 * AS,
           daily: true,
           effects: [{ kind: 'omen' }],
-          result: ['(She shakes the bowl, and a sliver of wood jumps out onto your knee.) Hm. Yes. That is what I thought it would say.', '(She turns the lot over twice before she speaks.) It says what it says. What it means is your affair.'],
+          result: ['No, not that one. The one you touched first. Let’s see.', 'Give it here, it’s upside down. There.'],
         },
       ],
       period: 'Juvenal 6.582-91 (the plebeian girl asks her fate at the Circus; sortilegi); fortune-tellers expelled from Rome and returning (Tacitus Ann. 2.32) [A]; the keeper [G]',
@@ -79,19 +81,20 @@ export default defineLife({
       member: 0,
       name: 'Titus Fabricius Tegula',
       title: 'Potter and lamp-seller',
-      barks: ['Lamps! Mould-made, no bubbles, a night’s oil in every one!', 'Cups, bowls, lamps! Drop one and it is yours.'],
+      barks: ['Lamps! Cups! Mind your elbow!', 'Not off the end! Not off the end!', 'Did you hear something go?'],
       shop: {
         vendor: 'figulus',
         stock: stock(['lucerna', 12], ['vasa-arretina', 3]),
       },
       talk: {
-        greet: '(Grey clay dust up to the elbows, and a broom he has clearly not been using.) Lamps, cups, bowls! If it holds oil or wine I made it or I know the man who did.',
+        greet: 'If you drop it, it’s yours. That’s the rule. That shelf there, that’s all other people’s.',
+        again: ['Hands behind your back, if it’s only looking.', 'We had a wedding party in this morning, eleven of them. I’ve had to put up another shelf.'],
         topics: [
-          { ask: 'Where do you fire your pots?', say: 'The kilns are up the valley, past the last of the tombs. The clay comes from the Vatican bank across the river, and the best of it goes to the brickmakers. I get what the brickmakers do not want. It is a living.' },
-          { ask: 'What makes a good lamp?', say: 'A good mould, a clean wick-hole and an even glaze. Cheap ones smoke and stink of rancid oil. Mine smoke a little less. I am not a liar, only a potter.' },
-          { ask: 'Who buys lamps?', say: 'Everybody who is afraid of the dark, and in this city that is everybody after the first watch. And the temples. The temples buy a thousand at a time for the festivals. I wish I were a temple.' },
+          { ask: 'Why do you keep the broken ones?', say: 'They’ve been paid for! That jug belongs to a priest. That’s a whole dinner service, that’s a lady at Ostia’s. She sneezed.', once: true },
+          { ask: 'Where do you fire your pots?', say: 'Up the valley, past the tombs. It’s clay from across the river, and the brickmakers get first pick of it, and I get what they’ve walked on.', once: true },
+          { ask: 'Which lamp would you take?', say: 'That one. No, the one behind. Not off the end! If you take it off the end, the rest of them come too!', once: true },
         ],
-        news: 'What is being said at the kilns?',
+        news: 'Any news?',
       },
       period: 'Mould-made clay lamps (lucernae) of the early empire; Arretine ware [A]; potters’ and brickmakers’ quarters beyond the walls, Tiber clay [P]; the keeper [G]',
     },

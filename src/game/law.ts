@@ -237,8 +237,8 @@ export class LawSystem implements System {
       this.quietUntil = now + LAW.quiet;
       if (outcome.jailed) {
         void this.host.releaseFromCarcer();
-        const lost = outcome.jailed.lostProgress.length ? ` Your skills grew rusty (${outcome.jailed.lostProgress.join(', ')}).` : '';
-        this.game.events.emit('ui:notify', { text: `${outcome.jailed.days} ${outcome.jailed.days === 1 ? 'day' : 'days'} in the Carcer.${lost}`, kind: 'warning' });
+        const lost = outcome.jailed.lostProgress.length ? ` You’re out of practice (${outcome.jailed.lostProgress.join(', ')}).` : '';
+        this.game.events.emit('ui:notify', { text: `${outcome.jailed.days} ${outcome.jailed.days === 1 ? 'day' : 'days'} in prison.${lost}`, kind: 'warning' });
       }
       if (outcome.resisted && guard && !guard.dead) combat?.engage(guard, this.game.player);
     });
@@ -277,8 +277,8 @@ export class ArrestView implements DialogueView {
     this.line = {
       speaker: 'npc',
       text: murder
-        ? `Murderer! There's ${o.bounty} denarii on your head. Pay the blood-price, or come to the Carcer.`
-        : `Stop right there! You've broken the peace of Rome. Pay the ${o.fine} denarii, or come with me to the Carcer.`,
+        ? `Don’t move! You’ve killed somebody, and it’s ${o.bounty} denarii. Pay it, or it’s the prison. And keep your hands where he can see them. Him, behind you.`
+        : `Stop! It was you, I’ve got it written down. That’s ${o.fine} denarii, or you come along to the prison with me. Let me get my breath.`,
     };
     this.offer();
   }
@@ -290,44 +290,44 @@ export class ArrestView implements DialogueView {
     list.push({
       view: { text: 'Pay the fine.', tag: { kind: 'service', label: `${o.fine} denarii` }, disabled: !o.canPay, disabledReason: "You haven't enough money." },
       act: () => {
-        if (!this.crime.payFine()) return this.answer("You haven't the coin. Then it's the Carcer.");
+        if (!this.crime.payFine()) return this.answer('That’s not enough. I’ve counted it twice. Come along, then.');
         this.outcome.paid = true;
-        this.answer('Then be on your way. And keep the peace.', true);
+        this.answer('That’s right, that’s all of it. Off you go. I’ve got to walk back up there now.', true);
       },
     });
     if (o.persuade) {
       const p = o.persuade;
       list.push({
-        view: { text: 'It was a misunderstanding, officer.', tag: { kind: 'skill', label: `Rhetoric ${p.difficulty}`, chance: p.chance } },
+        view: { text: 'It was a mistake. I can explain.', tag: { kind: 'skill', label: `Rhetoric ${p.difficulty}`, chance: p.chance } },
         act: () => {
           const r = this.crime.persuade();
-          if (r.pass) this.answer(this.crime.bounty() > 0 ? 'Hm. A misunderstanding, then. Half of it stands. I have my eye on you.' : 'Hm. A misunderstanding, then. Go on.', true);
-          else this.answer('Save your breath for the magistrate.');
+          if (r.pass) this.answer(this.crime.bounty() > 0 ? 'All right, I believe you about the first half. You can owe me the second.' : 'Is that all it was? I’ve run from the fountain for that! Go on, go home.', true);
+          else this.answer('No. You were shouting that all the way down the hill.');
         },
       });
     }
     if (o.bribe !== undefined) {
       list.push({
-        view: { text: 'Perhaps we can come to an arrangement…', tag: { kind: 'bribe', label: `${o.bribe} denarii` }, disabled: !o.canBribe, disabledReason: "You haven't enough money." },
+        view: { text: 'What if you hadn’t found me?', tag: { kind: 'bribe', label: `${o.bribe} denarii` }, disabled: !o.canBribe, disabledReason: "You haven't enough money." },
         act: () => {
-          if (this.crime.bribe()) this.answer("I didn't see a thing. Move along.", true);
-          else this.answer('Are you trying to bribe an officer of Rome?');
+          if (this.crime.bribe()) this.answer('Found who? Go round by the back, my officer’s at the front.', true);
+          else this.answer('Not with him standing there! What’s the matter with you?');
         },
       });
     }
     list.push({
-      view: { text: `I'll come quietly. (The Carcer: ${o.jailDays} ${o.jailDays === 1 ? 'day' : 'days'})` },
+      view: { text: `All right, I’ll come. (Prison: ${o.jailDays} ${o.jailDays === 1 ? 'day' : 'days'})` },
       act: () => {
         const r = this.crime.goToJail(undefined, undefined, { anySentence: true });
         if (r) this.outcome.jailed = { days: r.days, lostProgress: r.lostProgress };
-        this.answer('Wise. This way.', true);
+        this.answer('Good. Mind your head, it’s a low door.', true);
       },
     });
     list.push({
-      view: { text: "I won't be taken. (Resist arrest)" },
+      view: { text: 'No. (Resist arrest)' },
       act: () => {
         this.resist();
-        this.answer('Then we do this the hard way!', true);
+        this.answer('Oh, not again! Lads!', true);
       },
     });
     this.choices = list.map((x) => x.view);

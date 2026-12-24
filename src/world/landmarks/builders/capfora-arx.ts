@@ -84,7 +84,7 @@ function buildAsylum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
       spotAt('cippus', 'inscription', x, y, z - 1.6, x, z, {
         label: 'Boundary stone of the Asylum',
         text,
-        gloss: 'Between the two groves: the Asylum. Romulus, they say, opened this place as a refuge for any fugitive, slave or free, to people his new city (Livy 1.8). The right of refuge is still claimed here, if rarely honoured.',
+        gloss: 'The Asylum. Romulus said that anybody who’d run away from anywhere could come here and be safe, because he needed the people (Livy 1.8). They still come.',
       }),
     );
   }
@@ -241,7 +241,7 @@ function buildVeiovis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('dedication', 'inscription', 0, g(0, pf - count * 0.34 - 2.4), pf - count * 0.34 - 2.4, 0, pf, {
       label: 'Temple of Veiovis',
       text,
-      gloss: 'Sacred to Father Vediovis. The young god of the Asylum holds arrows, a she-goat at his side: some call him the Jupiter of the underworld, and offer him a goat in the rite of the dead. (Reconstructed text.)',
+      gloss: 'Sacred to Father Vediovis. He’s a young god, with arrows, and there’s a goat next to him. Some people call him the Jupiter of the dead. (Reconstructed text.)',
     }),
   );
   // On the forecourt the Asylum lays before the steps.
@@ -442,7 +442,7 @@ function buildAuguraculum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, 
   }
   spots.push(spotAt('augur', 'npc', ax, 0.4, az, -10, 0, { label: 'An augur watching the birds, lituus in hand' }));
   spots.push(spotAt('approach', 'spawn', 1.2, g(1.2, -h - 3), -h - 3, 0, 0, { label: 'The augurs\' platform' }));
-  spots.push(spotAt('view-campus', 'vista', 0, 0.4, h - 0.6, 0, h + 40, { label: 'The view north over the Campus Martius', gloss: 'From the auguraculum the augurs mark out the sky and watch for the flight of birds.' }));
+  spots.push(spotAt('view-campus', 'vista', 0, 0.4, h - 0.6, 0, h + 40, { label: 'The view north over the Campus Martius', gloss: 'This is where the augurs watch the sky for birds.' }));
   void detail;
 }
 

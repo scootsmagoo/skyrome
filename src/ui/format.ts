@@ -149,10 +149,10 @@ export function smartQuotes(s: string): string {
     .replace(/'/g, '’');
 }
 
-/** Splits text on blank lines into paragraphs (trimmed, empties removed). */
+/** Splits text on blank lines into paragraphs (trimmed, empties removed). A single line break stays: inscriptions, verse, the cipher tablet. */
 export function paragraphs(text: string): string[] {
   return text
     .split(/\n\s*\n/)
-    .map((p) => p.replace(/\s*\n\s*/g, ' ').trim())
+    .map((p) => p.replace(/\s*\n\s*/g, '\n').trim())
     .filter(Boolean);
 }

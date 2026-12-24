@@ -49,6 +49,7 @@ Dev switches: `?scene=rome&quick=1` (no menus), `&hour=5.5`, `&at=<landmark id>`
 | NpcDefs | `src/npc/content/` `main-quest`, `ludus`, `misc-quests`, `vendors`, `romans`, `historical`, `law`, `corridor` (76 NPCs) |
 | Places, hours, the golden path | `src/content/places.ts` (landmarks, bible spots, contract spots, street stations), `hours.ts` (Roman hours, `shift()`, `entryAt()`), `route.ts` (`onPath(d, side)`) |
 | Conversation kit | `src/content/people.ts` (`person()`: greeting, topics, news, trade, one Rhetoric check) and `talk.ts` (quest conditions, rumors) |
+| Scenes played with the body (Chapters 5 to 7) | `src/content/stairNight.ts` (setting the lamp shop's stairs in the dark; an 'insula-stair' cell behind a door of its own), `porterDay.ts` (five sacks, three of them too heavy), `caveRite.ts` (the rite in the Mithras cave: crouch, stand, turn, keep still). Each keeps its state in its quest's vars and is made again on 'save:loaded' |
 | Quest helpers | `src/content/director.ts` (spawn, fight, examine points, scripted deaths, moving actors), `questkit.ts`, `profiles.ts` (stat blocks of Mus, Pullus, Auctus, Nereus, the Rex, the mq-01 pair) |
 | Texts and landmark things | `src/content/texts.ts` (the bible's T1 to T13, 9 more along the walk, the §8.4 signs; `bookViewFor`), `things.ts` (a note, inscription or vista at each of the 54 landmarks of the nine districts) |
 | Barks and vignettes | `src/content/barks.ts` (districts, archetypes, festivals, reactions), `vignettes.ts` (28 scenes with casts and lines) |
@@ -61,7 +62,9 @@ Also there: `again` may be a function, `newsSay`, `haggleSay` (`pass`/`fail`/`do
 `content/ringname.ts` holds what Asiaticus shouts for the player (`ludus-name`). The two racing fans are now `npc-lucrio` and
 `npc-sabellus` (was `npc-factio-fans`). Threads between neighbours are plain flags, all optional and all safe when missing in an old save:
 `cow-known`/`cow-told`, `goat-ill`/`goat-vinegar`, `aufidia-fees`, `latinus-shoe`, `fig-leaf`, `nine-swords`, `cake-thumb`,
-`toga-known`/`toga-sat`, `baker-loaf`, `pusio-ear`, `pullus-oven`, `chair-capito`, `cornix-wheel`, `trophimus-ask`, `ludus-send-to`, `cloak-returned`.
+`toga-known`/`toga-sat`, `baker-loaf`, `pusio-ear`, `pullus-oven`, `chair-capito`, `cornix-wheel`, `trophimus-ask`, `ludus-send-to`, `cloak-returned`,
+`bean-ring`, `jar-lost`/`jar-told`, `licinia-bees`. The keepers of `life/data/keepers` talk in the same flow (`life/keepers.ts`), and everybody's
+way out is "Goodbye." unless they have a `bye`. At the monuments (`capfora/people.ts`) `members` gives each person in a group their own name and words.
 
 `installContent(game)` is found and run by `src/game/optional.ts` (a two-line edit there: one `import.meta.glob`
 and one call), after the atlas locations are registered. It places everything below and answers
