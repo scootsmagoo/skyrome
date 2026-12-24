@@ -21,14 +21,20 @@
 import * as THREE from 'three';
 import { FastCull } from '../../gfx/fastCull';
 import { allMaterials } from '../../gfx/materials';
-import { freeArray, packNormals } from '../../gfx/release';
+import { freeArray, freeIndex, packNormals } from '../../gfx/release';
+import { shareVertices } from '../../gfx/shareVertices';
 
 export interface BatchRef {
   batch: Batch;
   geom: number;
   inst: number;
+  /** Vertices and index entries the geometry holds; 0 for an instance of a shared one. */
   verts: number;
+  indices: number;
 }
+
+/** Index entries to a vertex, to begin with: two triangles to a quad's four corners, a ring's shared. */
+const INDEX_RATIO = 2;
 
 /** One BatchedMesh with growable capacity. */
 export class Batch {
@@ -36,6 +42,10 @@ export class Batch {
   private vertCap: number;
   private live = 0;
   private reserved = 0;
+  /** The same for the index. */
+  private indexCap: number;
+  private liveIndex = 0;
+  private reservedIndex = 0;
   /** Geometry ids shared by many instances (props), keyed by the caller. */
   readonly shared = new Map<string, { geom: number; verts: number; sphere: THREE.Sphere }>();
   /**
@@ -55,7 +65,8 @@ export class Batch {
   constructor(material: THREE.Material, castShadow: boolean, name: string, verts = 8192, instances = 64, private readonly growth = 1.25) {
     this.vertCap = verts;
     this.initialCap = verts;
-    this.mesh = new THREE.BatchedMesh(instances, verts, verts, material);
+    this.indexCap = verts * INDEX_RATIO;
+    this.mesh = new THREE.BatchedMesh(instances, verts, this.indexCap, material);
     this.mesh.name = name;
     this.mesh.castShadow = castShadow;
     this.mesh.receiveShadow = true;
@@ -82,11 +93,8 @@ export class Batch {
    */
   trim(): boolean {
     if (this.finished || this.vertCap <= this.initialCap * 2 || this.live > this.vertCap * 0.6) return false;
-    const cap = Math.max(this.initialCap, Math.ceil(this.live * 1.35));
-    this.mesh.optimize();
-    this.reserved = this.live;
-    this.mesh.setGeometrySize(cap, cap);
-    this.vertCap = cap;
+    this.compact();
+    this.resize(Math.max(this.initialCap, Math.ceil(this.live * 1.35)), Math.max(this.initialCap * INDEX_RATIO, Math.ceil(this.liveIndex * 1.35)));
     return true;
   }
 
@@ -98,21 +106,48 @@ export class Batch {
     return this.vertCap;
   }
 
-  private ensure(n: number) {
-    if (this.mesh.unusedVertexCount >= n) return;
+  private compact() {
+    this.mesh.optimize();
+    this.reserved = this.live;
+    this.reservedIndex = this.liveIndex;
+  }
+
+  private resize(verts: number, indices: number) {
+    this.mesh.setGeometrySize(verts, indices);
+    this.vertCap = verts;
+    this.indexCap = indices;
+  }
+
+  /** Room for `n` more vertices and `k` more index entries. */
+  private ensure(n: number, k: number) {
+    const fits = () => this.mesh.unusedVertexCount >= n && this.mesh.unusedIndexCount >= k;
+    if (fits()) return;
     // Compact first if a lot of space is held by deleted geometry.
-    if (this.reserved - this.live > this.vertCap * 0.2) {
-      this.mesh.optimize();
-      this.reserved = this.live;
-      if (this.mesh.unusedVertexCount >= n) return;
+    if (this.reserved - this.live > this.vertCap * 0.2 || this.reservedIndex - this.liveIndex > this.indexCap * 0.2) {
+      this.compact();
+      if (fits()) return;
     }
     // Grow by a quarter (memory matters more than the occasional copy: the arrays stay in JS for
     // updates, and `trim` gives capacity back when the geometry streams out again).
-    const cap = Math.ceil(Math.max(this.vertCap * this.growth, (this.live + n) * this.growth));
-    this.mesh.optimize();
-    this.reserved = this.live;
-    this.mesh.setGeometrySize(cap, cap);
-    this.vertCap = cap;
+    this.compact();
+    const grow = (cap: number, need: number) => (cap >= need ? cap : Math.ceil(Math.max(cap, need) * this.growth));
+    this.resize(grow(this.vertCap, this.live + n), grow(this.indexCap, this.liveIndex + k));
+  }
+
+  /** Ready `geometry` for the batch and put it in: normals as bytes, repeated vertices shared. */
+  private intake(geometry: THREE.BufferGeometry): { geom: number; verts: number; indices: number } {
+    packNormals(geometry);
+    shareVertices(geometry);
+    const verts = geometry.getAttribute('position').count;
+    const indices = geometry.index!.count;
+    this.ensure(verts, indices);
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const geom = this.mesh.addGeometry(geometry);
+    this.live += verts;
+    this.reserved += verts;
+    this.liveIndex += indices;
+    this.reservedIndex += indices;
+    return { geom, verts, indices };
   }
 
   private ensureInstances(k = 1) {
@@ -126,69 +161,45 @@ export class Batch {
    * geometry over: its normals are repacked to bytes in place (every caller disposes or discards it after).
    */
   add(geometry: THREE.BufferGeometry, matrix?: THREE.Matrix4, tint: THREE.Color = WHITE): BatchRef {
-    packNormals(geometry);
-    const n = geometry.getAttribute('position').count;
-    this.ensure(n);
+    const { geom, verts, indices } = this.intake(geometry);
     this.ensureInstances();
-    const geom = this.mesh.addGeometry(geometry);
     const inst = this.mesh.addInstance(geom);
     if (matrix) this.mesh.setMatrixAt(inst, matrix);
     if (this.tinted) this.mesh.setColorAt(inst, tint); // always: ids are used again
-    this.live += n;
-    this.reserved += n;
-    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     this.track(inst, geometry.boundingSphere!, matrix);
-    return { batch: this, geom, inst, verts: n };
+    return { batch: this, geom, inst, verts, indices };
   }
 
   /** Instance a shared geometry (added once under `key`). */
   instance(key: string, make: () => THREE.BufferGeometry, matrix: THREE.Matrix4): BatchRef {
-    let s = this.shared.get(key);
-    if (!s) {
-      const g = make();
-      packNormals(g);
-      const n = g.getAttribute('position').count;
-      this.ensure(n);
-      if (!g.boundingSphere) g.computeBoundingSphere();
-      s = { geom: this.mesh.addGeometry(g), verts: n, sphere: g.boundingSphere!.clone() };
-      this.live += n;
-      this.reserved += n;
-      this.shared.set(key, s);
-    }
+    const s = this.sharedShape(key, make);
     this.ensureInstances();
     const inst = this.mesh.addInstance(s.geom);
     this.mesh.setMatrixAt(inst, matrix);
     if (this.tinted) this.mesh.setColorAt(inst, WHITE);
     this.track(inst, s.sphere, matrix);
-    return { batch: this, geom: s.geom, inst, verts: 0 };
+    return { batch: this, geom: s.geom, inst, verts: 0, indices: 0 };
   }
 
   /** Add a geometry that instances may use later (`place`), e.g. an LOD twin; returns its id. Takes the geometry over (normals packed in place). */
   addGeometry(geometry: THREE.BufferGeometry): number {
-    packNormals(geometry);
-    const n = geometry.getAttribute('position').count;
-    this.ensure(n);
-    const geom = this.mesh.addGeometry(geometry);
-    this.live += n;
-    this.reserved += n;
-    return geom;
+    return this.intake(geometry).geom;
   }
 
   /** The id of a shape shared by many instances (made once under `key`; see `instance`). */
   shape(key: string, make: () => THREE.BufferGeometry): number {
+    return this.sharedShape(key, make).geom;
+  }
+
+  private sharedShape(key: string, make: () => THREE.BufferGeometry) {
     let s = this.shared.get(key);
     if (!s) {
       const g = make();
-      packNormals(g);
-      const n = g.getAttribute('position').count;
-      this.ensure(n);
-      if (!g.boundingSphere) g.computeBoundingSphere();
-      s = { geom: this.mesh.addGeometry(g), verts: n, sphere: g.boundingSphere!.clone() };
-      this.live += n;
-      this.reserved += n;
+      const { geom, verts } = this.intake(g);
+      s = { geom, verts, sphere: g.boundingSphere!.clone() };
       this.shared.set(key, s);
     }
-    return s.geom;
+    return s;
   }
 
   /** One more instance of a geometry already in the batch (`sphere`: that geometry's bounds). */
@@ -198,7 +209,7 @@ export class Batch {
     this.mesh.setMatrixAt(inst, matrix);
     if (this.tinted) this.mesh.setColorAt(inst, WHITE);
     this.track(inst, sphere, matrix);
-    return { batch: this, geom, inst, verts: 0 };
+    return { batch: this, geom, inst, verts: 0, indices: 0 };
   }
 
   /**
@@ -210,10 +221,9 @@ export class Batch {
    * mesh released by gfx/release, it needs a reload).
    */
   finish(slack = 1) {
-    if (this.live < this.vertCap * slack) {
-      this.mesh.optimize();
-      this.mesh.setGeometrySize(Math.max(1, this.live), Math.max(1, this.live));
-      this.vertCap = Math.max(1, this.live);
+    if (this.live < this.vertCap * slack || this.liveIndex < this.indexCap * slack) {
+      this.compact();
+      this.resize(Math.max(1, this.live), Math.max(1, this.liveIndex));
     }
     // Per-geometry bounds are made on first use from the vertex arrays: make them all now.
     const box = new THREE.Box3();
@@ -223,7 +233,7 @@ export class Batch {
       if (this.mesh.getBoundingBoxAt(id, box) !== null) this.mesh.getBoundingSphereAt(id, sphere);
     }
     for (const a of Object.values(this.mesh.geometry.attributes)) (a as THREE.BufferAttribute).onUpload(freeArray);
-    this.mesh.geometry.index?.onUpload(freeArray);
+    this.mesh.geometry.index?.onUpload(freeIndex);
     this.finished = true;
   }
 
@@ -233,6 +243,7 @@ export class Batch {
     if (ref.verts > 0) {
       this.mesh.deleteGeometry(ref.geom); // also deletes its instance
       this.live -= ref.verts;
+      this.liveIndex -= ref.indices;
     } else {
       this.mesh.deleteInstance(ref.inst);
     }
@@ -399,17 +410,16 @@ export class BatchPool {
       const im = mesh as THREE.InstancedMesh;
       if (im.isInstancedMesh) {
         // Instanced parts (e.g. kit columns): one batch instance per instance matrix.
-        const flat = g.index ? g.toNonIndexed() : g;
         const key = `${g.uuid}`;
         const m = new THREE.Matrix4();
         for (let i = 0; i < im.count; i++) {
           im.getMatrixAt(i, m);
-          refs.push(batch.instance(key, () => flat, mesh.matrixWorld.clone().multiply(m)));
+          refs.push(batch.instance(key, () => g, mesh.matrixWorld.clone().multiply(m)));
         }
         return;
       }
       const isIdentity = mesh.matrixWorld.equals(IDENTITY);
-      refs.push(batch.add(g.index ? g.toNonIndexed() : g, isIdentity ? undefined : mesh.matrixWorld, opts.tint?.(mat.name)));
+      refs.push(batch.add(g, isIdentity ? undefined : mesh.matrixWorld, opts.tint?.(mat.name)));
     });
     // The batches copied the data: free the builder's geometry.
     group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
