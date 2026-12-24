@@ -497,12 +497,13 @@ export class StairNight {
 
   /**
    * The light in the room and on the landing (the kit's lamps in order: the foot of the stairs, the landing,
-   * the window, the room). The one at the bottom is Capito's and only turned down, and with the others out
-   * there is the moon in the window: enough to see that somebody is standing in the door.
+   * the window, the room). With the light out there is Capito's lamp below, what of it reaches the landing,
+   * and the moon in the window: enough to see that somebody is standing in the door.
    */
   private lights(on: boolean) {
     const lamps = cellLamps(this.q.game, STAIR_CELL);
-    lamps.forEach((l, i) => (i === 0 ? l.setIntensity(on ? 4 : 2.6) : i === 2 ? l.setIntensity(on ? 0.24 : 2.2) : l.setEnabled(on)));
+    const lit = on ? [4, 4, 0.24, 5] : [2.6, 1.5, 7, 0];
+    lamps.forEach((l, i) => l.setIntensity(lit[i] ?? 0));
   }
 
   private addFigure(id: string, at: P, heading: number, loop: 'stand' | 'sleep'): boolean {
