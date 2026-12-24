@@ -98,6 +98,8 @@ export interface QuestContext {
   completeObjective(objectiveId: string): void;
   isObjectiveDone(objectiveId: string): boolean;
   reveal(objectiveId: string): void;
+  /** Take a `hidden` objective off the list again until it is revealed anew. */
+  hide(objectiveId: string): void;
   complete(): void;
   fail(): void;
   giveReward(r: Reward): void;

@@ -59,7 +59,8 @@
   };
   const down = (name, x, y) => {
     const el = document.elementFromPoint(x, y);
-    if (!el || fingers.has(name)) return null;
+    // (a thumb put down on the black of a fade is lifted and put down again)
+    if (!el || fingers.has(name) || !el.closest('.touch-root')) return null;
     const f = { id: nextFinger++, el, x, y };
     fingers.set(name, f);
     pointer('pointerdown', f, x, y, el);
@@ -84,7 +85,7 @@
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
     const hit = document.elementFromPoint(x, y);
-    if (!hit || !(el === hit || el.contains(hit))) unclear('button covered', `${id} by .${hit?.className ?? '?'}`);
+    if (!hit || !(el === hit || el.contains(hit))) return hit?.className ? unclear('button covered', `${id} by .${hit.className}`) : null;
     return { x, y };
   };
   const keys = new Set();

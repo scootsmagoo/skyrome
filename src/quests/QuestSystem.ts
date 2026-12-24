@@ -378,6 +378,14 @@ export class QuestSystem {
     this.game.events.emit('quest:objective', { questId: id, objectiveId, done: os.done });
   }
 
+  /** Take a `hidden` objective off the list again (its moment has passed). It can be revealed anew. */
+  hide(id: string, objectiveId: string) {
+    const os = this.states.get(id)?.objectives[objectiveId];
+    if (!os?.revealed || os.done || !this.objectiveDef(id, objectiveId)?.hidden) return;
+    os.revealed = false;
+    this.game.events.emit('quest:objective', { questId: id, objectiveId, done: false });
+  }
+
   /** A stage with `next` advances when all its required objectives are done. */
   private checkAdvance(id: string) {
     const def = this.defs.get(id);
@@ -616,6 +624,7 @@ export class QuestSystem {
       completeObjective: (o: string) => sys.completeObjective(id, o),
       isObjectiveDone: (o: string) => sys.isObjectiveDone(id, o),
       reveal: (o: string) => sys.reveal(id, o),
+      hide: (o: string) => sys.hide(id, o),
       complete: () => sys.complete(id),
       fail: () => sys.fail(id),
       giveReward: (r: Reward) => sys.giveReward(r, id),

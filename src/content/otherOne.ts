@@ -82,13 +82,19 @@ export function theOtherOne(q: QuestContext, wanted: boolean, hook: OtherHooks) 
   q.vars.other = 'off';
   q.vars.otherLeg = 0;
   say(g, 'Primigenius', 'That’s him! That’s the other one! …Where’s he going with that?', 5);
-  q.reveal('other');
   setOut(q);
+}
+
+/** What the player is doing about him, on the quest list: after him, or with the sack to the scale, or nothing. */
+function doing(q: QuestContext, what: 'other' | 'scale' | null) {
+  for (const o of ['other', 'scale'] as const) if (o === what) q.reveal(o);
+    else q.hide(o);
 }
 
 /** On his way, from the leg he had got to. */
 function setOut(q: QuestContext) {
   const g = q.game;
+  doing(q, q.vars.other === 'bag' ? 'scale' : 'other');
   const way = legs(g);
   const at = Math.min(Number(q.vars.otherLeg ?? 0), way.length - 1);
   const from: Point | undefined = at > 0 ? way[at - 1] : place(g, GATE);
@@ -133,6 +139,7 @@ function lost(q: QuestContext) {
   if (q.vars.other === 'bag') return;
   q.vars.other = '';
   q.vars.otherAt = hours(g);
+  doing(q, null);
   putAway(g);
   q.notify('He sat down somewhere, and you have lost him. He’ll be by the warehouse again in an hour.');
 }
@@ -194,7 +201,7 @@ function weigh(q: QuestContext, how: 'followed' | 'carried') {
   s.at(t, () => {
     if (!q.running) return;
     q.setFlag('mq06-debt', true);
-    q.completeObjective('other');
+    q.completeObjective(how === 'carried' ? 'scale' : 'other');
     hooks.get(g)?.weighed(how);
     say(g, 'The other porter', 'Is that the time? …Is there anywhere to sit?', 4);
   });
@@ -220,6 +227,7 @@ export function goneHome(q: QuestContext) {
   clearScales(g);
   g.player?.inventory?.remove?.(SILVER_ITEM, 1);
   if (q.vars.other !== 'in') q.vars.other = '';
+  doing(q, null);
   putAway(g);
 }
 

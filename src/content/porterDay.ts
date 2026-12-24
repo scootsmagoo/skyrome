@@ -79,6 +79,7 @@ export class PorterDay {
     for (const off of this.offs.values()) off();
     this.offs.clear();
     this.clearProps();
+    for (const o of ['load', 'sacks']) this.q.hide(o);
     if (days.get(this.q.game) === this) days.delete(this.q.game);
   }
 
@@ -112,6 +113,7 @@ export class PorterDay {
     }
     q.game.player?.inventory?.remove(SACK_ITEM, 1);
     q.vars.sacksIn = n + 1;
+    q.progress('sacks');
     this.sound(HEAVY[n] ? 'clash.metal' : 'body.fall', HEAVY[n] ? 0.35 : 0.6);
     if (HEAVY[n] && n === HEAVY.indexOf(true)) {
       say(q.game, '', 'It doesn’t settle like the other one did. There is something long in it.', 4);
@@ -186,6 +188,10 @@ export class PorterDay {
     this.prompt(FALLEN, fallen ? new THREE.Vector3(Number(q.vars.sackX), Number(q.vars.sackY), Number(q.vars.sackZ)) : null, 'Pick up again', 'The sack');
     this.prompt(PUT_DOWN, carrying ? put : null, 'Put down', 'The sack');
     this.showSacks(pile, put, carrying, fallen);
+    // On the list: one end of the walk or the other, whichever is next.
+    const next = !more ? null : carrying || fallen ? 'sacks' : 'load';
+    for (const o of ['load', 'sacks']) if (o === next) q.reveal(o);
+      else q.hide(o);
   }
 
   private prompt(id: string, at: THREE.Vector3 | null, verb: string, label: string) {

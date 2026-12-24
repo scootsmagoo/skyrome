@@ -737,6 +737,8 @@ describe('mq-06-sacculus: The Purse', () => {
       expect(stageOf(w)).toBe('names');
       return w;
     };
+    /** What the HUD says: the first open objective that is not optional. */
+    const next = (w: World) => w.rpg.quests.objectives(Q).find((o) => o.active && !o.done && !o.optional)?.id;
     const all = (w: World) => {
       for (let i = 0; i < 5; i++) {
         carry(w, 9, true);
@@ -744,6 +746,26 @@ describe('mq-06-sacculus: The Purse', () => {
         if (i === 0) day(w).use(PUT_DOWN);
       }
     };
+
+    it('while he carries, the list says which end of the walk is next, and nothing else', () => {
+      const w = porterWorld();
+      expect(next(w)).toBe('load');
+      carry(w, 9, true);
+      expect(next(w)).toBe('sacks');
+      day(w).use(PUT_DOWN);
+      expect(next(w)).toBe('sacks');
+      day(w).use(PUT_DOWN);
+      expect(next(w)).toBe('load');
+      expect(objective(w, 'sacks')).toBeUndefined();
+      carry(w, 9, true);
+      expect(objective(w, 'sacks')!.count).toBe(1);
+      for (let i = 1; i < 5; i++) {
+        if (i > 1) carry(w, 9, true);
+        day(w).use(PUT_DOWN);
+      }
+      expect(objective(w, 'sacks')!.done).toBe(true);
+      expect(['load', 'sacks']).not.toContain(next(w));
+    });
 
     it('the first sack is always put down in the wrong place, and has to be moved', () => {
       const w = porterWorld();
@@ -1135,6 +1157,8 @@ describe('the other porter', () => {
     talk_on(w, 'I’m the other one.');
     close(w);
     expect(has(w, SILVER)).toBe(true);
+    expect(objective(w, 'other')).toBeUndefined();
+    expect(objective(w, 'scale')).toMatchObject({ done: false });
     expect(w.placed.some((p) => p.id === 'thing:mq06-scales')).toBe(true);
     b.player.position.copy(at(w, 'tabernae-aemiliae') as Vector3);
     w.placed.find((p) => p.id === 'thing:mq06-scales')!.interact(w.game);
@@ -1162,6 +1186,7 @@ describe('the other porter', () => {
     b.run(30);
     expect(he()).toBeUndefined();
     expect(told.some((n) => n.includes('in an hour'))).toBe(true);
+    expect(objective(w, 'other')).toBeUndefined();
     b.player.position.copy(at(w, 'agrippiana-gate') as Vector3);
     b.run(3);
     expect(he()).toBeUndefined();
