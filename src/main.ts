@@ -8,6 +8,7 @@ import { enableCompressedTextures } from './gfx/materials';
 import { setInscriptionRenderer } from './arch/common/inscription';
 import { installChunkPatches } from './gfx/chunkPatches';
 import { installLodScale } from './gfx/lodScale';
+import { animalClock, setCoatDetail } from './npc/animals';
 import { setNearMaterialDetail } from './gfx/textures/shaderPatch';
 import { sessionQuality } from './core/graphics';
 import { classicRequested, loadRealBodies } from './actors/avatar/real/RealBody';
@@ -43,6 +44,8 @@ async function boot() {
   installLodScale(game);
   // The Low tier's materials go without the near-field detail layers (from the next launch on).
   setNearMaterialDetail(sessionQuality(game.settings.data).nearDetail);
+  setCoatDetail(sessionQuality(game.settings.data).nearDetail);
+  animalClock.still = () => game.paused;
   enableCompressedTextures(game.renderer);
   // Inscription atlas pages live on the GPU only (panels are copied in there, no pixels kept);
   // `?lodoff=gpuatlas` keeps the old CPU pages for A/B runs.

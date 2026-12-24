@@ -19,7 +19,7 @@ import { lacus } from '../../../arch/fabric/fountain';
 import { wall } from '../../../arch/common/walls';
 import { archUVs } from '../../../arch/common/voussoir';
 import { inscriptionPanel } from '../../../arch/common/inscription';
-import { groundIn, placeProp } from '../../../arch/props/props';
+import { CART_FOR, groundIn, placeProp } from '../../../arch/props/props';
 import { ivy } from '../../../arch/vegetation/decor';
 import { Rng } from '../../../core/Rng';
 import type { MaterialId } from '../../../gfx/materialIds';
@@ -29,7 +29,7 @@ import { archBandLite, archDoorWall } from './palcirc/shapes';
 import { Spots, drawFor, gableRoof, groundRange, landmarkToWorld, plantTrees, type TreeSpec } from './palcirc/util';
 import { relById } from './palcirc/frames';
 import { PL, ROAD_HW, buildAppia, buildGroveCamp, buildQuarter, type Lamp } from './palcirc/capenaParts';
-import { ox } from './palcirc/animals';
+import { Livestock } from '../livestock';
 import { settled } from './palcirc/settle';
 
 /** Gate block half sizes, passage. */
@@ -90,7 +90,8 @@ function capena(ctx: LandmarkContext) {
   // ------------------------------------------------------------ the Via Appia: tombs outside, the gate quarter inside
   buildAppia(ctx, b, d, spots, lamps, trees, -GZ);
   buildGroveCamp(ctx, d, spots, lamps);
-  buildQuarter(ctx, b, d, spots, lamps, trees, GZ);
+  const stock = new Livestock();
+  buildQuarter(ctx, b, d, spots, lamps, trees, GZ, stock);
   d.span('paving_basalt', -SPAN / 2, -0.4, -GZ - 0.7, SPAN / 2, 0.05, GZ + 0.7, { collide: true });
 
   // ------------------------------------------------------------ gate block (tufa ashlar, travertine arch)
@@ -285,8 +286,8 @@ function capena(ctx: LandmarkContext) {
   const cartZ = -11.0, cartX = 1.0;
   const cy = walkAt(cartX, cartZ);
   const cart = d.at(cartX, cy, cartZ, Math.PI);
-  placeProp(cart, 'cart', 0, 0, 0, 0, { variant: 0, ground: groundIn(cart, walkAt) });
-  for (const s of [-1, 1]) ox(cart, s * 0.55, walkAt(cartX - s * 0.55, cartZ + 2.9) - cy, -2.9, s * 0.05, s > 0 ? 'wood_dark' : 'bark');
+  placeProp(cart, 'cart', 0, 0, 0, 0, { variant: CART_FOR.pair, ground: groundIn(cart, walkAt) });
+  stock.yoked(cart, 0.55, -3.25, groundIn(cart, walkAt));
   placeProp(d, 'amphora_stack', cartX + 3.2, walkAt(cartX + 3.2, cartZ - 3), cartZ - 3, 0.4, { variant: 1, ground: walkAt });
   placeProp(d, 'sack', cartX + 2.1, walkAt(cartX + 2.1, cartZ - 0.5), cartZ - 0.5, 0.2, { ground: walkAt });
   // The carter's lantern hung on the cart's side.
@@ -329,6 +330,7 @@ function capena(ctx: LandmarkContext) {
   spots.add('capena-castellum-outlet', 'shrine', cx0 - 2.2, walkAt(cx0 - 2.2, AZ), AZ, Math.PI / 2);
 
   const obj = b.build(ctx.lm.id);
+  stock.on(obj, 'capena');
   obj.add(drips.mesh);
   animateDrips(ctx.game, drips);
   requestLamps(ctx.game, landmarkToWorld(ctx), lamps);

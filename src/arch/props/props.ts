@@ -196,7 +196,12 @@ function spokedWheel(d: Draw, x: number, y: number, z: number, rad: number) {
   }
 }
 
-const cart: Builder = (d, r, v) => {
+/** A cart that has its animals before it: `variant: CART_FOR.pair + load`, with the pole up at the yoke, or `.mule`, with shafts. */
+export const CART_FOR = { pair: 100, mule: 200 } as const;
+
+/** Variant: the load (0 amphorae, 1 sacks, 2 empty), plus one of `CART_FOR`. */
+const cart: Builder = (d, r, variant) => {
+  const v = variant % 100, draught = Math.floor(variant / 100);
   const bedY = 0.95, bw = 1.3, bl = 2.1;
   solidWheel(d, -0.78, 0.55, 0.15, 0.55, 0.12);
   solidWheel(d, 0.78, 0.55, 0.15, 0.55, 0.12);
@@ -207,9 +212,14 @@ const cart: Builder = (d, r, v) => {
     for (const z of [-bl / 2 + 0.1, 0, bl / 2 - 0.1]) d.span('wood_dark', sx * bw / 2 - 0.05, bedY - 0.05, z - 0.04, sx * bw / 2 + 0.05, bedY + 0.36, z + 0.04, { shadow: false });
   }
   d.span('wood', -bw / 2, bedY, bl / 2 - 0.03, bw / 2, bedY + 0.25, bl / 2 + 0.03);
-  // Pole (temo) and yoke toward −z.
-  d.rod('wood_dark', V(0, bedY - 0.1, -bl / 2 + 0.3), V(0, 0.72, -bl / 2 - 2.3), 0.06, 6);
-  d.span('wood_dark', -0.7, 0.68, -bl / 2 - 2.25, 0.7, 0.8, -bl / 2 - 2.1);
+  // Pole (temo) toward −z, with the yoke lying across it; or up to the yoke on a pair's necks; or shafts to a mule's pad.
+  if (draught === 1) d.rod('wood_dark', V(0, bedY - 0.1, -bl / 2 + 0.3), V(0, 1.38, -4.06), 0.055, 6);
+  else if (draught === 2) {
+    for (const sx of [-0.33, 0.33]) d.rod('wood_dark', V(sx * 1.2, bedY - 0.06, -bl / 2 + 0.3), V(sx, 1.09, -3.05), 0.035, 6);
+  } else {
+    d.rod('wood_dark', V(0, bedY - 0.1, -bl / 2 + 0.3), V(0, 0.72, -bl / 2 - 2.3), 0.06, 6);
+    d.span('wood_dark', -0.7, 0.68, -bl / 2 - 2.25, 0.7, 0.8, -bl / 2 - 2.1);
+  }
   // Load.
   if (v === 0) {
     for (let i = 0; i < 6; i++) lyingAmphora(d, -0.42 + (i % 3) * 0.42, bedY + 0.15, -0.5 + Math.floor(i / 3) * 1.0, i % 2 === 1);
@@ -685,6 +695,7 @@ const STALLS = ['stall_fruit', 'stall_fish', 'stall_pottery', 'stall_cloth'] as 
 function resolve(kind: PropKind, rng?: Rng, variant?: number): [Exclude<PropKind, 'stall'>, number] {
   const k = kind === 'stall' ? (rng ? rng.pick(STALLS) : 'stall_fruit') : kind;
   const v = variant ?? (rng ? rng.int(0, PROP_VARIANTS - 1) : 0);
+  if (k === 'cart' && (v === CART_FOR.pair || v === CART_FOR.mule || v === CART_FOR.pair + 1 || v === CART_FOR.mule + 1)) return [k, v];
   return [k, ((v % PROP_VARIANTS) + PROP_VARIANTS) % PROP_VARIANTS];
 }
 

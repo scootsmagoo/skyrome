@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { HumanoidAvatar } from '../actors/avatar/HumanoidAvatar';
 import type { PropKind } from './crowd/roles';
-import { Quadruped } from './animals';
+import { COATS, Quadruped } from './animals';
 
 export { Quadruped };
 
@@ -291,7 +291,8 @@ export function makeWorkBlock(): THREE.Mesh {
 }
 
 /** A Roman heavy cart (plaustrum) loaded with amphorae or a marble block. Front is +Z. */
-export function makeCart(load: 'amphorae' | 'marble'): { group: THREE.Group; wheels: THREE.Object3D[]; lamp: THREE.Object3D } {
+/** A four-wheeled cart, +z forward; its shafts go up to the pad of a mule standing at z 3.1 (`unhitched`: down on the road). */
+export function makeCart(load: 'amphorae' | 'marble', unhitched = false): { group: THREE.Group; wheels: THREE.Object3D[]; lamp: THREE.Object3D } {
   const m = M();
   const group = new THREE.Group();
   const bed = mesh(geo('cartBed', () => new THREE.BoxGeometry(1.4, 0.12, 2.6)), m.wood);
@@ -316,8 +317,9 @@ export function makeCart(load: 'amphorae' | 'marble'): { group: THREE.Group; whe
     group.add(w);
   }
   for (const side of [-1, 1]) {
-    const shaft = mesh(geo('cartShaft', () => new THREE.BoxGeometry(0.07, 0.07, 2.0)), m.wood);
-    shaft.position.set(side * 0.35, 0.75, 2.2);
+    const shaft = mesh(geo('cartShaft', () => new THREE.CylinderGeometry(0.03, 0.045, 2.3, 7).rotateX(Math.PI / 2)), m.wood);
+    shaft.position.set(side * 0.34, unhitched ? 0.36 : 0.91, 2.33);
+    shaft.rotation.set(unhitched ? 0.27 : -0.14, side * -0.02, 0);
     group.add(shaft);
   }
   if (load === 'marble') {
@@ -453,11 +455,10 @@ export function makeTable(): THREE.Group {
 
 /** A cart parked at a stand: the loaded plaustrum with its shafts down and the mule unhitched beside it. */
 export function makeParkedCart(load: 'amphorae' | 'marble'): { group: THREE.Group; mule: Quadruped; lamp: THREE.Object3D } {
-  const c = makeCart(load);
+  const c = makeCart(load, true);
   const mule = new Quadruped('mule');
   mule.root.position.set(1.7, 0, 1.6);
   mule.root.rotation.y = 0.5;
-  mule.animate(0, 0);
   c.group.add(mule.root);
   return { group: c.group, mule, lamp: c.lamp };
 }
@@ -616,8 +617,7 @@ export function makeMill(): { group: THREE.Group; animate: (dt: number) => void 
   const arm = mesh(geo('millArm', () => new THREE.BoxGeometry(2.4, 0.08, 0.08)), m.woodDark);
   arm.position.y = 0.88;
   rotor.add(stone, arm);
-  const donkey = new Quadruped('mule');
-  donkey.root.scale.setScalar(0.82);
+  const donkey = new Quadruped('mule', { coat: COATS.donkey[0], size: 0.82 });
   donkey.root.position.set(1.35, 0, 0);
   donkey.root.rotation.y = Math.PI;
   rotor.add(donkey.root);
@@ -625,7 +625,6 @@ export function makeMill(): { group: THREE.Group; animate: (dt: number) => void 
   // A donkey's slow plod: about a turn every 9 seconds.
   const animate = (dt: number) => {
     rotor.rotation.y += dt * 0.7;
-    donkey.animate(dt, 0.9);
   };
   animate(0);
   return { group, animate };

@@ -39,7 +39,7 @@ export interface CartHost {
 
 export class Cart {
   readonly group: THREE.Group;
-  readonly mule = new Quadruped('mule');
+  readonly mule: Quadruped;
   private wheels: THREE.Object3D[];
   private body: RAPIER.RigidBody;
   heading = 0;
@@ -63,6 +63,7 @@ export class Cart {
     const c = makeCart(load);
     this.group = c.group;
     this.wheels = c.wheels;
+    this.mule = new Quadruped('mule', { coat: Math.floor(host.rand() * 4), ground: (x, z) => host.floorY(x, z) });
     this.mule.root.position.set(0, 0, 3.1);
     this.group.add(this.mule.root);
     const p0 = path[0];
@@ -129,7 +130,6 @@ export class Cart {
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.heading;
     for (const w of this.wheels) w.rotation.x += step / 0.5;
-    this.mule.animate(dt, this.speed);
     tmpT.x = this.pos.x;
     tmpT.y = this.pos.y + 0.9;
     tmpT.z = this.pos.z;

@@ -25,6 +25,8 @@ export interface AnimalOptions {
   ground?: (x: number, z: number) => number | null;
   /** Head down, feeding. */
   feeding?: boolean;
+  /** Lying on its belly (a dog: asleep). */
+  lying?: boolean;
 }
 
 /** Distances (m, × the tier's lodScale) at which the coarser shapes take over, and how often each level moves (s). */
@@ -38,6 +40,27 @@ export const animalClock = {
 };
 
 let made = 0;
+
+/** The animals drawn (or casting a shadow) of late: nobody has to tell us when one is taken out of the world. */
+const seen = new Set<Quadruped>();
+let sweepAt = 0;
+function sweep(now: number) {
+  if (now < sweepAt) return;
+  sweepAt = now + 2;
+  for (const q of seen) if (now - q.seenAt > 30) q.release();
+}
+
+/** The nearest animal of a kind to a place in the world, among those in sight (or just out of it). */
+export function animalNear(kind: AnimalKind, at: THREE.Vector3Like, reach = 3): Quadruped | null {
+  let best: Quadruped | null = null;
+  for (const q of seen) {
+    if (q.kind !== kind) continue;
+    const e = q.root.matrixWorld.elements;
+    const d = Math.hypot(e[12] - at.x, e[14] - at.z);
+    if (d < reach) ((reach = d), (best = q));
+  }
+  return best;
+}
 const bonesOf = new Map<number, { bones: THREE.Bone[]; inverses: THREE.Matrix4[] }>();
 
 /** three.js wants a Skeleton; its bones never move (the pose writes the matrices), so all animals of a kind share them. */
@@ -74,6 +97,8 @@ export class Quadruped {
   private level = -1;
   private distance = 0;
   private last = -1;
+  /** When it was last about to be drawn. */
+  seenAt = 0;
   private wants: ((p: AnimalPose) => void)[] = [];
   private gone = false;
 
@@ -88,6 +113,7 @@ export class Quadruped {
     this.harness = o.harness ?? kind === 'mule';
     this.ground = o.ground;
     if (o.feeding) this.feed(true);
+    if (o.lying) this.withPose((p) => (p.lying = true));
     this.root.name = `animal:${kind}`;
     const mesh = (this.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), coatMaterial()));
     mesh.name = `animal:${kind}`;
@@ -104,8 +130,6 @@ export class Quadruped {
     // Nobody finds these by a ray, and the shared bones have no places to answer with.
     mesh.raycast = () => {};
     this.root.add(mesh, this.mouth, this.neck);
-    this.root.addEventListener('added', () => !this.gone && trackShadowProxy(mesh));
-    this.root.addEventListener('removed', () => this.release());
     void animalAsset(kind).then((a) => a && !this.gone && this.dress(a));
   }
 
@@ -140,6 +164,14 @@ export class Quadruped {
     const pose = this.pose;
     if (!pose) return false;
     const now = animalClock.now();
+    if (!first) {
+      this.seenAt = now;
+      if (!seen.has(this)) {
+        seen.add(this);
+        trackShadowProxy(this.mesh);
+      }
+      sweep(now);
+    }
     // Nearer than its threshold less a little, or further than it and a little: no flicker between two shapes.
     const d = this.distance / lodScale.value;
     let l = this.level;
@@ -180,11 +212,6 @@ export class Quadruped {
     else this.wants.push(f);
   }
 
-  /**
-   * Kept for those who drove the old animal frame by frame. It now sees for itself how fast it is moved; nothing to do.
-   */
-  animate(_dt: number, _speed: number) {}
-
   /** Head down to feed from the ground, or up again. */
   feed(on: boolean) {
     this.withPose((p) => (p.feeding = on));
@@ -200,7 +227,9 @@ export class Quadruped {
     this.withPose((p) => p.chew(seconds));
   }
 
-  private release() {
+  /** Out of sight: nothing of it is kept anywhere. */
+  release() {
+    seen.delete(this);
     untrackShadowProxy(this.mesh);
     // The texture comes back by itself should the animal be drawn again.
     (this.mesh.skeleton as THREE.Skeleton | undefined)?.boneTexture?.dispose();

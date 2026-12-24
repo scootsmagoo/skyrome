@@ -83,7 +83,7 @@ export function decodeAnimal(b: Uint8Array): AnimalAsset {
   };
   const [lo, hi] = head.box;
   const centre = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
-  const levels = head.lods.map((l): AnimalLevel => {
+  const levels = head.lods.map((l, level): AnimalLevel => {
     const pos = new Float32Array(l.v * 3);
     const nrm = new Int8Array(l.v * 4);
     const uv = new Int16Array(l.v * 2);
@@ -111,7 +111,8 @@ export function decodeAnimal(b: Uint8Array): AnimalAsset {
       skinWeight: new THREE.BufferAttribute(weight, 4, true),
     };
     const index = new THREE.BufferAttribute(idx, 1);
-    for (const a of [...Object.values(attrs), index]) a.onUpload(freeArray);
+    // The coarsest shape stays readable: herds pose it once and draw it many times (Herd.ts).
+    if (level < head.lods.length - 1) for (const a of [...Object.values(attrs), index]) a.onUpload(freeArray);
     const geo = (count: number) => {
       const g = new THREE.BufferGeometry();
       for (const [k, a] of Object.entries(attrs)) g.setAttribute(k, a);

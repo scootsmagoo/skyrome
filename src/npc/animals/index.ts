@@ -1,3 +1,4 @@
-export { Quadruped, animalClock, type AnimalOptions } from './Quadruped';
+export { Quadruped, animalClock, animalNear, type AnimalOptions } from './Quadruped';
+export { Herd, type HerdAnimal } from './Herd';
 export { type AnimalKind } from './asset';
-export { setCoatDetail } from './coat';
+export { COATS, setCoatDetail } from './coat';

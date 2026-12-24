@@ -42,7 +42,7 @@ const NEAR = 150;
 type Mode = 'pack' | 'follow';
 
 interface DogRt {
-  body: { root: THREE.Group; animate(dt: number, speed: number): void; dispose(): void };
+  body: { root: THREE.Group; dispose(): void };
   hilara: boolean;
   tx: number;
   tz: number;
@@ -154,14 +154,12 @@ class Pack implements System {
       this.busy = false;
       if (this.built || !g_scene(this.game)) return;
       const make = (hilara: boolean, i: number) => {
-        const body = new Quadruped('dog');
-        const s = hilara ? 1.6 : 0.95 + 0.1 * (i % 3);
-        body.root.scale.setScalar(s);
+        const size = hilara ? 1.5 : 0.95 + 0.1 * (i % 3);
+        const body = new Quadruped('dog', { size, coat: hilara ? 1 : [0, 2, 3][i % 3] });
         if (hilara) {
           const bulla = new THREE.Mesh(BULLA_GEO(), BULLA_MAT());
-          bulla.position.set(0, 0.5, 0.31);
           bulla.castShadow = false;
-          body.root.add(bulla);
+          body.neck.add(bulla);
         }
         const a = this.rnd() * Math.PI * 2;
         const r = hilara && !onlyHilara ? 2 : 1 + this.rnd() * 5;
@@ -285,7 +283,6 @@ class Pack implements System {
         }
       }
     }
-    d.body.animate(dt, speed);
   }
 
   /** Plan the walk to the player (about once a second; a failing search waits longer). */
