@@ -315,14 +315,15 @@ export class LightPool implements System {
     }
   }
 
-  /** Light that falls on a point now from every flame but `except` (intensity over distance squared; no shadows, no flicker). */
-  at(p: THREE.Vector3Like, except?: LightHandle | null): number {
+  /** Light that falls on a point now from every flame but `except` (intensity over distance squared; no shadows, no flicker); on the side that faces `n` when it is given (unit). */
+  at(p: THREE.Vector3Like, except?: LightHandle | null, n?: THREE.Vector3Like): number {
     let sum = 0;
     for (const e of this.entries) {
       if (e.id === except?.id || e.level <= 0) continue;
       const d2 = (e.position.x - p.x) ** 2 + (e.position.y - p.y) ** 2 + (e.position.z - p.z) ** 2;
       if (d2 >= e.distance * e.distance) continue;
-      sum += ((e.intensity * e.level * e.dayL) / Math.max(d2, 0.05)) * (1 - (d2 / (e.distance * e.distance)) ** 2) ** 2;
+      const face = n ? Math.max(0, ((e.position.x - p.x) * n.x + (e.position.y - p.y) * n.y + (e.position.z - p.z) * n.z) / Math.sqrt(d2 || 1)) : 1;
+      sum += face * ((e.intensity * e.level * e.dayL) / Math.max(d2, 0.05)) * (1 - (d2 / (e.distance * e.distance)) ** 2) ** 2;
     }
     return sum;
   }

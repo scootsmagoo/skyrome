@@ -1007,7 +1007,9 @@ export function syncMusHideout(game: Game) {
   const hasG = !!loc.get(GEMELLUS_HIDEOUT.id);
   if (hiding && !hasG) loc.add(GEMELLUS_HIDEOUT);
   else if (!hiding && hasG) loc.remove?.(GEMELLUS_HIDEOUT.id);
-  seatGemellus(game, hiding);
+  // He has a page to finish: he stays on his stool until Gratus has been told, and never gets up in the middle of a talk.
+  const busy = !!m3?.running && m3.stage === 'warn';
+  seatGemellus(game, hiding || busy || game.dialogue?.view?.npcId === 'npc-gemellus');
 }
 
 /**
@@ -1102,6 +1104,9 @@ export function installContent(game: Game): ContentService {
       ev.on('save:loaded', () => syncMusHideout(game)),
       ev.on('flag:changed', (e) => {
         if (e.name === 'hideout-known' || e.name === 'mus-fate') syncMusHideout(game);
+      }),
+      ev.on('dialogue:ended', (e) => {
+        if (e.npcId === 'npc-gemellus') syncMusHideout(game);
       }),
       ev.on('quest:stage', (e) => {
         if (e.questId === 'mq-02-tabella' || e.questId === 'mq-03-lemuria' || e.questId === 'mq-07-aurum') syncMusHideout(game);

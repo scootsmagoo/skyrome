@@ -424,7 +424,8 @@ export class TalkCamera implements System {
     if (!this.lamp) return;
     const dark = clamp(sky?.lampFactor ?? 1, 0, 1);
     const want = sky?.indoor ? night : (this.shaded ? day : 0) * (1 - dark) + night * dark;
-    const lit = want - (lights.at?.(at, this.lamp) ?? 0);
+    // What falls on the side of them that is seen.
+    const lit = want - (lights.at?.(at, this.lamp, other.set(from.x - at.x, from.y - at.y, from.z - at.z).normalize()) ?? 0);
     this.lamp.setEnabled(lit > 0.05);
     if (lit <= 0.05) return;
     dir.set(from.x - at.x, 0, from.z - at.z).normalize();

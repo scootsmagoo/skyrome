@@ -44,6 +44,8 @@ describe('light pool handles', () => {
     run(pool, 0.1);
     expect(pool.at({ x: 0, y: 0, z: 0 }, mine)).toBeCloseTo(2, 2);
     expect(pool.at({ x: 0, y: 0, z: 0 })).toBeGreaterThan(6);
+    // A lamp behind somebody's back does nothing for the face.
+    expect(pool.at({ x: 0, y: 0, z: 0 }, mine, { x: -1, y: 0, z: 0 })).toBe(0);
     expect(pool.at({ x: 0, y: 0, z: 500 })).toBe(0);
   });
   it('a removed handle never writes into another light’s glow slot', () => {

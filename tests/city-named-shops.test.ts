@@ -5,6 +5,7 @@ import { NAMED_SHOPS } from '../src/world/city/data';
 import { fillUnits } from '../src/world/city/fill';
 import { layoutBlock } from '../src/world/city/massing';
 import { CONTENT_LOCATIONS } from '../src/content/places';
+import { syncMusHideout } from '../src/content/install';
 import { gameFixture } from './city.fixture';
 
 describe('named shops', () => {
@@ -24,4 +25,24 @@ describe('named shops', () => {
       const loc = CONTENT_LOCATIONS.find((l) => l.id === s.id)!;
       expect(Math.hypot(door.position.x - loc.position.x, door.position.z - loc.position.z)).toBeLessThan(1);
     }, 60_000);
+});
+
+describe('Gemellus on his stool', () => {
+  it('sits there while he hides, through the talk that ends it, and until Gratus has been told', () => {
+    let stage = 'gemellus';
+    const placed: string[] = [];
+    const game = {
+      locations: { get: () => null, add() {}, remove() {} },
+      quests: { flags: new Map(), status: (id: string) => (id === 'mq-03-lemuria' ? { running: stage !== 'done', stage } : null) },
+      population: { stage: (id: string, _x: number, _z: number, _h: number, loop: string) => !!placed.push(`${id} ${loop}`), unstage: (id: string) => placed.push(`${id} up`) },
+      dialogue: { view: null as { npcId: string } | null },
+    };
+    const now = (s: string) => ((stage = s), syncMusHideout(game as never), placed.at(-1));
+    expect(now('gemellus')).toBe('npc-gemellus sit');
+    expect(now('warn')).toBe('npc-gemellus sit');
+    game.dialogue.view = { npcId: 'npc-gemellus' };
+    expect(now('done')).toBe('npc-gemellus sit');
+    game.dialogue.view = null;
+    expect(now('done')).toBe('npc-gemellus up');
+  });
 });
