@@ -246,6 +246,10 @@ export interface CityPlan {
   cliffEnds?: Pt[];
   /** How far (m) the drawn terrain lies under `heightAt` (9 cm under the atlas roads and the pads, terrainMaterial.ts), or null. */
   drop?: ((x: number, z: number) => number) | null;
+  /** Open cells spoken for: the ground of the story's places and what the landmarks stand outside their walls. */
+  kept?: ReadonlySet<number>;
+  /** What is on the open ground between the blocks (commons.ts), once it has been planned. */
+  commons?: import('./commons').Commons;
   stats: Record<string, number>;
 }
 
@@ -1176,7 +1180,27 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
   stats.builtBlocks = blocks.filter((b) => b.kind === 'built').length;
   stats.totalMs = now() - t0;
   lab = mark = depthGrid = bfsQueue = new Int32Array(0);
-  return { grid: g, hy, region, roads, streets, blocks, piazzas, walls, gates, aqueducts, bridges: (atlas.BRIDGES ?? []).map((b) => ({ id: b.id, a: g2(b.a), b: g2(b.b), width: Math.max(3, b.width * S) })), plazas, detailBounds, detailRects, inDetail, mergeCell, landmarkCategory: atlas.LANDMARKS.map((l) => l.category), landmarkPolys: lmPolys.filter((l) => l.solid).map((l) => ({ index: l.index, id: l.lm.id, category: l.lm.category, poly: l.poly })), corridor: (x, z) => corridorAt(x, z).w > 0.5, roadDetours, ground: groundGrid(hm), retaining: retainingOf(hm), cliffEnds, drop: drawnDrop(hm, roads), stats };
+  // The flights of steps in the steep vici, where the blocks left their ground open.
+  stats.streetFlights = 0;
+  for (const f of trim.flights) {
+    const cells = new Set<number>();
+    let open = true;
+    for (let i = 0; i + 1 < f.points.length && open; i++) {
+      const [ax, az] = f.points[i], [bx, bz] = f.points[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L);
+      for (let k = 0; k <= n && open; k++) for (const s of [-f.width / 2, 0, f.width / 2]) {
+        const ix = g.ix(ax + ((bx - ax) * k) / n - ((bz - az) / L) * s), iz = g.iz(az + ((bz - az) * k) / n + ((bx - ax) / L) * s), c = iz * g.nx + ix;
+        const cls = g.inside(ix, iz) ? g.cls[c] : K.OUTSIDE;
+        if (cls === K.FREE || cls === K.SCRAP || cls === K.STEEP) cells.add(c);
+        else if (cls !== K.STREET && cls !== K.ROAD && cls !== K.PIAZZA) { open = false; break; }
+      }
+    }
+    if (!open) continue;
+    const index = streets.length;
+    streets.push({ ...f, id: `st${index}`, index });
+    for (const c of cells) { g.cls[c] = K.STREET; g.owner[c] = index; }
+    stats.streetFlights++;
+  }
+  return { grid: g, hy, region, roads, streets, blocks, piazzas, walls, gates, aqueducts, bridges: (atlas.BRIDGES ?? []).map((b) => ({ id: b.id, a: g2(b.a), b: g2(b.b), width: Math.max(3, b.width * S) })), plazas, detailBounds, detailRects, inDetail, mergeCell, landmarkCategory: atlas.LANDMARKS.map((l) => l.category), landmarkPolys: lmPolys.filter((l) => l.solid).map((l) => ({ index: l.index, id: l.lm.id, category: l.lm.category, poly: l.poly })), corridor: (x, z) => corridorAt(x, z).w > 0.5, roadDetours, ground: groundGrid(hm), retaining: retainingOf(hm), cliffEnds, drop: drawnDrop(hm, roads), kept: new Set([...outworkOf.keys(), ...squareOf.keys()]), stats };
 }
 
 /** The heightmap's retaining runs (GROUND's `features.retaining`, terrain v2), or none. */
@@ -1302,16 +1326,20 @@ export const STREET_MAX_GRADE = 0.44;
 export const STREET_MAX_GROUND_DEG = 35;
 /** Pieces of a cut street shorter than this (m) are dropped. */
 const STREET_MIN_PIECE = 6;
+/** The steepest flight of steps in a street (a riser of 17 cm on a tread of 27), and the longest (m). */
+const FLIGHT_MAX_GRADE = 0.64, FLIGHT_MAX_LENGTH = 32;
 
 /**
  * Cuts every minor street where it would climb too steeply: wherever its grade over 4 m (sampled
  * every metre, as the grades audit does) passes STREET_MAX_GRADE or the ground under it is steeper
  * than STREET_MAX_GROUND_DEG, the street ends; what is left on either side stays a street (the
  * first piece keeps the street's id, the others are added at the end), pieces under
- * STREET_MIN_PIECE are dropped. Mutates `streets`.
+ * STREET_MIN_PIECE are dropped. Where steps can climb what was cut out it offers a flight (`flights`: a street of its own,
+ * every segment of it steps), for planCity to lay if the ground is still open when the blocks are done. Mutates `streets`.
  */
-export function trimSteepStreets(streets: PlanStreet[], H: (x: number, z: number) => number, maxGrade = STREET_MAX_GRADE, maxGroundDeg = STREET_MAX_GROUND_DEG): { cut: number; dropped: number; metres: number; ends: Pt[] } {
+export function trimSteepStreets(streets: PlanStreet[], H: (x: number, z: number) => number, maxGrade = STREET_MAX_GRADE, maxGroundDeg = STREET_MAX_GROUND_DEG): { cut: number; dropped: number; metres: number; ends: Pt[]; flights: PlanStreet[] } {
   const ends: Pt[] = [];
+  const stairs: PlanStreet[] = [];
   const groundTan = Math.tan((maxGroundDeg * Math.PI) / 180);
   let cut = 0, dropped = 0, metres = 0;
   const n0 = streets.length;
@@ -1397,10 +1425,26 @@ export function trimSteepStreets(streets: PlanStreet[], H: (x: number, z: number
       st.steps = [false];
       continue;
     }
+    // A flight up what lies between: segments of about three metres on the ground, none steeper than FLIGHT_MAX_GRADE.
+    const flight = (s0: number, s1: number): void => {
+      if (s1 - s0 > FLIGHT_MAX_LENGTH || s1 - s0 < 1.5) return;
+      const m = Math.max(1, Math.round((s1 - s0) / 3)), p = Array.from({ length: m + 1 }, (_, i) => { const q = slice(s0 + ((s1 - s0) * i) / m, acc); return q[0]; });
+      for (let i = 0; i < m; i++) {
+        const [ax, az] = p[i], [bx, bz] = p[i + 1], L = Math.hypot(bx - ax, bz - az);
+        if (L < 0.5 || Math.abs(H(bx, bz) - H(ax, az)) / L > FLIGHT_MAX_GRADE) return;
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2, nx = (-(bz - az) / L) * 1.5, nz = ((bx - ax) / L) * 1.5;
+        if (Math.abs(H(mx + nx, mz + nz) - H(mx - nx, mz - nz)) / 3 > 0.38) return;
+        // (the ground may not stand out of the middle of a flight, nor fall away under it)
+        if (Math.abs(H(mx, mz) - (H(ax, az) + H(bx, bz)) / 2) > 0.45) return;
+      }
+      stairs.push({ ...st, kind: 'lane', width: Math.min(st.width, 3.4), points: p, steps: p.slice(1).map(() => true) });
+    };
     keep.forEach(([s0, s1], k) => {
       const p = slice(s0, s1);
       if (s0 > 1e-6) ends.push(p[0]);
       if (s1 < acc - 1e-6) ends.push(p[p.length - 1]);
+      if (k === 0) flight(0, s0);
+      flight(s1, keep[k + 1]?.[0] ?? acc);
       if (k === 0) {
         st.points = p;
         st.steps = p.slice(1).map(() => false);
@@ -1410,7 +1454,7 @@ export function trimSteepStreets(streets: PlanStreet[], H: (x: number, z: number
       }
     });
   }
-  return { cut, dropped, metres, ends };
+  return { cut, dropped, metres, ends, flights: stairs };
 }
 
 // ---------------------------------------------------------------- small geometry

@@ -13,7 +13,8 @@ const leafBase = mergeVertices(new THREE.IcosahedronGeometry(1, 0).deleteAttribu
 /** Cheaper lumps for long hedges (8 triangles instead of 20). */
 const leafBaseLow = mergeVertices(new THREE.OctahedronGeometry(1, 0).deleteAttribute('normal').deleteAttribute('uv'));
 
-function leafClump(x: number, y: number, z: number, sx: number, sy: number, sz: number, seed: number, low = false): THREE.BufferGeometry {
+/** One leafy lump: 20 triangles, or 8 (`low`). */
+export function leafClump(x: number, y: number, z: number, sx: number, sy: number, sz: number, seed: number, low = false): THREE.BufferGeometry {
   const g = (low ? leafBaseLow : leafBase).clone();
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {

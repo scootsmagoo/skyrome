@@ -766,7 +766,10 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
 
   // ---- minor streets (each stops where it reaches a road or a piazza: drawn over them, its own
   // surface and cobbled edges would show through theirs in patches)
-  for (const st of plan.streets) {
+  const joins = streetJoins(plan);
+  for (const st0 of joins.order) {
+    const join = joins.of.get(st0.index);
+    const st = join ? { ...st0, points: join.points, steps: join.steps } : st0;
     const L = lineLength(st.points);
     const stCuts: [number, number][] = [];
     {
@@ -783,6 +786,9 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
         }
       }
       if (c0 >= 0) stCuts.push([c0, L + 1]);
+      // (an end that runs on into a road goes all the way: the road's own edge cuts it)
+      if (join?.tuckStart && stCuts.length && stCuts[0][0] <= 0.5 && stCuts[0][1] < join.tuckStart + 6) stCuts.shift();
+      if (join?.tuckEnd && stCuts.length && stCuts[stCuts.length - 1][1] > L && stCuts[stCuts.length - 1][0] > L - join.tuckEnd - 6) stCuts.pop();
     }
     // Runs of steps / no steps along the segments.
     let acc = 0;
@@ -819,6 +825,9 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           const mid = pts[Math.floor(pts.length / 2)];
           const capStart = k2 === 0 || !pieceBuilt(st.points, pieces[k2 - 1]), capEnd = k2 === pieces.length - 1 || !pieceBuilt(st.points, pieces[k2 + 1]);
           const spec = minorPieceSpec(st, pts, capStart, capEnd, {});
+          if (join && p0 < 0.01) spec.tuckStart = join.tuckStart;
+          if (join && p1 > L - 0.01) spec.tuckEnd = join.tuckEnd;
+          if (st.kind === 'vicus') spec.dips = (joins.dips.get(st0.index) ?? []).map((m) => ({ ...m, s: m.s + (join?.pre ?? 0) - p0 })).filter((m) => m.s > -m.w && m.s < p1 - p0 + m.w);
           // An alley of trodden earth is the ground itself (townGround): a sheet of its own showed as a carpet
           // with a hard edge. The streets it opens on run down to it as to any bare ground.
           if (spec.roadMaterial === 'dirt') return;
@@ -1100,7 +1109,7 @@ export function cartGround(plan: CityPlan, H: HeightFn, x: number, z: number, t:
   let lo = Infinity, hi = -Infinity;
   for (const [a, c] of [[0, 0], [1.6, 0.9], [1.6, -0.9], [-1.6, 0.9], [-1.6, -0.9]]) {
     const px = x + t[0] * a + n[0] * c, pz = z + t[1] * a + n[1] * c;
-    if (!CART_GROUND.has(plan.grid.at(px, pz))) return false;
+    if (!CART_GROUND.has(plan.grid.at(px, pz)) || plan.commons?.taken[plan.grid.index(px, pz)]) return false;
     const y = H(px, pz);
     lo = Math.min(lo, y);
     hi = Math.max(hi, y);
@@ -1263,6 +1272,8 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   };
   for (let iz = 1; iz < g.nz - 1; iz++) for (let i = iz * nx + 1; i < (iz + 1) * nx - 1; i++) pull(i, i - 1, i - nx, i - nx - 1, i - nx + 1);
   for (let iz = g.nz - 2; iz > 0; iz--) for (let i = (iz + 1) * nx - 2; i > iz * nx; i--) pull(i, i + 1, i + nx, i + nx + 1, i + nx - 1);
+  // The open ground between the blocks: bare on its ways, weeds beside them (commons.ts).
+  for (const [i, w] of plan.commons?.worn ?? []) mark[i] = Math.min(mark[i], w);
   const low = 1 - VERGE_FALL * VERGE;
   return (x, z) => {
     const i = g.index(x, z);
@@ -1332,6 +1343,90 @@ export function streetMouths(plan: CityPlan): Map<number, { s: number; side: -1 
     }
   }
   return out;
+}
+
+export interface StreetJoins {
+  /** The minor streets in the order they are laid: a street after the one it runs into, which so keeps the place. */
+  order: PlanStreet[];
+  /** Streets drawn on at an end, to the middle of the street or road they run into. `pre`: how much was put before the first point. */
+  of: Map<number, { points: Vec2[]; steps: boolean[]; pre: number; tuckStart: number; tuckEnd: number }>;
+  /** Dropped kerbs of the vici, by street index, along the plan's own points. */
+  dips: Map<number, { s: number; side: -1 | 1; w: number }[]>;
+}
+
+/** How far (m) short of another street's edge an end may stop and still be meant for it. */
+const JOIN_REACH = 4;
+
+/**
+ * Where the minor streets run into one another and into the roads. The plan ends a street at the raster's edge of the
+ * one it meets, square across its own line: a wedge of bare earth lay in the mouth, and the other street's kerb ran on
+ * across it. Here the end goes on to the other's middle (its paving cuts it where it begins) and that street's kerb is down.
+ */
+export function streetJoins(plan: CityPlan): StreetJoins {
+  const g = plan.grid;
+  const of: StreetJoins['of'] = new Map(), dips: StreetJoins['dips'] = new Map(), into = new Map<number, number[]>();
+  // (a flight of steps is met end to end by the pieces it joins)
+  const lines = plan.streets.filter((s) => s.kind !== 'alley' && s.points.length >= 2 && !s.steps.every(Boolean));
+  const box = new Map([...lines, ...plan.roads].map((l) => [l.points as readonly Vec2[], bounds(l.points as Vec2[])]));
+  for (const st of lines) {
+    const n = st.points.length, add: (Vec2 | null)[] = [null, null], tuck = [0, 0];
+    for (const e of [0, 1]) {
+      if (st.steps[e ? n - 2 : 0]) continue;
+      const p = st.points[e ? n - 1 : 0] as Vec2, q = st.points[e ? n - 2 : 1] as Vec2, t = unitV(p, q); // (out of the end)
+      const seen: { d: number; half: number; near: ReturnType<typeof nearestOnPolyline>; pts: readonly Vec2[]; street: PlanStreet | null }[] = [];
+      const see = (pts: readonly Vec2[], half: number, street: PlanStreet | null) => {
+        const b = box.get(pts)!, r = half + JOIN_REACH;
+        if (p[0] < b.minX - r || p[0] > b.maxX + r || p[1] < b.minZ - r || p[1] > b.maxZ + r) return;
+        const near = nearestOnPolyline(p, pts), d = near.d - half;
+        if (d <= JOIN_REACH) seen.push({ d, half, near, pts, street });
+      };
+      for (const r of plan.roads) if (r.style === 'paved') see(r.points as Vec2[], r.half, null);
+      for (const o of lines) if (o !== st) see(o.points as Vec2[], o.width / 2, o);
+      if (!seen.length) continue;
+      const { near, half, pts, street, d } = seen.sort((a, b) => a.d - b.d)[0];
+      const a = pts[near.seg], b = pts[near.seg + 1], dir = unitV(b as Vec2, a as Vec2);
+      const sin = Math.abs(t[0] * dir[1] - t[1] * dir[0]);
+      const total = lineLength(pts), inner = near.s > 1.5 && near.s < total - 1.5;
+      // Alongside it, or past its end: not a mouth.
+      if (sin < 0.35) continue;
+      const to: Vec2 = [near.p[0] - p[0], near.p[1] - p[1]];
+      if (d > 0 && (to[0] * t[0] + to[1] * t[1]) / (near.d || 1) < 0.45) continue;
+      if (near.d > 0.3) {
+        // Straight on to its middle line, or to the nearest point where that is much further.
+        const c = (to[0] * dir[1] - to[1] * dir[0]) / (t[0] * dir[1] - t[1] * dir[0]);
+        const on: Vec2 = c > 0 && c < near.d * 1.9 ? [p[0] + t[0] * c, p[1] + t[1] * c] : near.p;
+        const l = Math.hypot(on[0] - p[0], on[1] - p[1]);
+        let clear = l > 0.2;
+        for (let k = 0; clear && k <= l; k += 0.7) {
+          const x = p[0] + ((on[0] - p[0]) * k) / l, z = p[1] + ((on[1] - p[1]) * k) / l, i = g.index(x, z);
+          if (i < 0 || g.cls[i] === K.LANDMARK || g.cls[i] === K.WATER || (g.cls[i] === K.FREE && plan.blocks[g.owner[i] - 2_000_000]?.kind === 'built')) clear = false;
+        }
+        if (clear) add[e] = on;
+      }
+      tuck[e] = half / Math.max(0.5, sin);
+      if (street && inner) {
+        into.set(st.index, [...(into.get(st.index) ?? []), street.index]);
+        if (street.kind === 'vicus') {
+          const side = (p[0] - q[0]) * -dir[1] + (p[1] - q[1]) * dir[0] < 0 ? 1 : -1; // it comes from the side it points away from
+          dips.set(street.index, [...(dips.get(street.index) ?? []), { s: near.s, side, w: Math.max(2.4, st.width - 0.6) / Math.max(0.6, sin) }]);
+        }
+      }
+    }
+    if (!tuck[0] && !tuck[1]) continue;
+    const points = [...(add[0] ? [add[0]] : []), ...(st.points as Vec2[]), ...(add[1] ? [add[1]] : [])];
+    const pre = add[0] ? Math.hypot(add[0][0] - st.points[0][0], add[0][1] - st.points[0][1]) : 0;
+    of.set(st.index, { points, steps: [...(add[0] ? [false] : []), ...st.steps, ...(add[1] ? [false] : [])], pre, tuckStart: tuck[0], tuckEnd: tuck[1] });
+  }
+  // The street run into first.
+  const byIndex = new Map(plan.streets.map((s) => [s.index, s])), done = new Set<number>(), order: PlanStreet[] = [];
+  const lay = (s: PlanStreet) => {
+    if (done.has(s.index)) return;
+    done.add(s.index);
+    for (const i of into.get(s.index) ?? []) lay(byIndex.get(i)!);
+    order.push(s);
+  };
+  plan.streets.forEach(lay);
+  return { order, of, dips };
 }
 
 /** Does a road piece run across paving (most points just beyond its edges on a square, a monument or its margin)? */

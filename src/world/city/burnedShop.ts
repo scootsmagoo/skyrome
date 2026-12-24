@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import { Draw } from '../../arch/fabric/draw';
+import { sootRun } from '../../arch/fabric/stains';
 import { groundIn, placeProp } from '../../arch/props/props';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { MaterialId } from '../../gfx/materialIds';
@@ -40,9 +41,9 @@ const along = (p: Profile, s: number) => {
 /**
  * A wall the fire has left, along +x of `f` from 0 to `len`, its faces at z = ±TH/2: the top broken off in steps of a few
  * courses, bare brick where the plaster went with it, plaster below and black above the line the smoke stood at (`soot`, a
- * height for the face at −z and one for the other; it licks up and down along the wall).
+ * height for the face at −z and one for the other), with the soot thinning out in runs below it.
  */
-function brokenWall(f: Draw, len: number, top: Profile, plaster: MaterialId, soot: readonly [number, number], rng: Rng) {
+export function brokenWall(f: Draw, len: number, top: Profile, plaster: MaterialId, soot: readonly [number, number], rng: Rng) {
   const n = Math.max(2, Math.round(len / 0.42)), w = len / n;
   const h: number[] = [];
   for (let i = 0; i < n; i++) h.push(Math.max(0.35, Math.round((along(top, (i + 0.5) * w) + rng.range(-0.22, 0.22)) / 0.17) * 0.17));
@@ -58,13 +59,19 @@ function brokenWall(f: Draw, len: number, top: Profile, plaster: MaterialId, soo
     const line: number[] = [], edge: number[] = [];
     for (let i = 0; i <= n; i++) {
       const t = Math.min(h[Math.max(0, i - 1)], h[Math.min(n - 1, i)]);
-      line.push(soot[side] + rng.range(-0.28, 0.34) + 0.22 * Math.sin(i * 1.7 + side));
-      edge.push(Math.max(0.2, t - (rng.chance(0.3) ? rng.range(0.35, 0.8) : rng.range(0.08, 0.3))));
+      line.push(soot[side] + 0.16 * Math.sin(i * 0.55 + side * 2) + 0.1 * Math.sin(i * 1.31 + 1) + rng.range(-0.04, 0.04));
+      edge.push(Math.max(0.2, t - 0.2 - 0.14 * Math.sin(i * 0.8 + side) - rng.range(0, 0.12)));
     }
     for (let i = 0; i < n; i++) {
       const xa = i * w, xb = xa + w, a = Math.min(line[i], edge[i]), b = Math.min(line[i + 1], edge[i + 1]);
       quad(plaster, z, xa, xb, FOOT, FOOT, a, b);
       quad('plaster_dark', z, xa, xb, a, b, edge[i], edge[i + 1]);
+      // The soot below its line: three coats, each shorter and further on along the sheet.
+      if (edge[i] - a > 0.02 || edge[i + 1] - b > 0.02) {
+        const F = side ? f.at(len, 0, TH / 2, Math.PI) : f.at(0, 0, -TH / 2);
+        const [x0, x1, y0, y1] = side ? [len - xb, len - xa, b, a] : [xa, xb, a, b];
+        [1.0, 0.7, 0.45].forEach((l, c) => { const h = Math.min(l, Math.min(a, b) - 0.02); if (h > 0.1) sootRun(F, x0, x1, y0 + 0.02, y1 + 0.02, h, c * 1.37, -0.012 - c * 0.003); });
+      }
       quad('brick', z * 0.94, xa, xb, edge[i] - 0.05, edge[i + 1] - 0.05, h[i], h[i]);
     }
   }
