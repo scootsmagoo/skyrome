@@ -251,6 +251,7 @@ function pegs(q: QuestContext, d: { x: number; z: number; heading: number }) {
       if (seen && seen.level >= 35) {
         // Seen: he puts it on, in the heat, and that is the end of that.
         q.vars.pegOne = 'worn';
+        dress(q);
         say(g, 'Nicanor', 'That’s mine. That one’s mine. I’ll wear it.', 5);
         q.notify('Nicanor takes his cloak down off peg one and puts it on. It is a hot day.');
       } else {
@@ -496,17 +497,31 @@ function returnCloak(q: QuestContext) {
   takeItem(q, PEG_ONE);
 }
 
-type Look = { garments?: { kind: string; color?: string }[] };
+type Garment = { kind: string; color?: string };
 
-/** What the optio has on: the stolen cloak while the quest is open, then none, or his own from peg fourteen. */
-function dressOptio(q: QuestContext) {
-  const def = q.game.npcs?.get(OPTIO) as { appearance: Look } | undefined;
-  const wears = q.flag('bath-optio');
-  if (!def || typeof wears !== 'string') return;
-  const garment = q.game.items?.get(cloakId(q))?.visual as { garment?: { kind: string; color?: string } } | undefined;
-  const cloaks = wears === 'theirs' ? [garment?.garment ?? { kind: 'paenula', color: '#6b5236' }] : wears === 'own' ? [{ kind: 'sagum', color: '#7a4a3a' }] : [];
-  const look = def.appearance;
-  def.appearance = { ...look, garments: [...(look.garments ?? []).filter((x) => x.kind.startsWith('tunica')), ...cloaks] };
+/** As they were written, before any quest dressed them (another game may be started without a reload). */
+const asWritten = new Map<string, Garment[]>();
+
+/** What somebody has on from now on, and on their back at once if they are about. */
+function wears(q: QuestContext, id: string, change: ((own: Garment[]) => Garment[]) | null) {
+  const def = q.game.npcs?.get(id) as { appearance: { garments?: Garment[] } } | undefined;
+  if (!def) return;
+  if (!asWritten.has(id)) asWritten.set(id, def.appearance.garments ?? []);
+  const own = asWritten.get(id)!;
+  const garments = change ? change(own) : own;
+  if (JSON.stringify(garments) === JSON.stringify(def.appearance.garments ?? [])) return;
+  def.appearance = { ...def.appearance, garments };
+  const h = body(q.game, id)?.humanoid as unknown as { setGarments?(g: Garment[]): void } | undefined;
+  h?.setGarments?.(garments);
+}
+
+/** The optio: the stolen cloak while the quest is open, then none, or his own from peg fourteen. Nicanor: his own, if he had to. */
+function dress(q: QuestContext) {
+  const has = q.flag('bath-optio');
+  const stolen = (q.game.items?.get(cloakId(q))?.visual as { garment?: Garment } | undefined)?.garment ?? { kind: 'paenula', color: '#6b5236' };
+  const tunic = (own: Garment[]) => own.filter((x) => x.kind.startsWith('tunica'));
+  wears(q, OPTIO, typeof has !== 'string' || has === 'own' ? null : (own) => [...tunic(own), ...(has === 'theirs' ? [stolen] : [])]);
+  wears(q, NICANOR, q.vars.pegOne === 'worn' ? (own) => [...own, { kind: 'paenula', color: '#7c3a2c' }] : null);
 }
 
 /** The boy keeps the pegs now (after Nicanor has been taken off them). */
@@ -557,7 +572,7 @@ export default defineQuest({
         quiet = 0;
         attend(q);
         q.setFlag('bath-optio', 'theirs');
-        dressOptio(q);
+        dress(q);
       },
       next: 'follow',
     },
@@ -627,7 +642,7 @@ export default defineQuest({
       onEnter: (q) => {
         q.setFlag('bath-optio', 'cold');
         finish(q, 'confront');
-        dressOptio(q);
+        dress(q);
         q.giveReward({ denarii: 5, skills: [{ id: 'stealth', amount: 10 }] });
       },
       end: 'complete',
@@ -638,7 +653,7 @@ export default defineQuest({
         const own = takeItem(q, PEG_FOURTEEN);
         q.setFlag('bath-optio', own ? 'own' : 'cold');
         finish(q, 'report');
-        dressOptio(q);
+        dress(q);
         q.setFlag('bath-boy-desk', true);
         boyAtDesk(q);
         q.giveReward({ denarii: 8, skills: [{ id: 'stealth', amount: 10 }] });
@@ -650,7 +665,7 @@ export default defineQuest({
       onEnter: (q) => {
         q.setFlag('bath-optio', 'cold');
         finish(q, 'curse');
-        dressOptio(q);
+        dress(q);
         q.setFlag('bath-curse-ending', true);
       },
       end: 'complete',
@@ -660,7 +675,7 @@ export default defineQuest({
       onEnter: (q) => {
         q.setFlag('bath-optio', 'cold');
         finish(q, 'own');
-        dressOptio(q);
+        dress(q);
         q.setFlag('bath-boy-desk', true);
         boyAtDesk(q);
         q.giveReward({ skills: [{ id: 'stealth', amount: 20 }] });
@@ -686,8 +701,9 @@ export default defineQuest({
     'location:entered': (q, e) => {
       if (e.locationId === DOOR || e.locationId === 'baths-titus') boyAtDesk(q);
     },
+    'game:started': (q) => dress(q),
     'save:loaded': (q) => {
-      dressOptio(q);
+      dress(q);
       boyAtDesk(q);
     },
   },
@@ -756,7 +772,7 @@ export default defineQuest({
       if (q.stage !== 'curse') attend(q);
       if (q.stage !== 'start') {
         if (q.flag('bath-optio') === undefined) q.setFlag('bath-optio', 'theirs');
-        dressOptio(q);
+        dress(q);
       }
       if (q.stage === 'choose') placePipe(q);
       if (q.stage === 'own' && q.flag('bath-boy-desk')) boyAtDesk(q);
