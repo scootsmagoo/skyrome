@@ -318,7 +318,7 @@
     'npc-baiulus-alter': B ? ['What’s in it', 'Where have you been', 'He waits at the gate', 'I’m the other one'] : ['Don’t let me stop you'],
     'mq06-caught': ['horse', 'Ten'],
     'npc-euhodus': ['Show him the Dacian arrow', 'I’ll take three hundred', 'same as he had', 'You want me to buy', 'Ten', 'In a centurion', 'Who did you sell'],
-    'npc-hermogenes': ['drachm', 'What others', 'going to see him'],
+    'npc-hermogenes': ['the sack on the scale', 'drachm', 'What others', 'going to see him'],
     'mq06-heads': [B ? 'I’m a customer' : 'lampstands'],
     'npc-avitus': ['stand by the wall', 'Take it', 'You. I’ve come', 'I’ve come from Pudens', 'two hundred knives', 'four thousand', 'take the eleven', 'You’re coming', 'under arrest', 'Treason', 'It isn’t a market', 'False measure'],
     'mq06-papers': ['Read it again', 'Leave the page'],
@@ -522,7 +522,7 @@
       goUse(carrying() ? /mq06-put/ : find(/mq06-fallen/) ? /mq06-fallen/ : /mq06-pile/, { slow: carrying() });
     }],
     ['6 upright again', () => !!p.sneaking && !carrying() && !currentRite(), () => crouch(false)],
-    ['6 the sack is his', () => running(Q6) && V(Q6).other === 'bag', () => void goUse(/mq06-scales/) || goPlace({ kind: 'location', id: 'tabernae-aemiliae' })],
+    ['6 the sack is his', () => running(Q6) && V(Q6).other === 'bag', () => void (B ? goTalk('npc-hermogenes') : goUse(/mq06-scales/) || goPlace({ kind: 'location', id: 'tabernae-aemiliae' }))],
     ['6 the other porter', () => S(Q6) === 'names' && ['off', 'known'].includes(V(Q6).other), () => behind('npc-baiulus-alter', B && V(Q6).other === 'off' ? 2 : 15)],
     ['6 what is in the sacks', () => S(Q6) === 'names' && !proven('pinarius-avitus') && F('mq06-bay-open'), () => void goUse(/mq06-sacks/)],
     ['6 Euhodus', () => S(Q6) === 'names' && !proven('euhodus'), () => {
