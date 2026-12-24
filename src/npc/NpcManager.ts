@@ -2187,6 +2187,7 @@ export class NpcManager implements System {
           for (const f of [...n.followers]) this.despawn(f);
           recycle = true;
         }
+        if (!recycle && !graced && !n.leader && !n.followers.length && n.unseenFor > 1 && this.shutIn(n)) recycle = true;
         if (d > DESPAWN_ALWAYS || (d > DESPAWN_UNSEEN && n.unseenFor > 1) || recycle) this.despawn(n);
       } else if (d > NAMED_DESPAWN && n.unseenFor > 1 && !n.isFighting()) {
         this.despawn(n);
@@ -2350,6 +2351,17 @@ export class NpcManager implements System {
       if (d > 22 && !this.isSeen(x, y, z)) return { x, z };
     }
     return null;
+  }
+
+  /**
+   * Behind walls that went up round them (a closed court of a block built after they were placed): no way out on the
+   * grid, while a street near by can be walked to. (Not when the player is the one shut in: then no street can.)
+   */
+  private shutIn(n: Npc): boolean {
+    const g = this.grid;
+    const { x, z } = n.position;
+    if (!g.settled(x, z, 8) || [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => g.reachable(x + dx, z + dz))) return false;
+    return !!this.streets()?.nearest(x, z, 40, (s) => g.ready(s.x, s.z) && g.reachable(s.x, s.z));
   }
 
   /** A street spawn point (see crowd/spawnRules.ts), or null after a dozen tries. */

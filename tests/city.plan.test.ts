@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as atlas from '../src/data/atlas';
-import { pointInOBB, obbOverlap, polygonContainsOBB } from '../src/arch/fabric/polygon';
+import { convexOverlap, lotPoly, pointInLot, polygonContains } from '../src/arch/fabric/quad';
 import { MAX_BUILDING_HEIGHT } from '../src/arch/fabric/insula';
 import { footprintPolygon } from '../src/world/terrain/heightmap';
 import { DISTRICT_LANDMARKS } from '../src/world/city/data';
@@ -106,16 +106,16 @@ describe('city block layout', () => {
     let backs = 0;
     for (const b of sample) {
       const lay = layoutBlock(b, H);
-      const solid = lay.lots.filter((l) => l.kind !== 'alley');
-      for (const l of solid) expect(polygonContainsOBB(b.outline, l.obb, 0.05)).toBe(true);
+      const solid = lay.lots;
+      for (const l of solid) expect(polygonContains(b.outline, lotPoly(l), 0.06)).toBe(true);
       for (const bl of lay.back) {
         backs++;
-        expect(polygonContainsOBB(b.outline, bl.obb, 0.05)).toBe(true);
-        for (const l of solid) expect(obbOverlap(bl.obb, l.obb, 0.05)).toBe(false);
+        expect(polygonContains(b.outline, lotPoly(bl), 0.06)).toBe(true);
+        for (const l of solid) expect(convexOverlap(lotPoly(bl), lotPoly(l), 0.05)).toBe(false);
       }
       for (const m of lay.masses) expect(m.eave - m.floorY).toBeLessThanOrEqual(MAX_BUILDING_HEIGHT + 0.01);
       // Yard trees stand clear of every building.
-      for (const t of lay.trees) for (const l of solid) expect(pointInOBB(t, l.obb, 0)).toBe(false);
+      for (const t of lay.trees) for (const l of solid) expect(pointInLot(t, l, 0)).toBe(false);
     }
     expect(backs).toBeGreaterThan(10);
   });

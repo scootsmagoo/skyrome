@@ -11,7 +11,7 @@ import { Rng } from '../src/core/Rng';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { bearingToRotationY } from '../src/core/math';
 import { toGame, WORLD_SCALE } from '../src/world/coords';
-import { pointInOBB, type OBB } from '../src/arch/fabric/polygon';
+import { pointInLot, type Footprint } from '../src/arch/fabric/quad';
 import { DISTRICT_LANDMARKS, MARKER_GROUND } from '../src/world/city/data';
 import { layoutBlock } from '../src/world/city/massing';
 import { lifeWork } from '../src/world/city/life';
@@ -24,9 +24,9 @@ const { hm, plan } = gameFixture();
 const H = (x: number, z: number) => hm.heightAt(x, z);
 const lots = plan.blocks.filter((b) => b.kind === 'built').map((b) => {
   const l = layoutBlock(b, H);
-  return { b, obbs: [...l.lots.filter((p) => p.kind !== 'alley' && p.kind !== 'piazza').map((p) => p.obb), ...l.back.map((p) => p.obb)] as OBB[] };
+  return { b, obbs: [...l.lots, ...l.back] as Footprint[] };
 });
-const houseAt = (x: number, z: number) => lots.find(({ b, obbs }) => Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius + 1 && obbs.some((o) => pointInOBB([x, z], o, -0.3)))?.b.id;
+const houseAt = (x: number, z: number) => lots.find(({ b, obbs }) => Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius + 1 && obbs.some((o) => pointInLot([x, z], o, -0.3)))?.b.id;
 
 /** A game that answers anything a builder asks of it while it builds. */
 const GAME: any = new Proxy(function () {}, { get: (_t, k) => (k === 'heightmap' ? hm : k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : GAME), apply: () => GAME, set: () => true });
@@ -52,16 +52,6 @@ function buried(lm: LandmarkData): string[] {
   return out;
 }
 
-/**
- * Overlaps still there: the outworks of these reach past the ground the plan keeps for them. A number
- * may only go down.
- */
-const KNOWN: Record<string, number> = {
-  'tarpeian-rock': 1, 'domus-augustana': 4, 'palatine-stadium': 12, lupercal: 38, colosseum: 38, 'baths-titus': 1, 'baths-trajan': 49, 'temple-divus-claudius': 29,
-  'temple-ceres': 1, 'porta-capena': 83, 'porta-carmentalis': 3, 'stagnum-agrippae': 1, 'mausoleum-augustus': 5, 'arch-claudius': 1, 'monte-testaccio': 1,
-  'porta-trigemina': 2, 'horti-sallustiani': 6, 'naumachia-augusti': 1, 'horti-caesaris': 1, 'temple-fors-fortuna': 2, 'tarentum-altar': 2,
-};
-
 describe('landmarks and houses', () => {
   const all = (LANDMARKS as unknown as LandmarkData[]).filter((lm) => builderFor(lm));
 
@@ -72,11 +62,10 @@ describe('landmarks and houses', () => {
     }
   });
 
-  it('buries nothing more of any other landmark', () => {
-    for (const lm of all) {
-      const b = buried(lm);
-      expect(b.length, `${lm.id}: ${b.slice(0, 6).join('; ')}`).toBeLessThanOrEqual(KNOWN[lm.id] ?? 0);
-    }
+  // (21 landmarks stood in houses with their outworks. After a change to a builder: `node scripts/audit/outworks.mjs`.)
+  it('buries nothing of any other landmark', () => {
+    const found = Object.fromEntries(all.map((lm) => [lm.id, buried(lm)]).filter(([, b]) => b.length));
+    expect(found).toEqual({});
   });
 
   it("keeps the city's own street furniture out of the houses", () => {

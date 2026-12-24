@@ -160,7 +160,8 @@ export class Physics {
 
   /**
    * Static triangle mesh from a (non-indexed or indexed) BufferGeometry, transformed by `matrix`.
-   * Prefer boxes for buildings — trimeshes are for terrain-like or irregular shapes.
+   * Prefer boxes for buildings — trimeshes are for terrain-like or irregular shapes. A mesh is a hollow
+   * shell: the nav grid finds floor inside it. A closed convex one marked `userData.solid` goes in as a hull.
    */
   addTrimesh(
     geometry: THREE.BufferGeometry,
@@ -184,7 +185,8 @@ export class Physics {
       indices = new Uint32Array(pos.count);
       for (let i = 0; i < pos.count; i++) indices[i] = i;
     }
-    const desc = RAPIER.ColliderDesc.trimesh(verts, indices).setCollisionGroups(
+    const hull = geometry.userData.solid ? RAPIER.ColliderDesc.convexHull(verts) : null;
+    const desc = (hull ?? RAPIER.ColliderDesc.trimesh(verts, indices)).setCollisionGroups(
       groups(opts.layer ?? Layer.World),
     );
     return this.track(this.world.createCollider(desc), opts.owner);

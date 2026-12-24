@@ -307,6 +307,9 @@ function wallSlots(ctx: Ctx, s: Spot, n: number, h: number, maxDist: number): Wa
   return out;
 }
 
+/** Notice boards of a row stand this far apart (their posts all but touch). */
+const BOARD_STEP = 1.5;
+
 function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
   const { game, placer } = ctx;
   const anchor = placeXZ(game, site);
@@ -321,19 +324,20 @@ function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
   rest.forEach((t, i) => slots.set(t, { wall: low[i] }));
   const high = wallSlots(ctx, s0, signs.length, TEXT_LOOK.sign.h, 7);
   signs.forEach((t, i) => slots.set(t, { wall: high[i] }));
-  // Several notices and graffiti with no building to go on: a stretch of wall of their own.
+  // Several notices and graffiti with no building to go on: a row of boards on posts, side by side. (Not a stretch
+  // of wall of their own: that stood in the street and closed nothing.)
+  const boards = new Map<WallText, THREE.Vector3>();
   const homeless = texts.filter((t) => !slots.get(t)?.wall && t.kind !== 'inscription' && t.kind !== 'tablet');
   if (homeless.length >= 2) {
-    const len = Math.max(2.2, homeless.length * 1.3 + 0.5);
+    const len = homeless.length * BOARD_STEP;
     const s = placer.find(s0.x, s0.z, { clearance: 0.6, claim: len / 2 + 0.4 });
     const rotY = orient(ctx, s, faceToward(s, viewer(s, anchor)), 0.7);
-    ctx.props.addWall(s.x, s.y, s.z, rotY, len);
     placer.claim(s.x, s.z, len / 2 + 0.4);
-    const normal = new THREE.Vector3(-Math.sin(rotY), 0, -Math.cos(rotY));
     homeless.forEach((t, i) => {
-      const h = t.kind === 'sign' ? 2.12 : TEXT_LOOK.notice.h - (i % 2) * 0.25;
-      const point = local(s, rotY, { x: (i - (homeless.length - 1) / 2) * 1.3, y: h, z: -0.2 });
-      slots.set(t, { wall: { point, normal: normal.clone(), distance: 0 } });
+      const foot = local(s, rotY, { x: (i - (homeless.length - 1) / 2) * BOARD_STEP, y: 0, z: 0 });
+      foot.y = placer.groundY(foot.x, foot.z);
+      ctx.props.add('album', foot.x, foot.y, foot.z, rotY);
+      boards.set(t, inFront(foot, rotY, 0.5, 1.4));
     });
   }
   let placed = 0;
@@ -341,8 +345,10 @@ function addTextsAt(ctx: Ctx, site: string, texts: WallText[]): number {
   for (const t of texts) {
     const look = TEXT_LOOK[t.kind];
     const wall = slots.get(t)?.wall;
+    const board = boards.get(t);
     let pos: THREE.Vector3;
-    if (wall) {
+    if (board) pos = board;
+    else if (wall) {
       // On the wall: the slot is already at the text's height (a sign hangs above the door).
       const rotY = yawFacing(wall.normal.x, wall.normal.z);
       ctx.props.add(look.wall, wall.point.x, wall.point.y, wall.point.z, rotY);

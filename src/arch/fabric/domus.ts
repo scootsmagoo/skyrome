@@ -177,7 +177,7 @@ export function domus(spec: DomusSpec): BuildingOutput {
     } else if (s.open) {
       shopInterior(S.noShadow(), s.kind, { w: ow, depth: T + sd, h: 3.0, t: T, wealth }, rng.fork(`shop${cx}`));
       S.solid(-ow / 2 - 0.2, -0.5, 0, ow / 2 + 0.2, 0, T + sd);
-      if (dress) shopFrontage(S, s.kind, ow, rng.fork(`fr${cx}`), S.ground(spec.streetAt ?? ground));
+      if (dress) shopFrontage(S, s.kind, ow, rng.fork(`fr${cx}`), S.ground(spec.streetAt ?? ground), [-W / 2 - cx, W / 2 - cx]);
     } else {
       // Shutter planks draw from a fork so every level keeps the same main sequence.
       if (!low) plankShutters(S, lo, T, rng.fork(`sh${cx}`));

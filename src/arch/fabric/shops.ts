@@ -220,16 +220,21 @@ export function shopInterior(d: Draw, kind: ShopKind, room: ShopRoom, rng: Rng) 
   }
 }
 
+/** Goods stand at least this far (their middle) from the ends of the house's front (m). */
+const FRONT_KEEP = 0.4;
+
 /**
  * Goods and furniture spilling onto the sidewalk in front of an open shop (street frame: z < 0).
  * `ground` is the sidewalk's height in the shop frame (the shop floor is y = 0; the pavement
  * outside slopes away from it): each prop stands on the ground where it is, and one that would
- * straddle a step over MAX_THRESHOLD_STEP is left out.
+ * straddle a step over MAX_THRESHOLD_STEP is left out. `front`: from where to where the house's front runs (x in
+ * the shop frame): nothing stands past its corner in the side street, or before the neighbour's door.
  */
-export function shopFrontage(d: Draw, kind: ShopKind, ow: number, rng: Rng, ground: LocalGround = flatGround) {
+export function shopFrontage(d: Draw, kind: ShopKind, ow: number, rng: Rng, ground: LocalGround = flatGround, front: readonly [number, number] = [-Infinity, Infinity]) {
   const side = rng.chance(0.5) ? -1 : 1;
   const x = side * (ow / 2 + 0.45);
-  const put = (k: PropKind, px: number, pz: number, rot: number, o: PlaceOpts = {}) => placeProp(d, k, px, ground(px, pz), pz, rot, { ...o, ground, maxStep: 0.2 });
+  const put = (k: PropKind, px: number, pz: number, rot: number, o: PlaceOpts = {}) =>
+    px > front[0] + FRONT_KEEP && px < front[1] - FRONT_KEEP && placeProp(d, k, px, ground(px, pz), pz, rot, { ...o, ground, maxStep: 0.2 });
   switch (kind) {
     case 'wine':
     case 'thermopolium':

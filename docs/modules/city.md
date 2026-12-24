@@ -25,9 +25,11 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `src/world/city/index.ts` | `buildCity`: plan → far massing → street work and street life → walls, gates, aqueducts → trees and grass → street graph → lamps → streamer. `CityService` on `game.city`, the far massing material (window pattern, lamplit windows at night). |
 | `plan.ts` | Pure planning over a 2 m class raster: regions, river, slopes > 28°, gardens, open fora, landmark footprints + 6 m margins, atlas roads (+ `EXTRA_ROADS`), walls, aqueducts; recursive organic subdivision into streets and blocks (contour terraces and stairs on slopes); piazzas; block character (density, wealth, storeys, corridor). |
 | `raster.ts` | The raster toolkit: `Grid`, stamping, labelling, boundary tracing, simplification, polygon helpers. |
-| `data.ts` | City data that is not in the atlas: `QUARTERS` (Subura, Carinae, Velabrum, Argiletum, Emporium, Aventine, Caelian, Transtiberim…), `OPEN_SPACES`, `EXTRA_ROADS`, `CORRIDORS` (the golden path), sightline landmarks, district and wild landmarks, `MARKER_GROUND` (the ground a district anchor's own shrine or court keeps clear of houses; `tests/city.buried.test.ts` holds every landmark against the lots). |
-| `massing.ts` | Block layouts (the filler's `planLots`, the golden-path frontage, back insulae filling the interior, yard trees, wall torches) and the far stand-ins: a box with a hip or gable roof per lot, coloured like the detailed building. |
-| `frontage.ts` | The golden path's closed street wall: piazza lots become shops, open stretches of a corridor block's frontage get shop rows (5–10 m deep) or a compound wall with a gate; `frontClosure` measures it. |
+| `data.ts` | City data that is not in the atlas: `QUARTERS` (Subura, Carinae, Velabrum, Argiletum, Emporium, Aventine, Caelian, Transtiberim…), `OPEN_SPACES`, `EXTRA_ROADS`, `CORRIDORS` (the golden path), sightline landmarks, district and wild landmarks, `MARKER_GROUND` and `STORY_GROUND` (small squares kept open round a district anchor, a quest place, a crowd station or a location marker; `tests/city.buried.test.ts` holds every landmark against the lots). |
+| `massing.ts` | Block layouts (the filler's `planLots`, back insulae filling the interior, yard trees, wall torches) and the far stand-ins: a box with a hip or gable roof per lot, coloured like the detailed building. |
+| `outline.ts` | Block outlines: every run of the raster boundary is moved onto the line it faces (parallel to the street, a square's edge, a monument's apron), so fronts are straight and corners are corners. |
+| `outworks.ts` | GENERATED (`node scripts/audit/outworks.mjs`): what landmarks build outside their atlas footprint (stairs, courts, terraces), as rectangles no block may take. Run it again after a landmark grows; `tests/city.buried.test.ts` fails if one ends up in a house. |
+| `blockAudit.ts` | Does the city look built? Walks every street and counts house, wall and open yard on both hands, walls that end in the air, houses askew to their street or in one another. `node scripts/audit/blocks.mjs [--all] [--list]`; thresholds in `tests/city.blocks.test.ts`. |
 | `fill.ts` | `fillUnits`: the kit's `fillBlock` (same lots, seeds and generators) as a sequence of small units — yard, each lot, yard dressing, each back insula, compound walls, torches — so no block costs one long frame. Kept in step with the kit by hand. |
 | `proximity.ts` | `ProximityColliders`: colliders that exist only near the player (far massing, trees, walls and aqueducts). |
 | `detour.ts` | Pure geometry: atlas roads bent round the solid buildings they run through (`detourRoad`, convex hull of the footprint pushed out by the road's half width + a gap that widens past the bank of a raised pad: `blockerGap`), joints between roads kept (`roadJoints`, `repairJoints` adds a short link road where a detour broke one, `revertSplitting` puts a road back if bending it would still split the network). |
@@ -65,9 +67,7 @@ is the landmark crews'), `GARDEN`, `WATER`, `STEEP`, `WALL`, `AQUEDUCT`, `PIAZZA
 - **The golden path** (`CORRIDORS`, GDD §17.2): blocks within ~60–75 m (real) of the Via Appia
   outside the Porta Capena, the road through the gate, the streets on both sides of the Circus, the
   Velabrum, the Vicus Tuscus and the street to the Pons Aemilius are always built, packed with
-  shops (density ≥ 0.9 blended in), and get more torches, stalls and braziers. Their street wall is
-  closed (`frontage.ts`: piazza lots turned into shops, gaps filled with shop rows or compound walls
-  with gates; ~0.97 of the corridor blocks' frontage, from ~0.6). Regio I (0.35) and
+  shops (density ≥ 0.9 blended in), and get more torches, stalls and braziers. Regio I (0.35) and
   the Palatine (0.15) would otherwise leave the way into the city half gardens.
 - **Detail area.** Blocks inside `CORE_BOUNDS` + 150 m (real), and inside the boxes of the golden-path
   corridors grown by their radius + 150 m, are detailed (`plan.detailRects`, `plan.inDetail`): the
