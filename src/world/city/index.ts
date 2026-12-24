@@ -7,10 +7,10 @@
  * → street work per cell (roads.ts) → walls / gates / aqueducts (monuments.ts) → trees and grass
  * → street graph (network.ts) → CityStreamer (lazy detail near the player).
  *
- * `extent: 'core'` builds detailed blocks and streets for the atlas core (+150 m) and the golden-
- * path corridors, and far massing for the rest of the city; `extent: 'city'` streams detail
- * everywhere. Colliders of the far massing, the trees, walls and arcades exist only near the player
- * (ProximityColliders). The city tells the terrain dressing which ground it dresses itself
+ * Every block and street of the city is built in full near the player, wherever they walk
+ * (`wholeCity`); the open country beyond the core keeps the terrain's own dressing. Colliders of the
+ * trees, walls and arcades exist only near the player (ProximityColliders), a building's with its
+ * full level. The city tells the terrain dressing which ground it dresses itself
  * (`coversGround`, `ownsTrees`).
  */
 import { FountainSpray, clearSpray } from './spray';
@@ -26,10 +26,10 @@ import type { Heightmap } from '../terrain/heightmap';
 import { BatchPool } from './batches';
 import { renderBreakdown } from './debug';
 import { auditReach, auditRoadEnds, summarizeRoadEnds } from './audit';
-import { COATED, FlatSoup, blockFarGeometry, layoutBlock, ribbon, type LotMass } from './massing';
+import { COATED, FlatSoup, blockFarGeometry, layoutBlock, ribbon } from './massing';
 import { buildMonuments } from './monuments';
 import { buildStreetGraph, type StreetGraph } from './network';
-import { inRects, planCity, rectsBounds, scaleBounds, type CityPlan } from './plan';
+import { detailArea, inRects, planCity, rectsBounds, scaleBounds, type Bounds, type CityPlan } from './plan';
 import { K } from './raster';
 import { cellAdder, cellKey, pavedLines, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
@@ -64,7 +64,7 @@ export interface CityService {
   /** Does the city plant the trees here (gardens, slopes and scraps of its regions)? */
   ownsTrees(x: number, z: number): boolean;
   /** Live city colliders near the player (debug / tests). */
-  colliders(): { massing: number; trees: number; monuments: number };
+  colliders(): { trees: number; monuments: number };
   /** Build everything due around a position now (after a teleport). */
   prime(pos: THREE.Vector3Like): void;
   stats: Record<string, number>;
@@ -79,6 +79,27 @@ declare module '../../core/Game' {
 
 export type { StreetGraph } from './network';
 
+/**
+ * The game's plan. Every block of it is detailed and every street is laid: all of it is built lazily near the player
+ * (streamer.ts), so how far the detail reaches costs the boot next to nothing (the plan's work items are closures).
+ * `bounds`: plan only this much of the city (phones). `inHome`: round the core and along the golden path (+ 60 m), where the
+ * city plants the open ground too, thicker (grass, trees); beyond, the gardens, slopes and the countryside are the
+ * terrain dressing's (terrain/dress.ts).
+ */
+export function wholeCity(atlas: typeof Atlas, hm: Heightmap, opts: { bounds?: Bounds; detourRoads?: boolean; closeStubs?: boolean } = {}) {
+  const area = opts.bounds ?? scaleBounds(atlas.CITY_BOUNDS);
+  const plan = planCity(atlas, hm, { detailBounds: area, corridorDetail: null, detourRoads: opts.detourRoads, closeStubs: opts.closeStubs, bounds: opts.bounds });
+  const homeRects = detailArea(scaleBounds(atlas.CORE_BOUNDS, 150), 150, (atlas.DETAIL_REGIONS ?? []).map((r) => scaleBounds(r)))
+    .map((b) => ({ minX: b.minX - 60, minZ: b.minZ - 60, maxX: b.maxX + 60, maxZ: b.maxZ + 60 }));
+  return {
+    plan,
+    area,
+    homeRects,
+    inHome: (x: number, z: number) => inRects(homeRects, x, z),
+    inPlan: (x: number, z: number) => x >= area.minX && x <= area.maxX && z >= area.minZ && z <= area.maxZ,
+  };
+}
+
 export async function buildCity(
   game: Game,
   atlas: typeof Atlas,
@@ -92,17 +113,12 @@ export async function buildCity(
   const stats: Record<string, number> = {};
   const H = (x: number, z: number) => hm.heightAt(x, z);
   const cityBounds = scaleBounds(atlas.CITY_BOUNDS);
-  const detailBounds = opts.extent === 'city' ? cityBounds : scaleBounds(atlas.CORE_BOUNDS, 150);
 
-  // ---- 1. plan (detail: the core + 150 m, and the golden-path corridors + 150 m round them)
+  // ---- 1. plan
   // ?detour=0: the atlas roads as they are, through the buildings (A/B for the M5a road work).
   const detourRoads = typeof location === 'undefined' || new URLSearchParams(location.search).get('detour') !== '0';
   // Phones (gfx/mobileLite `area`): the plan, and so the far massing and streets, only within 450 m of the core.
-  const planBounds = opts.extent === 'core' && lite.area ? scaleBounds(atlas.CORE_BOUNDS, 450) : undefined;
-  const plan = planCity(atlas, hm, { detailBounds, corridorDetail: opts.extent === 'city' ? null : 150, detourRoads, bounds: planBounds });
-  // Where streets, ground cover and city grass exist: the detail area plus a 60 m fringe.
-  const areaRects = plan.detailRects.map((b) => ({ minX: b.minX - 60, minZ: b.minZ - 60, maxX: b.maxX + 60, maxZ: b.maxZ + 60 }));
-  const inDetail = (x: number, z: number) => inRects(areaRects, x, z);
+  const { plan, area, inPlan, inHome, homeRects } = wholeCity(atlas, hm, { bounds: opts.extent === 'core' && lite.area ? scaleBounds(atlas.CORE_BOUNDS, 450) : undefined, detourRoads });
   // Trodden earth wherever the town stands: the terrain paints the ground between streets and houses.
   game.terrain?.markTown(townGround(plan));
   game.terrain?.markRoads(pavedLines(plan));
@@ -130,26 +146,18 @@ export async function buildCity(
     }
   }
   stats.massingMs = performance.now() - T - stats.planMs;
-  // Outside the detail area the massing is all there is: its buildings get box colliders, so
-  // nobody walks through the backdrop, but only near the player (ProximityColliders): thousands of
-  // colliders minutes away only cost Rapier time every step.
+  // Colliders of the walls and the trees exist only near the player (ProximityColliders): thousands of colliders minutes
+  // away only cost Rapier time every step. (A building's come with its full level, streamer.ts.)
   const host: ColliderHost<RAPIER.Collider> = {
     add: (spec, owner) => addColliders(game, [spec], owner)[0],
     remove: (c) => game.physics.removeCollider(c),
   };
-  const massColliders = new ProximityColliders(host, { near: 80, far: 110 });
-  for (const r of blocks) {
-    if (r.blk.detailed || !r.layout || !r.layout.masses.length) continue;
-    const masses = r.layout.masses;
-    massColliders.add(r.blk.centroid[0], r.blk.centroid[1], r.blk.radius, () => masses.map((m) => massCollider(m)), { city: 'massing' });
-  }
-  stats.massingColliderBlocks = massColliders.size;
 
-  // ---- 3. streets: detailed work per cell in the detail area, far ribbons elsewhere
-  const work = streetWork(plan, H, areaRects, STREET_CELL);
+  // ---- 3. streets: the work items of every cell (built near the player), and a flat ribbon per street for afar
+  const work = streetWork(plan, H, area, STREET_CELL);
   // Street life: stalls, goods, benches, statues and trees on the landmark frontages, washing
   // lines over the lanes (built with the street cells).
-  const life = lifeWork(plan, H, inDetail, cellAdder(work.cells, STREET_CELL, inDetail));
+  const life = lifeWork(plan, H, inPlan, cellAdder(work.cells, STREET_CELL, inPlan));
   work.spots.push(...life.spots);
   stats.lifeItems = Object.values(life.counts).reduce((a, b) => a + b, 0);
   const cells: CellRec[] = [];
@@ -198,7 +206,7 @@ export async function buildCity(
   // ---- 5. trees and grass (vegetation materials clone the textured library materials)
   await whenTexturesLoaded().catch(() => {});
   const trees = new TreeLayer({ near: 45, far: 1000, thinFrom: 200, minKeep: 0.12 });
-  for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inDetail, inDetail)) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
+  for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inHome, inHome)) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
   for (const sp of life.trees) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
   const yardSpecies = ['fig', 'laurel', 'umbrella_pine', 'cypress', 'olive', 'fig'] as const;
   for (const r of blocks) {
@@ -213,10 +221,10 @@ export async function buildCity(
   const g = plan.grid;
   // A scrap beside a monument's margin or a square lies under their slabs.
   const bySlabs = (x: number, z: number) => [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [3, -3], [-3, 3]].some(([a, b]) => ([K.MARGIN, K.PLAZA, K.PIAZZA] as number[]).includes(g.at(x + a, z + b)));
-  const grass = new GrassField(rectsBounds(areaRects), {
+  const grass = new GrassField(rectsBounds(homeRects), {
     heightAt: H,
     mask: (x, z) => {
-      if (!inDetail(x, z)) return false;
+      if (!inHome(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
       const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
@@ -240,7 +248,6 @@ export async function buildCity(
       trees.update(game.camera, scale);
       // Colliders follow the player (the camera when there is none).
       const who = (game as Game & { player?: { position: THREE.Vector3 } }).player?.position ?? game.camera.position;
-      massColliders.update(who);
       treeColliders.update(who);
       monColliders.update(who);
       // Lamplit windows in the far massing follow the sky's lamp factor.
@@ -258,7 +265,7 @@ export async function buildCity(
   // quays, walls): Rapier only sees colliders in ray casts after a step, and nothing has stepped the
   // world during the load yet (no bodies exist, so one step moves nothing).
   game.physics.step(1 / 60);
-  const graph = buildStreetGraph(plan, work, game, (x, z) => inDetail(x, z), { obstacles: trees.trunkDiscs() });
+  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: trees.trunkDiscs() });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
 
@@ -287,15 +294,14 @@ export async function buildCity(
     plan, pool, streamer, lamps, trees, grass, stats,
     blockSpots: (id) => byId.get(id)?.spots ?? null,
     classAt: (x, z) => g.at(x, z),
-    coversGround: (x, z) => coversGround(plan, inDetail, x, z),
-    ownsTrees: (x, z) => ownsTrees(plan, inDetail, x, z),
+    coversGround: (x, z) => coversGround(plan, inHome, x, z),
+    ownsTrees: (x, z) => ownsTrees(plan, inHome, x, z),
     prime: (p) => {
       streamer.prime(new THREE.Vector3(p.x, p.y, p.z));
-      massColliders.update(p, 1, true);
       treeColliders.update(p, 1, true);
       monColliders.update(p, 1, true);
     },
-    colliders: () => ({ massing: massColliders.live, trees: treeColliders.live, monuments: monColliders.live }),
+    colliders: () => ({ trees: treeColliders.live, monuments: monColliders.live }),
   };
   game.city = service;
   // Build the detail around the expected spawn now, so the first frames do not pop.
@@ -396,35 +402,27 @@ float cityLit = 0.0;
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-/** Box collider of a far-massing building. */
-function massCollider(m: LotMass): ColliderSpec {
-  const { c, u, hu, hv } = m.obb;
-  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-u[1], u[0]));
-  return { kind: 'box', center: new THREE.Vector3(c[0], (m.base + m.eave) / 2, c[1]), half: new THREE.Vector3(hu, (m.eave - m.base) / 2, hv), rotation: q };
-}
-
 /** Ground the city dresses itself (see CityService.coversGround). */
-export function coversGround(plan: CityPlan, inDetail: (x: number, z: number) => boolean, x: number, z: number): boolean {
+export function coversGround(plan: CityPlan, inHome: (x: number, z: number) => boolean, x: number, z: number): boolean {
   const g = plan.grid;
   const i = g.index(x, z);
   if (i < 0) return false;
   const c = g.cls[i];
   if (c === K.LANDMARK || c === K.WATER) return false;
-  // The detail area: streets, ground cover, the city's own grass and trees everywhere.
-  if (inDetail(x, z)) return true;
-  // Beyond it, what the far city stands on: blocks of massing, street ribbons, walls, the
-  // aqueducts' pier lines, fora.
-  return c === K.STREET || c === K.WALL || c === K.AQUEDUCT || c === K.PLAZA || (c === K.FREE && g.owner[i] >= 2_000_000);
+  if (inHome(x, z)) return true;
+  // Beyond it, what the city stands on: blocks, roads and streets, squares, walls, the aqueducts' pier lines, fora. (Its
+  // gardens, slopes and open country are dressed as the terrain draws them.)
+  return c === K.STREET || c === K.ROAD || c === K.PIAZZA || c === K.WALL || c === K.AQUEDUCT || c === K.PLAZA || (c === K.FREE && g.owner[i] >= 2_000_000);
 }
 
-/** Ground whose trees the city plants (placeTrees / yard trees): its regions, and all of the detail area. */
-export function ownsTrees(plan: CityPlan, inDetail: (x: number, z: number) => boolean, x: number, z: number): boolean {
+/** Ground whose trees the city plants (placeTrees / yard trees): its regions, and the open country round the core. */
+export function ownsTrees(plan: CityPlan, inHome: (x: number, z: number) => boolean, x: number, z: number): boolean {
   const g = plan.grid;
   const i = g.index(x, z);
   if (i < 0) return false;
   const c = g.cls[i];
   if (c === K.LANDMARK || c === K.WATER) return false;
-  return c !== K.OUTSIDE || inDetail(x, z);
+  return c !== K.OUTSIDE || inHome(x, z);
 }
 
 /** Street work is built per 128 m cell (one culling instance per material each). */

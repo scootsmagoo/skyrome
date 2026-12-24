@@ -135,6 +135,9 @@ export const groundOffset = (m: THREE.Material) => OFFSET_MATS.has(m.name);
  */
 export const LEVEL_HYSTERESIS = 8;
 
+/** The camera's way (m) between two looks at the whole city for what is near (CityStreamer.scan). */
+const SCAN_STEP = 24;
+
 /** Build order bias per level (a missing full level near the player comes first). */
 const BIAS: Record<Level, number> = { full: -30, mid: 0, low: 25 };
 
@@ -206,12 +209,12 @@ export class CityStreamer implements System {
     this.evaluate(pos);
     this.applyVisibility();
     let blocksLeft = 0, cellsLeft = 0;
-    for (const r of this.blocks) {
+    for (const r of this.nearBlocks) {
       if (!r.layout || !r.blk.detailed) continue;
       if (r.d < this.o.nearR * s && !r.levels.full) blocksLeft++;
       else if (r.d < this.o.midR * s && !r.levels.mid && !r.levels.full) blocksLeft++;
     }
-    for (const c of this.cells) if (c.d < lim.cell && !c.near) cellsLeft++;
+    for (const c of this.nearCells) if (c.d < lim.cell && !c.near) cellsLeft++;
     return { blocksLeft, cellsLeft, ms: performance.now() - t0 };
   }
 
@@ -271,21 +274,55 @@ export class CityStreamer implements System {
     this.pool.setShadows('mid', this.midShadowsOn);
   }
 
+  /** The blocks and cells something may be due, shown or dropped of: near the camera, or holding built geometry (`scan`). */
+  private nearBlocks: BlockRec[] = [];
+  private nearCells: CellRec[] = [];
+  private scanPos = new THREE.Vector3(Infinity, 0, 0);
+  private scanScale = 0;
+
+  /**
+   * Which blocks and cells matter round `pos`: every frame's loops run over these only (some 200 of the city's 2,500), and
+   * the rest show their far stand-in until the camera has moved SCAN_STEP m from here.
+   */
+  private scan(pos: THREE.Vector3) {
+    const s = this.scale;
+    this.scanPos.copy(pos);
+    this.scanScale = s;
+    const farMax = this.o.farMax * s;
+    // Past every range below: a level is dropped at 1.35 × its radius + 16 m, a cell at 1.5 ×; the look-ahead is 40 m at most.
+    const blockR = Math.max(this.o.nearR, this.o.midR, this.o.lowR) * s * 1.35 + 60 + SCAN_STEP;
+    const cellR = Math.max(this.o.cellR, this.o.detailR) * s * 1.5 + 60 + SCAN_STEP;
+    this.nearBlocks.length = 0;
+    this.nearCells.length = 0;
+    for (const r of this.blocks) {
+      const dy = (r.center.y - pos.y) * 0.5, dx = r.center.x - pos.x, dz = r.center.z - pos.z;
+      r.d = r.dp = Math.max(0, Math.sqrt(dx * dx + dz * dz + dy * dy) - r.blk.radius * 0.8);
+      if (r.d < blockR || r.levels.full || r.levels.mid || r.levels.low) this.nearBlocks.push(r);
+      else ((r.want = -1), r.far?.setVisible(r.d < farMax));
+    }
+    for (const c of this.cells) {
+      c.d = c.dp = cellDist(c, pos.x, pos.z, pos.y);
+      if (c.d < cellR || c.near || c.detail) this.nearCells.push(c);
+      else c.far?.setVisible(c.d < farMax);
+    }
+  }
+
   private evaluate(pos: THREE.Vector3) {
     this.lastPos.copy(pos);
+    if (pos.distanceToSquared(this.scanPos) > SCAN_STEP * SCAN_STEP || this.scanScale !== this.scale) this.scan(pos);
     // Where the camera will be in `lookAhead` s (at most 40 m away).
     const a = this.ahead.copy(this.vel).setY(0).multiplyScalar(this.o.lookAhead);
     if (a.length() > 40) a.setLength(40);
     a.add(pos);
-    for (const r of this.blocks) {
-      // Math.sqrt, not Math.hypot (which allocates): every block, often every frame.
+    for (const r of this.nearBlocks) {
+      // Math.sqrt, not Math.hypot (which allocates): every block near, often every frame.
       const dy = (r.center.y - pos.y) * 0.5;
       const x0 = r.center.x - pos.x, z0 = r.center.z - pos.z, x1 = r.center.x - a.x, z1 = r.center.z - a.z;
       r.d = Math.max(0, Math.sqrt(x0 * x0 + z0 * z0 + dy * dy) - r.blk.radius * 0.8);
       const da = Math.max(0, Math.sqrt(x1 * x1 + z1 * z1 + dy * dy) - r.blk.radius * 0.8);
       r.dp = Math.min(r.d, da);
     }
-    for (const c of this.cells) {
+    for (const c of this.nearCells) {
       c.d = cellDist(c, pos.x, pos.z, pos.y);
       c.dp = Math.min(c.d, cellDist(c, a.x, a.z, pos.y));
     }
@@ -294,8 +331,8 @@ export class CityStreamer implements System {
   /** A block next to the camera without its full level, or a street cell close by without geometry. */
   private urgent(): boolean {
     const s = this.scale;
-    for (const r of this.blocks) if (!r.levels.full && r.layout && r.blk.detailed && r.d < this.o.nearR * 0.6 * s) return true;
-    for (const c of this.cells) if ((!c.near || (!c.detail && c.work.detail.length)) && c.d < 50 * s) return true;
+    for (const r of this.nearBlocks) if (!r.levels.full && r.layout && r.blk.detailed && r.d < this.o.nearR * 0.6 * s) return true;
+    for (const c of this.nearCells) if ((!c.near || (!c.detail && c.work.detail.length)) && c.d < 50 * s) return true;
     return false;
   }
 
@@ -317,14 +354,14 @@ export class CityStreamer implements System {
   /** Run evictions and the most urgent build. Returns false when nothing is due. */
   private step(lim?: Record<Level | 'cell' | 'detail', number>): boolean {
     const s = this.scale;
-    for (const r of this.blocks) {
+    for (const r of this.nearBlocks) {
       // Dropped a little beyond their build reach (hysteresis), so hidden levels do not pile up in memory.
       for (let k = 0; k < LEVELS.length; k++) {
         const l = LEVELS[k];
         if (r.levels[l] && r.d > this.radius(l) * 1.35 + 16) this.drop(r, l);
       }
     }
-    for (const c of this.cells) {
+    for (const c of this.nearCells) {
       if (c.near && c.d > this.o.cellR * 1.5 * s) this.dropCell(c);
       if (c.detail && c.d > this.o.detailR * 1.5 * s) this.dropDetail(c);
     }
@@ -344,7 +381,7 @@ export class CityStreamer implements System {
     let bestBlock: BlockRec | null = null, bestLevel: Level = 'full';
     let bestCell: CellRec | null = null, bestKind: 'near' | 'detail' = 'near';
     let bp = Infinity;
-    for (const r of this.blocks) {
+    for (const r of this.nearBlocks) {
       if (!r.layout || !r.blk.detailed) continue;
       const d = r.dp ?? r.d;
       for (let k = 0; k < LEVELS.length; k++) {
@@ -358,7 +395,7 @@ export class CityStreamer implements System {
     }
     const cellLim = lim?.cell ?? this.o.cellR * s;
     const detailLim = lim?.detail ?? this.o.detailR * s;
-    for (const c of this.cells) {
+    for (const c of this.nearCells) {
       const d = c.dp ?? c.d;
       if (!c.near && d < cellLim && d - 40 < bp) { bp = d - 40; bestCell = c; bestKind = 'near'; bestBlock = null; }
       if (!c.detail && c.work.detail.length && d < detailLim && d - 20 < bp) { bp = d - 20; bestCell = c; bestKind = 'detail'; bestBlock = null; }
@@ -529,12 +566,12 @@ export class CityStreamer implements System {
 
   private applyVisibility() {
     const farMax = this.o.farMax * this.scale;
-    for (const r of this.blocks) {
+    for (const r of this.nearBlocks) {
       const show = this.shownLevel(r);
       for (const l of LEVELS) r.levels[l]?.setVisible(l === show);
       r.far?.setVisible(!show && r.d < farMax);
     }
-    for (const c of this.cells) {
+    for (const c of this.nearCells) {
       const show = !!c.near && c.d < this.o.cellR * 1.5 * this.scale;
       c.near?.handle.setVisible(show);
       c.detail?.handle.setVisible(c.d < this.o.detailR * 1.5 * this.scale);

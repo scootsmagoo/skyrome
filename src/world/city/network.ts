@@ -106,9 +106,9 @@ export interface LinkProbe {
  */
 export function rasterProbe(plan: CityPlan, obstacles: Obstacle[] = []): LinkProbe {
   const g = plan.grid;
-  const hash = new Map<string, Obstacle[]>();
+  const hash = new Map<number, Obstacle[]>();
   for (const o of obstacles) {
-    const k = `${Math.floor(o.x / 8)},${Math.floor(o.z / 8)}`;
+    const k = cellKey(Math.floor(o.x / 8), Math.floor(o.z / 8));
     const l = hash.get(k);
     if (l) l.push(o);
     else hash.set(k, [o]);
@@ -118,7 +118,7 @@ export function rasterProbe(plan: CityPlan, obstacles: Obstacle[] = []): LinkPro
     const kx = Math.floor(x / 8), kz = Math.floor(z / 8);
     for (let dx = -1; dx <= 1; dx++)
       for (let dz = -1; dz <= 1; dz++)
-        for (const o of hash.get(`${kx + dx},${kz + dz}`) ?? []) if (fromEnd > (o.end ?? 0) && (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) return true;
+        for (const o of hash.get(cellKey(kx + dx, kz + dz)) ?? []) if (fromEnd > (o.end ?? 0) && (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) return true;
     return false;
   };
   const bad = (x: number, z: number) => {
@@ -232,12 +232,12 @@ export function physicsProbe(game: Game, H: (x: number, z: number) => number): L
   const surface = (x: number, z: number, from: number): number | null => {
     const g = H(x, z);
     if (from < g) return g;
-    const hit = ph.raycast({ x, y: from, z }, DOWN, from - g + 1.5, Layer.World);
-    if (!hit) return g;
-    if (hit.distance < 1e-4) return null;
-    return Math.max(hit.point.y, g);
+    const d = ph.rayDistance({ x, y: from, z }, DOWN, from - g + 1.5, Layer.World);
+    if (d < 0) return g;
+    if (d < 1e-4) return null;
+    return Math.max(from - d, g);
   };
-  const headroom = (x: number, z: number, y: number) => !ph.raycast({ x, y: y + 0.15, z }, UP, 1.6, Layer.World);
+  const headroom = (x: number, z: number, y: number) => ph.rayDistance({ x, y: y + 0.15, z }, UP, 1.6, Layer.World) < 0;
   /**
    * Where a walk from (x, z) with no known height starts: the floor under a point `UNKNOWN_UP` m over the ground when
    * it is no higher than `UNKNOWN_TOP` (a raised square, a low podium: from 0.6 m up the ray started inside it), else
@@ -287,8 +287,8 @@ export function physicsProbe(game: Game, H: (x: number, z: number) => number): L
       const step = L / n;
       for (let k = 1; k <= n; k++) {
         const px = a[0] + dir.x * step * (k - 1), pz = a[1] + dir.z * step * (k - 1);
-        if (ph.raycast({ x: px, y: y + 0.5, z: pz }, dir, step, Layer.World)) return false;
-        if (ph.raycast({ x: px, y: y + 1.3, z: pz }, dir, step, Layer.World)) return false;
+        if (ph.rayDistance({ x: px, y: y + 0.5, z: pz }, dir, step, Layer.World) >= 0) return false;
+        if (ph.rayDistance({ x: px, y: y + 1.3, z: pz }, dir, step, Layer.World) >= 0) return false;
         const qx = a[0] + dir.x * step * k, qz = a[1] + dir.z * step * k;
         // At most 0.4 m per half metre either way (a step; slopes steeper than ~38°, where the
         // controller starts to slide, and podium sides are not paths).
@@ -317,15 +317,21 @@ export function bothProbes(a: LinkProbe, b: LinkProbe): LinkProbe {
   };
 }
 
+/** A link's key in the builder's maps (its smaller node id first): a number, much cheaper to hash than a string. */
+const EDGE_KEY = 1 << 24;
+const edgeKey = (a: number, b: number) => (a < b ? a * EDGE_KEY + b : b * EDGE_KEY + a);
+/** A hash cell's key. */
+const cellKey = (kx: number, kz: number) => (kx + 32768) * 65536 + (kz + 32768);
+
 class Builder {
   nodes: StreetNode[] = [];
-  edges = new Map<string, [number, number, number]>();
+  edges = new Map<number, [number, number, number]>();
   /** Edges along flights of steps (parapets on both sides: links join them only at their ends). */
-  stairEdges = new Set<string>();
+  stairEdges = new Set<number>();
   /** Road edges through a building's walls (the physics probe found no way along or beside them): nothing links onto them. */
-  walled = new Set<string>();
-  private seg = new Map<string, { a: number; b: number; w: number }[]>();
-  private nodeHash = new Map<string, number[]>();
+  walled = new Set<number>();
+  private seg = new Map<number, { a: number; b: number; w: number }[]>();
+  private nodeHash = new Map<number, number[]>();
   private adj = new Map<number, Set<number>>();
   private readonly H = 32;
 
@@ -346,7 +352,7 @@ class Builder {
     const kx = Math.floor(x / 4), kz = Math.floor(z / 4);
     for (let dx = -1; dx <= 1; dx++)
       for (let dz = -1; dz <= 1; dz++)
-        for (const id of this.nodeHash.get(`${kx + dx},${kz + dz}`) ?? []) {
+        for (const id of this.nodeHash.get(cellKey(kx + dx, kz + dz)) ?? []) {
           const n = this.nodes[id];
           if (Math.hypot(n.x - x, n.z - z) < merge) {
             if (kind === 'junction' || kind === 'piazza' || kind === 'plaza' || kind === 'landmark') n.kind = kind;
@@ -355,16 +361,24 @@ class Builder {
         }
     const id = this.nodes.length;
     this.nodes.push({ id, x, z, kind });
-    const k = `${kx},${kz}`;
+    const k = cellKey(kx, kz);
     const l = this.nodeHash.get(k);
     if (l) l.push(id);
     else this.nodeHash.set(k, [id]);
     return id;
   }
 
+  /** The nodes in the hash cells within `r` m of (x, z), in id order (a superset of those within r). */
+  nodesNear(x: number, z: number, r: number): StreetNode[] {
+    const out: number[] = [];
+    for (let kx = Math.floor((x - r) / 4); kx <= Math.floor((x + r) / 4); kx++)
+      for (let kz = Math.floor((z - r) / 4); kz <= Math.floor((z + r) / 4); kz++) out.push(...(this.nodeHash.get(cellKey(kx, kz)) ?? []));
+    return out.sort((a, b) => a - b).map((id) => this.nodes[id]);
+  }
+
   edge(a: number, b: number, w: number) {
     if (a === b) return;
-    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    const key = edgeKey(a, b);
     const e = this.edges.get(key);
     if (e) e[2] = Math.max(e[2], w);
     else {
@@ -380,7 +394,7 @@ class Builder {
     const z0 = Math.floor(Math.min(A.z, B.z) / this.H), z1 = Math.floor(Math.max(A.z, B.z) / this.H);
     for (let x = x0; x <= x1; x++)
       for (let z = z0; z <= z1; z++) {
-        const k = `${x},${z}`;
+        const k = cellKey(x, z);
         const l = this.seg.get(k);
         const s = { a, b, w };
         if (l) l.push(s);
@@ -395,9 +409,9 @@ class Builder {
     const kx = Math.floor(x / this.H), kz = Math.floor(z / this.H);
     for (let dx = -r; dx <= r; dx++)
       for (let dz = -r; dz <= r; dz++)
-        for (const s of this.seg.get(`${kx + dx},${kz + dz}`) ?? []) {
+        for (const s of this.seg.get(cellKey(kx + dx, kz + dz)) ?? []) {
           if (skip && (skip.has(s.a) || skip.has(s.b))) continue;
-          if (!this.edges.has(s.a < s.b ? `${s.a},${s.b}` : `${s.b},${s.a}`)) continue;
+          if (!this.edges.has(edgeKey(s.a, s.b))) continue;
           const A = this.nodes[s.a], B = this.nodes[s.b];
           const ex = B.x - A.x, ez = B.z - A.z;
           const l2 = ex * ex + ez * ez;
@@ -413,15 +427,14 @@ class Builder {
   /** Points on the edges within maxD of (x, z), nearest first (at most `max`). */
   nearEdges(x: number, z: number, maxD: number, skip?: Set<number>, max = 8): { a: number; b: number; w: number; t: number; d: number; p: Vec2 }[] {
     const out: { a: number; b: number; w: number; t: number; d: number; p: Vec2 }[] = [];
-    const keyOf = (a: number, b: number) => (a < b ? `${a},${b}` : `${b},${a}`);
-    const seen = new Set<string>();
+    const seen = new Set<number>();
     const r = Math.ceil(maxD / this.H);
     const kx = Math.floor(x / this.H), kz = Math.floor(z / this.H);
     for (let dx = -r; dx <= r; dx++)
       for (let dz = -r; dz <= r; dz++)
-        for (const s of this.seg.get(`${kx + dx},${kz + dz}`) ?? []) {
+        for (const s of this.seg.get(cellKey(kx + dx, kz + dz)) ?? []) {
           if (skip && (skip.has(s.a) || skip.has(s.b))) continue;
-          const key = s.a < s.b ? `${s.a},${s.b}` : `${s.b},${s.a}`;
+          const key = edgeKey(s.a, s.b);
           if (seen.has(key) || !this.edges.has(key)) continue;
           seen.add(key);
           const A = this.nodes[s.a], B = this.nodes[s.b];
@@ -430,7 +443,7 @@ class Builder {
           let t = l2 > 0 ? ((x - A.x) * ex + (z - A.z) * ez) / l2 : 0;
           t = Math.max(0, Math.min(1, t));
           // Never onto a flight of steps (over its parapet): the stairs' own ends link outward. Nor onto a road through a wall.
-          if (this.stairEdges.has(keyOf(s.a, s.b)) || this.walled.has(keyOf(s.a, s.b))) continue;
+          if (this.stairEdges.has(key) || this.walled.has(key)) continue;
           const px = A.x + ex * t, pz = A.z + ez * t;
           const d = Math.hypot(px - x, pz - z);
           if (d <= maxD) out.push({ a: s.a, b: s.b, w: s.w, t, d, p: [px, pz] });
@@ -442,17 +455,17 @@ class Builder {
   /** Move a node (re-indexing it and its edges). */
   move(id: number, x: number, z: number) {
     const n = this.nodes[id];
-    const k0 = `${Math.floor(n.x / 4)},${Math.floor(n.z / 4)}`;
+    const k0 = cellKey(Math.floor(n.x / 4), Math.floor(n.z / 4));
     const l0 = this.nodeHash.get(k0);
     if (l0) l0.splice(l0.indexOf(id), 1);
     n.x = x;
     n.z = z;
-    const k1 = `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
+    const k1 = cellKey(Math.floor(x / 4), Math.floor(z / 4));
     const l1 = this.nodeHash.get(k1);
     if (l1) l1.push(id);
     else this.nodeHash.set(k1, [id]);
     for (const m of this.adj.get(id) ?? []) {
-      const key = id < m ? `${id},${m}` : `${m},${id}`;
+      const key = edgeKey(id, m);
       const e = this.edges.get(key);
       if (e) this.indexSeg(id, m, e[2]);
     }
@@ -461,7 +474,7 @@ class Builder {
   /** Inside a flight of steps (two stair edges meet there): nothing links to it from the side. */
   midStairs(id: number): boolean {
     let n = 0;
-    for (const m of this.adj.get(id) ?? []) if (this.stairEdges.has(id < m ? `${id},${m}` : `${m},${id}`)) n++;
+    for (const m of this.adj.get(id) ?? []) if (this.stairEdges.has(edgeKey(id, m))) n++;
     return n >= 2;
   }
 
@@ -472,7 +485,7 @@ class Builder {
 
   /** Remove the edge a–b (the nodes stay). Returns its width, or null when there was none. */
   unedge(a: number, b: number): number | null {
-    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    const key = edgeKey(a, b);
     const e = this.edges.get(key);
     if (!e) return null;
     this.edges.delete(key);
@@ -536,15 +549,15 @@ class Builder {
     if (Math.hypot(A.x - p[0], A.z - p[1]) < 1.5) return a;
     if (Math.hypot(B.x - p[0], B.z - p[1]) < 1.5) return b;
     const n = this.node(p[0], p[1], kind, 0.3);
-    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    const key = edgeKey(a, b);
     const stairs = this.stairEdges.delete(key);
     const wall = this.walled.delete(key);
     this.edges.delete(key);
     this.link(a, b, false);
     this.edge(a, n, w);
     this.edge(n, b, w);
-    if (stairs) for (const [x, y] of [[a, n], [n, b]]) this.stairEdges.add(x < y ? `${x},${y}` : `${y},${x}`);
-    if (wall) for (const [x, y] of [[a, n], [n, b]]) this.walled.add(x < y ? `${x},${y}` : `${y},${x}`);
+    if (stairs) for (const [x, y] of [[a, n], [n, b]]) this.stairEdges.add(edgeKey(x, y));
+    if (wall) for (const [x, y] of [[a, n], [n, b]]) this.walled.add(edgeKey(x, y));
     return n;
   }
 
@@ -564,7 +577,7 @@ class Builder {
         const id = this.node(x, z, kind);
         if (prev >= 0) {
           this.edge(prev, id, w);
-          if (kind === 'stairs' && prev !== id) this.stairEdges.add(prev < id ? `${prev},${id}` : `${id},${prev}`);
+          if (kind === 'stairs' && prev !== id) this.stairEdges.add(edgeKey(prev, id));
         }
         ids.push(id);
         prev = id;
@@ -664,7 +677,7 @@ export function buildStreetGraph(
   for (const sp of work.spots) {
     if (sp.kind !== 'fountain' && sp.kind !== 'shrine') continue;
     const keep = (R[sp.kind] ?? 1) + ALTAR_CLEAR;
-    for (const n of B.nodes) {
+    for (const n of B.nodesNear(sp.position.x, sp.position.z, keep)) {
       const dx = n.x - sp.position.x, dz = n.z - sp.position.z;
       const d = Math.hypot(dx, dz);
       if (d >= keep || bridgeNodes.has(n.id)) continue;
@@ -673,7 +686,7 @@ export function buildStreetGraph(
     }
     // A link running over it (a lane through its piazza) bends round it: a node beside it at the same distance.
     for (const hit of B.nearEdges(sp.position.x, sp.position.z, (R[sp.kind] ?? 1) + 0.5, undefined, 4)) {
-      if (bridgeNodes.has(hit.a) || bridgeNodes.has(hit.b) || B.stairEdges.has(hit.a < hit.b ? `${hit.a},${hit.b}` : `${hit.b},${hit.a}`)) continue;
+      if (bridgeNodes.has(hit.a) || bridgeNodes.has(hit.b) || B.stairEdges.has(edgeKey(hit.a, hit.b))) continue;
       const A = B.nodes[hit.a], C = B.nodes[hit.b];
       let ox = hit.p[0] - sp.position.x, oz = hit.p[1] - sp.position.z;
       let d = Math.hypot(ox, oz);
@@ -711,7 +724,7 @@ export function buildStreetGraph(
       if (d) B.split(a, b, w, d, B.nodes[a].kind === 'stairs' ? 'stairs' : 'road');
       // No way beside it either: the road's line runs through a building's walls. Nothing links onto it; it is cut
       // once the network is complete (below).
-      else B.walled.add(a < b ? `${a},${b}` : `${b},${a}`);
+      else B.walled.add(edgeKey(a, b));
     }
   }
   // Snap loose ends onto the street they meet (the nearest walkable link).
@@ -814,7 +827,7 @@ export function buildStreetGraph(
   // joined to the nearest street a person can walk to.
   const cuts: [number, number, number][] = [];
   for (const key of B.walled) {
-    const [a, b] = key.split(',').map(Number);
+    const a = Math.floor(key / EDGE_KEY), b = key % EDGE_KEY;
     const w = B.unedge(a, b);
     if (w !== null) cuts.push([a, b, w]);
   }
@@ -913,9 +926,9 @@ function linkIslands(B: Builder, ok: (id: number, p: Vec2) => boolean) {
     if (comps.length < 2) return;
     const main = new Set(comps[0]);
     const mainNodes = comps[0].map((id) => B.nodes[id]);
-    const hash = new Map<string, typeof mainNodes>();
+    const hash = new Map<number, typeof mainNodes>();
     for (const n of mainNodes) {
-      const k = `${Math.floor(n.x / 30)},${Math.floor(n.z / 30)}`;
+      const k = cellKey(Math.floor(n.x / 30), Math.floor(n.z / 30));
       const l = hash.get(k);
       if (l) l.push(n);
       else hash.set(k, [n]);
@@ -929,7 +942,7 @@ function linkIslands(B: Builder, ok: (id: number, p: Vec2) => boolean) {
         const kx = Math.floor(n.x / 30), kz = Math.floor(n.z / 30);
         for (let dx = -4; dx <= 4; dx++)
           for (let dz = -4; dz <= 4; dz++)
-            for (const m of hash.get(`${kx + dx},${kz + dz}`) ?? []) {
+            for (const m of hash.get(cellKey(kx + dx, kz + dz)) ?? []) {
               const d = Math.hypot(m.x - n.x, m.z - n.z);
               if (d < 120) pairs.push([id, m.id, d]);
             }
@@ -1089,26 +1102,25 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
   const dist = buf.dist;
   const came = buf.came;
   /**
-   * The goal cell nearest the node along the free cells (−1 if none within ALONG.expand expansions; `capped` when
-   * the search stopped there). Plain Dijkstra; with `h` (a lower bound of the way left to a goal) an A*.
+   * The goal cell nearest the node along the free cells (−1 if none within ALONG.expand expansions): an A* with `h`,
+   * a lower bound of the way left to a goal. It finds the same distance a Dijkstra does and asks the colliders about
+   * far fewer cells (each is two to six rays; the rays were most of the search).
    */
-  const search = (h: Float32Array | null): { found: number; capped: boolean } => {
+  const search = (h: Float32Array): number => {
     dist.fill(Infinity);
     const closed = buf.closed.fill(0);
     const heap = new CellHeap();
     dist[start] = 0;
     came[start] = -1;
-    heap.push(start, h ? h[start] : 0);
+    heap.push(start, h[start]);
     let expanded = 0;
     while (heap.size) {
-      const [c, key] = heap.pop();
-      if (h) {
-        if (closed[c]) continue;
-        closed[c] = 1;
-      } else if (key > dist[c]) continue;
-      const d = h ? dist[c] : key;
-      if (goal[c] && c !== start) return { found: c, capped: false };
-      if (++expanded > ALONG.expand) return { found: -1, capped: true };
+      const [c] = heap.pop();
+      if (closed[c]) continue;
+      closed[c] = 1;
+      const d = dist[c];
+      if (goal[c] && c !== start) return c;
+      if (++expanded > ALONG.expand) return -1;
       const ci = c % W, cj = Math.floor(c / W);
       for (let dz = -1; dz <= 1; dz++)
         for (let dx = -1; dx <= 1; dx++) {
@@ -1116,7 +1128,7 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
           const i = ci + dx, j = cj + dz;
           if (i < 0 || j < 0 || i >= W || j >= W) continue;
           const m = j * W + i;
-          if (h && closed[m]) continue;
+          if (closed[m]) continue;
           if (!free(m)) continue;
           // No corner cutting past a blocked cell.
           if (dx && dz && (!free(cj * W + i) || !free(j * W + ci))) continue;
@@ -1124,49 +1136,39 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
           if (nd >= dist[m]) continue;
           dist[m] = nd;
           came[m] = c;
-          heap.push(m, h ? nd + h[m] : nd);
+          heap.push(m, nd + h[m]);
         }
     }
-    return { found: -1, capped: false };
+    return -1;
   };
   /** The octile distance from every cell of the window to the nearest goal cell, walls ignored (two chamfer passes): A*'s bound. */
   const toGoal = (): Float32Array => {
     const h = buf.h;
     const D = Math.SQRT2;
     for (let c = 0; c < W * W; c++) h[c] = goal[c] ? 0 : 1e9;
-    for (let j = 0; j < W; j++)
-      for (let i = 0; i < W; i++) {
-        const c = j * W + i;
-        let v = h[c];
-        if (i > 0) v = Math.min(v, h[c - 1] + 1);
-        if (j > 0) {
-          v = Math.min(v, h[c - W] + 1);
-          if (i > 0) v = Math.min(v, h[c - W - 1] + D);
-          if (i < W - 1) v = Math.min(v, h[c - W + 1] + D);
-        }
+    // (Plain comparisons over the inside of the window: its outermost ring keeps "far", and nothing is a goal beyond it.)
+    for (let j = 1; j < W; j++)
+      for (let i = 1, c = j * W + 1; i < W - 1; i++, c++) {
+        let v = h[c], n = h[c - 1] + 1;
+        if (n < v) v = n;
+        if ((n = h[c - W] + 1) < v) v = n;
+        if ((n = h[c - W - 1] + D) < v) v = n;
+        if ((n = h[c - W + 1] + D) < v) v = n;
         h[c] = v;
       }
-    for (let j = W - 1; j >= 0; j--)
-      for (let i = W - 1; i >= 0; i--) {
-        const c = j * W + i;
-        let v = h[c];
-        if (i < W - 1) v = Math.min(v, h[c + 1] + 1);
-        if (j < W - 1) {
-          v = Math.min(v, h[c + W] + 1);
-          if (i < W - 1) v = Math.min(v, h[c + W + 1] + D);
-          if (i > 0) v = Math.min(v, h[c + W - 1] + D);
-        }
+    for (let j = W - 2; j >= 0; j--)
+      for (let i = W - 2, c = j * W + i; i > 0; i--, c--) {
+        let v = h[c], n = h[c + 1] + 1;
+        if (n < v) v = n;
+        if ((n = h[c + W] + 1) < v) v = n;
+        if ((n = h[c + W + 1] + D) < v) v = n;
+        if ((n = h[c + W - 1] + D) < v) v = n;
         h[c] = v;
       }
     return h;
   };
   for (let attempt = 0; attempt < ALONG.retries; attempt++) {
-    // The nearest way to the network first. Where that runs out of expansions short of it (in open ground
-    // a way round of more than about 60 m: the Campus Martius lane walled in between two courts, 82 m by
-    // the landmark margins), an A* heads for the network instead and reaches it within the window.
-    let r = search(null);
-    if (r.capped) r = search(toGoal());
-    const found = r.found;
+    const found = search(toGoal());
     if (found < 0) return false;
     // The cells from the node to the goal.
     const cells: number[] = [];
@@ -1381,9 +1383,9 @@ function finalize(B: Builder): StreetGraph {
     adj[a].push([b, w]);
     adj[b].push([a, w]);
   }
-  const hash = new Map<string, number[]>();
+  const hash = new Map<number, number[]>();
   for (const n of nodes) {
-    const k = `${Math.floor(n.x / 32)},${Math.floor(n.z / 32)}`;
+    const k = cellKey(Math.floor(n.x / 32), Math.floor(n.z / 32));
     const l = hash.get(k);
     if (l) l.push(n.id);
     else hash.set(k, [n.id]);
@@ -1400,7 +1402,7 @@ function finalize(B: Builder): StreetGraph {
       const kx = Math.floor(x / 32), kz = Math.floor(z / 32);
       for (let dx = -r; dx <= r; dx++)
         for (let dz = -r; dz <= r; dz++)
-          for (const id of hash.get(`${kx + dx},${kz + dz}`) ?? []) {
+          for (const id of hash.get(cellKey(kx + dx, kz + dz)) ?? []) {
             // A node with no link (a road's cut through a building, a door nothing reaches) leads nowhere.
             if (!adj[id].length) continue;
             const d = Math.hypot(nodes[id].x - x, nodes[id].z - z);

@@ -11,7 +11,7 @@
  *   &extent=city                build every landmark (default: the core)
  *   &menu=1                     show the title even with &at=
  */
-import { prewarmArrival } from '../gfx/prewarm';
+import { compileScene, prewarmArrival } from '../gfx/prewarm';
 import type { Game } from '../core/Game';
 import { whenTexturesLoaded } from '../gfx/materials';
 import { Interactions } from '../interaction/Interactions';
@@ -23,7 +23,7 @@ import { installRpg } from '../rpg/install';
 import { setupPlayer } from '../scenes/common';
 import { installUI, showLoading } from '../ui';
 import { WorldRegistry } from '../world/WorldRegistry';
-import { buildRome, type RomeExtent } from '../world/rome/buildRome';
+import { buildRome, primeGround, type RomeExtent } from '../world/rome/buildRome';
 import { installSky } from '../world/sky';
 import { installGameAudio } from './audio';
 import { lookById, outfitAppearance, type CharacterSpec } from './character';
@@ -101,6 +101,8 @@ export function romeParams(search: string): RomeParams {
 
 export async function startRome(game: Game, uiRoot: HTMLElement, params: RomeParams): Promise<GameFlow> {
   const t0 = performance.now();
+  // (In workers, while the page sets itself up.)
+  void primeGround();
   // The calendar starts on 11 May AD 113 (GDD §2.1) before the sky reads the date.
   Object.assign(game.time.start, START_DATE);
   const loading = showLoading(uiRoot, { bindings: game.input.bindings });
@@ -116,6 +118,10 @@ export async function startRome(game: Game, uiRoot: HTMLElement, params: RomePar
   await whenTexturesLoaded().catch(() => {});
   game.time.restore({ totalHours: params.quick ? START_HOUR : TITLE_HOUR });
   installSky(game);
+  // The city's programs start compiling now, in the browser's own time, while the people are made (with the sky's
+  // light baked: without it they would be other programs).
+  game.sky.lateUpdate(0);
+  compileScene(game);
 
   // The player stands at the Porta Capena from the start (the creation stage is there too).
   loading.progress(0.92, 'Waking the city');

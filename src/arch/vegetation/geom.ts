@@ -4,7 +4,8 @@
  * All outputs are non-indexed BufferGeometries with position / normal / color / uv.
  */
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../gfx/weld';
 import { boxProjectUVs } from '../../gfx/uv';
 
 // ------------------------------------------------------------------ noise

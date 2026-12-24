@@ -2261,6 +2261,11 @@ export class NpcManager implements System {
       if (!p) break;
       const n = this.spawnAmbient(role, p.x, p.z, p.heading, { escorts: !big });
       if (!n) continue;
+      // Each new body takes some 10 ms: the next one a few frames on (at the same rate), not three in one frame.
+      if (!initial && budget > 0) {
+        this.crowdT = 0.1;
+        budget = 0;
+      }
       const added = 1 + n.followers.length;
       citizens += added;
       present += added;

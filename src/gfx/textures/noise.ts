@@ -94,8 +94,8 @@ export function heightToNormal(height: Float32Array, w: number, h: number, stren
     const ym = ((y - 1 + h) % h) * w;
     const yp = ((y + 1) % h) * w;
     for (let x = 0; x < w; x++) {
-      const xm = (x - 1 + w) % w;
-      const xp = (x + 1) % w;
+      const xm = x > 0 ? x - 1 : w - 1;
+      const xp = x + 1 < w ? x + 1 : 0;
       const dx = (height[y * w + xp] - height[y * w + xm]) * 0.5 * strength;
       const dy = (height[yp + x] - height[ym + x]) * 0.5 * strength;
       // 1 / length (Math.sqrt: Math.hypot allocates, and this runs per pixel of every map at boot).
