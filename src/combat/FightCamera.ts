@@ -87,7 +87,7 @@ export class FightCamera {
     const d = Math.hypot(dx, dz) || 1;
     if (!third) {
       // First person: the view tracks the target's chest with a 0.15 s lag.
-      const dy = t.position.y + t.body.height * 0.72 - (p.position.y + p.eyeHeight);
+      const dy = t.position.y + t.body.height * (lock ? 0.72 : 0.82) - (p.position.y + p.eyeHeight);
       const chest = Math.atan2(dy, d);
       if (lock) {
         const k = damp(1 / 0.15, dt);
