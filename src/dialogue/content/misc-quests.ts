@@ -519,7 +519,7 @@ const tenants = defineDialogue({
         cobbler(c)
           ? 'Who’s going to want eleven left shoes? All right. All right! Take the other end of this bench.'
           : c.npcId === 'npc-syri-nutans'
-            ? 'In Antioch it does not come with a letter. We will go. Thank you. She is bringing the bread as it is.'
+            ? `${c.flag('dento-order') ? 'In Antioch it does not come with a letter.' : 'In Antioch nobody comes to tell you.'} We will go. Thank you. She is bringing the bread as it is.`
             : 'Gnaeus, get up. Get up! We’re going to my sister’s. Yes, you do have to.',
       effects: (c) => (c.memory.warned = true),
       end: true,

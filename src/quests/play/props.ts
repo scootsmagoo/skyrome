@@ -247,7 +247,7 @@ export function makeDough(): THREE.Mesh {
   ]);
 }
 
-/** The stair as it is now: plaster, laths and stones pushed out of a doorway. Open side +z; goes into the ground a little. */
+/** The stair as it is now: plaster, laths and stones pushed out of a doorway. Its origin is a step in front of the wall (−z). */
 export function makeRubble(): THREE.Mesh {
   let s = 97;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -266,6 +266,7 @@ export function makeRubble(): THREE.Mesh {
   // Two treads of the stair and the laths of a ceiling, on top of it all.
   for (const [x, y, z, a, b] of [[-0.35, 0.95, 0.35, 0.5, 0.5], [0.45, 0.75, 0.6, -0.7, -0.35]]) parts.push(part(new THREE.BoxGeometry(0.95, 0.06, 0.24), OAK, x, y, z, a, b));
   for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 4).rotateZ(1.2), 0x6e5a3c, (r() - 0.5) * 1.6, 0.6 + r() * 0.4, 0.3 + r() * 0.6, r() * 3, r() - 0.5));
+  for (const g of parts) g.translate(0, 0, -0.95);
   return solid(parts);
 }
 

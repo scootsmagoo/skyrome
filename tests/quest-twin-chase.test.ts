@@ -75,7 +75,12 @@ describe('Beans for the Dead: the man in the brown cloak', () => {
     expect(w.st().objectives.wait.done).toBe(true);
     expect(w.st().objectives.chase).toMatchObject({ revealed: true, done: false });
     const a = w.bodies.get(HE)!.position.clone();
-    w.run(2);
+    w.run(0.5);
+    // He is in the player's view, wherever they were looking.
+    const yaw = (w.game.player as { yaw: number }).yaw;
+    const he = w.bodies.get(HE)!.position;
+    expect(Math.cos(yaw - Math.atan2(-(he.x - w.player.position.x), -(he.z - w.player.position.z)))).toBeGreaterThan(0.98);
+    w.run(1.5);
     expect(w.bodies.get(HE)!.position.distanceTo(a)).toBeGreaterThan(8);
   });
 

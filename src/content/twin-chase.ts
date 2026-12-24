@@ -10,9 +10,11 @@
  *
  * Nothing here is saved: after a load in the middle he has got away (mq-03-lemuria.ts).
  */
+import * as THREE from 'three';
 import type { Game } from '../core/Game';
+import type { Npc } from '../npc/Npc';
 import { Quadruped } from '../npc/props';
-import { body, carry, Chase, placeThing, removeThing, walkable, type Point } from '../quests/play';
+import { body, carry, Chase, clearBetween, placeThing, removeThing, turnTo, walkable, type Point } from '../quests/play';
 import { makeBeans, makePot } from '../quests/play/props';
 import { say, stage, unstage } from './director';
 
@@ -87,6 +89,12 @@ function way(game: Game): Point[] {
   return out;
 }
 
+/** Nothing solid between the player's eyes and somebody who stands at `p`? */
+function inView(game: Game, p: Point): boolean {
+  const y = game.heightmap?.heightAt?.(p.x, p.z) ?? game.player.position.y;
+  return clearBetween(game, { position: new THREE.Vector3(p.x, y, p.z) } as Npc, game.player.position);
+}
+
 /** He runs. False when there is no street here to run in (then the quest goes by time). */
 export function startTwin(game: Game, end: (how: ChaseEnd) => void): boolean {
   if (owner !== game) chase = null;
@@ -96,7 +104,10 @@ export function startTwin(game: Game, end: (how: ChaseEnd) => void): boolean {
   const route = way(game);
   // He stands off at the corner, not at the player's elbow.
   const me = game.player.position;
-  while (route.length > 5 && Math.hypot(route[0].x - me.x, route[0].z - me.z) < 14) route.shift();
+  const off = (p: Point) => Math.hypot(p.x - me.x, p.z - me.z);
+  const inSight = route.findIndex((p, i) => i <= route.length - 5 && off(p) > 9 && off(p) < 32 && inView(game, p));
+  if (inSight > 0) route.splice(0, inSight);
+  else if (inSight < 0) while (route.length > 5 && off(route[0]) < 14) route.shift();
   if (route.length < 5) return false;
   const face = (p: Point, q: Point) => Math.atan2(q.x - p.x, q.z - p.z);
   if (!stage(game, HE, route[0], face(route[0], game.player.position), 'stand') || !body(game, HE)) return false;
@@ -163,6 +174,8 @@ export function startTwin(game: Game, end: (how: ChaseEnd) => void): boolean {
     },
     onAway: () => over('away'),
   });
+  // There he is, at the corner: nobody should have to look for him.
+  turnTo(game, () => body(game, HE)?.position);
   return true;
 }
 

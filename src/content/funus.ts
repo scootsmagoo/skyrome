@@ -8,8 +8,7 @@
  * their noses at about z = -7, x 0.4 to 1.6, so there is room to pass on the left (-x), which is
  * what Festus' father always said.
  *
- * HOOK (quests lane, carrying): the bier is carried by standing still between two fades. A carry
- * with four bearers would run from 'wait' to 'arch' in place of the fade.
+ * Between 'wait' and 'arch' the player carries it (bier-carry.ts), with the group `carried` gives.
  */
 import * as THREE from 'three';
 import type { IdleLoop } from '../actors/Actor';
@@ -278,6 +277,8 @@ export interface Funus {
   layEgg(): void;
   /** Where the bier is, for the prompt on it; null when there is none. */
   bier(): THREE.Vector3 | null;
+  /** The bier off its trestles, for whoever carries it (bier-carry.ts); null when there is none. */
+  carried(): THREE.Group | null;
   /** Give one of them back to their own life before the rest (mq-05 wants Mardonius). */
   release(id: string): void;
   dispose(): void;
@@ -361,7 +362,7 @@ export function createFunus(game: Game): Funus {
         const back = gatePoint(game, b.x, b.z + HALF_CARRY)!;
         bier.group.position.set((front.x + back.x) / 2, (front.y + back.y) / 2 + b.height, (front.z + back.z) / 2);
         bier.group.rotation.set(-Math.atan2(front.y - back.y, 2 * HALF_CARRY), gateHeading(game, OUT), 0, 'YXZ');
-        bier.trestles.visible = next === 'wait';
+        if (bier.trestles.parent === bier.group) bier.trestles.visible = next === 'wait';
         bier.wreath.visible = who.wreath;
         if (next !== 'arch') {
           if (!stone) game.scene.add((stone = buildStone()));
@@ -416,6 +417,13 @@ export function createFunus(game: Game): Funus {
       return p ? p.setY(p.y + FUNUS_BIER[part].height) : null;
     },
 
+    carried() {
+      if (!bier || !part || part === 'grave') return null;
+      // The trestles stay where they are.
+      if (bier.trestles.parent === bier.group && bier.trestles.visible) game.scene.attach(bier.trestles);
+      return bier.group;
+    },
+
     release(id) {
       unstage(game, id);
       released.add(id);
@@ -426,7 +434,7 @@ export function createFunus(game: Game): Funus {
       for (const id of NAMED) if (!released.has(id)) unstage(game, id);
       tableau?.dispose();
       tableau = null;
-      if (bier) dispose(bier.group);
+      if (bier) for (const o of [bier.group, bier.trestles]) dispose(o);
       if (stone) dispose(stone);
       if (egg) dispose(egg);
       egg = null;

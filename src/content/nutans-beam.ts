@@ -202,6 +202,8 @@ const local = (p: Point) => {
   return { u: dx * Math.cos(f.h) - dz * Math.sin(f.h), out: dx * Math.sin(f.h) + dz * Math.cos(f.h) + SPOT_OUT };
 };
 
+const seen = (g: Game, p: THREE.Vector3) => !!(g.population as unknown as { isVisible?(x: number, y: number, z: number): boolean }).isVisible?.(p.x, p.y + 1, p.z) && Math.hypot(p.x - g.player.position.x, p.z - g.player.position.z) < 30;
+
 /** A tenant who has been told goes in at the stair door for their things. */
 export function goIn(g: Game, id: string, now = false) {
   if (!beamStage(g)) return;
@@ -211,7 +213,8 @@ export function goIn(g: Game, id: string, now = false) {
   const f = doorway(g);
   if (!f) return;
   const w = new Walker(g, id);
-  let left = now || !w.npc ? 0 : 14;
+  // (Prima may be up at the shrine: time enough to walk home)
+  let left = now || !w.npc ? 0 : 6 + Math.hypot(w.npc.position.x - f.x, w.npc.position.z - f.z) / 1.4;
   const vanish = () => {
     w.stop();
     inside.set(id, pop(g)!.holdNamed!(id));
@@ -225,7 +228,7 @@ export function goIn(g: Game, id: string, now = false) {
       if (g.paused) return;
       const n = w.npc;
       if (!inside.has(id)) return off();
-      if (n && !w.there && (left -= dt) > 0) return;
+      if (n && !w.there && ((left -= dt) > 0 || (left > -40 && seen(g, n.position)))) return;
       off();
       vanish();
     },
@@ -371,8 +374,8 @@ function face(g: Game) {
   const h = frame!.h + Math.PI;
   p.heading = h;
   if (p.root) p.root.rotation.y = h;
-  // Over the shoulder on the street's side, so that whoever comes out is seen.
-  p.yaw = h + Math.PI + 0.35;
+  // Along the wall, past the player: whoever comes out of the door is seen, and the street they go to.
+  p.yaw = h + Math.PI + 0.75;
   p.pitch = -0.06;
 }
 
@@ -468,6 +471,8 @@ function step(g: Game, dt: number) {
   }
   if (phase === 'going') return leaving(g, me.out);
   if (phase !== 'held' && phase !== 'free') return;
+  // The street has nothing to say meanwhile.
+  (g.population as unknown as { hush?(s: number): void }).hush?.(1.5);
 
   if (took && Math.hypot(p.position.x - took.x, p.position.z - took.z) > LET_GO && clock > 0.6) return letGo(g);
   if ((creak -= dt) <= 0) {
@@ -573,7 +578,7 @@ function leaving(g: Game, out: number) {
   beam?.removeFromParent();
   beam = null;
   const f = frame!;
-  placeThing(g, { id: 'nutans-rubble', at: at(0, 0.08), heading: f.h, object: makeRubble, height: 0.8, reach: 2.6, verb: 'Look at', label: 'The stair', use: (x) => say(x, '', 'That was the third step.', 2.6) });
+  placeThing(g, { id: 'nutans-rubble', at: at(0, 1), heading: f.h, object: makeRubble, height: 0.8, reach: 2.6, verb: 'Look at', label: 'The stair', use: (x) => say(x, '', 'That was the third step.', 2.6) });
   lookBack(g);
   let k = 0;
   let said = false;

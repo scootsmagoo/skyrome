@@ -32,6 +32,7 @@ import type { Game } from '../../core/Game';
 import { createDedication, type Dedication } from '../../content/dedication';
 import { actorExists, hint, holdPose, hourOf, placeExamine, placePosition, removeExamine, say, spawnEnemyAt, stage, unstage, walkTo } from '../../content/director';
 import { BITUS_PROFILE, DACIAN_KNIFE_PROFILE } from '../../content/profiles';
+import { carryBier, dropBier } from '../../content/bier-carry';
 import { FUNUS_PLAYER, createFunus, gateHeading, gatePoint, type Funus, type FunusPart } from '../../content/funus';
 import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
@@ -556,6 +557,7 @@ function holdGratus(g: Game) {
 }
 
 function endFuneral(g: Game) {
+  dropBier();
   leaving.get(g)?.();
   leaving.delete(g);
   funera.get(g)?.dispose();
@@ -657,6 +659,23 @@ function openArch(q: QuestContext) {
   q.game.dialogue?.start('npc-marius-fuscus');
 }
 
+/** Past the oxen on the left, on foot if it can be, and so to the grave. */
+function throughTheGate(q: QuestContext) {
+  const on = () => {
+    if (q.stage !== 'funeral') return;
+    q.completeObjective('arch');
+    q.reveal('others');
+    funeralFade(q, 'grave');
+  };
+  const f = funusFor(q.game);
+  if (!f.carried()) return on();
+  q.reveal('left');
+  // (when the conversation has closed)
+  afterIn(q, 0.1, () => {
+    if (!carryBier(q.game, f, 'left', () => (q.completeObjective('left'), on()))) on();
+  });
+}
+
 function funeralNode(q: QuestContext, dialogueId: string, nodeId: string) {
   if (q.stage !== 'funeral') return;
   switch (`${dialogueId}/${nodeId}`) {
@@ -670,9 +689,7 @@ function funeralNode(q: QuestContext, dialogueId: string, nodeId: string) {
       funusFor(q.game).eatWreath();
       break;
     case 'npc-marius-fuscus/gaEnd':
-      q.completeObjective('arch');
-      q.reveal('others');
-      funeralFade(q, 'grave');
+      throughTheGate(q);
       break;
     case 'npc-dromo/fdEnd':
       q.completeObjective('others');
@@ -802,6 +819,7 @@ const funeral: QuestStageDef = {
     { id: 'bier', text: 'See what Fuscus wants doing', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'lift', text: 'Lift your corner of the bier', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'arch', text: 'Get the bier through the gate', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
+    { id: 'left', text: 'Keep left, past the oxen', hidden: true, optional: true },
     { id: 'others', text: 'Go and stand with the others', hidden: true, target: { kind: 'npc', id: 'npc-dromo' } },
     { id: 'helpis', text: 'Speak to Helpis', hidden: true, target: { kind: 'npc', id: 'npc-helpis' } },
     { id: 'back', text: 'Leave them to it: go back through the gate', hidden: true, target: { kind: 'location', id: 'porta-capena' } },
@@ -900,7 +918,11 @@ export default defineQuest({
         if (q.stage !== 'funeral') return;
         q.completeObjective('lift');
         q.reveal('arch');
-        funeralFade(q, 'arch', () => openArch(q));
+        // Carried there; through a fade where it cannot be.
+        const there = () => {
+          if (q.stage === 'funeral' && stageFuneral(q, 'arch')) afterIn(q, 0.6, () => openArch(q));
+        };
+        if (!carryBier(q.game, funusFor(q.game), 'in', there)) funeralFade(q, 'arch', () => openArch(q));
         return;
       }
       if (e.id === 'mq04-chamber') {
