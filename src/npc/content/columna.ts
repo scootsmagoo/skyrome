@@ -13,7 +13,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-pudens',
     name: 'Titus Aufidius Pudens',
-    title: 'Princeps peregrinorum (chief of the frumentarii)',
+    title: 'Chief of the couriers',
     // The frumentarii are not a joinable faction (yet): like Gratus, Pudens has none.
     home: 'castra-peregrina',
     // CONTENT §2.A: work through the morning, sit at noon, back to work, asleep from the second watch.
@@ -41,7 +41,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-bitus',
     name: 'Bitus',
-    title: 'Dacian archer, son of Dida',
+    title: 'Dacian archer',
     // No home and no schedule: the quest spawns him on the viewing platform (mq-04 §3.4, §3.7).
     dialogue: 'npc-bitus',
     disposition: 'hostile',
@@ -59,7 +59,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-crito',
     name: 'Titus Statilius Crito',
-    title: 'Physician to the Emperor',
+    title: 'Caesar’s doctor',
     dialogue: 'npc-crito',
     essential: true,
     // No home: staged only (the Column court by the wounded Gratus). A Greek doctor's full beard.

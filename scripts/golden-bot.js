@@ -149,18 +149,24 @@
     if (!core || !pc) return [];
     // A player goes after the quest's own foes too (the brawl's rivals), not only whoever attacks.
     const questFoe = (c) => !!L.goal && (c.tags ?? []).includes(L.goal.quest) && !(c.tags ?? []).includes('rixa-ally');
-    // Inside a cell the stair's other floors are out of reach: only foes within 2 m up or down.
+    // Inside a cell the stair's other floors are out of reach: a blow reaches 1.6 m up or down (geometry.ts
+    // HEIGHT.melee), so a man further up the stair is climbed to, not struck at. Outside, one left behind
+    // in a cell (100 m under the street) is.
     const cell = inCell();
-    const floor = (c) => !cell || Math.abs(c.position.y - p.position.y) < 2;
+    const floor = (c) => Math.abs(c.position.y - p.position.y) < (cell ? 1.5 : 8);
     // A foe the player spared is on the player's side again (CombatCore.decideYielded: team 'spared:<id>'): no swings at him.
     const spared = (c) => String(c.team ?? '').startsWith('spared');
-    return core.list.filter((c) => c !== pc && c.status === 'active' && !spared(c) && (c.target === pc || core.hostile(c, pc) || questFoe(c)) && dist(c.position) < 25 && floor(c));
+    // One who runs is let go (he is gone after 30 m or 15 s), unless he runs past.
+    const runs = (c) => c.brain?.state === 'flee' && dist(c.position) > 2.6;
+    return core.list.filter((c) => c !== pc && c.status === 'active' && !spared(c) && !runs(c) && (c.target === pc || core.hostile(c, pc) || questFoe(c)) && dist(c.position) < 25 && floor(c));
   }
   let swingT = 0;
   /** The closest the fight has come to its foe, and when (a foe behind a wall that never comes round is a jam too). */
   let fightBest = Infinity;
   let fightBestT = 0;
   let fightFoe = null;
+  let slowFoe = null;
+  let slowT = 0;
   function fightStep(list) {
     const pc = game.combat.playerC;
     const t = list.sort((a, b) => dist(a.position) - dist(b.position))[0];
@@ -173,9 +179,17 @@
       snag('fight jam', `${t.id} ${d.toFixed(1)} m away for 15 s at ${Math.round(t.position.x)},${Math.round(t.position.z)}`);
       const g = game.population?.nav?.snap?.(t.position.x, t.position.z, 4) ?? { x: t.position.x, z: t.position.z };
       L.teleports++;
-      p.teleport({ x: g.x, y: (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y) + 0.5, z: g.z });
+      // In a cell the ground is the foe's floor, not the street's.
+      p.teleport(inCell() ? { x: t.position.x, y: t.position.y + 0.2, z: t.position.z } : { x: g.x, y: (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y) + 0.5, z: g.z });
       fightBestT = performance.now();
       return;
+    }
+    // A long fight says how it stands, every 15 s.
+    if (t !== slowFoe) (slowFoe = t), (slowT = performance.now());
+    else if (performance.now() - slowT > 15000) {
+      slowT = performance.now();
+      const v = (c) => `${Math.round(c.vitals.health.current)}/${Math.round(c.vitals.health.max)}`;
+      log('long fight', t.id, `${d.toFixed(1)} m off, ${(t.position.y - p.position.y).toFixed(1)} m up, ${t.brain?.state}, health ${v(t)}, at ${t.position.x.toFixed(1)},${t.position.z.toFixed(1)}`);
     }
     hold('KeyW', d > 2.2);
     hold('ShiftLeft', false);
@@ -323,6 +337,32 @@
       pts.shift();
     }
   }
+  /** Somebody, or a thing (an awning's pole), stands in the way: a step to one side, then to the other, as a player makes (logged; a snag only if it does not help). */
+  let stepFrom = null;
+  let stepT = 0;
+  let stepKey = 'KeyD';
+  let stepEnd = 0;
+  function sideStep() {
+    const now = performance.now();
+    if (stepEnd) {
+      if (now < stepEnd) return;
+      hold(stepKey, false);
+      stepEnd = 0;
+      stepFrom = null;
+    }
+    if (!stepFrom || Math.hypot(p.position.x - stepFrom.x, p.position.z - stepFrom.z) > 0.4) {
+      stepFrom = p.position.clone();
+      stepT = now;
+    } else if (now - stepT > 1000) {
+      const near = game.physics.overlapSphere?.({ x: p.position.x, y: p.position.y + 0.8, z: p.position.z }, 0.8, 4) ?? [];
+      stepT = now;
+      log('step', near.length ? 'round a person' : 'round a thing', `${p.position.x.toFixed(1)},${p.position.z.toFixed(1)}`);
+      L.steps = (L.steps ?? 0) + 1;
+      stepKey = stepKey === 'KeyD' ? 'KeyA' : 'KeyD';
+      hold(stepKey, true);
+      stepEnd = now + 700;
+    }
+  }
   /** Face the next point of the path (popping those within `pop` m), hold W, and handle a jam. */
   function follow(target, pop, unstuck) {
     // Inside a cell a route point on another floor shares its plan position: pop only within 1.5 m of the player's height.
@@ -335,6 +375,7 @@
     const far = dist(target);
     hold('KeyW', true);
     hold('ShiftLeft', far > 25);
+    sideStep();
     // A jam: under 1.5 m of movement in 8 s while trying to walk (a path's detour still moves).
     if (!jamFrom || Math.hypot(p.position.x - jamFrom.x, p.position.z - jamFrom.z) > 1.5) {
       jamFrom = p.position.clone();
@@ -356,7 +397,19 @@
         const r = game.physics.raycast({ x: p.position.x, y: p.position.y + h, z: p.position.z }, { x: fx / fl, y: 0, z: fz / fl }, 3, 1);
         return r ? +r.distance.toFixed(2) : '-';
       });
-      const diag = `wp ${Math.round(c.x)},${Math.round(c.z)} ${fl.toFixed(1)}m ahead[${ahead.join(' ')}] grounded=${p.grounded}`;
+      // Who or what touches the player there (any layer: a person, a cart, a wall), and what the grid makes of the spot.
+      const near = (game.physics.overlapSphere?.({ x: p.position.x + (fx / fl) * 0.3, y: p.position.y + 0.8, z: p.position.z + (fz / fl) * 0.3 }, 0.55) ?? [])
+        .filter((o) => o.collider !== p.body?.collider)
+        .map((o) => {
+          const layer = o.collider.collisionGroups() >>> 16;
+          const at = o.collider.translation();
+          return `${layer === 1 ? 'world' : layer === 2 ? 'self' : layer === 4 ? 'person' : 'layer ' + layer}${o.owner?.id ? ' ' + o.owner.id : ''} @${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)}`;
+        })
+        .filter((t) => !t.startsWith('self'));
+      const grid = game.population?.nav?.grid;
+      const people = (game.population?.people ?? []).filter?.((q) => q.position && dist(q.position) < 1.2).length ?? '?';
+      const spot = `${p.position.x.toFixed(1)},${p.position.y.toFixed(1)},${p.position.z.toFixed(1)} grid ${grid?.ready?.(p.position.x, p.position.z)}/${grid?.ready?.(c.x, c.z)} reach ${grid?.reachable?.(p.position.x, p.position.z)}/${grid?.reachable?.(c.x, c.z)} led ${pathLed} people ${people} by [${near.slice(0, 5).join('; ')}]`;
+      const diag = `at ${spot} wp ${Math.round(c.x)},${Math.round(c.z)} ${fl.toFixed(1)}m ahead[${ahead.join(' ')}] grounded=${p.grounded}`;
       snag('stuck', `${Math.round(far)} m from ${L.goal?.text ?? 'the marker'} :: ${diag}`);
       unstuck();
     }
@@ -474,6 +527,7 @@
     return !!c && (c.status === 'yielded' || String(c.team ?? '').startsWith('spared'));
   };
   L.timer = setInterval(() => {
+    if (stepEnd && performance.now() >= stepEnd) (hold(stepKey, false), (stepEnd = 0), (stepFrom = null));
     try {
       if (L.done) return;
       if (game.dialogue?.active) {
@@ -497,12 +551,12 @@
       }
       // The watch's "Stop right there!" (game/law.ts, ArrestView): settle it as a player would. Closing it is going to prison.
       const arrest = top?.id === 'dialogue' && top.view?.choices ? top.view : null;
-      if (arrest && (arrest.choices.some((c) => /I’ll come/i.test(c.text)) || L.arrest === arrest)) {
+      if (arrest && (arrest.choices.some((c) => /come quietly|I[’']ll come/i.test(c.text)) || L.arrest === arrest)) {
         hold('KeyW', false);
         if (L.arrest !== arrest) (L.arrest = arrest), log('arrest', arrest.npcName);
         if (!arrest.choices.length) return void arrest.advance();
         const pay = arrest.choices.findIndex((c) => /pay the fine/i.test(c.text) && !c.disabled);
-        arrest.choose(pay >= 0 ? pay : arrest.choices.findIndex((c) => /I’ll come/i.test(c.text)));
+        arrest.choose(pay >= 0 ? pay : arrest.choices.findIndex((c) => /come quietly|I[’']ll come/i.test(c.text)));
         return;
       }
       // Close any menu a notice or a level-up opened.

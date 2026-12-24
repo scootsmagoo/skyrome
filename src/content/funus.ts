@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import type { IdleLoop } from '../actors/Actor';
 import type { Appearance } from '../actors/appearance';
 import type { Game } from '../core/Game';
+import { setTalkMark } from '../dialogue/cast';
 import { stage, unstage } from './director';
 import { Tableau } from './tableau';
 
@@ -59,6 +60,8 @@ export const FUNUS_PLACES: Record<FunusPart, Record<string, Place>> = {
     'npc-mardonius': { x: 9.3, z: -44.5, face: -0.8 },
     tibicen: { x: 7.8, z: -44.8, face: 0.4 },
     aquarius: { x: 10.8, z: -43.9, face: 0 },
+    // If the brother didn't come home: by the baker's tomb, where he thinks he can't be seen.
+    latens: { x: 11.6, z: -47.5, face: 0.2 },
   },
 };
 
@@ -78,6 +81,21 @@ export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
   wait: { x: -2.1, z: 9.6, face: 1.2 },
   grave: { x: 10.5, z: -41.4, face: -1.5 },
 };
+/** The head of the near ox of Dromo's cart, and the side it is seen from. */
+export const FUNUS_OX = { x: 0.7, z: -7.0, face: -Math.PI / 2 };
+
+/**
+ * What the camera keeps out of, as balls (physics has only the cart): the backs of the two oxen, and the bier
+ * from end to end with its handles.
+ */
+const OXEN = [0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4, -9].map((z) => ({ x, z, y: 1.15, r: 0.5 })));
+const solids = (part: FunusPart) => {
+  const b = FUNUS_BIER[part];
+  return [...OXEN, ...[-1.4, -0.95, -0.5, 0, 0.5, 0.95, 1.4].map((d) => ({ x: b.x, z: b.z + d, y: b.height + 0.1, r: 0.38 }))];
+};
+
+const above = (p: THREE.Vector3 | null, h: number) => p && p.setY(p.y + h);
+
 /** Half the distance between the front bearers and the back ones. */
 const HALF_CARRY = 1.25;
 
@@ -105,6 +123,13 @@ const TIBICEN: Appearance = {
   sex: 'male', age: 'middle', build: 'slight', height: 1.63, skin: '#b07d58',
   hair: { style: 'receding', color: '#4a3424' }, beard: 'none',
   garments: [{ kind: 'tunica-long', color: '#b08a4a' }],
+  footwear: 'soleae',
+};
+/** Gemellus, as far as anybody by the grave will say. */
+const LATENS: Appearance = {
+  sex: 'male', age: 'adult', build: 'average', height: 1.68, skin: '#c99a72',
+  hair: { style: 'cropped', color: '#2a1d14' }, beard: 'stubble',
+  garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#6b5236' }],
   footwear: 'soleae',
 };
 const AQUARIUS: Appearance = {
@@ -213,6 +238,21 @@ function buildStone() {
   return g;
 }
 
+/** An egg and the end of a loaf. */
+function buildEgg() {
+  const g = new THREE.Group();
+  g.name = 'funus-egg';
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), new THREE.MeshStandardMaterial({ color: '#e9dcc4', roughness: 0.6 }));
+  egg.scale.set(1, 1, 1.32);
+  egg.position.y = 0.024;
+  const bread = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#9a6a38', roughness: 1 }));
+  bread.scale.set(1, 0.75, 0.8);
+  bread.position.set(0.13, 0, 0.03);
+  g.add(egg, bread);
+  g.traverse((o) => (o.castShadow = o.receiveShadow = true));
+  return g;
+}
+
 function dispose(o: THREE.Object3D) {
   o.removeFromParent();
   o.traverse((c) => {
@@ -232,8 +272,10 @@ export interface Funus {
   readonly part: FunusPart | null;
   /** Put everybody and everything in their places. False while the gate is not in the world. */
   set(part: FunusPart, who: { gemellus: boolean; wreath: boolean }): boolean;
-  /** The ox has had it. */
+  /** The ox has it in its mouth; and then it has had it. */
   eatWreath(): void;
+  /** Helpis puts the egg on the nearest ledge to her. */
+  layEgg(): void;
   /** Where the bier is, for the prompt on it; null when there is none. */
   bier(): THREE.Vector3 | null;
   /** Give one of them back to their own life before the rest (mq-05 wants Mardonius). */
@@ -248,13 +290,30 @@ export function createFunus(game: Game): Funus {
   let tableau: Tableau | null = null;
   let bier: ReturnType<typeof buildBier> | null = null;
   let stone: THREE.Group | null = null;
+  let egg: THREE.Group | null = null;
   let offNoGo: (() => void) | null = null;
+  let offMarks: (() => void)[] = [];
   const released = new Set<string>();
 
   const ring = (): (() => void) | null => {
     const pop = (game as unknown as { population?: { addNoGo?(t: (x: number, z: number) => boolean): () => void } }).population;
     const c = part ? gatePoint(game, FUNUS_BIER[part].x, FUNUS_BIER[part].z) : null;
     return c ? (pop?.addNoGo?.((x, z) => Math.hypot(x - c.x, z - c.z) < 5) ?? null) : null;
+  };
+
+  /** Names the dialogue uses for people and things of the scene (dialogue/cast.ts). */
+  const putMarks = (next: FunusPart) => {
+    for (const off of offMarks) off();
+    offMarks = [
+      setTalkMark(game, 'Flute-player', { actor: 'tableau:tibicen' }),
+      setTalkMark(game, 'cloak', { actor: 'tableau:latens', fixed: true }),
+      setTalkMark(game, 'ox', { at: () => above(gatePoint(game, FUNUS_OX.x, FUNUS_OX.z), 1.2), size: 1.3, from: gateHeading(game, FUNUS_OX.face) }),
+      ...solids(next).map((o, i) => setTalkMark(game, `solid-${i}`, { at: () => above(gatePoint(game, o.x, o.z), o.y), solid: o.r })),
+      setTalkMark(game, 'stone', { at: () => (stone?.visible ? above(stone.position.clone(), 0.42) : null), size: 1, from: next === 'arch' ? undefined : gateHeading(game, FUNUS_STONE[next].face) }),
+      setTalkMark(game, 'egg', { at: () => (egg ? above(egg.position.clone(), 0.05) : null), size: 0.9 }),
+    ];
+    // Under the bier they can turn their heads and nothing else.
+    if (next === 'arch') for (const id of ['npc-marius-fuscus', 'npc-gemellus', 'npc-mardonius', 'tableau:aquarius']) offMarks.push(setTalkMark(game, id, { actor: id, fixed: true }));
   };
 
   return {
@@ -292,6 +351,8 @@ export function createFunus(game: Game): Funus {
       }
       // The water man takes the fourth corner when the brother isn't there to.
       if (!who.gemellus) figure('aquarius', AQUARIUS);
+      if (!who.gemellus && next === 'grave') figure('latens', LATENS);
+      putMarks(next);
 
       if (game.scene?.add) {
         if (!bier) game.scene.add((bier = buildBier()).group);
@@ -317,7 +378,36 @@ export function createFunus(game: Game): Funus {
     },
 
     eatWreath() {
-      if (bier) bier.wreath.visible = false;
+      const w = bier?.wreath;
+      const at = w && gatePoint(game, FUNUS_OX.x, FUNUS_OX.z + 0.12);
+      if (!w || !at || !w.visible) return;
+      // Hanging out of the near one's mouth, until the next thing anybody says.
+      bier!.group.updateWorldMatrix(true, false);
+      w.position.copy(bier!.group.worldToLocal(at.setY(at.y + 1.0)));
+      w.rotation.set(0.35, 0.2, 0.3);
+      const off = game.dialogue?.onChange?.(() => {
+        if (game.dialogue?.view?.nodeId === 'gaWreath') return;
+        off?.();
+        w.visible = false;
+      });
+      if (!off) w.visible = false;
+    },
+
+    layEgg() {
+      const from = game.actors?.get?.('npc-helpis')?.position;
+      if (!from || egg || !game.scene?.add) return;
+      // The nearest thing by her that is between knee and chest high; the ground if there is none.
+      let best: THREE.Vector3 | null = null;
+      for (let r = 0.6; r <= 3 && !best; r += 0.3)
+        for (let a = 0; a < 16 && !best; a++) {
+          const x = from.x + Math.cos((a / 8) * Math.PI) * r;
+          const z = from.z + Math.sin((a / 8) * Math.PI) * r;
+          const y = game.physics?.groundHeight?.(x, z, from.y + 2, 4);
+          if (y != null && y > from.y + 0.35 && y < from.y + 1.3) best = new THREE.Vector3(x, y, z);
+        }
+      egg = buildEgg();
+      egg.position.copy(best ?? new THREE.Vector3(from.x + 0.5, from.y, from.z));
+      game.scene.add(egg);
     },
 
     bier() {
@@ -338,6 +428,10 @@ export function createFunus(game: Game): Funus {
       tableau = null;
       if (bier) dispose(bier.group);
       if (stone) dispose(stone);
+      if (egg) dispose(egg);
+      egg = null;
+      for (const off of offMarks) off();
+      offMarks = [];
       bier = null;
       stone = null;
       offNoGo?.();

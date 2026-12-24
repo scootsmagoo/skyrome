@@ -317,7 +317,7 @@ export class StreetRouter {
    * The best way between two free points: A* that may start at any node within `reach` m of a and
    * finish at any node within `opts.exitReach` (default `reach`, at most `EXIT_REACH`) of b, the walk off the graph at each end costing
    * `off` times its straight length (an exit's walk times `opts.exitCost(node)` too: the planner makes an exit with no
-   * clear line to the goal dearer). So the route doesn't run back to the node nearest the player when a node a little
+   * clear line to the goal dearer; an entry's walk has `opts.entryCost(node)` metres added). So the route doesn't run back to the node nearest the player when a node a little
    * farther is on the way. Only linked nodes of the city's network are ends while one is within `far` m (`ends`).
    * Returns the node indices from the entry node to the exit node, or null.
    */
@@ -330,7 +330,7 @@ export class StreetRouter {
     off = 1.35,
     far = 220,
     maxExpand = 60000,
-    opts: { exitReach?: number; exitCost?: (node: number) => number } = {},
+    opts: { exitReach?: number; exitCost?: (node: number) => number; entryCost?: (node: number) => number } = {},
   ): number[] | null {
     if (this.n === 0) return null;
     const gen = ++this.gen;
@@ -348,7 +348,7 @@ export class StreetRouter {
     const entries = this.ends(ax, az, reach, far, this.entryList);
     if (!entries.length) return null;
     for (const k of entries) {
-      g[k] = Math.hypot(x[k] - ax, z[k] - az) * off;
+      g[k] = Math.hypot(x[k] - ax, z[k] - az) * off + (opts.entryCost ? opts.entryCost(k) : 0);
       came[k] = -1;
       seen[k] = gen;
       this.push(k, g[k] + Math.hypot(x[k] - bx, z[k] - bz));

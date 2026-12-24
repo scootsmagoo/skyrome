@@ -1,19 +1,16 @@
 /* ================================================================ dialogue */
 .dialogue-panel { cursor: default; }
-.dlg-shade {
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, transparent 38%, rgba(6, 4, 3, 0.55) 58%, rgba(6, 4, 3, 0.9) 100%);
-}
 .dlg-box {
   position: absolute; left: 50%; bottom: 2rem; transform: translateX(-50%); width: min(60rem, 90vw);
   animation: sr-rise-in 0.25s var(--sr-ease) both;
 }
-/* A soft dark pool behind the text so it reads over a bright sky or marble. */
+/* The strip behind the text: dark enough that the faintest ink reads at 4.5:1 over white marble in the sun
+   (tests/dialogue-contrast.test.ts), and gone a hand's breadth above the name. */
 .dlg-box::before {
-  content: ''; position: absolute; inset: -2.6rem -10rem -2.2rem; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(6, 4, 3, 0) 0%, rgba(6, 4, 3, 0.6) 2.6rem, rgba(6, 4, 3, 0.66) 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  content: ''; position: absolute; inset: -1.9rem -4.5rem -2.2rem; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0) 0%, rgba(10, 7, 5, 0.88) 1.9rem, rgba(10, 7, 5, 0.88) 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
 }
 .dlg-quest {
   display: inline-block; width: 0.55rem; height: 0.55rem; margin: 0 0.25rem 0 0.1rem; transform: rotate(45deg) translateY(-0.12rem);

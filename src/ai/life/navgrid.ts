@@ -198,6 +198,7 @@ export class NavGrid {
     let done = 0;
     const n = this.chunkCells * this.chunkCells;
     this.builds++;
+    this.takeChanges();
     if (!this.queue.length && this.refreshAfter > 0 && this.builds % 30 === 0) {
       // Idle: refresh the stalest chunk near the focus.
       let stale: Chunk | null = null;
@@ -332,6 +333,33 @@ export class NavGrid {
     if (!c || c.next < this.chunkCells * this.chunkCells || this.queue.includes(c)) return;
     c.next = 0;
     this.queue.push(c);
+  }
+
+  /**
+   * Walls have come up in this rectangle (a city block's colliders, which exist only near the player and so later than
+   * the first look at the ground there): its chunks are sampled again, nearest first. Not at once: a ray sees a new
+   * collider only after a physics step.
+   */
+  changed(x0: number, z0: number, x1: number, z1: number) {
+    this.changes.push({ x0, z0, x1, z1, due: this.builds + 3 });
+  }
+  private readonly changes: { x0: number; z0: number; x1: number; z1: number; due: number }[] = [];
+
+  private takeChanges() {
+    while (this.changes.length && this.changes[0].due <= this.builds) {
+      const { x0, z0, x1, z1 } = this.changes.shift()!;
+      const s = this.chunkSize;
+      for (const c of this.chunks.values()) {
+        // Untouched ones will see the walls anyway.
+        if (!c.next || (c.cx + 1) * s < x0 || c.cx * s > x1 || (c.cz + 1) * s < z0 || c.cz * s > z1) continue;
+        c.next = 0;
+        const l = this.linkQueue.indexOf(c);
+        if (l >= 0) this.linkQueue.splice(l, 1);
+        if (!this.queue.includes(c)) this.queue.push(c);
+        c.d2 = ((c.cx + 0.5) * s - this.focusX) ** 2 + ((c.cz + 0.5) * s - this.focusZ) ** 2;
+      }
+      this.queue.sort((a, b) => a.d2 - b.d2);
+    }
   }
 
   /** Build everything queued now (tests, loading screens). */

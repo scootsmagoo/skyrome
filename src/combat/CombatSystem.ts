@@ -1778,7 +1778,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     s.tells = this.swingTells();
     const b = this.core.bout;
     s.favor = null;
-    if (b && (!b.over || b.chant)) {
+    if (b?.crowdIn(now)) {
       this.hsFavor.value = b.favor;
       this.hsFavor.chant = b.chant;
       s.favor = this.hsFavor;

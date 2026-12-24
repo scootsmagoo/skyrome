@@ -84,6 +84,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; latin: string; rows
       },
       { kind: 'toggle', key: 'latinNames', label: 'Show Latin names' },
       { kind: 'toggle', key: 'compassLatin', label: 'Latin compass (SEP · ORI · MER · OCC)' },
+      { kind: 'toggle', key: 'talkCamera', label: 'Conversation camera', invert: true, note: 'Shows whoever is speaking. Off keeps your own view' },
       { kind: 'toggle', key: 'subtitles', label: 'Subtitles', invert: true },
       { kind: 'choice', key: 'hudBars', label: 'Health bars', options: [{ value: 'auto', label: 'Auto' }, { value: 'always', label: 'Always' }] },
       { kind: 'toggle', key: 'crosshair', label: 'Crosshair', invert: true },

@@ -140,8 +140,8 @@ export const BIBLE_SPOTS: LocationDef[] = [
   spot('caupona-carcerum', 'The Inn at the Starting Gates', [-175, 520], 6, { mapMarker: 'tavern', discoverable: true }),
   spot('popina-vici-tusci', 'The Silver Pig', [2, 215], 6, { latin: 'Ad Porcum Argenteum', mapMarker: 'tavern', discoverable: true }),
   spot('seplasia-vici-tusci', 'Fadia’s Perfumery', [18, 178], 4, { mapMarker: 'shop', discoverable: true }),
-  // Martial's bookseller Tryphon (4.72, 13.3), by the statue of Vertumnus at the Forum end (mq-03).
-  spot('taberna-tryphonis', 'Tryphon’s Bookshop', [24, 160], 4, { latin: 'Taberna Tryphonis', mapMarker: 'shop', discoverable: true }),
+  // Martial's bookseller Tryphon (4.72, 13.3), by the statue of Vertumnus at the Forum end (mq-03): before the door of a real shop (city/data.ts NAMED_SHOPS).
+  spot('taberna-tryphonis', 'Tryphon’s Bookshop', [-4, 168.2], 4, { latin: 'Taberna Tryphonis', mapMarker: 'shop', discoverable: true }),
   spot('taberna-collapsa', 'The Burned Taberna', [-8, 262], 4, { mapMarker: 'dungeon', discoverable: true }),
   spot('taberna-collapsa-puteus', 'Light well of the burned taberna', [-20, 275], 3, { parent: 'taberna-collapsa' }),
   spot('compitum-vici-tusci', 'Crossroads Shrine of the Vicus Tuscus', [-33, 290], 3, { mapMarker: 'temple', discoverable: true }),

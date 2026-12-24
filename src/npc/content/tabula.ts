@@ -17,7 +17,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-custos-peregrinus',
     name: 'Quintus Aebutius',
-    title: 'Soldier on the gate of the Castra Peregrina',
+    title: 'Soldier at the camp gate',
     home: 'peregrina-gate-front',
     // On the gate from the fourth watch until the second; another man takes the night between.
     schedule: [
@@ -42,7 +42,7 @@ const npcs: NpcDef[] = [
     id: 'npc-mardonius',
     essential: true, // until the feast of mq-07, where he may die
     name: 'Mardonius',
-    title: 'Courier of the Castra Peregrina',
+    title: 'Courier',
     home: 'castra-peregrina',
     schedule: [
       { from: at('h1'), at: 'castra-peregrina', activity: 'lean' },
@@ -82,7 +82,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-sicarius-caelius',
     name: 'Man in a dark cloak',
-    title: 'Sicarius',
+    title: 'Hired killer',
     // No home and no schedule: mq-05 spawns him behind the player on the way up the Caelian.
     dialogue: 'npc-sicarius-caelius',
     disposition: 'hostile',
@@ -110,7 +110,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-bitus-vinctus',
     name: 'Bitus',
-    title: 'Prisoner, son of Dida',
+    title: 'Prisoner',
     // The spared archer from the Column, in Pudens's cell: staged by mq-05 (and after it) only when
     // the flag bitus-fate is 'spared'. A separate NPC from npc-bitus, who is the hostile archer.
     dialogue: 'npc-bitus-vinctus',
