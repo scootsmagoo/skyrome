@@ -27,7 +27,7 @@ export class EngineDialogueView implements DialogueView {
     if (!v) return { speaker: 'npc', text: '' };
     if (v.speaker === 'player') return { speaker: 'player', text: v.text };
     if (v.speaker === 'npc') return { speaker: 'npc', text: v.text };
-    return { speaker: 'narrator', name: v.speakerName, text: v.text };
+    return { speaker: 'narrator', name: v.speaker === 'narrator' ? '' : v.speakerName, text: v.text };
   }
 
   get choices(): readonly DialogueChoiceView[] {

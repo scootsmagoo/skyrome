@@ -13,7 +13,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-festus',
     name: 'Gaius Marius Festus',
-    title: 'Imperial courier (miles frumentarius)',
+    title: 'The other passenger',
     home: 'night-cart-courier',
     dialogue: 'npc-festus',
     disposition: 'friendly',
@@ -25,7 +25,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', weapon: 'pugio',
     },
     combat: tier('civilian', { name: 'Courier', health: 40, weapon: 'pugio', skill: 25, loot: 'body.npc-festus' }),
-    barks: ['Nine days from Brundisium and the last mile is the longest.', 'Don’t ask me what’s in the tube. I’m paid not to know.', 'Mind the arch. It drips on emperors too.', 'Rome. Smell that? Bread, smoke and somebody else’s money.'],
+    barks: ['Is that somebody back there? …No.', 'My feet are soaked.', 'She’ll be up. She’s always up.', 'Did you hear that?'],
     tags: ['soldier', 'frumentarius', 'scripted', 'dignitas:civis'],
   },
   {
@@ -47,7 +47,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7a6248' }],
       footwear: 'barefoot',
     },
-    barks: ['Up, Ballista! Up, Catapulta! The sun’s coming and the law with it.', 'I was under the cart. Best seat in the house.', 'A man died at the gate. Nobody’s mule will stop there now.', 'Wine for the Velabrum, lime for the Pantheon, and corpses for the gods. Busy night.'],
+    barks: ['Stand still, the pair of you.', 'Forty jars, and I lift every one.', 'I never saw anything.', 'Is that the sky getting light?'],
     tags: ['plebs', 'servus', 'plaustrarius'],
   },
   {
@@ -177,7 +177,7 @@ npcs.push(
       garments: [{ kind: 'stola', color: '#5e4a36' }, { kind: 'palla', color: '#2e2a26' }],
       footwear: 'soleae',
     },
-    barks: ['Mind the step. The lamps are Fuscus’ business; the step is mine.', 'Two boys, and the house was never quiet. Now listen to it.', 'Light a lamp for the dead, and keep one for the living.'],
+    barks: ['Two for an as.', 'Mind the step, it’s wet.', 'Has that cat been in here?'],
     tags: ['plebs', 'libertina', 'dignitas:civis'],
   },
   {
@@ -199,7 +199,7 @@ npcs.push(
       garments: [{ kind: 'tunica', color: '#6f5843' }, { kind: 'apron', color: '#3b2a1c' }],
       footwear: 'soleae',
     },
-    barks: ['Lamps, two for an as. They burn as long as anyone’s prayers.', 'Twenty-five years with the Fifth Macedonian, and now I make lamps. Better lamps than the legion made soldiers.', 'Tonight the dead walk. Mind your feet.'],
+    barks: ['Don’t lean on that, it’s wet.', 'Who’s moved my small knife?', 'Two for an as.'],
     tags: ['plebs', 'veteranus', 'dignitas:civis'],
   },
   {

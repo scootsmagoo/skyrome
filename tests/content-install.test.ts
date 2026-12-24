@@ -268,7 +268,7 @@ describe('containers', () => {
     open(w, 'ctn-cista-muris');
     expect(w.views).toHaveLength(1);
     const ids = w.views[0].items().map((i) => i.itemId).sort();
-    expect(ids).toEqual(['fascia', 'nugae', 'quest-drachma-parthica', 'quest-sacculum-festi', 'quest-tabula-rasa']);
+    expect(ids).toEqual(['fascia', 'nugae', 'quest-drachma-parthica', 'quest-lagoena-falerni', 'quest-sacculum-festi', 'quest-tabula-rasa']);
     w.views[0].takeAll();
     expect(w.rpg.inventory.count('quest-sacculum-festi')).toBe(1);
     expect(w.rpg.inventory.denarii).toBe(before + 18);

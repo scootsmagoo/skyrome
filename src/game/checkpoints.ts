@@ -37,6 +37,7 @@ function give(game: Game, id: string) {
 function afterGate(game: Game) {
   game.quests.flags.set('festus-dead', true);
   game.quests.flags.set('promised-festus', true);
+  for (const f of ['festus-room', 'festus-paid', 'festus-family-known']) game.quests.flags.set(f, true);
   give(game, TABLET);
   scriptedDeath(game, 'npc-festus', 'npc-mus');
   game.quests.setStage(MQ01, 'done');
@@ -55,6 +56,8 @@ function afterDelivery(game: Game) {
   game.quests.flags.set('mus-fate', 'fled');
   game.player?.inventory?.remove(TABLET, 1);
   give(game, 'quest-tessera-peregrina');
+  give(game, 'quest-epistula-festi');
+  give(game, 'quest-lagoena-falerni');
   game.quests.setStage(MQ02, 'done');
 }
 

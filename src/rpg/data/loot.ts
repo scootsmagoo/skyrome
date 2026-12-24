@@ -108,7 +108,7 @@ export const LOOT_TABLES: LootTableDef[] = [
 
   // ---- docs/CONTENT.md §6.3: fixed (authored) loot. Conditional items (Mus' sica if he surrendered it) are the quest's job.
   { id: 'body.npc-festus', rolls: [0, 0], entries: [], denarii: { range: [6.1875, 6.1875] }, always: [{ item: 'pugio' }, { item: 'quest-epistula-festi' }] },
-  { id: 'cista-muris', rolls: [0, 0], entries: [], denarii: { range: [18, 18] }, always: [{ item: 'quest-sacculum-festi' }, { item: 'quest-tabula-rasa' }, { item: 'quest-drachma-parthica' }, { item: 'nugae', count: 2 }, { item: 'fascia', count: 2 }] },
+  { id: 'cista-muris', rolls: [0, 0], entries: [], denarii: { range: [18, 18] }, always: [{ item: 'quest-sacculum-festi' }, { item: 'quest-tabula-rasa' }, { item: 'quest-drachma-parthica' }, { item: 'quest-lagoena-falerni' }, { item: 'nugae', count: 2 }, { item: 'fascia', count: 2 }] },
   { id: 'body.npc-mus', rolls: [0, 0], entries: [], denarii: { range: [3, 6] }, always: [{ item: 'clavis-cellae-muris' }, { item: 'sica-muris' }, { item: 'pugio' }, { item: 'cucullus' }] },
   {
     id: 'cista-regis-cloacae', rolls: [1, 1], entries: [{ table: 'valuables', weight: 1 }], denarii: { range: [30, 40] },

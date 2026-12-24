@@ -31,7 +31,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#8e8a80' }, { kind: 'sagum', color: '#7a6248' }],
       footwear: 'caligae',
     },
-    barks: ['An as for a man who held the line at Tapae! Eh? You weren’t there. I was.', 'Twenty-two years in the Thirteenth, and this is what the emperor’s gratitude buys: the best draught in Rome, dripping on my neck.', 'Mind the drip, friend. The gate cries for every soldier it ever sent out.', 'The Dacians? Good fighters. Better than the Syrians. Say what you like about the Thracians.'],
+    barks: ['Have you got an as?', 'Mind my foot.', 'Anybody? An as?', 'It’s the left knee.'],
     tags: ['plebs', 'mendicus', 'veteranus', 'dignitas:civis'],
   },
   {

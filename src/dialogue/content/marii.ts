@@ -5,12 +5,20 @@
  *
  *   npc-helpis    stay (tell), tryphon (a clue: where Gemellus works)
  *   npc-gemellus  keyEnd (the key is given in g3 / g4)
+ *
+ * Helpis and Fuscus remember what the player did in the road and afterwards. Flags read: festus-room,
+ * festus-coin, festus-family-known; flags set for later chapters: helpis-told (quick / truth / asked),
+ * letter-given, jar-given, marii-paid, festus-coin-lie, festus-purse (returned / lied), fuscus-told.
  */
-import { completed, rotate, stage } from '../../content/talk';
-import { defineDialogue, type DialogueContext } from '../types';
+import { completed, objectiveDone, questVar, rotate, stage } from '../../content/talk';
+import { defineDialogue, type DialogueChoice, type DialogueContext } from '../types';
 import { GEMELLUS_AURUM, gemellusAurumStart } from './aurum';
 
+const MQ2 = 'mq-02-tabella';
 const MQ3 = 'mq-03-lemuria';
+
+/** The player searched Festus's body in the road (mq-02's optional objective) and has his pay. */
+const searchedHim = (c: DialogueContext) => objectiveDone(c, MQ2, 'search') && !c.flag('festus-purse');
 
 const giveKey = (c: DialogueContext) => {
   if (!c.hasItem('quest-clavis-cifrae')) c.giveItem('quest-clavis-cifrae');
@@ -18,90 +26,248 @@ const giveKey = (c: DialogueContext) => {
 
 // ------------------------------------------------------------------ Helpis
 
+/** Told: how he died, the letter, the jar, Gratus's money, and only then Gemellus. Each once. */
+const LETTER = 'quest-epistula-festi';
+const JAR = 'quest-lagoena-falerni';
+const GRATUS_MONEY = 25;
+
+const helpisTold: DialogueChoice[] = [
+  { text: 'There’s a letter. He never sent it.', if: (c) => c.hasItem(LETTER), goto: 'l0' },
+  {
+    text: '(Give her the 25 denarii Gratus sent.)',
+    if: (c) => completed(c, MQ2) && !c.flag('marii-paid'),
+    enabled: (c) => c.denarii() >= GRATUS_MONEY,
+    goto: 'm0',
+    effects: (c) => {
+      if (c.pay(GRATUS_MONEY)) c.setFlag('marii-paid', true);
+    },
+  },
+  { text: 'I have to find Gemellus.', goto: 'h5' },
+];
+
 const helpis = defineDialogue({
   id: 'npc-helpis',
   npcs: ['npc-helpis'],
   priority: 90,
   start: (c) => {
     const s = stage(c, MQ3);
-    if (s === 'start' || s === 'family') return 'h0';
-    if (s === 'rite') return 'hush';
+    if (s === 'start' || s === 'family') return c.flag('helpis-told') ? 'h4' : 'h0';
+    if (s === 'rite') return questVar(c, MQ3, 'riteStarted') ? 'hush' : 'wait';
     if (s === 'clues') return 'c0';
     if (s === 'gemellus' || s === 'warn') return 'g0';
-    return completed(c, MQ3) ? 'after' : 'greet';
+    if (completed(c, MQ3)) return 'after';
+    // The same day, before Gratus has seen the tablet: she has heard something, and will not hear more.
+    return c.flag('festus-dead') ? (c.memory.early ? 'early2' : 'early') : 'greet';
   },
   nodes: {
-    h0: {
-      text: '(A grey-haired woman in a dark palla opens the door before you can knock. She looks at your face, then past you, at the empty street.) You’re not from the camp. They’d send two men in good cloaks. You’ve come from the road. Say it.',
+    greet: { text: (c) => rotate(c, 'helpisGreet', ['Two for an as. The chipped ones are the same price, they burn the same.', 'Mind the step, it’s wet.']), end: true },
+
+    // ---- by day on 11 May
+    early: {
+      text: 'Two for an as. Only be quick, I’ve the beans to sort for tonight and the floor to do.',
       choices: [
-        { text: 'Festus is dead. He was killed at the Capena Gate this morning. I was with him.', goto: 'h1' },
-        { text: 'He asked me to tell you it was quick. It was.', if: (c) => !!c.flag('promised-festus'), goto: 'h2' },
-        { text: 'He was carrying this. A letter to you.', if: (c) => c.hasItem('quest-epistula-festi'), goto: 'h3' },
+        { text: 'I’ve come about Festus.', goto: 'early1' },
+        { text: 'Nothing. Goodbye.', end: true },
       ],
     },
-    h1: { speaker: 'player', text: '(She sits down on the stair and for a long time says nothing.)', next: 'h4' },
-    h2: { text: 'Quick. He would say that. He lied to me to the last, my good boy.', next: 'h4' },
-    h3: {
-      text: '(She reads it with her lips moving, twice.) “A little jar of Falernian.” He never had the money for Falernian.',
+    early1: {
+      text: 'He’s not due till the Ides. I can’t stand here talking. Come back later on, if it’s anything. We’ll be up till midnight.',
       effects: (c) => {
-        c.takeItem('quest-epistula-festi');
+        c.memory.early = true;
+      },
+      end: true,
+    },
+    early2: { text: 'Later, I said. I’ve got the floor wet.', end: true },
+
+    // ---- that night
+    h0: {
+      text: (c) => (c.memory.early ? 'It’s you again. Wipe your feet, then. I’ve only just done the floor.' : 'We’re shut. Nobody’s selling tonight. What is it? You’ve been standing there a while.'),
+      choices: [
+        { text: 'It’s about Festus.', goto: 'h1' },
+        { text: 'Festus said there was room here, over the shop.', if: (c) => !!c.flag('festus-room'), goto: 'h2' },
+        { text: 'Festus was carrying this. It’s for you.', if: (c) => c.hasItem(LETTER), goto: 'h3' },
+      ],
+    },
+    h1: { text: 'He’s not due till the Ides.', next: 'h1b' },
+    h2: { text: 'There’s room. …When did he say that?', choices: [{ text: 'This morning. At the Capena Gate.', goto: 'h1b' }] },
+    h3: { text: 'What’s he writing for? He’ll be here on the Ides, he can tell me himself.', choices: [{ text: 'He won’t be here on the Ides.', goto: 'h1b' }] },
+    h1b: {
+      text: 'There was a soldier killed at the Capena this morning. The water man told me. I said, well, that’s somebody’s.',
+      choices: [{ text: 'It was Festus. I was with him.', goto: 'h1c' }],
+    },
+    h1c: { speaker: 'narrator', text: 'She sits down on the stairs. After a while she gets up and moves a lamp along the shelf, and moves it back.', next: 'h1d' },
+    h1d: {
+      text: 'Had he eaten?',
+      choices: [
+        { text: 'There was some cheese, on the cart.', if: (c) => !!c.flag('festus-room'), goto: 'h1e' },
+        { text: 'I didn’t ask him.', goto: 'h1e' },
+      ],
+    },
+    h1e: {
+      text: 'And was it quick?',
+      choices: [
+        { text: 'Yes.', goto: 'h2q', effects: (c) => c.setFlag('helpis-told', 'quick') },
+        { text: 'No. I stayed with him till it was over.', goto: 'h2t', effects: (c) => c.setFlag('helpis-told', 'truth') },
+        { text: 'He asked me to tell you it was.', if: (c) => !!c.flag('festus-family-known'), goto: 'h2a', effects: (c) => c.setFlag('helpis-told', 'asked') },
+      ],
+    },
+    h2q: { text: 'Well. That’s something.', next: 'h4' },
+    h2t: { text: 'Then he wasn’t on his own.', next: 'h4' },
+    h2a: { text: 'Did he.', next: 'h4' },
+    h4: { text: 'I’ll have to tell Fuscus. He’s out the back. He’ll have heard us talking and he won’t come in.', choices: helpisTold },
+    h4b: { text: 'What else?', choices: helpisTold },
+    // The letter: she cannot read, and has never told the boys.
+    l0: { text: 'Is that his writing? I can’t read. No, don’t call Fuscus. You do it.', choices: [{ text: '(Read it to her.)', goto: 'l1' }] },
+    l1: {
+      speaker: 'narrator',
+      text: 'You read it to the end: the boat, the boots, the jar of Falernian, Gemellus to go to bed. She has you read the end again.',
+      effects: (c) => {
+        c.takeItem(LETTER);
         c.setFlag('letter-given', true);
         c.changeDisposition(10);
       },
-      next: 'h4',
+      next: 'l2',
     },
-    h4: {
-      text: 'And his brother is gone since the Ides of April. No word, nothing. My husband says the house is full of ghosts. (She looks up at you.) What else did you come for? Nobody walks into the Velabrum at night just to bring bad news.',
-      choices: [{ text: 'Festus’ tablet is written in a cipher. His centurion says only Gemellus can read it.', goto: 'h5' }],
+    l2: {
+      text: 'Was there a jar?',
+      choices: [
+        { text: '(Give her the jar.)', if: (c) => c.hasItem(JAR), goto: 'l3', effects: (c) => void (c.takeItem(JAR) && c.setFlag('jar-given', true)) },
+        { text: 'I didn’t see one.', if: (c) => !c.hasItem(JAR), goto: 'l4' },
+      ],
     },
-    h5: { text: 'The boys’ game. Letters moved along, so their father couldn’t read their notes. Gemellus would know it in his sleep. If anyone could find him.', next: 'h6' },
+    l3: { speaker: 'narrator', text: 'She puts it on the top shelf, behind the lamps, where Fuscus won’t look.', next: 'l6' },
+    l4: { text: 'No. Well. It’d only have got broken.', next: 'l6' },
+    l6: { text: 'He didn’t know about his brother. I’d have had to pay a man to write it, and I kept thinking Gemellus would be back.', next: 'h4b' },
+    m0: { text: 'What’s this for? Put it on the shelf, then. There’s the rent in July.', next: 'h4b' },
+    // And Gemellus.
+    h5: {
+      text: 'He went out on the Ides of April, and that’s the last we’ve seen of him. I’ve got both beds made up.',
+      choices: [{ text: 'Festus wrote something that only Gemellus can read.', goto: 'h6' }],
+    },
     h6: {
-      text: 'Tonight is the Lemuria. At midnight Fuscus will send the dead out of this house, as his father did. Stay, if you will. Keep silent, whatever you see. Then we’ll talk about my sons.',
+      text: (c) => `They had a game, when they were small. They shifted all the letters along, so I couldn’t read what they’d put. ${c.flag('letter-given') ? 'I never told them.' : 'I can’t read. I never told them.'}`,
+      choices: [{ text: 'Where would he go?', goto: 'h7' }],
+    },
+    h7: {
+      text: 'Not now. I can’t think about the two of them at once. Fuscus does the beans at midnight. Stop for that, and ask me after.',
       choices: [{ text: 'I’ll stay.', goto: 'stay' }],
     },
-    stay: { speaker: 'player', text: '(Helpis goes in to light the lamps. Midnight is still some hours off: press T to wait.)', end: true },
-    hush: { text: '(She puts a finger to her lips.) Not now. Not until it’s done.', end: true },
+    stay: { speaker: 'narrator', text: 'She goes round lighting the lamps. It is a while yet until midnight.', end: true },
+    wait: { text: 'It’s not time yet. Sit down, if you like. Not there, that’s Festus’s.', end: true },
+    hush: { text: 'Shh. Not till he’s done.', end: true },
+
     // ---- after the rite
     c0: {
-      text: '(She grips your arm.) You saw it too. At the end of the street. Festus’ cloak. (Her voice drops.) Ghosts don’t need cloaks.',
+      text: 'You saw him, at the corner. That was Gemellus. Don’t say anything to Fuscus. He thinks it was Festus.',
       choices: [
-        { text: 'Where would Gemellus hide, if he were hiding?', goto: 'tryphon' },
-        { text: 'I’ll look around the door.', end: true },
+        { text: 'Where would he go?', goto: 'tryphon' },
+        { text: 'I’ll have a look round first.', end: true },
       ],
     },
     tryphon: {
-      text: 'When he was small, on the roof; Fuscus has looked. Now… he copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus. He has a key to the back room. He always had ink on his hands.',
+      text: 'He does copying for Tryphon, the bookshop by the statue of Vertumnus. There’s a back room. I went on the Nones, and Tryphon said he hadn’t seen him, and he wouldn’t look at me.',
       end: true,
     },
-    g0: { text: 'Tryphon’s, by the statue of Vertumnus. Bring him home to me, if you can. Or bring me word that he’s alive.', end: true },
+    g0: { text: 'Tryphon’s, by the statue. If he won’t come home, tell him his bed’s made up.', end: true },
     after: {
-      text: (c) => rotate(c, 'helpisAfter', ['There’s a cypress branch on the door for nine days. Then we light the lamps again.', 'Thank you for coming yourself. Festus would have liked that.', 'Gemellus eats now. That’s something.']),
+      text: (c) =>
+        rotate(c, 'helpisAfter', [
+          'You’re thin. Does nobody feed you?',
+          'Fuscus is doing the stone himself. He won’t have the mason touch it.',
+          'That’s Festus’s stool. No, sit on it. Sit down.',
+          'Could you reach me that down? Not that one, the one behind.',
+        ]),
       end: true,
     },
-    greet: { text: 'Lamps, two for an as. My husband makes them; I sell them. Mind the step.', end: true },
   },
 });
 
 // ------------------------------------------------------------------ Fuscus
 
+/** He asks about boots, coin and pay. He never says his son's name. */
 const fuscus = defineDialogue({
   id: 'npc-marius-fuscus',
   npcs: ['npc-marius-fuscus'],
   priority: 90,
   start: (c) => {
     const s = stage(c, MQ3);
-    if (s === 'rite') return 'rite';
-    if (s === 'clues' || s === 'gemellus' || s === 'warn' || completed(c, MQ3)) return 'after';
+    if (s === 'rite') return questVar(c, MQ3, 'riteStarted') ? 'rite' : c.memory.asked ? 'beans' : 'f0';
+    if (s === 'clues' || s === 'gemellus' || s === 'warn') return c.memory.went ? 'shop' : 'a0';
+    if (completed(c, MQ3)) return 'shop';
     return s ? 'before' : 'greet';
   },
   nodes: {
-    before: { text: '(An old man with a soldier’s back and lamp-black on his fingers.) My wife will talk to you. I make lamps. I don’t make conversation.', end: true },
-    rite: { speaker: 'player', text: '(Fuscus doesn’t look at you. He mustn’t, not tonight.)', end: true },
-    after: { text: '(He turns an unfinished lamp over in his hands.) I saw nothing. You saw nothing. The dead went out of my house, as they should.', end: true },
-    greet: {
-      text: (c) => rotate(c, 'fuscusGreet', ['Lamps, two for an as. They burn as long as anyone’s prayers.', 'Twenty-five years with the Fifth Macedonian, and now I make lamps. Better lamps than the legion made soldiers.']),
+    greet: { text: 'Two for an as. Not those, those are wet.', end: true },
+    before: { text: 'Talk to my wife.', end: true },
+
+    // ---- told, and waiting for midnight
+    f0: { text: 'You were with him. Had he still got his boots on?', choices: [{ text: 'Yes.', goto: 'f1' }] },
+    f1: {
+      text: 'They take the boots, mostly. Had he a coin? In his mouth?',
+      choices: [
+        { text: 'I put one there. The denarius he’d paid me.', if: (c) => c.flag('festus-coin') === 'denarius', goto: 'f2d' },
+        { text: 'I put one there. An as.', if: (c) => c.flag('festus-coin') === 'as', goto: 'f2a' },
+        { text: 'No. He hadn’t.', if: (c) => !c.flag('festus-coin'), goto: 'f2n' },
+        { text: 'Yes. I put one there. (Lie)', if: (c) => !c.flag('festus-coin'), goto: 'f2a', effects: (c) => c.setFlag('festus-coin-lie', true) },
+      ],
+    },
+    f2d: { text: 'A denarius? It’s an as. It’s only ever been an as.', next: 'f3d' },
+    f3d: {
+      speaker: 'narrator',
+      text: 'He gets a pot down off the shelf and counts sixteen asses into your hand.',
+      effects: (c) => c.receive(1),
+      next: 'f4',
+    },
+    f2a: { text: 'That’s right. That’s the right money.', next: 'f3a' },
+    f3a: {
+      speaker: 'narrator',
+      text: 'He gets a pot down off the shelf, finds an as, and holds it out until you take it.',
+      effects: (c) => c.receive(1 / 16),
+      next: 'f4',
+    },
+    f2n: { text: 'No. Well, he was nothing to you. I’ll see to it.', next: 'f4' },
+    // His pay: six denarii and a little, which the player has if they searched the body (mq-02 'search').
+    f4: {
+      text: 'They paid the army on the Kalends. He’d have had it on him.',
+      choices: [
+        {
+          text: '(Give him the six denarii from Festus’s purse.)',
+          if: searchedHim,
+          enabled: (c) => c.denarii() >= 6,
+          goto: 'f5g',
+          effects: (c) => {
+            if (c.pay(6)) c.setFlag('festus-purse', 'returned');
+          },
+        },
+        { text: 'His purse was empty. (Lie)', if: searchedHim, goto: 'f5l', effects: (c) => c.setFlag('festus-purse', 'lied') },
+        { text: 'I didn’t look.', if: (c) => !searchedHim(c), goto: 'f5l' },
+      ],
+    },
+    f5g: { text: 'Six. He’ll have bought something. He never could keep it.', next: 'beans' },
+    f5l: { text: 'Somebody will have had it, then.', next: 'beans' },
+    beans: {
+      text: 'I’ve these to sort. It’s to be black ones, and she’s put them in with the cooking beans again.',
+      effects: (c) => {
+        c.memory.asked = true;
+      },
       end: true,
     },
+    rite: { speaker: 'narrator', text: 'He has his shoes off. He doesn’t look at you.', end: true },
+
+    // ---- after: he believes the figure was Festus, and that it did as it was told
+    a0: {
+      text: 'Did you see? He went when he was told.',
+      effects: (c) => {
+        c.memory.went = true;
+      },
+      choices: [
+        { text: 'That was Gemellus.', goto: 'a1', effects: (c) => c.setFlag('fuscus-told', true) },
+        { text: 'I saw.', goto: 'a2' },
+      ],
+    },
+    a1: { text: 'No. …I banged a pot at him.', end: true },
+    a2: { text: 'I’ll put my shoes on.', end: true },
+    shop: { text: (c) => rotate(c, 'fuscusShop', ['Don’t lean on that, it’s wet.', 'She says you want feeding.', 'Hold this. No, by the edge.']), end: true },
   },
 });
 
@@ -131,7 +297,7 @@ const gemellus = defineDialogue({
       ],
     },
     g3: {
-      text: 'Four. Every letter moved four along; X wraps round to D. We did it as boys so Father couldn’t read our notes. (He takes a child’s wax tablet out of the cloak.) Festus sent me a copy of the dispatch too, in case. Here. I’ve read it. I wish I hadn’t.',
+      text: 'Four. Every letter moved four along; X wraps round to D. We did it as boys so Mother couldn’t read our notes. (He takes a child’s wax tablet out of the cloak.) Festus sent me a copy of the dispatch too, in case. Here. I’ve read it. I wish I hadn’t.',
       effects: giveKey,
       next: 'g5',
     },

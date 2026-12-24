@@ -6,6 +6,8 @@
  *   gate    walk through the Capena Gate beside him                                         → ambush
  *   ambush  a hooded man knifes Festus and runs off with his satchel; fight the other two   → dying
  *   dying   Festus gives you his sealed tablet: Gratus, the strongrooms under Castor        → done
+ *           (whether he had a coin for the ferryman, and what you promised about his mother, are
+ *           flags his family asks about in mq-03: festus-coin, promised-festus, festus-room)
  *   done    the chapter ends; mq-02-tabella takes the tablet on to the Forum
  *
  * Nothing in the opening is random: Festus says he is followed before the knives come out, the
@@ -44,7 +46,7 @@ function festusDown(q: QuestContext) {
 function festusDiesUnheard(q: QuestContext) {
   if (q.stage !== 'dying') return;
   giveTablet(q);
-  q.notify('Festus died under the arch behind you. His sealed tablet is in your belt: he pushed it at you as he fell. “Gratus,” he had said. “Castor.”');
+  q.notify('Festus died under the arch after you left. You have the tablet from his belt: he pushed it at you as he fell. “Gratus,” he said. “The Temple of Castor.”');
   q.setFlag('festus-dead', true);
   scriptedDeath(q.game, 'npc-festus', 'npc-mus');
   q.completeObjective('talk-dying');
@@ -66,7 +68,7 @@ function spawnGrassatores(q: QuestContext): number {
     const spot = `capena-grassator-${which}`;
     const at = q.game.locations?.get(spot) ? spot : 'courier-ambush';
     const offset = at === spot ? {} : { x: i ? 2.5 : -0.5, z: i ? -1.5 : 2.5 };
-    const placed = spawnEnemy(q.game, 'grassator', at, { id, name: which === 'a' ? 'Grassator with a knife' : 'Grassator with a cudgel', tags: [QUEST_ID, 'mq01-grassator'], quest: QUEST_ID, profile: mq01GrassatorProfile(which) }, offset);
+    const placed = spawnEnemy(q.game, 'grassator', at, { id, name: which === 'a' ? 'Man with a knife' : 'Man with a cudgel', tags: [QUEST_ID, 'mq01-grassator'], quest: QUEST_ID, profile: mq01GrassatorProfile(which) }, offset);
     addFoe(q, 'foes', placed);
     if (placed) spawned++;
   });
@@ -79,12 +81,12 @@ export default defineQuest({
   latin: 'Madida Capena',
   category: 'main',
   giver: 'npc-festus',
-  summary: 'Rome, before dawn on 11 May 113. A courier who was being followed asked me to walk him through the Porta Capena. He was knifed beside me, and his sealed tablet is in my hands.',
+  summary: 'I came into Rome before dawn on 11 May, on a wine cart. The man next to me asked me to walk him through the gate, and he was killed there. I have the tablet he was carrying.',
   autoStart: true,
   stages: {
     start: {
-      journal: 'I came to Rome in the last watch of the night, on a wine cart up the Appian Way. A courier called Festus shared the cart and the cold. Ahead of us the aqueduct arches dripped over the Capena Gate.',
-      objectives: [{ id: 'talk-festus', text: 'Talk to Festus, the courier', target: { kind: 'npc', id: 'npc-festus' } }],
+      journal: 'I came up the Appian Way overnight on a wine cart, with forty jars and one other passenger. We shared his blanket. The cart stopped outside the Capena Gate while it was still dark.',
+      objectives: [{ id: 'talk-festus', text: 'Talk to Festus, the other passenger', target: { kind: 'npc', id: 'npc-festus' } }],
       onEnter: (q) => {
         // The shareable build may start far from the gate: say where the story is.
         const gate = q.game.landmarks?.get('porta-capena')?.position;
@@ -105,7 +107,7 @@ export default defineQuest({
       next: 'gate',
     },
     gate: {
-      journal: 'Festus carried a sealed tablet for his centurion, and he was sure we had been followed since Bovillae: two riders who never passed the cart and never fell back. He asked me to walk through the gate with him. Two are harder to knife than one, he said.',
+      journal: 'Festus asked me to walk home with him, through the gate and down to his street. He said his horse had gone lame and that nothing was wrong. He kept one hand on his belt.',
       objectives: [{ id: 'walk-gate', text: 'Walk through the Capena Gate with Festus', target: { kind: 'location', id: 'courier-ambush' } }],
       onEnter: (q) => {
         walkTo(q.game, 'npc-festus', 'courier-ambush', 1.2, { x: -1.5 });
@@ -114,7 +116,7 @@ export default defineQuest({
       next: 'ambush',
     },
     ambush: {
-      journal: 'Under the dripping arch three men stepped out of the dark. A hooded man with a curved blade put his knife into Festus, snatched his satchel and ran off up the valley. The other two came for me. Whatever they wanted, it was not in the satchel.',
+      journal: 'Three men were waiting under the arch. One in a hood stabbed Festus, took his bag and ran off up the valley. The other two came for me.',
       objectives: [{ id: 'fight', text: 'Fight off the attackers', count: 2, target: { kind: 'location', id: 'courier-ambush' } }],
       onEnter: (q) => {
         q.setFlag('festus-dead', false);
@@ -124,24 +126,24 @@ export default defineQuest({
         // The killer is seen: Mus, hooded, the sica in his hand, off up the valley with the satchel.
         runner(q.game, 'grassator', 'courier-ambush', 'astrologi-circi', { id: 'mq01-hooded-man', npc: 'npc-mus', name: 'Hooded man' }, { x: 2, z: -2 });
         q.setFlag('mus-has-satchel', true);
-        say(q.game, 'Hooded man', 'Got the bag! Finish it!');
+        say(q.game, 'Hooded man', 'I’ve got his bag! Do the other one!');
         const spawned = spawnGrassatores(q);
         if (spawned) {
-          setTimeout?.(() => q.stage === 'ambush' && say(q.game, 'Grassator', 'The tablet’s not in the bag! Kill the stranger, then search the soldier!'), 2200);
+          setTimeout?.(() => q.stage === 'ambush' && say(q.game, 'Man with a cudgel', 'He said look in the belt! Get that one out of the way and look in his belt!'), 2200);
           hint(q.game, 'R readies your weapon, F attacks (hold for a power attack), Q blocks (tap it just before a blow lands to parry), X locks on to a foe.');
         } else {
           // No combat module in this build: the knife-men run when the player shouts.
           say(q.game, 'You', 'Vigiles! Vigiles!');
-          q.notify('The knife-men run into the dark.');
+          q.notify('The two men run off into the dark.');
           q.progress('fight', 2);
         }
       },
       next: 'dying',
     },
     dying: {
-      journal: 'When the last of them was down, Festus was still breathing. He lay in the road under the arch with the water falling on his face.',
+      journal: 'That was the end of the other two. Festus was lying under the arch, where the water comes through. He was still alive.',
       objectives: [
-        { id: 'talk-dying', text: 'Hear Festus’ last words', target: { kind: 'npc', id: 'npc-festus' } },
+        { id: 'talk-dying', text: 'Go to Festus. He is still alive', target: { kind: 'npc', id: 'npc-festus' } },
         { id: 'ask-dromo', text: 'Ask the carter what he saw', optional: true, target: { kind: 'npc', id: 'npc-dromo' } },
       ],
       onEnter: (q) => {
@@ -150,7 +152,7 @@ export default defineQuest({
         // No courier in the world to talk to (dev scenes, tests without NPCs): his tablet is in his belt.
         if (!actorExists(q.game, 'npc-festus')) {
           giveTablet(q);
-          q.notify('You take a sealed tablet from the dead courier’s belt.');
+          q.notify('You take a sealed tablet from the dead man’s belt.');
           q.setFlag('clue-curved-blade', true);
           q.completeObjective('talk-dying');
           return;
@@ -163,7 +165,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'Festus died under the dripping arch as the sky went grey behind me. His tablet was in my belt and his last words in my head. Gratus, his centurion, in the strongrooms under the Temple of Castor, in the Forum. Nobody else.',
+      journal: 'Festus died under the arch. The tablet he had in his belt is for his centurion, Gratus, in the strongrooms under the Temple of Castor, in the Forum. It is not to go to the couriers’ camp. His family sell lamps in the Velabrum. Somebody will have to tell them.',
       onEnter: (q) => {
         q.game.standing?.addFame('dist-circus-maximus', 5);
       },
@@ -197,7 +199,7 @@ export default defineQuest({
     'location:exited': (q, e) => {
       // "If the player runs more than 40 m away, the grassatores give up": they have lost him.
       if (q.stage === 'ambush' && e.locationId === 'capena-fight-area') {
-        q.notify('The knife-men give up the chase. Back at the arch, Festus is lying in the road.');
+        q.notify('They have stopped chasing you. Festus is still lying under the arch.');
         beat(q.game, QUEST_ID, 'grassatores-flee', { actors: [...GRASSATORES], at: 'capena-fight-area' });
         ambushOver(q);
       }

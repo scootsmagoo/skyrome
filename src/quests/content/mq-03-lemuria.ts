@@ -11,7 +11,8 @@
  *   done      "Tomorrow, the Column." (Act I continues with mq-04, not yet built)
  *
  * The rite is Ovid's (Fasti 5.429–44): barefoot, hands washed, nine handfuls of black beans thrown
- * behind without looking, bronze clashed, "Manes exite paterni!". The ghost has a natural
+ * behind without looking, bronze clashed, "Manes exite paterni!" (said in English; at the end he
+ * leaves the words of the rite and just shouts at whoever is there). The ghost has a natural
  * explanation (Gemellus in his brother's cloak), and one detail is left unexplained in the journal
  * (GDD §2.4). Hooks: npc-helpis 'stay' / 'tryphon', npc-gemellus 'keyEnd' (and the item
  * 'quest-clavis-cifrae'), npc-gratus 'warnEnd', 'content:interact' for the three clues.
@@ -30,9 +31,9 @@ const CLUES = [
 ] as const;
 
 const CLUE_TEXT: Record<string, string> = {
-  'clue-beans': 'The beans Fuscus threw are gone from the doorstep: picked up, carefully, one by one. Ghosts are supposed to eat them where they lie.',
-  'clue-cloak': 'An empty peg. Helpis says Festus’ old brown cloak has hung there since the Saturnalia. It is gone.',
-  'clue-ink': 'Ink on the doorpost, at a man’s shoulder: the smudge of a hand that holds a pen all day.',
+  'clue-beans': 'The beans Fuscus threw are gone from the step. Somebody has picked them up, every one.',
+  'clue-cloak': 'An empty peg. Festus’s old brown cloak used to hang here. Gemellus went out in it on the Ides of April.',
+  'clue-ink': 'Ink on the doorpost at shoulder height, years of it. Somebody with inky hands leans here to take his shoes off.',
 };
 
 function placeClues(q: QuestContext) {
@@ -56,13 +57,13 @@ function playRite(q: QuestContext) {
   holdPose(q.game, 'npc-marius-fuscus', 'pray');
   holdPose(q.game, 'npc-helpis', 'stand');
   const lines: [number, string, string][] = [
-    [0, 'Fuscus', '(Barefoot, he makes the sign against the dead: thumb between his fingers.)'],
-    [5, 'Fuscus', '(He washes his hands at the basin, three times.)'],
-    [10, 'Fuscus', 'Haec ego mitto; his redimo meque meosque fabis.'],
-    [15, 'Fuscus', '(He throws black beans behind him without looking: once, twice… nine times.)'],
-    [21, 'Fuscus', 'These I send. With these beans I redeem me and mine.'],
-    [27, 'Fuscus', '(He clashes a bronze pot, over and over.)'],
-    [33, 'Fuscus', 'Manes exite paterni! Ghosts of my fathers, go out!'],
+    [0, '', 'Fuscus comes to the door with his shoes off and washes his hands.'],
+    [6, 'Fuscus', 'These I throw. With these beans I buy back me and mine.'],
+    [12, '', 'He throws them behind him and doesn’t look round.'],
+    [21, 'Fuscus', 'These I throw. With these beans I buy back… me and mine.'],
+    [27, '', 'He beats on a bronze pot with a ladle.'],
+    [31, 'Fuscus', 'Ghosts of my fathers, go out.'],
+    [35.5, 'Fuscus', 'Go on. Go on, get out!'],
   ];
   const run = (fn: () => void, s: number) => (typeof setTimeout === 'function' ? setTimeout(fn, s * 1000) : fn());
   for (const [t, who, text] of lines) run(() => on() && say(q.game, who, text, 5), t);
@@ -70,7 +71,7 @@ function playRite(q: QuestContext) {
   run(() => {
     if (!on()) return;
     runner(q.game, 'grassator', 'insula-mariorum', 'taberna-tryphonis', { id: 'mq03-figure', npc: 'npc-gemellus', name: 'A figure in a brown cloak' }, { x: 9, z: 3 }, 8);
-    q.notify('Someone in a brown courier’s cloak stands at the end of the street, and then is gone.');
+    q.notify('There is a man in a brown cloak at the end of the street. He sees you looking, and runs.');
   }, 18);
   run(() => {
     if (!on()) return;
@@ -90,10 +91,10 @@ export default defineQuest({
   latin: 'Fabae Lemurum',
   category: 'main',
   giver: 'npc-gratus',
-  summary: 'Festus’ tablet is in a cipher only his missing twin can read. On the night of the Lemuria, go to his family in the Velabrum.',
+  summary: 'Festus’s tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
   stages: {
     start: {
-      journal: 'Gratus needed the key to Festus’ cipher, and only his twin, Gemellus, would know it. And I had promised Festus I would tell his mother. The Marii, lamp-makers, live in the Velabrum, behind the Vicus Tuscus.',
+      journal: 'Gratus couldn’t read the tablet. Festus wrote it in a code he had with his twin, Gemellus, and nobody has seen Gemellus since the Ides of April. I still had to tell their mother. The Marii have the lamp shop in the Velabrum, behind the Vicus Tuscus.',
       objectives: [{ id: 'go', text: 'Go to the house of the Marii in the Velabrum', target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => {
         if (q.game.locations?.isInside?.('insula-mariorum')) q.completeObjective('go');
@@ -101,12 +102,12 @@ export default defineQuest({
       next: 'family',
     },
     family: {
-      journal: 'Festus’ mother, Helpis, opened the door before I knocked. She knew from my face.',
-      objectives: [{ id: 'tell', text: 'Tell Festus’ mother what happened', target: { kind: 'npc', id: 'npc-helpis' } }],
+      journal: 'They were still up. His mother, Helpis, was doing the floor.',
+      objectives: [{ id: 'tell', text: 'Tell Festus’s mother', target: { kind: 'npc', id: 'npc-helpis' } }],
       next: 'rite',
     },
     rite: {
-      journal: 'Helpis asked me to stay for the rite at midnight and to keep silent, whatever I saw. Gemellus had been gone since the Ides of April; she said his father thought the house was full of ghosts.',
+      journal: 'Helpis knows. At midnight her husband, Fuscus, clears the dead out of the house, as people do on this night. She asked me to stop for it. After that she will think about where Gemellus could be. Fuscus was out the back.',
       objectives: [{ id: 'wait', text: 'Stay at the house for the midnight rite (press T to wait)', target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => {
         q.vars.riteStarted = false;
@@ -116,13 +117,13 @@ export default defineQuest({
       next: 'clues',
     },
     clues: {
-      journal: 'At midnight Fuscus walked barefoot through his door, washed his hands, and threw black beans behind him nine times without looking back: “These I send; with these beans I redeem me and mine.” Then he clashed bronze and called on the ghosts of his fathers to go out. And at the end of the street, for a moment, I saw Festus’ brown cloak. Fuscus would not speak of it. But ghosts, I thought, do not usually leave marks.',
-      objectives: [{ id: 'clues', text: 'Find out who the figure was: look around the house', count: 2, target: { kind: 'location', id: 'insula-mariorum' } }],
+      journal: 'Fuscus threw his beans and beat his pot and told the dead to get out. While he was shouting there was a man in a brown cloak at the end of the street, watching the house. When he saw me he ran.',
+      objectives: [{ id: 'clues', text: 'Find out who that was: ask Helpis, look round the door', count: 2, target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => placeClues(q),
       next: 'gemellus',
     },
     gemellus: {
-      journal: 'Not a ghost: a man in Festus’ cloak, with ink on his hands. Gemellus copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus, and he has a key to the back room.',
+      journal: 'It was Gemellus, in his brother’s old cloak. He copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus, and there is a back room to the shop.',
       objectives: [{ id: 'key', text: 'Find Gemellus in Tryphon’s bookshop on the Vicus Tuscus', target: { kind: 'npc', id: 'npc-gemellus' } }],
       onEnter: (q) => {
         clearClues();
@@ -131,7 +132,7 @@ export default defineQuest({
       next: 'warn',
     },
     warn: {
-      journal: 'Gemellus gave me the key: every letter moved four places along, the game the twins played as boys. Festus’ message was three lines. IN DEDICATIONE ARCVS IN LOCO ALTO. EX ORIENTE PECVNIA PER HORREA PIPERATARIA. MONE GRATVM. “At the dedication, a bow in the high place. Money from the East, through the Pepper Warehouses. Warn Gratus.” The dedication was tomorrow.',
+      journal: 'Gemellus gave me the key: every letter is moved four places along. It was a game they had as boys. Festus’s message was three lines. IN DEDICATIONE ARCVS IN LOCO ALTO. EX ORIENTE PECVNIA PER HORREA PIPERATARIA. MONE GRATVM. “At the dedication, a bow in the high place. Money from the East, through the Pepper Warehouses. Warn Gratus.” The dedication was tomorrow.',
       objectives: [{ id: 'warn', text: 'Warn Gratus at the strongrooms of Castor', target: { kind: 'npc', id: 'npc-gratus' } }],
       onEnter: (q) => {
         if (!hasItem(q, 'quest-nuntius-festi')) giveItem(q, 'quest-nuntius-festi');
@@ -139,7 +140,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'Gratus read the message twice and said the high place was the Column itself. Tomorrow Caesar dedicates it, and stands at its foot before all Rome. He would put men on every roof, and I was to be in the Forum of Trajan at dawn. One thing still troubles me. Gemellus swore he never came nearer the house than the end of the street, and I believe him. Somebody gathered the beans from the doorstep, one by one. I did not ask Fuscus.',
+      journal: 'Gratus thinks the high place is the Column. Caesar dedicates it in the morning and will be standing at the foot of it. I am to be in the Forum of Trajan at first light. There is one other thing. The beans were gone from the step afterwards, every one. Gemellus says he never came nearer than the end of the street, and I believe him. I did not ask Fuscus.',
       onEnter: (q) => {
         clearClues();
       },

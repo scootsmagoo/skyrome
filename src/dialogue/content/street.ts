@@ -17,22 +17,24 @@ const buy = (c: DialogueContext, price: number, item: string, count = 1) => {
   if (c.pay(price)) c.giveItem(item, count);
 };
 
+/** He sits on the ground all day: he knows people by their feet. */
 const capito = person({
   id: 'npc-capito',
   greet: (c) =>
     origin(c) === 'veteranus'
-      ? '(An old man with a bald head and a faded sagum looks up from the pavement and straightens, slightly.) Ave, commilito. I can smell the camp on you. Twenty-two years in the Thirteenth. An as for a man who held the line at Tapae?'
+      ? 'You walk like the army. Have you got an as? I was in the Thirteenth.'
       : origin(c) === 'dacus'
-        ? '(An old man on the pavement looks at you for a long moment.) You’re one of theirs. I can tell. We fought your people at Tapae. You were good. Better than the Syrians. An as, for a man who was on the other side of the same hill?'
-        : '(An old man on the pavement under the arch, a soldier’s cloak older than the Dacian wars over his knees, holds out a bowl.) An as for a man who held the line at Tapae! Eh? You weren’t there. I was.',
-  again: ['Mind the drip, friend. The gate cries for every soldier it ever sent out.', 'Twenty-two years in the Thirteenth, and this is what the emperor’s gratitude buys: the best draught in Rome, dripping on my neck.', 'The Dacians? Good fighters. Better than the Syrians. Say what you like about the Thracians.'],
+        ? 'Have you got an as? You’re a Dacian. No, you’re all right. I’ll ask the next one.'
+        : 'Have you got an as? It doesn’t have to be a good one.',
+  again: ['Have you got an as?', 'It’s the left knee. It’s bad when there’s wind.', 'Is there anybody coming with a basket?'],
   topics: [
-    { ask: '(Give him an as.)', say: '(He tucks the coin away with a speed that suggests practice.) The gods bless your purse. The gate sees, too.', if: (c) => c.denarii() >= 1 / 16, effects: (c) => { c.pay(1 / 16); c.changeDisposition(8); } },
-    { ask: 'What happened at the gate this morning?', say: 'A man was cut down here, before dawn. I saw the three of them come down the Appian from the tombs with the cart. The hooded one did the knifing. He went off up the Circus road, up on his toes like a cat. Not a Roman walk. A fighter’s.', if: (c) => completed(c, MQ1) || stage(c, MQ1) === 'dying' || stage(c, MQ1) === 'city', effects: (c) => c.setFlag('clue-hooded-fighter', true), once: true },
-    { ask: 'Tell me about Tapae.', say: 'Mud, rain and Dacians in the mud. The legion stood. When they say the army is made of iron, they mean the men who stand in the mud. Trajan was there. In front. You never forget a general who stands in front.', once: true },
-    { ask: 'What do you know about the gate?', say: 'The Porta Capena? The old gate of the old wall, from the days when Rome could be kept out of. The aqueduct goes over it and the gate drips for ever. The Marcia, they call it. The water of Marcius. The gate drips and the poets sneer, but a soldier knows when he’s lucky: it’s a roof.' },
+    { ask: '(Give him an as.)', say: 'That’s kind. That’s today’s bread.', if: (c) => c.denarii() >= 1 / 16, effects: (c) => { c.pay(1 / 16); c.changeDisposition(8); } },
+    { ask: 'Did you see what happened here this morning?', say: 'I got in behind the wall and kept my head down. I saw feet. One of them had no shoes on, and he went by me on his toes, off towards the Circus.', if: (c) => completed(c, MQ1) || stage(c, MQ1) === 'dying', effects: (c) => c.setFlag('clue-hooded-fighter', true), once: true },
+    { ask: 'How long have you been sitting here?', say: 'Since the wife’s sister got married and they needed the bed. Eight years? It’s dry this side, if you don’t lean back.', once: true },
+    { ask: 'What did the army give you?', say: 'A chair. No, they did, a folding one, when I came out. My brother-in-law’s got it.', once: true },
+    { ask: 'Does it always leak?', say: 'It’s worse in winter.' },
   ],
-  news: 'Any news?',
+  bye: 'Goodbye.',
 });
 
 const gaudens = person({

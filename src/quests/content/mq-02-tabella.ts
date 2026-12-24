@@ -122,7 +122,7 @@ export default defineQuest({
       next: 'dusk',
     },
     dusk: {
-      journal: 'I had Festus’ satchel. In it, under a scraped wax tablet, was a silver coin with a bearded king in a tiara: Parthian money. Gratus had said to come back after sunset, when the Forum was empty.',
+      journal: 'I had Festus’ satchel. In it, under a scraped wax tablet, was a silver coin with a bearded king in a tiara: Parthian money. There was a small jar of wine in there too, rolled up in his spare tunic. Gratus had said to come back after sunset, when the Forum was empty.',
       objectives: [{ id: 'give', text: 'Give Gratus the tablet after sunset, at the strongrooms of Castor', target: { kind: 'npc', id: 'npc-gratus' } }],
       onEnter: (q) => {
         if (!isDusk(q.game)) hint(q.game, 'The sun sets a little after 19:00. Press T to wait.');
@@ -130,7 +130,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'Gratus broke the seal by lamplight and swore softly. The tablet was written in Festus’ own cipher, and only his twin brother, Gemellus, could read it. Gemellus had not been seen since the Ides of April. It was the night of the Lemuria, when the dead walk and families throw black beans to send them away. Festus’ family would be up at midnight, and I had promised him I would tell his mother.',
+      journal: 'Gratus broke the seal by lamplight and swore softly. The tablet was written in Festus’ own cipher, and only his twin brother, Gemellus, could read it. Gemellus had not been seen since the Ides of April. It was the night of the Lemuria, when the dead walk and families throw black beans to send them away. Festus’ family would be up at midnight, and somebody had to tell his mother.',
       onEnter: (q) => {
         q.setFlag('mq02-delivered', true);
         if (q.flag('mus-fate') === 'spared') q.setFlag('mus-informant', true);
