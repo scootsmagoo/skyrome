@@ -307,6 +307,20 @@ export class Physics {
     };
   }
 
+  private readonly probeRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+
+  /** How far along a ray the first collider is, or −1: `raycast` for the callers that ask by the hundred thousand (the street graph). */
+  rayDistance(origin: THREE.Vector3Like, dir: THREE.Vector3Like, maxDist: number, filterLayers: number = ALL_LAYERS): number {
+    const { origin: o, dir: d } = this.probeRay;
+    o.x = origin.x;
+    o.y = origin.y;
+    o.z = origin.z;
+    d.x = dir.x;
+    d.y = dir.y;
+    d.z = dir.z;
+    return this.world.castRay(this.probeRay, maxDist, true, undefined, groups(ALL_LAYERS, filterLayers))?.timeOfImpact ?? -1;
+  }
+
   /** Height of the first World surface below (x, z), searching down from `fromY`. */
   groundHeight(x: number, z: number, fromY = 500, maxDist = 1000): number | null {
     const hit = this.raycast({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }, maxDist, Layer.World);

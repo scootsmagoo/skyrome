@@ -232,12 +232,12 @@ export function physicsProbe(game: Game, H: (x: number, z: number) => number): L
   const surface = (x: number, z: number, from: number): number | null => {
     const g = H(x, z);
     if (from < g) return g;
-    const hit = ph.raycast({ x, y: from, z }, DOWN, from - g + 1.5, Layer.World);
-    if (!hit) return g;
-    if (hit.distance < 1e-4) return null;
-    return Math.max(hit.point.y, g);
+    const d = ph.rayDistance({ x, y: from, z }, DOWN, from - g + 1.5, Layer.World);
+    if (d < 0) return g;
+    if (d < 1e-4) return null;
+    return Math.max(from - d, g);
   };
-  const headroom = (x: number, z: number, y: number) => !ph.raycast({ x, y: y + 0.15, z }, UP, 1.6, Layer.World);
+  const headroom = (x: number, z: number, y: number) => ph.rayDistance({ x, y: y + 0.15, z }, UP, 1.6, Layer.World) < 0;
   /**
    * Where a walk from (x, z) with no known height starts: the floor under a point `UNKNOWN_UP` m over the ground when
    * it is no higher than `UNKNOWN_TOP` (a raised square, a low podium: from 0.6 m up the ray started inside it), else
@@ -287,8 +287,8 @@ export function physicsProbe(game: Game, H: (x: number, z: number) => number): L
       const step = L / n;
       for (let k = 1; k <= n; k++) {
         const px = a[0] + dir.x * step * (k - 1), pz = a[1] + dir.z * step * (k - 1);
-        if (ph.raycast({ x: px, y: y + 0.5, z: pz }, dir, step, Layer.World)) return false;
-        if (ph.raycast({ x: px, y: y + 1.3, z: pz }, dir, step, Layer.World)) return false;
+        if (ph.rayDistance({ x: px, y: y + 0.5, z: pz }, dir, step, Layer.World) >= 0) return false;
+        if (ph.rayDistance({ x: px, y: y + 1.3, z: pz }, dir, step, Layer.World) >= 0) return false;
         const qx = a[0] + dir.x * step * k, qz = a[1] + dir.z * step * k;
         // At most 0.4 m per half metre either way (a step; slopes steeper than ~38°, where the
         // controller starts to slide, and podium sides are not paths).
@@ -1146,28 +1146,23 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
     const h = buf.h;
     const D = Math.SQRT2;
     for (let c = 0; c < W * W; c++) h[c] = goal[c] ? 0 : 1e9;
-    for (let j = 0; j < W; j++)
-      for (let i = 0; i < W; i++) {
-        const c = j * W + i;
-        let v = h[c];
-        if (i > 0) v = Math.min(v, h[c - 1] + 1);
-        if (j > 0) {
-          v = Math.min(v, h[c - W] + 1);
-          if (i > 0) v = Math.min(v, h[c - W - 1] + D);
-          if (i < W - 1) v = Math.min(v, h[c - W + 1] + D);
-        }
+    // (Plain comparisons over the inside of the window: its outermost ring keeps "far", and nothing is a goal beyond it.)
+    for (let j = 1; j < W; j++)
+      for (let i = 1, c = j * W + 1; i < W - 1; i++, c++) {
+        let v = h[c], n = h[c - 1] + 1;
+        if (n < v) v = n;
+        if ((n = h[c - W] + 1) < v) v = n;
+        if ((n = h[c - W - 1] + D) < v) v = n;
+        if ((n = h[c - W + 1] + D) < v) v = n;
         h[c] = v;
       }
-    for (let j = W - 1; j >= 0; j--)
-      for (let i = W - 1; i >= 0; i--) {
-        const c = j * W + i;
-        let v = h[c];
-        if (i < W - 1) v = Math.min(v, h[c + 1] + 1);
-        if (j < W - 1) {
-          v = Math.min(v, h[c + W] + 1);
-          if (i < W - 1) v = Math.min(v, h[c + W + 1] + D);
-          if (i > 0) v = Math.min(v, h[c + W - 1] + D);
-        }
+    for (let j = W - 2; j >= 0; j--)
+      for (let i = W - 2, c = j * W + i; i > 0; i--, c--) {
+        let v = h[c], n = h[c + 1] + 1;
+        if (n < v) v = n;
+        if ((n = h[c + W] + 1) < v) v = n;
+        if ((n = h[c + W + 1] + D) < v) v = n;
+        if ((n = h[c + W - 1] + D) < v) v = n;
         h[c] = v;
       }
     return h;
