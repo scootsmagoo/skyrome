@@ -183,7 +183,15 @@ function greeting(c: DialogueContext): string {
 /** Once the Column is dedicated (mq-04 done): the omen of the hawk, as the city tells it. */
 function omenRumors(c: DialogueContext): string[] {
   if (!completed(c, 'mq-04-columna')) return [];
-  const out = ['A hawk flew right over the Column, just as he was speaking. The priests say it’s good, for the war.'];
+  // It does whatever the player told Pudens it did (columna.ts, hawk-saw), and a bit more.
+  const saw = c.flag('hawk-saw');
+  const out = [
+    saw === 'lamb'
+      ? 'A hawk flew over the Column with a lamb in its feet. My neighbour got some of the wool.'
+      : saw === 'east'
+        ? 'A hawk flew over the Column and went off east, just as he was speaking. So that’s the war settled.'
+        : 'A hawk flew over the Column, just as he was speaking. The priests say it’s good.',
+  ];
   if (['slave', 'poor'].includes(group(c))) out.push('There was a hawk, yes. And there was a centurion on his back on the steps, and they had to carry him. Nobody mentions him.');
   return out;
 }

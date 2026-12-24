@@ -396,6 +396,7 @@ const philadelphus = person({
     { ask: 'What are you counting?', say: 'Sacks. If I bake a hundred modii a day for three years, I’m a citizen. It’s the emperor’s own rule. I’ve got four months to go, and I’ve not sat down since the Parilia.', once: true },
     { ask: 'Who’s the one with the bucket?', say: 'Primigenius, of the fire watch. A very cheerful man. He’s put my oven out twice. “Better safe,” he says, and he’s in it up to the elbow.', once: true },
     { ask: 'Couldn’t you ask him to stop?', say: 'I give him a loaf every morning so he’ll go round by the other street. He takes it, and he says, “See you tomorrow!”', if: (c) => !!c.memory['_once:t1'], once: true, effects: (c) => c.setFlag('baker-loaf', true) },
+    { ask: 'Could a gladiator’s mother have a look at your oven?', say: 'Can he lift a sack? …Then he’s a baker. He can be a baker all day, if he likes. What time does he get up?', if: (c) => c.flag('pullus-oven') === 'asked', effects: (c) => c.setFlag('pullus-oven', 'yes') },
     { ask: 'He’ll be a citizen too, in the end.', say: 'He only has to stand about for six years! With a bucket! I’d do that. I’d do it now.', if: (c) => !!c.memory['_once:t1'], once: true },
   ],
   trade: { ask: 'I’d like some bread.', service: 'barter' },

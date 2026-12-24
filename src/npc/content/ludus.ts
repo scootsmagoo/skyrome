@@ -70,7 +70,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#efe8d8', clavi: 'narrow', trim: '#5b1f3b' }, { kind: 'toga', color: '#efe8d8' }],
       footwear: 'calcei',
     },
-    barks: ['Each pair costs Caesar more than a ship. Fight like it.', 'Guests sign here. The sworn sign there. The dead sign nothing.', 'The Column will want games. Games want men.'],
+    barks: ['Who’s left this sandal on the accounts?', 'Sign there. No, there. That’s the barley.', 'How much? For sand?'],
     tags: ['official', 'elite', 'dignitas:eques'],
   },
   {
@@ -95,7 +95,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#f2eee4' }, { kind: 'apron', color: '#cfc4ad' }],
       footwear: 'soleae',
     },
-    barks: ['Vinegar, honey and silence. Mostly silence.', 'Lie down. You’ll be a hero tomorrow; today you’re a patient.', 'The best wound is the one you stepped away from.', 'Rest till the lamps are lit. Doctor’s orders, and the doctor is me.'],
+    barks: ['Next! Bring the bit with you!', 'Don’t pick at it!', 'Who moved my saw?', 'Shut the curtain, he’s shy.'],
     tags: ['vendor:medicus', 'greek'],
   },
   {
@@ -125,7 +125,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7a6248' }, { kind: 'apron', color: '#5e4a36' }],
       footwear: 'barefoot',
     },
-    barks: ['One rudis, one shield, one signature. Bring them back or I’ll know.', 'That scutum has blocked more blows than you’ve thrown.', 'Wood for practice, iron for Caesar.'],
+    barks: ['That’s not where that goes!', 'Seven. Eight. …Seven. Eight.', 'Whose name is this? Is this a name?'],
     tags: ['vendor:lanista', 'servus'],
   },
   {
@@ -151,7 +151,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4', trim: '#9e3b2e' }],
       footwear: 'soleae', weapon: 'fustis',
     },
-    barks: ['Shields up! The sand is hungry!', 'A finger! He raises a finger! Ad digitum!', 'Step apart! Step apart, I said, or I’ll part you.', 'The crowd asks: Mitte! or Iugula? Today, it asks Mitte!'],
+    barks: ['Apart!', 'One more like that and you’re out!', 'Who’s bleeding? Put your hand up!', 'That’s a finger! He’s put a finger up! Stop!'],
     tags: ['rudiarius', 'arena-fan'],
   },
   {
@@ -172,7 +172,7 @@ const npcs: NpcDef[] = [
       footwear: 'barefoot', weapon: 'gladius', shield: { model: 'scutum', color: '#8e2a1e', emblem: 'wreath' },
     },
     combat: PULLUS_PROFILE,
-    barks: ['My mother thinks I’m a baker.', 'Is it true they throw roses? Or is it just the bread?', 'Go easy. Not too easy. Medium.'],
+    barks: ['Sorry!', 'Is that my left?', 'Was that one all right?', 'I’m up! I’m up.'],
     tags: ['gladiator', 'tiro', 'lud01-pullus'],
   },
   {
@@ -195,7 +195,7 @@ const npcs: NpcDef[] = [
       weapon: 'sica', shield: { model: 'parmula', color: '#c98b2e', emblem: 'none' },
     },
     combat: AUCTUS_PROFILE,
-    barks: ['The thraex fights low. Watch my feet, not my sword.', 'Thirty bouts, eighteen wins, eleven missio, one draw. And a cold.', 'Up from under, that’s the thraex’s stroke. Nobody else uses it in the street.'],
+    barks: ['What? Other ear.', 'That was a good one. Do it again.', 'Eighteen. The rest I don’t remember.', 'My knee says rain.'],
     tags: ['gladiator', 'thraex', 'lud01-auctus'],
   },
   {
@@ -221,7 +221,7 @@ const npcs: NpcDef[] = [
     combat: NEREUS_PROFILE,
     services: [],
     trainer: { skill: 'spear', maxLevel: 40 }, // after lud-01 completes (his dialogue gates it)
-    barks: ['The net has no edges. Only patience.', 'Thirty-one wins, and I still pray before each one.', 'You blocked my net with your shield? Clever. Do it again.', 'Non te peto, piscem peto! I’m after the fish, not you. Old habit.'],
+    barks: ['After you.', 'I do beg your pardon.', 'Has anybody seen the other end of this?', 'Good morning, Pullus. Good morning, Auctus.'],
     tags: ['gladiator', 'retiarius', 'boss-nereus'],
   },
 ];

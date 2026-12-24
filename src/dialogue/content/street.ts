@@ -385,11 +385,13 @@ const postumius = person({
     { ask: 'Has it ever come?', say: 'I’ve had thirty years of this, and it’s been pigeons. They must be from somebody. I’ve written every one of them down.', if: (c) => !!c.memory['_once:t0'], once: true },
   ],
   choices: [
+    { text: 'Did you see the hawk, at the Column?', if: (c) => completed(c, 'mq-04-columna'), once: true, goto: 'hawk' },
     { text: '(Stand still and say nothing.)', if: (c) => !c.memory.stood && !c.flag('cow-told'), goto: 'still' },
     { text: '(Ask his slave, quietly.)', once: true, goto: 'slave' },
     { text: 'There’s a cow on the sixth floor, up the road.', if: (c) => !!c.flag('cow-known') && !c.flag('cow-told'), goto: 'cow' },
   ],
   nodes: {
+    hawk: { text: (c) => `I was here. I’ve stood here for thirty years, and it goes over there.${c.flag('hawk-saw') === 'lamb' ? ' With a lamb!' : c.flag('hawk-saw') === 'east' ? ' And east! It must have gone right past me.' : ''}` },
     slave: { speaker: 'His slave', text: 'He had one at the first hour. It was a kite, but he was so pleased I left it.' },
     still: { speaker: 'narrator', text: 'The three of you look at the sky. A long time goes by, on the left.', choices: [{ text: '(Go on saying nothing.)', goto: 'still2' }, { text: 'Is that something?', goto: 'spoke' }] },
     still2: { speaker: 'narrator', text: 'A pigeon.', choices: [{ text: '(Say nothing.)', goto: 'still3' }, { text: 'It’s a pigeon.', goto: 'spoke2' }] },
