@@ -72,7 +72,7 @@ export interface PersonSpec {
   /** Extra hub choices (before the farewell) and the nodes they lead to. */
   choices?: DialogueChoice[];
   nodes?: Record<string, DialogueNode>;
-  /** The player's farewell line (default "Vale."). */
+  /** The player's farewell line (default "Goodbye."). */
   bye?: string;
 }
 
