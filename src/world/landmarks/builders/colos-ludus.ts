@@ -320,7 +320,7 @@ function ludusArena(ctx: LandmarkContext, b: MeshBuilder, spots: Spot[], readabl
       at,
       reach: 3.5,
       title: 'Statue base of Trajan',
-      text: 'IMP · CAESARI · NERVAE / TRAIANO · AVG · GERM · DACICO / FAMILIA · GLADIATORIA / LVDI · MAGNI\n\n*To the Emperor Caesar Nerva Trajan Augustus, conqueror of the Germans and the Dacians: the gladiator troupe of the Great School.*\n\nThe bronze emperor watches the sand from the west side, facing the procurator\'s box. Fresh wreaths are tied round his ankles; someone has left a wooden practice sword on the base.',
+      text: 'IMP · CAESARI · NERVAE / TRAIANO · AVG · GERM · DACICO / FAMILIA · GLADIATORIA / LVDI · MAGNI\n\n*To the Emperor Caesar Nerva Trajan Augustus, conqueror of the Germans and the Dacians: the gladiator troupe of the Great School.*\n\nThat’s the Emperor, in bronze. There are wreaths round his ankles. Somebody’s left a wooden sword on the base, and it’s got a name on it.',
     });
   }
 
@@ -560,14 +560,14 @@ function buildLudusMagnus(ctx: LandmarkContext): LandmarkBuild {
       at: new THREE.Vector3(0, y0 + gateTop + 0.85, zFront - 0.05),
       reach: 7,
       title: 'Ludus Magnus',
-      text: 'LVDVS · MAGNVS\n\n*The Great School.*\n\nCaesar\'s own school of gladiators, begun by Domitian and rebuilt in fresh brick by Trajan. Wooden swords clack beyond the gate from the first hour; the doctor, a Thracian called Glaucus, takes paid guests on the practice sand.',
+      text: 'LVDVS · MAGNVS\n\n*The Great School.*\n\nThe Emperor’s own school for gladiators. Domitian began it. You can hear the wooden swords from the road. Ask for Glaucus, the trainer.',
     },
     {
       id: 'ludus-notice',
       at: new THREE.Vector3(5.2, y0 + 3.74, zFront - 0.04),
       reach: 5,
       title: 'Painted notice',
-      text: 'FAMILIA · GLADIATORIA · PVGNABIT / VENATIO · VELA · ERVNT\n\n*The gladiator troupe will fight. A beast hunt. There will be awnings.*\n\nRed letters on fresh whitewash, the formula every Roman knows from a hundred walls. The date has been left blank, to be painted in when the games are announced.',
+      text: 'FAMILIA · GLADIATORIA · PVGNABIT / VENATIO · VELA · ERVNT\n\n*The gladiator troupe will fight. A beast hunt. There will be awnings.*\n\nIt’s fresh paint. They’ve left a gap for the date.',
     },
   );
   // Gladiators' graffiti scratched into the plaster of the back portico (content T4).
@@ -599,7 +599,7 @@ function buildLudusMagnus(ctx: LandmarkContext): LandmarkBuild {
       at: new THREE.Vector3(gx, y0 + 1.55, gz - 0.02),
       reach: 3,
       title: 'Graffiti in the barracks',
-      text: 'NEREVS · RET · V · XXXI\n\n*"Nereus, retiarius: 31 wins."* Beside it, a net drawn with a fish caught in it.\n\nAVCTVS · THR · XXX · V · XVIII · M · XI · ST · I\n\n*"Auctus, thraex: 30 bouts, 18 won, 11 spared, 1 draw."*\n\nPVLLVS · MATRI · SALVTEM · PISTOR · SVM\n\n*"Pullus to his mother, greetings: I\'m a baker."*\n\nDIZAS · MVS · FVR · EST\n\n*"Dizas the Mouse is a thief."* Someone has scratched a cloak next to it, and then scratched it out.\n\nTIRO · HODIE · CRAS · HEROS · POSTRIDIE · CINIS\n\n*"Today a recruit, tomorrow a hero, the day after, ash."*',
+      text: 'NEREVS · RET · V · XXXI\n\n*"Nereus, retiarius: 31 wins."* Next to it he’s drawn a net, with a fish in it. The fish is smiling.\n\nAVCTVS · THR · XXX · V · XVIII · M · XI · ST · I\n\n*"Auctus, thraex: 30 bouts, 18 won, 11 spared, 1 draw."*\n\nPVLLVS · MATRI · SALVTEM · PISTOR · SVM\n\n*"Pullus to his mother, greetings: I\'m a baker."*\n\nDIZAS · MVS · FVR · EST\n\n*"Dizas the Mouse is a thief."* Someone has scratched a cloak next to it, and then scratched it out.\n\nTIRO · HODIE · CRAS · HEROS · POSTRIDIE · CINIS\n\n*"Today a recruit, tomorrow a hero, the day after, ash."*',
     });
   }
   // Aliases under the location ids the content bible uses for NPC schedules (CONTENT §1.1):

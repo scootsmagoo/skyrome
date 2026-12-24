@@ -402,7 +402,7 @@ function areaCapitolina(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
     void x;
     figure(b, i % 3 === 0 ? 'armored' : 'togate', TRS(A.west - A.porticoWall - A.porticoDepth - 2.6, 0, z + 2.6, 0, -Math.PI / 2, 0), { scale: 1.05, material: i % 2 ? 'bronze' : 'marble', detail: 'low' });
   }
-  spots.push(spotAt('votive-statues', 'inscription', -7.6 + 2.2, 0, -41, -7.6, -41, { label: 'Statues and trophies of the triumphators', text: 'TROPAEA', gloss: 'Generals who triumphed climbed the Capitol to lay their laurels in the lap of Jupiter; the area is crowded with their statues, trophies and votive gifts, so many that emperors have had some of them moved to the Campus Martius.' }));
+  spots.push(spotAt('votive-statues', 'inscription', -7.6 + 2.2, 0, -41, -7.6, -41, { label: 'Statues and trophies of the triumphators', text: 'TROPAEA', gloss: 'Every general who had a triumph came up here afterwards, and left something. It got so full that Augustus had some of the statues moved down to the Campus Martius.' }));
   spots.push(spotAt('haruspex', 'npc', 4.0, 0, front - 6.0, 0, front - 4.2, { label: 'A haruspex reading the entrails at the great altar' }));
   spots.push(spotAt('portico-bench', 'sit', colX + 1.4, 0.4, -10, colX - 3, -10, { label: 'Bench in the portico of the Area Capitolina' }));
   spots.push(spotAt('area-capitolina', 'spawn', 0, 0, A.front + 4, 0, 0, { label: 'Area Capitolina' }));
@@ -505,7 +505,7 @@ function buildTarpeian(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spo
     spotAt('brink', 'vista', 5.5, y, z0 + 1.2, 5.5, z0 - 40, {
       label: 'The Tarpeian Rock',
       text: 'SAXVM TARPEIVM',
-      gloss: 'From here traitors and murderers are thrown down. Below: the Vicus Iugarius, the vegetable market, the Theatre of Marcellus and the bend of the Tiber.',
+      gloss: 'This is where they throw traitors off. The vegetable market’s underneath, and then the theatre, and the river.',
     }),
   );
   spots.push(spotAt('lictor', 'npc', 9.5, y, z1 - 1.5, 5.5, z0, { label: 'A lictor on watch' }));

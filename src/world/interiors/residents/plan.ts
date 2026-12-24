@@ -185,39 +185,39 @@ export type LineKind = 'greet' | 'trespass' | 'woken' | 'caught' | 'talk' | 'rou
 type Lines = Record<LineKind, readonly string[]>;
 
 const FOLK: Lines = {
-  greet: ['Salve. Whose door was that you came through?', 'Salve. If it is the rent, the landlord’s man comes on the Kalends.', 'Yes? Do I know you?'],
-  trespass: ['What are you doing in my house?!', 'Who’s there? Out! Out, before I call the vigiles!', 'This is my home! Get out!'],
-  woken: ['Mmh… who’s there? What do you want at this hour?', 'Eh? What was that? Who’s there?', 'Thief! Is that a thief?'],
-  caught: ['Thief! Thief in my rooms! Vigiles!', 'Stop! That’s mine! Help! Fur!', 'You! Put that back! Thief!'],
-  talk: ['Not now, friend. The work does not do itself.', 'The stairs get longer every year.', 'Have you business here, or are you lost?'],
-  roused: ['Mmm… go away. It is the middle of the night.', 'Gods… what? Who are you?', 'Let a man sleep!'],
+  greet: ['Hello? Was that my door?', 'If it’s the rent, he comes on the Kalends.', 'Yes? Do I know you?'],
+  trespass: ['What are you doing in here? I live here!', 'Out! Go on, out, or I’ll shout for the watch!', 'This is our room! Wrong room!'],
+  woken: ['Who’s that? Is that you? …Who’s that?', 'What was that? Did you hear that?', 'Is it a thief? Are you a thief?'],
+  caught: ['Thief! Up here! Thief!', 'That’s mine! Help! Stop, thief!', 'Put that back! Thief!'],
+  talk: ['Mind that, it’s wet.', 'You’ll want the next floor up. Everybody wants the next floor up.', 'Were you looking for somebody?'],
+  roused: ['Go away. It’s the middle of the night.', 'What? Is it a fire? …Then go away.', 'I’m asleep.'],
 };
 
 const DOORKEEPER: Lines = {
-  greet: ['Salve. Whom do you wish to see? The master is not receiving.', 'Wait here, please. Names first.'],
-  trespass: ['Halt! Nobody comes into the master’s house at this hour!', 'Who let you in? Out!'],
-  woken: ['Eh? Who goes there?', 'Master? Is it you? No… who are you?'],
-  caught: ['Thief! Master! Thief in the house!', 'Seize him! Thief! Thief!'],
-  talk: ['The master receives clients at dawn. Come back then.', 'I only keep the door, domine. Don’t ask me more.'],
-  roused: ['Mm? The door is shut. Go and knock like a Roman.', 'What… who…? Let me sleep, domine.'],
+  greet: ['Who did you want? He’s not seeing anybody.', 'Wait there, please. What name is it?'],
+  trespass: ['You can’t come in! How did you get in?', 'Who let you in? It’s me that lets people in!'],
+  woken: ['I was awake! Who’s that?', 'Is that you, sir? …It isn’t.'],
+  caught: ['Thief! Master! Thief in the house!', 'Stop! Thief! Shut the door!'],
+  talk: ['He sees people first thing in the morning. Come back then.', 'I only do the door. You’d have to ask inside.'],
+  roused: ['It’s shut. You have to knock when it’s shut.', 'What? No. In the morning.'],
 };
 
 const MASTER: Lines = {
-  greet: ['Salve. You have walked into my house unannounced.', 'Ah. A caller. You are not expected.'],
-  trespass: ['What is the meaning of this? Out of my house!', 'By Hercules, who are you? Slaves! Slaves!'],
-  woken: ['What? Who is there? Slaves!', 'Who’s that? Light! Bring a light!'],
-  caught: ['Thief! Slaves! Seize him!', 'In my own tablinum! Thief!'],
-  talk: ['My steward handles callers. What is your business?', 'I have accounts to see to. Be brief.'],
-  roused: ['Hmph. What hour is this? Go away.', 'Not at this hour, whoever you are.'],
+  greet: ['Did somebody show you in? Nobody told me.', 'Ah. Are you the man about the roof?'],
+  trespass: ['Who are you? Get out of my house!', 'What’s this? Somebody! There’s somebody in here!'],
+  woken: ['What? Who’s there?', 'Who’s that? Bring a light, somebody!'],
+  caught: ['Thief! Stop that person!', 'Thief! In my own study!'],
+  talk: ['You want my steward. I want my steward.', 'I’m adding something up. …I was adding something up.'],
+  roused: ['What time is it? Go away.', 'In the morning. Whoever you are.'],
 };
 
 const MISTRESS: Lines = {
-  greet: ['Salve. Are you expected?', 'Salve. My husband sees petitioners in the tablinum.'],
-  trespass: ['Who let you in? Get out!', 'Help! There is a stranger in the house!'],
-  woken: ['Who’s there? Who is it?', 'Ecastor! What was that noise?'],
-  caught: ['Thief! Help! Thief in the house!', 'Guards! Somebody! Fur!'],
-  talk: ['I do not receive strangers in the atrium.', 'Mind the impluvium, please.'],
-  roused: ['Mm… not now.', 'Ecastor, what hour is it?'],
+  greet: ['Oh! Were we expecting you?', 'If it’s my husband you want, he’s in the study. He says that he’s working.'],
+  trespass: ['Who let you in? Get out!', 'Help! There’s somebody in the house!'],
+  woken: ['Who’s there? Who is it?', 'What was that? That was downstairs.'],
+  caught: ['Thief! Help! Thief in the house!', 'Somebody! Thief!'],
+  talk: ['Would you mind waiting by the door?', 'Mind the pool. People do walk into it.'],
+  roused: ['Not now.', 'What time is it? Is something on fire?'],
 };
 
 const LINES: Record<Person, Lines> = { tenant: FOLK, mate: FOLK, ianitor: DOORKEEPER, dominus: MASTER, domina: MISTRESS };
