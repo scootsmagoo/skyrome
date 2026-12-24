@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/core/Game';
 import { QuestRoute } from '../src/nav/QuestRoute';
+import { NavGrid } from '../src/ai/life/navgrid';
+import { FakeWorld } from './npc-fakes';
 import { cellLeg, doorChain, doublesBack, planRoute, streetLeg, type DoorLink, type GridLike, type Leg, type PlanWorld } from '../src/nav/plan';
 import { Polyline, closest } from '../src/nav/polyline';
 import { StreetRouter } from '../src/nav/streetRouter';
@@ -240,6 +242,41 @@ describe('planner', () => {
     streetLeg({ ...noDoors, router, grid: open }, { x: 0, y: 0, z: 0 }, { x: 60, y: 0, z: 0 }, line);
     // A short hop on an open grid is one straight line.
     expect(line.n).toBe(2);
+  });
+
+  it('to a court with its gate on the far side: by the street the gate is on, not the one behind the wall', () => {
+    const w = new FakeWorld();
+    // A court (x 40..80, z 12..44) with a gate in its north wall at x 58..62; a street either side.
+    w.wall(40, 12, 80, 13);
+    w.wall(40, 12, 41, 44);
+    w.wall(79, 12, 80, 44);
+    w.wall(40, 43, 58, 44);
+    w.wall(62, 43, 80, 44);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(60, 30);
+    grid.buildAll();
+    const nodes: { id: number; x: number; z: number }[] = [];
+    const edges: [number, number, number][] = [];
+    for (const z of [0, 60]) for (let x = -120; x <= 120; x += 20) nodes.push({ id: nodes.length, x, z });
+    for (let i = 0; i < 12; i++) edges.push([i, i + 1, 4], [i + 13, i + 14, 4]);
+    edges.push([0, 13, 4], [12, 25, 4]);
+    const router = new StreetRouter({ nodes, edges });
+    const goal = { x: 60, y: 0, z: 18 };
+    const walk = grid.walks(goal.x, goal.z, 9000);
+    expect(walk(60, 60)).toBeGreaterThan(41);
+    expect(walk(60, 60)).toBeLessThan(48);
+    expect(walk(60, 0)).toBeGreaterThan(90);
+    const line = new Polyline();
+    const way: number[] = [];
+    streetLeg({ ...noDoors, router, grid }, { x: -118, y: 0, z: 1 }, goal, line, way);
+    expect(nodes[way[way.length - 1]].z).toBe(60);
+    // The last stretch goes in by the gate.
+    let gate = false;
+    for (let i = 1; i < line.n; i++) {
+      const [z0, z1] = [line.z(i - 1), line.z(i)];
+      if (z0 >= 43.5 && z1 < 43.5) gate = Math.abs(line.x(i - 1) + ((line.x(i) - line.x(i - 1)) * (z0 - 43.5)) / (z0 - z1) - 60) < 2;
+    }
+    expect(gate).toBe(true);
   });
 
   it('draws a blocked link round on the grid, and cuts a walled one for another way', () => {
