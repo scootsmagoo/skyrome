@@ -352,7 +352,7 @@ const npcs: NpcDef[] = [
     home: 'caupona-carcerum',
     schedule: [
       { from: at('v3'), at: 'caupona-carcerum', activity: 'sleep' },
-      { from: at('h1'), at: 'caupona-carcerum', activity: 'work' },
+      { from: at('v4', 1), at: 'caupona-carcerum', activity: 'work' }, // the bread comes before it is light
     ],
     dialogue: 'npc-dama',
     disposition: 'friendly',
