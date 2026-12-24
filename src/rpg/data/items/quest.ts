@@ -12,8 +12,10 @@ function q(id: string, name: string, latin: string, description: string, extra: 
 
 export const QUEST_ITEMS: ItemDef[] = [
   q('quest-tabella-signata', 'The Courier’s Sealed Tablet', 'tabella signata', 'Two hinged wax tablets bound with linen thread, sealed with a horseman intaglio: Festus’ ring. The seal is unbroken. C. Marius Festus died for it.', { icon: '▭', text: T1_TABELLA, tags: ['tablet', 'sealed'] }),
-  q('quest-epistula-festi', 'Festus’ Letter Home', 'epistula', 'An unsent letter to his mother, folded small and kept in his belt.', { icon: '✉', text: T2_EPISTULA, tags: ['letter'] }),
-  q('quest-sacculum-festi', 'Festus’ Satchel', 'sacculus', 'A courier’s leather satchel with a cut strap. A scraped wax tablet and a strange silver coin are still inside.', { icon: '◫' }),
+  q('quest-epistula-festi', 'Festus’ Letter Home', 'epistula', 'A letter to his mother, never sent. It was in his bag, which he had given you instead of your own.', { icon: '✉', text: T2_EPISTULA, tags: ['letter'] }),
+  q('quest-lagoena-falerni', 'Small Jar of Falernian', 'lagoena Falerni', 'A small wine jar, stopped with pitch and rolled up in a spare tunic. It was in Festus’ bag. It’s for his mother.', { icon: '◫' }),
+  q('quest-sacculum-festi', 'Your Bag', 'sacculus', 'Your own bag, with the strap cut. The shopping list is gone. So are the nine denarii. There is one sock.', { icon: '◫' }),
+  q('quest-chirographum-gratti', 'Receipt for a Bag', 'chirographum', 'What you have instead of your bag.', { icon: '✉', tags: ['note'], text: '“Received from the bearer on the fifth day before the Ides of May: one bag, leather, wet. In it, one sock. Held as evidence. To be given back to the owner on proof that it is theirs.”\n\n*A. Vettulenus Gratus, centurion.*' }),
   q('quest-tabula-rasa', 'Scraped Wax Tablet', 'tabula rasa', 'A tablet scraped in haste. Under the lamp, three names still show in the grooves of the wax: “…NARIVS AVIT…”, “…VHOD…”, “HERMOG…”.', { icon: '▭', tags: ['tablet', 'clue'] }),
   q('quest-drachma-parthica', 'Parthian Drachm', 'drachma Parthica', 'A silver drachm of King Osroes: a bearded profile in a tiara. Not Roman money; not for spending.', { icon: '◉', tags: ['coin-foreign', 'clue'] }),
   q('quest-tessera-peregrina', 'Gratus’ Token', 'tessera', 'A bone token cut with a spear and the letters PEREG. It admits you to the Castra Peregrina, and helps when talking your way past a soldier (+10).', { icon: '◆', tags: ['token'] }),
@@ -42,7 +44,7 @@ export const QUEST_ITEMS: ItemDef[] = [
   q('quest-tabula-siderum', 'A Star Table', 'tabula siderum', 'A Chaldaean’s table of the planets’ places, copied by Zenon for a client from Seleucia. The numbers don’t fit any sky.', { icon: '✶', tags: ['clue'] }),
   q('quest-genitura-caesaris', 'Caesar’s Nativity', 'genitura', 'The emperor’s stars, cast by Asclepiodotus: October marked, and one word in Greek, “the departure”. Casting it is treason.', { icon: '✶', tags: ['clue', 'contraband'] }),
   q('quest-epistula-mardonii', 'Mardonius’s Letter', 'epistula', 'From Mardonius’s box, in the planet cipher, with a purse of drachms. Gemellus read it: “Festus comes by the Appian Way on the eleventh, at dawn, to the Capena gate.”', { icon: '✉', tags: ['clue'] }),
-  q('quest-sagitta-dacica', 'Dacian Arrow', 'sagitta', 'Crito pulled it out of Gratus’s shoulder: barbed, the shaft painted with red bands. He gave it to you without a word.', { icon: '➶' }),
+  q('quest-sagitta-dacica', 'Dacian Arrow', 'sagitta', 'It came out of Gratus’ shoulder: barbed, with red bands painted on the shaft. Officially there isn’t one.', { icon: '➶' }),
   // mq-05 (docs/STORY.md chapter 5): what the sicarius under the Arch of Dolabella carried.
   q('quest-tabula-sicarii', 'The Knife-Man’s Tablet', 'tabella', 'A small wax tablet from the man in the dark cloak. Scratched in the wax: THE NEW ONE. CAELIAN. BEFORE THE CAMP. The wax is red, and a horseman with a spear is stamped on the frame: the couriers’ own tablets.', { icon: '▭', tags: ['clue'] }),
 ];

@@ -127,18 +127,21 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
     expect(w.rpg.quests.tracked).toBe('mq-01-madida-capena');
     expect(w.rpg.inventory.count('quest-tabella-signata')).toBe(0); // not in the starting pack
 
-    // On the cart: Festus is a courier, he is being followed, and he asks for company.
+    // On the cart: he looks back, he says nothing is wrong, and he asks for company.
     let v = talk(w, 'npc-festus');
     expect(v!.nodeId).toBe('n0');
     pick(w, 'First time.');
-    pick(w, 'You keep looking back down the road.');
+    pick(w, 'What do you keep looking at?');
     expect(flag(w, 'festus-followed')).toBe(true);
-    pick(w, 'Who’s waiting for you in Rome?');
+    pick(w, 'Who have you got at home?');
     expect(flag(w, 'festus-mentioned-twin')).toBe(true);
-    pick(w, 'We’re nearly at the gate.');
-    expect(w.rpg.dialogue.view!.text).toContain('Two are harder to knife than one');
+    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).not.toContain('Who have you got at home?'); // asked once
+    pick(w, 'Are you going in?');
+    const purse = w.rpg.inventory.denarii;
     v = pick(w, 'I’ll walk with you.');
     expect(v!.nodeId).toBe('cartEnd');
+    expect(w.rpg.inventory.denarii).toBe(purse + 1); // he pays first
+    expect(flag(w, 'festus-room')).toBe(true);
     close(w);
     expect(status(w, 'mq-01-madida-capena')!.stage).toBe('gate');
     expect(objective(w, 'mq-01-madida-capena', 'walk-gate')!.text).toContain('with Festus');
@@ -152,7 +155,7 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
       ['grassator', 'mq01-grassator-b', true],
     ]);
     expect(w.spawned[0].opts.npc).toBe('npc-mus'); // the man the player meets again in the taberna
-    expect(w.spawned[1].opts.profile).toMatchObject({ name: 'Grassator with a knife', health: 45 });
+    expect(w.spawned[1].opts.profile).toMatchObject({ name: 'Man with a knife', health: 45 });
     expect(flag(w, 'mus-has-satchel')).toBe(true);
 
     yieldTo(w, 'mq01-grassator-a');
@@ -162,18 +165,24 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
     kill(w, 'mq01-grassator-b');
     expect(status(w, 'mq-01-madida-capena')!.stage).toBe('dying');
 
-    // Dromo saw the hooded fighter; Festus gives the tablet, names Gratus and Castor, and dies.
-    talk(w, 'npc-dromo', 'Did you see who did it?');
+    // Dromo saw the hooded fighter, but has to be got to say so; Festus gives the tablet, names Gratus and Castor, and dies.
+    v = talk(w, 'npc-dromo', 'Did you see who did it?');
+    expect(flag(w, 'clue-hooded-fighter')).toBeUndefined();
+    pick(w, 'I won’t say it came from you.');
     close(w);
     expect(flag(w, 'clue-hooded-fighter')).toBe(true);
     expect(objective(w, 'mq-01-madida-capena', 'ask-dromo')!.done).toBe(true);
     deaths.length = 0;
     v = talk(w, 'npc-festus');
     expect(v!.nodeId).toBe('d0');
+    pick(w, 'It’s the aqueduct.');
     while (w.rpg.dialogue.view && !w.rpg.dialogue.view.choices.length) w.rpg.dialogue.advance();
     expect(w.rpg.dialogue.view!.text).toContain('strongrooms under the Temple of Castor');
-    pick(w, 'Who did this to you?');
-    pick(w, 'I’ll tell her myself.');
+    pick(w, 'Who were they?');
+    pick(w, 'I’ll go and see her.');
+    pick(w, 'Put his denarius in his mouth');
+    expect(w.rpg.inventory.denarii).toBe(purse); // the denarius he paid, given back
+    expect(flag(w, 'festus-coin')).toBe('denarius');
     close(w);
     expect(w.rpg.inventory.count('quest-tabella-signata')).toBe(1);
     expect(flag(w, 'clue-curved-blade')).toBe(true);
@@ -193,6 +202,44 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
     expect(w.rpg.inventory.denarii).toBeCloseTo(before + 6.1875, 3);
     expect(objective(w, 'mq-02-tabella', 'search')!.done).toBe(true);
     expect(unknownItems()).toEqual([]);
+  });
+
+  it('the bags: he will not let you look, and owns up in the road; two denarii are haggled for and paid by his father', () => {
+    const w = world({ actors: ['npc-festus', 'npc-marius-fuscus'], interactions: true });
+    const purse = w.rpg.inventory.denarii;
+    talk(w, 'npc-festus', 'First time.', 'Is that my bag you’ve got?', 'Mine’s got a sock in it.', 'Open the bag', 'Are you going in?', 'Two denarii.', 'All right.');
+    close(w);
+    expect(w.rpg.inventory.denarii).toBe(purse + 1);
+    expect(flag(w, 'festus-owes')).toBe(true);
+    goTo(w, 'courier-ambush');
+    kill(w, 'mq01-grassator-a');
+    kill(w, 'mq01-grassator-b');
+    talk(w, 'npc-festus', 'Yes.', 'That was my bag he took.', 'I can’t promise', 'Close his eyes');
+    close(w);
+    expect(flag(w, 'festus-owned-up')).toBe(true);
+    w.rpg.quests.setStage('mq-02-tabella', 'done');
+    w.rpg.quests.setStage('mq-03-lemuria', 'rite');
+    setFlag(w, 'mus-held-on', true);
+    const before = w.rpg.inventory.denarii;
+    talk(w, 'npc-marius-fuscus', 'Yes.', 'No. He hadn’t.', 'I didn’t look.', 'still owed me a denarius', 'For walking home', 'wouldn’t let go of my bag', 'No.');
+    while (!w.rpg.dialogue.view!.choices.length) w.rpg.dialogue.advance();
+    expect(w.rpg.inventory.denarii).toBe(before + 1);
+    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).toEqual(['No.']); // each settled once
+  });
+
+  it('hiding under the cart in the fight: Dromo is there already, and it gets into his story', () => {
+    const w = world({ actors: ['npc-festus', 'npc-dromo'] });
+    goTo(w, 'courier-ambush');
+    talk(w, 'npc-dromo', '(Get under the cart.)', '(Get under it anyway.)');
+    close(w);
+    expect(flag(w, 'under-the-cart')).toBe(true);
+    expect(status(w, 'mq-01-madida-capena')!.stage).toBe('ambush'); // the two men are still out there
+    kill(w, 'mq01-grassator-a');
+    kill(w, 'mq01-grassator-b');
+    talk(w, 'npc-festus', 'Yes.', 'I’ll find him.', 'I can’t promise', 'Close his eyes');
+    close(w);
+    waitUntil(w, 10);
+    expect(talk(w, 'npc-dromo')!.text).toContain('this one was with me');
   });
 
   it('stays playable without combat or NPCs: the knife-men run, the tablet is taken from the belt', () => {
@@ -253,6 +300,122 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
   });
 });
 
+describe('what happened in the road comes back at the house (mq-01 → mq-03)', () => {
+  /** Festus dying in front of the player, then his last scene played with `...picks`. */
+  function dying(...picks: string[]) {
+    const w = world({ actors: ['npc-festus', 'npc-helpis', 'npc-marius-fuscus'], interactions: true });
+    goTo(w, 'courier-ambush');
+    kill(w, 'mq01-grassator-a');
+    kill(w, 'mq01-grassator-b');
+    if (picks.length) {
+      talk(w, 'npc-festus', 'Yes.', 'I’ll find him.', ...picks);
+      close(w);
+    }
+    return w;
+  }
+  const night = (w: World) => {
+    w.rpg.quests.setStage('mq-02-tabella', 'done');
+    w.rpg.quests.setStage('mq-03-lemuria', 'rite');
+  };
+  const texts = (w: World) => w.rpg.dialogue.view!.choices.map((c) => c.text);
+
+  it('leaving him half-way through picks up where he was: he is not asked again whether it is raining', () => {
+    const w = dying();
+    talk(w, 'npc-festus', 'Yes.', 'I’ll find him.');
+    w.rpg.dialogue.end();
+    expect(talk(w, 'npc-festus')!.nodeId).toBe('d1b');
+    pick(w, 'I’ll find him.');
+    pick(w, 'I’ll go and see her.');
+    while (w.rpg.dialogue.view!.nodeId !== 'gone') w.rpg.dialogue.advance();
+    w.rpg.dialogue.end();
+    expect(status(w, 'mq-01-madida-capena')!.stage).toBe('dying');
+    expect(talk(w, 'npc-festus')!.nodeId).toBe('gone'); // dead men do not start again
+    pick(w, 'Close his eyes');
+    close(w);
+    expect(status(w, 'mq-01-madida-capena')!.completed).toBe(true);
+  });
+
+  it('he speaks first after the fight, and the view turns to him; from out of earshot the marker leads back instead', () => {
+    vi.useFakeTimers();
+    try {
+      for (const near of [true, false]) {
+        const w = world({ actors: ['npc-festus'] });
+        const p = w.game.player!;
+        // As in NpcManager: the prompt of a scripted (posed) NPC is off unless the quest keeps it on.
+        const festus = { dead: false, interactable: { enabled: () => false } };
+        (w.game as unknown as { population: unknown }).population = { get: (id: string) => (id === 'npc-festus' ? festus : undefined), pose: () => true, kill: () => (festus.dead = true) };
+        goTo(w, 'courier-ambush');
+        // The fake world keeps Festus at the origin: stand 3 m east of him, or 40 m.
+        (p.position as Vector3).set(near ? 3 : 40, 0, 0);
+        p.yaw = -Math.PI / 2; // looking away, east
+        kill(w, 'mq01-grassator-a');
+        kill(w, 'mq01-grassator-b');
+        vi.advanceTimersByTime(3000);
+        expect(w.rpg.dialogue.active).toBe(near);
+        if (near) expect(Math.sin(p.yaw)).toBeCloseTo(1, 5); // looking west, at him
+        else expect(p.yaw).toBe(-Math.PI / 2);
+        expect(festus.interactable.enabled()).toBe(true); // he can be spoken to by hand
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('an as in his mouth: his father pays it back; the purse taken from the body can be handed over', () => {
+    const w = dying('I can’t promise you that.', 'Put an as in his mouth');
+    expect(flag(w, 'promised-festus')).toBeUndefined();
+    w.placed.find((p) => p.id === 'content:festus-body')!.interact(w.game);
+    night(w);
+    const before = w.rpg.inventory.denarii;
+    talk(w, 'npc-marius-fuscus', 'Yes.');
+    expect(texts(w)).toEqual(['I put one there. An as.']);
+    pick(w, 'I put one there. An as.');
+    while (!w.rpg.dialogue.view!.choices.length) w.rpg.dialogue.advance();
+    expect(w.rpg.inventory.denarii).toBeCloseTo(before + 1 / 16, 6);
+    pick(w, 'Give him the six denarii');
+    close(w);
+    expect(w.rpg.inventory.denarii).toBeCloseTo(before + 1 / 16 - 6, 6);
+    expect(flag(w, 'festus-purse')).toBe('returned');
+  });
+
+  it('no coin: the player can say so or lie, and a lie is paid for', () => {
+    const w = dying('Lie still.', 'Close his eyes');
+    night(w);
+    const before = w.rpg.inventory.denarii;
+    talk(w, 'npc-marius-fuscus', 'Yes.');
+    expect(texts(w)).toEqual(['No. He hadn’t.', 'I put one there. An as. (Lie)']);
+    pick(w, '(Lie)');
+    close(w);
+    expect(flag(w, 'festus-coin-lie')).toBe(true);
+    expect(w.rpg.inventory.denarii).toBeCloseTo(before + 1 / 16, 6);
+  });
+
+  it('by day his mother will not hear it: she says to come back, and remembers that night', () => {
+    const w = dying('I’ll go and see her.', 'Close his eyes');
+    expect(talk(w, 'npc-helpis')!.nodeId).toBe('early');
+    pick(w, 'I’ve come about Festus.');
+    close(w);
+    expect(talk(w, 'npc-helpis')!.nodeId).toBe('early2');
+    close(w);
+    w.rpg.quests.setStage('mq-02-tabella', 'done');
+    expect(talk(w, 'npc-helpis')!.nodeId).toBe('h0');
+    expect(w.rpg.dialogue.view!.text).toContain('It’s you again');
+  });
+
+  it('the jar from his bag and Gratus’ money for the family can be handed over, once', () => {
+    const w = dying('I’ll go and see her.', 'Close his eyes');
+    w.rpg.inventory.addDenarii(100);
+    w.rpg.quests.setStage('mq-02-tabella', 'done');
+    const before = w.rpg.inventory.denarii;
+    talk(w, 'npc-helpis', 'It’s about Festus.', 'It was Festus.', 'I didn’t ask', 'Yes.', 'There’s a letter', 'Read it to her', 'Give her the jar', 'Give her the 25 denarii');
+    while (!w.rpg.dialogue.view!.choices.length) w.rpg.dialogue.advance();
+    expect(texts(w)).toEqual(['I have to find Gemellus.']);
+    expect(flag(w, 'jar-given')).toBe(true);
+    expect(w.rpg.inventory.count('quest-lagoena-falerni')).toBe(0);
+    expect(w.rpg.inventory.denarii).toBe(before - 25);
+  });
+});
+
 describe('mq-01: the opening conversation', () => {
   it('opens Festus’ cart conversation by itself two seconds after a new game begins, but not on a quick start or a load', () => {
     vi.useFakeTimers();
@@ -290,55 +453,67 @@ function afterArrival(o: WorldOptions = {}) {
 }
 
 describe('mq-02-tabella: The Sealed Tablet', () => {
-  it('Chrysippus (the seal) → Gratus explains → Glaucus names the Mouse → the taberna → the satchel → dusk → the cipher', () => {
+  it('the desk → Gratus → Glaucus and the elbow → the Mouse → your bag → dusk → the code', () => {
     const w = afterArrival({ combat: false, actors: ['npc-gratus', 'npc-chrysippus', 'npc-philetus', 'npc-glaucus', 'npc-mus'] });
     w.rpg.dialogue.rng = { next: () => 0.01 }; // every check passes
     w.rpg.inventory.add('quest-tabella-signata');
+    w.rpg.inventory.addDenarii(100);
+    // The bag on the player's shoulder is Festus': his letter and the jar are in it.
+    expect(w.rpg.inventory.count('quest-epistula-festi')).toBe(1);
+    expect(w.rpg.inventory.count('quest-lagoena-falerni')).toBe(1);
     expect(objective(w, 'mq-02-tabella', 'castor')!.target).toEqual({ kind: 'npc', id: 'npc-chrysippus' });
 
-    // Philetus at the shut doors only points the way.
+    // Philetus at the shut doors only points the way; Gratus, in plain sight, is not there.
     let v = talk(w, 'npc-philetus');
     expect(v!.nodeId).toBe('n0');
     pick(w, 'strongrooms');
     close(w);
+    expect(talk(w, 'npc-gratus')!.text).toContain('I’m not here');
+    close(w);
 
-    // Chrysippus guards his clients' names until he sees the couriers' seal.
     v = talk(w, 'npc-chrysippus');
     expect(v!.nodeId).toBe('n0');
-    pick(w, 'looking for a man called Gratus');
-    expect(w.rpg.dialogue.view!.text).toContain('between them and me');
+    pick(w, 'looking for Gratus');
+    pick(w, 'I want a man.');
+    pick(w, 'He’s standing behind you.');
     pick(w, 'Show him the seal');
     close(w);
     expect(status(w, 'mq-02-tabella')!.stage).toBe('gratus');
 
-    // Gratus: the leak in the camp, not by daylight, the thraex's stroke, Glaucus.
     v = talk(w, 'npc-gratus');
     expect(v!.nodeId).toBe('day0');
-    pick(w, 'Dead. Knifed under the Capena Gate');
-    pick(w, 'A hooded one with a curved blade');
-    while (w.rpg.dialogue.view && !w.rpg.dialogue.view.choices.length) w.rpg.dialogue.advance();
-    expect(w.rpg.dialogue.view!.text).toContain('after sunset');
-    pick(w, 'And until sunset?');
-    expect(w.rpg.dialogue.view!.text).toContain('Ask for Glaucus');
-    pick(w, 'I’ll go to the Ludus.');
+    pick(w, 'in my belt');
+    pick(w, 'He’s dead.');
+    pick(w, 'three of them, under the arch');
+    pick(w, 'a bent knife');
+    pick(w, 'They took my bag.');
+    pick(w, 'A shopping list.');
+    pick(w, 'Nails.');
+    pick(w, 'Long ones.');
+    pick(w, 'All right.');
     close(w);
     expect(w.rpg.inventory.count('quest-tabella-signata')).toBe(1); // he would not take it by day
     expect(status(w, 'mq-02-tabella')!.stage).toBe('ludus');
     expect(objective(w, 'mq-02-tabella', 'ask')!.target).toEqual({ kind: 'npc', id: 'npc-glaucus' });
 
-    // Glaucus names Dizas at once: no bouts, no checks, and The Oath is not started by it.
+    // Glaucus can be told outright: no bouts, no checks, and The Oath is not started by it.
     v = talk(w, 'npc-glaucus');
     expect(v!.nodeId).toBe('mq0');
-    pick(w, 'A courier was knifed');
+    pick(w, 'A man was killed');
+    pick(w, 'Low. Under the ribs');
+    pick(w, 'It stuck out.');
     close(w);
     expect(flag(w, 'clue-mus')).toBe(true);
+    expect(flag(w, 'mus-elbow')).toBe(true);
     expect(status(w, 'mq-02-tabella')!.stage).toBe('mus');
     expect(status(w, 'lud-01-sacramentum')?.running ?? false).toBe(false);
 
-    // The Mouse hands over his key; his strongbox holds the satchel.
-    talk(w, 'npc-mus', 'Hand over the courier’s satchel');
+    // The Mouse hears about his elbow, and hands over his key; his strongbox holds the bag.
+    talk(w, 'npc-mus', 'Glaucus asked after your elbow.', 'told you for eleven years', 'You sold my shopping list?', 'Why did you have to kill him?', 'It wasn’t his bag.');
     close(w);
     expect(flag(w, 'mus-fate')).toBe('fled');
+    expect(flag(w, 'list-known')).toBe(true);
+    expect(flag(w, 'mus-held-on')).toBe(true);
     expect(w.rpg.inventory.count('clavis-cellae-muris')).toBe(1);
     expect(status(w, 'mq-02-tabella')!.stage).toBe('satchel');
     w.rpg.inventory.add('quest-sacculum-festi');
@@ -351,28 +526,198 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     waitUntil(w, 19.5);
     const before = w.rpg.inventory.denarii;
     talk(w, 'npc-gratus', '(Give him the tablet.)');
-    pick(w, 'I have his satchel.');
-    while (w.rpg.dialogue.view && !w.rpg.dialogue.view.choices.length) w.rpg.dialogue.advance();
-    expect(w.rpg.dialogue.view!.text).toContain('Take this');
-    pick(w, 'I’ll go to the Marii.');
+    pick(w, 'I’ve got my bag back.');
+    pick(w, 'wouldn’t let go of the bag');
+    pick(w, 'It was my bag.');
+    pick(w, 'It’s my bag.');
+    pick(w, 'only a sock in it');
+    pick(w, 'The list’s been sold.');
+    pick(w, 'At the pig.');
+    pick(w, 'I was meant to find out.');
+    pick(w, 'What does the tablet say?');
+    pick(w, 'I’ll go.');
+    pick(w, 'All right.');
     close(w);
     expect(status(w, 'mq-02-tabella')).toMatchObject({ completed: true, stage: 'done' });
-    expect(lastJournal(w, 'mq-02-tabella')).toContain('cipher');
+    expect(lastJournal(w, 'mq-02-tabella')).toContain('in a code');
     expect(w.rpg.inventory.count('quest-tabella-signata')).toBe(0);
-    expect(w.rpg.inventory.count('quest-sacculum-festi')).toBe(0);
+    expect(w.rpg.inventory.count('quest-sacculum-festi')).toBe(0); // evidence
+    expect(w.rpg.inventory.count('quest-chirographum-gratti')).toBe(1);
     expect(w.rpg.inventory.count('quest-tessera-peregrina')).toBe(1);
     expect(w.rpg.inventory.denarii).toBe(before + 50);
     expect(flag(w, 'gratus-has-drachm')).toBe(true);
     expect(flag(w, 'mq02-delivered')).toBe(true);
     expect(status(w, 'mq-03-lemuria')).toMatchObject({ running: true, stage: 'start' });
     expect(w.rpg.quests.tracked).toBe('mq-03-lemuria');
+    expect(unknownItems()).toEqual([]);
+  });
+
+  it('the desk without the seal: a box of nothing for a denarius, a “bribe” taken as rent, a failed check; each gets you past', () => {
+    const start = (roll: number) => {
+      const w = afterArrival({ combat: false, actors: ['npc-chrysippus'] });
+      w.rpg.dialogue.rng = { next: () => roll };
+      w.rpg.inventory.addDenarii(100);
+      talk(w, 'npc-chrysippus', 'looking for Gratus', 'I want a man.');
+      return { w, before: w.rpg.inventory.denarii };
+    };
+    const a = start(0.01);
+    expect(a.w.rpg.dialogue.view!.choices.map((c) => c.text).join()).not.toContain('I’ll have a box'); // nobody has said there are boxes
+    pick(a.w, 'Who does get to talk to him?');
+    pick(a.w, 'I’ll have a box');
+    pick(a.w, 'Nothing.');
+    pick(a.w, 'Large.');
+    pick(a.w, 'It’s my own.');
+    close(a.w);
+    expect(a.w.rpg.inventory.denarii).toBe(a.before - 1);
+    expect(flag(a.w, 'locker')).toBe('nothing');
+    expect(status(a.w, 'mq-02-tabella')!.stage).toBe('gratus');
+    talk(a.w, 'npc-chrysippus', 'I’d like my nothing back.', 'All of it.');
+    expect(flag(a.w, 'locker')).toBe('withdrawn');
+    close(a.w);
+
+    const b = start(0.01);
+    setFlag(b.w, 'festus-room', true);
+    pick(b.w, '(Bribe)');
+    pick(b.w, 'The cheese from the cart');
+    pick(b.w, 'No.');
+    close(b.w);
+    expect(b.w.rpg.inventory.denarii).toBe(b.before - 6);
+    expect(status(b.w, 'mq-02-tabella')!.stage).toBe('gratus');
+    // Gratus sleeps in there.
+    b.w.rpg.inventory.add('quest-tabella-signata');
+    b.w.rpg.quests.setStage('mq-02-tabella', 'dusk');
+    waitUntil(b.w, 19.5);
+    talk(b.w, 'npc-gratus', '(Give him the tablet.)', 'Can you read it?', 'I’ll go.', 'All right.', 'It’s mine.');
+    close(b.w);
+    expect(status(b.w, 'mq-02-tabella')!.completed).toBe(true);
+
+    const f = start(0.999);
+    pick(f.w, 'He sent me here.');
+    close(f.w);
+    expect(status(f.w, 'mq-02-tabella')!.stage).toBe('gratus');
+  });
+
+  it('Glaucus has Pullus show the murder on you: a practice bout with a lent sword, given back; win or lose he asks if that was it', () => {
+    for (const winner of ['player', 'foe'] as const) {
+      const w = afterArrival({ actors: ['npc-glaucus'] });
+      w.rpg.quests.setStage('mq-02-tabella', 'ludus');
+      waitUntil(w, 9);
+      w.spawned.length = 0;
+      talk(w, 'npc-glaucus', 'A man was killed', 'Low.', 'I wasn’t looking', 'Wait for Pullus', '(Let him try.)');
+      close(w);
+      expect(w.spawned.map((s) => [s.opts.id, s.opts.practice])).toEqual([['npc-pullus', true]]);
+      expect(w.rpg.inventory.count('rudis')).toBe(1);
+      expect(talk(w, 'npc-glaucus')!.nodeId).toBe('mqOn');
+      w.rpg.dialogue.end();
+      w.events.emit('combat:bout', { phase: 'end', lusio: true, winner, favor: 50 });
+      expect(w.rpg.inventory.count('rudis')).toBe(0);
+      expect(flag(w, 'glaucus-demo')).toBe(winner === 'player' ? 'won' : 'lost');
+      expect(talk(w, 'npc-glaucus')!.nodeId).toBe('mqAfter');
+      pick(w, 'elbow stuck out');
+      close(w);
+      expect(status(w, 'mq-02-tabella')!.stage).toBe('mus');
+    }
+  });
+
+  it('walking off the sand, or loading a save made in the demonstration, gives the sword back and leaves Glaucus to be told', () => {
+    for (const how of ['walk', 'load'] as const) {
+      const w = afterArrival({ actors: ['npc-glaucus'] });
+      w.rpg.quests.setStage('mq-02-tabella', 'ludus');
+      waitUntil(w, 9);
+      talk(w, 'npc-glaucus', 'A man was killed', 'Low.', 'I wasn’t looking', 'Wait for Pullus', '(Let him try.)');
+      close(w);
+      if (how === 'walk') w.events.emit('location:exited', { locationId: 'ludus-magnus' } as never);
+      else w.events.emit('save:loaded', { slot: 'a', meta: {} as never });
+      expect(w.rpg.inventory.count('rudis')).toBe(0);
+      expect(flag(w, 'glaucus-demo')).toBeUndefined();
+      expect(talk(w, 'npc-glaucus')!.nodeId).toBe('mq0');
+    }
+    // At noon Pullus is in the barracks: Glaucus only asks you to think.
+    const w = afterArrival({ actors: ['npc-glaucus'] });
+    w.rpg.quests.setStage('mq-02-tabella', 'ludus');
+    waitUntil(w, 12.2);
+    talk(w, 'npc-glaucus', 'A man was killed', 'Low.', 'I wasn’t looking');
+    expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).toEqual(['Out. His elbow stuck out.']);
+  });
+
+  it('standing in the burned shop until the argument is over lets you say whose list it is; talking or leaving stops it', () => {
+    vi.useFakeTimers();
+    try {
+      const heard = (w: World) => {
+        const said: string[] = [];
+        w.events.on('ui:subtitle' as never, ((e: { text: string }) => said.push(e.text)) as never);
+        return said;
+      };
+      const w = afterArrival({ combat: false, actors: ['npc-mus'] });
+      w.rpg.quests.setStage('mq-02-tabella', 'mus');
+      const said = heard(w);
+      goTo(w, 'taberna-collapsa');
+      vi.advanceTimersByTime(20_000);
+      expect(flag(w, 'mus-overheard')).toBeUndefined();
+      expect(said).toContain('Nails, forty, long ones.');
+      vi.advanceTimersByTime(25_000);
+      expect(flag(w, 'mus-overheard')).toBe(true);
+      talk(w, 'npc-mus', 'You’ve got my bag.', 'You robbed the wrong bag.', 'Who did?', 'This one.', '(Take the key.)');
+      close(w);
+      expect(flag(w, 'mus-fate')).toBe('fled');
+      expect(flag(w, 'list-known')).toBe(true);
+      expect(w.rpg.inventory.count('clavis-cellae-muris')).toBe(1);
+
+      const w2 = afterArrival({ combat: false, actors: ['npc-mus'] });
+      w2.rpg.quests.setStage('mq-02-tabella', 'mus');
+      const said2 = heard(w2);
+      goTo(w2, 'taberna-collapsa');
+      vi.advanceTimersByTime(6000);
+      const n = said2.length;
+      talk(w2, 'npc-mus', 'You’ve got my bag.');
+      expect(w2.rpg.dialogue.view!.choices.map((c) => c.text)).not.toContain('It’s my shopping. You robbed the wrong bag.');
+      vi.advanceTimersByTime(60_000);
+      expect(said2.length).toBe(n);
+      expect(flag(w2, 'mus-overheard')).toBeUndefined();
+      // Come back and listen from the top.
+      w2.rpg.dialogue.end();
+      goTo(w2, 'miliarium-aureum');
+      goTo(w2, 'taberna-collapsa');
+      vi.advanceTimersByTime(45_000);
+      expect(flag(w2, 'mus-overheard')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('buying your own bag: he goes up when you go down, and thirty gets you a cloak as well', () => {
+    const w = afterArrival({ combat: false, actors: ['npc-mus'] });
+    w.rpg.quests.setStage('mq-02-tabella', 'mus');
+    w.rpg.inventory.addDenarii(100);
+    const before = w.rpg.inventory.denarii;
+    talk(w, 'npc-mus', 'You’ve got my bag.', 'How much?', 'Five.', 'That’s more.', 'Give him twenty-five denarii', 'You sold my shopping list?', '(Take the key.)');
+    close(w);
+    expect(w.rpg.inventory.denarii).toBe(before - 25);
+    expect(flag(w, 'mus-fate')).toBe('fled');
+
+    const w2 = afterArrival({ combat: false, actors: ['npc-mus'] });
+    w2.rpg.quests.setStage('mq-02-tabella', 'mus');
+    w2.rpg.inventory.addDenarii(100);
+    const cloaks = w2.rpg.inventory.count('cucullus');
+    talk(w2, 'npc-mus', 'You’ve got my bag.', 'It’s got a sock in it.', 'Thirty.');
+    while (!w2.rpg.dialogue.view!.choices.length) w2.rpg.dialogue.advance();
+    expect(w2.rpg.inventory.count('cucullus')).toBe(cloaks + 1);
+  });
+
+  it('taking the bag out of the box with the lock picked, without a word to him, moves the story on', () => {
+    const w = afterArrival({ actors: ['npc-mus'], engage: true });
+    w.rpg.quests.setStage('mq-02-tabella', 'mus');
+    w.rpg.inventory.add('quest-sacculum-festi');
+    expect(status(w, 'mq-02-tabella')!.stage).toBe('dusk');
+    expect(flag(w, 'mus-fate')).toBe('fled');
+    expect(w.engaged).toEqual([]);
   });
 
   it('Auctus can name the Mouse too, and the street gossip does', () => {
     const w = afterArrival({ combat: false, actors: ['npc-auctus'] });
     w.rpg.dialogue.rng = { next: () => 0.01 };
     w.rpg.quests.setStage('mq-02-tabella', 'ludus');
-    talk(w, 'npc-auctus', 'Up from under');
+    talk(w, 'npc-auctus', 'Low, and up');
     close(w);
     expect(flag(w, 'clue-mus')).toBe(true);
     expect(status(w, 'mq-02-tabella')!.stage).toBe('mus');
@@ -381,7 +726,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
   it('Mus in the burned taberna: a fight with two knife-men; a yield is provisional, the player decides (spare) or he dies', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     expect(w.rpg.dialogue.view).toBeNull(); // attack() ended the talk
     expect(w.engaged).toEqual(['npc-mus']);
     expect(w.spawned.map((s) => s.opts.id)).toEqual(['mq02-knife-a', 'mq02-knife-b']);
@@ -398,7 +743,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
 
     const w2 = afterArrival({ actors: ['npc-mus'], engage: true });
     w2.rpg.quests.setStage('mq-02-tabella', 'mus');
-    talk(w2, 'npc-mus', 'Draw steel.');
+    talk(w2, 'npc-mus', '(Draw your sword.)');
     kill(w2, 'npc-mus');
     expect(w2.rpg.dialogue.flags.get('mus-fate')).toBe('killed');
   });
@@ -406,7 +751,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
   it('Mus: yield then kill is killed (the yield alone decides nothing)', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     expect(flag(w, 'mus-fate')).toBeUndefined();
     w.events.emit('combat:yieldChoice', { actorId: 'npc-mus', choice: 'kill' });
@@ -417,7 +762,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
   it('Mus: yield then a kill blow (actor:killed) is killed', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     kill(w, 'npc-mus');
     expect(flag(w, 'mus-fate')).toBe('killed');
@@ -427,7 +772,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     for (const choice of ['spare', 'rob', 'arrest'] as const) {
       const w = afterArrival({ actors: ['npc-mus'], engage: true });
       w.rpg.quests.setStage('mq-02-tabella', 'mus');
-      talk(w, 'npc-mus', 'Draw steel.');
+      talk(w, 'npc-mus', '(Draw your sword.)');
       yieldTo(w, 'npc-mus');
       w.events.emit('combat:yieldChoice', { actorId: 'npc-mus', choice });
       expect(flag(w, 'mus-fate')).toBe('spared');
@@ -439,7 +784,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     expect(flag(w, 'mus-fate')).toBeUndefined();
     goTo(w, 'circus-maximus'); // leaves the taberna with him yielded and undecided
@@ -452,7 +797,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     // The corner (mus-latebra) is a conditional place, not in the test world: its exit is emitted directly.
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     expect(flag(w, 'mus-fate')).toBeUndefined();
     w.events.emit('location:exited', { locationId: 'mus-latebra' }); // out of his corner, still in the taberna
@@ -463,7 +808,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     w.events.emit('location:exited', { locationId: 'taberna-collapsa' }); // still inside: the handler checks the player's place
     expect(flag(w, 'mus-fate')).toBeUndefined();
@@ -474,7 +819,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     // The combat core's live status: CombatCore.releaseYielded sets it back to 'active' and emits nothing.
     let liveStatus = 'yielded';
@@ -489,7 +834,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     goTo(w, 'taberna-collapsa');
     expect(flag(w, 'mus-fate')).toBeUndefined();
@@ -500,7 +845,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     w.events.emit('combat:yieldChoice', { actorId: 'npc-mus', choice: 'kill' });
     goTo(w, 'circus-maximus');
@@ -511,7 +856,7 @@ describe('mq-02-tabella: The Sealed Tablet', () => {
     const w = afterArrival({ actors: ['npc-mus'], engage: true });
     w.rpg.quests.setStage('mq-02-tabella', 'mus');
     goTo(w, 'taberna-collapsa');
-    talk(w, 'npc-mus', 'Draw steel.');
+    talk(w, 'npc-mus', '(Draw your sword.)');
     yieldTo(w, 'npc-mus');
     w.events.emit('combat:yieldChoice', { actorId: 'npc-mus', choice: 'spare' });
     goTo(w, 'circus-maximus');
@@ -593,16 +938,25 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       const w = lemuria();
       w.rpg.dialogue.rng = { next: () => 0.01 };
       setFlag(w, 'promised-festus', true);
-      w.rpg.inventory.add('quest-epistula-festi');
       waitUntil(w, 21);
       goTo(w, 'insula-mariorum');
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('family');
 
       let v = talk(w, 'npc-helpis');
       expect(v!.nodeId).toBe('h0');
-      pick(w, 'He was carrying this. A letter to you.');
+      pick(w, 'It’s about Festus.');
+      pick(w, 'It was Festus. I was with him.');
+      pick(w, 'I didn’t ask him.');
+      pick(w, 'No. I stayed with him');
+      expect(flag(w, 'helpis-told')).toBe('truth');
+      pick(w, 'There’s a letter.');
+      pick(w, 'Read it to her');
       expect(w.rpg.inventory.count('quest-epistula-festi')).toBe(0);
-      pick(w, 'Festus’ tablet is written in a cipher');
+      expect(flag(w, 'letter-given')).toBe(true);
+      pick(w, 'Give her the jar');
+      pick(w, 'I have to find Gemellus.');
+      pick(w, 'something that only Gemellus can read');
+      pick(w, 'Where would he go?');
       pick(w, 'I’ll stay.');
       close(w);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('rite');
@@ -615,7 +969,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       w.placed.find((p) => p.id === 'content:clue-cloak')!.interact(w.game);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
       // Helpis tells where Gemellus works: that counts as the second clue.
-      talk(w, 'npc-helpis', 'Where would Gemellus hide');
+      talk(w, 'npc-helpis', 'Where would he go?');
       close(w);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('gemellus');
       expect(w.placed.some((p) => p.id.startsWith('content:clue-'))).toBe(false);
@@ -623,14 +977,28 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       // Gemellus: the letter is proof enough; the key, and the decoded message.
       v = talk(w, 'npc-gemellus');
       expect(v!.nodeId).toBe('g0');
-      pick(w, 'four is still the number');
+      pick(w, 'He thought you were Festus');
+      pick(w, 'Four is still the number');
       expect(w.rpg.inventory.count('quest-clavis-cifrae')).toBe(1);
+      pick(w, 'She can’t read');
+      // He writes out a message he has not been shown: he had one too, and told nobody.
+      pick(w, 'locked in a box');
+      pick(w, 'I never showed it to you');
+      pick(w, 'Who did you tell?');
+      pick(w, 'Did you go?');
+      expect(flag(w, 'gemellus-confessed')).toBe(true);
+      pick(w, 'Who was he?');
+      pick(w, '(Say nothing.)');
+      pick(w, 'What are you hiding from?');
+      pick(w, 'How could you tell?');
       pick(w, 'Who was the man?');
       expect(flag(w, 'gemellus-saw-forger')).toBe(true);
-      pick(w, 'What should I tell your mother?');
-      pick(w, 'That you’re alive.');
+      pick(w, 'Did you copy it?');
+      pick(w, 'made your bed up');
+      pick(w, 'That you’re all right.');
       close(w);
       expect(flag(w, 'gemellus-revealed')).toBe(true);
+      expect(flag(w, 'gemellus-home')).toBe(true);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('warn');
       expect(w.rpg.inventory.count('quest-nuntius-festi')).toBe(1);
 
@@ -639,10 +1007,56 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       v = talk(w, 'npc-gratus');
       expect(v!.nodeId).toBe('warn0');
       pick(w, 'Show him Festus’ message');
+      pick(w, 'Which one?');
+      pick(w, 'Where will Caesar be standing?');
+      pick(w, 'How high');
+      pick(w, 'How much have you got?');
+      pick(w, 'All right.');
+      expect(w.rpg.inventory.count('piper')).toBe(1);
       close(w);
       expect(status(w, 'mq-03-lemuria')).toMatchObject({ completed: true, stage: 'done' });
       expect(lastJournal(w, 'mq-03-lemuria')).toContain('Column');
       expect(w.rpg.inventory.denarii).toBe(before + 40);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the pot: three bangs bring him to the corner; it rests between them; the street answers', () => {
+    vi.useFakeTimers();
+    try {
+      const w = lemuria();
+      const said = record(w.events, ['ui:subtitle']);
+      waitUntil(w, 21);
+      goTo(w, 'insula-mariorum');
+      w.rpg.quests.setStage('mq-03-lemuria', 'rite');
+      waitUntil(w, 23.5);
+      const pot = () => w.placed.find((p) => p.id === 'content:mq03-pot');
+      vi.advanceTimersByTime(17_000);
+      expect(pot()).toBeUndefined();
+      vi.advanceTimersByTime(1_500);
+      expect(pot()).toBeDefined();
+      pot()!.interact(w.game);
+      pot()!.interact(w.game); // too soon: the pot is still ringing
+      expect(w.rpg.quests.state('mq-03-lemuria')!.vars.bangs).toBe(1);
+      expect(flag(w, 'pot-banged')).toBe(true);
+      vi.advanceTimersByTime(2_300);
+      pot()!.interact(w.game);
+      vi.advanceTimersByTime(2_300);
+      pot()!.interact(w.game);
+      // He is at the corner, and nobody is banging anything.
+      expect(pot()).toBeUndefined();
+      const texts = said.map((x) => (x.e as { text: string }).text);
+      expect(texts).toContain('Not over here! I’ve only just got rid of mine!');
+      expect(texts.at(-1)).toBe('Go on. Go on, get out!');
+      vi.advanceTimersByTime(8_500);
+      expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
+      // The timers of the slow version do nothing now.
+      const n = said.length;
+      vi.advanceTimersByTime(30_000);
+      expect(said.length).toBe(n);
+      expect(talk(w, 'npc-gemellus')!.text).toContain('the person with the pot');
+      close(w);
     } finally {
       vi.useRealTimers();
     }
@@ -662,7 +1076,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('clues');
       for (const id of ['clue-beans', 'clue-ink']) w.placed.find((p) => p.id === `content:${id}`)!.interact(w.game);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('gemellus');
-      talk(w, 'npc-gemellus', 'Give me the key');
+      talk(w, 'npc-gemellus', 'You look just like him', 'Give me the key');
       close(w);
       expect(w.rpg.inventory.count('quest-clavis-cifrae')).toBe(1);
       expect(status(w, 'mq-03-lemuria')!.stage).toBe('warn');

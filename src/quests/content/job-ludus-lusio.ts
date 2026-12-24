@@ -29,7 +29,7 @@ export const JOB_ID = 'job-ludus-lusio';
 const LUD = 'lud-01-sacramentum';
 
 /** The guest fights with wood: lend a rudis if they have none, and remember their own arms. */
-function lendKit(q: QuestContext) {
+export function lendKit(q: QuestContext) {
   const inv = q.game.player?.inventory;
   if (!inv) return;
   const main = inv.equipped('mainHand');
@@ -42,7 +42,7 @@ function lendKit(q: QuestContext) {
 }
 
 /** The lent rudis goes back to the armory and the guest's own sword back to hand. */
-function returnKit(q: QuestContext) {
+export function returnKit(q: QuestContext) {
   const inv = q.game.player?.inventory;
   if (!inv) return;
   if (q.vars.lent && inv.count('rudis')) inv.remove('rudis', 1, { reason: 'quest' });

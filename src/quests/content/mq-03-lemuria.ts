@@ -4,18 +4,20 @@
  *
  *   start     go to the Marii's house in the Velabrum                                   → family
  *   family    tell Helpis, Festus' mother; she asks you to stay for the rite            → rite
- *   rite      wait for midnight at the house; the rite plays; a figure in Festus' cloak → clues
+ *   rite      wait for midnight at the house; bang the pot for them; a figure in Festus' cloak → clues
  *   clues     two of three: the beans gathered up, the missing cloak, ink on the doorpost → gemellus
  *   gemellus  find Gemellus in Tryphon's back room on the Vicus Tuscus; get the key       → warn
  *   warn      the message read: warn Gratus at the strongrooms                            → done
- *   done      "Tomorrow, the Column." (Act I continues with mq-04, not yet built)
+ *   done      Gratus thinks it is the Column (Act I continues with mq-04)
  *
  * The rite is Ovid's (Fasti 5.429–44): barefoot, hands washed, nine handfuls of black beans thrown
- * behind without looking, bronze clashed, "Manes exite paterni!". The ghost has a natural
+ * behind without looking, and bronze clashed (that is the player's part, and the neighbours object).
+ * At the end he leaves the words of the rite and just shouts at whoever is there. The ghost has a natural
  * explanation (Gemellus in his brother's cloak), and one detail is left unexplained in the journal
  * (GDD §2.4). Hooks: npc-helpis 'stay' / 'tryphon', npc-gemellus 'keyEnd' (and the item
- * 'quest-clavis-cifrae'), npc-gratus 'warnEnd', 'content:interact' for the three clues.
+ * 'quest-clavis-cifrae'), npc-gratus 'warnEnd', 'content:interact' for the pot and the three clues. Flag set: pot-banged.
  */
+import * as THREE from 'three';
 import type { Game } from '../../core/Game';
 import { hint, holdPose, isLemuriaMidnight, placeExamine, release, removeExamine, runner, say } from '../../content/director';
 import { giveItem, hasItem } from '../../content/questkit';
@@ -30,9 +32,9 @@ const CLUES = [
 ] as const;
 
 const CLUE_TEXT: Record<string, string> = {
-  'clue-beans': 'The beans Fuscus threw are gone from the doorstep: picked up, carefully, one by one. Ghosts are supposed to eat them where they lie.',
-  'clue-cloak': 'An empty peg. Helpis says Festus’ old brown cloak has hung there since the Saturnalia. It is gone.',
-  'clue-ink': 'Ink on the doorpost, at a man’s shoulder: the smudge of a hand that holds a pen all day.',
+  'clue-beans': 'The beans Fuscus threw are gone from the step. Somebody has picked them up, every one.',
+  'clue-cloak': 'Two pegs by the door, with a name scratched over each. Nothing hangs on the one marked Festus.',
+  'clue-ink': 'Ink on the doorpost at shoulder height, years of it. Somebody with inky hands leans here to take his shoes off.',
 };
 
 function placeClues(q: QuestContext) {
@@ -46,38 +48,123 @@ function clearClues() {
 /** Counts the performances per game: the timers of one a load has overtaken do nothing. */
 const rites = new WeakMap<Game, number>();
 
-/** The rite: Fuscus at his door, the beans, the bronze, and a figure at the end of the street. */
-function playRite(q: QuestContext) {
-  if (q.vars.riteStarted) return;
-  q.vars.riteStarted = true;
-  const nth = (rites.get(q.game) ?? 0) + 1;
-  rites.set(q.game, nth);
+const run = (fn: () => void, s: number) => (typeof setTimeout === 'function' ? setTimeout(fn, s * 1000) : fn());
+
+// ------------------------------------------------------------------ the pot
+
+/** How soon the pot can be banged again (s): long enough for the street to answer. */
+const POT_REST = 2.2;
+/** The bang that brings him to the corner. */
+const POT_ENOUGH = 3;
+const pots = new WeakMap<Game, () => void>();
+const eye = new THREE.Vector3();
+
+function takePot(g: Game) {
+  pots.get(g)?.();
+  pots.delete(g);
+}
+
+/**
+ * The pot is in the player's hands: a prompt that stays in front of them wherever they look. Each
+ * bang is 'content:interact' { id: 'mq03-pot' }.
+ */
+function givePot(g: Game) {
+  takePot(g);
+  const inter = g.interactions;
+  if (!inter?.add) return;
+  let resting = false;
+  const off = inter.add({
+    id: 'content:mq03-pot',
+    reach: 3,
+    position: () => {
+      const p = g.player?.position;
+      const dir = g.camera ? g.camera.getWorldDirection(new THREE.Vector3()) : new THREE.Vector3(0, 0, -1);
+      return p ? eye.set(p.x, p.y + 1.5, p.z).addScaledVector(dir, 0.9) : eye;
+    },
+    verb: () => 'Bang',
+    label: () => 'The pot',
+    enabled: () => !resting,
+    interact: (gg: Game) => {
+      if (resting) return;
+      resting = true;
+      run(() => (resting = false), POT_REST);
+      gg.audio?.play?.('block.metal', { rate: 0.55, volume: 0.9 });
+      gg.events.emit('content:interact', { id: 'mq03-pot' });
+    },
+  });
+  pots.set(g, off as () => void);
+}
+
+/** What the street says to each bang: everybody is up, and everybody's ghosts have to go somewhere. */
+const STREET: [string, string][] = [
+  ['Voice across the road', 'Not over here! I’ve only just got rid of mine!'],
+  ['Helpis', 'It’s only the once a year!'],
+];
+
+function bang(q: QuestContext) {
+  if (q.stage !== 'rite' || !q.vars.riteStarted || q.vars.figure) return;
+  const n = Number(q.vars.bangs ?? 0) + 1;
+  q.vars.bangs = n;
+  q.setFlag('pot-banged', true);
+  const line = STREET[n - 1];
+  if (line) say(q.game, line[0], line[1], 4);
+  if (n >= POT_ENOUGH) figure(q);
+}
+
+/**
+ * A figure in Festus' brown cloak at the end of the street, gone at once; then the rite is over.
+ * HOOK (quests lane, the chase): the player is standing here with the pot in their hands, and this is
+ * the moment he runs. A chase would start in place of `runner`, and complete 'wait' when it ends.
+ */
+function figure(q: QuestContext) {
+  if (q.vars.figure || q.stage !== 'rite') return;
+  q.vars.figure = true;
+  const nth = rites.get(q.game);
   const on = () => q.stage === 'rite' && rites.get(q.game) === nth;
-  holdPose(q.game, 'npc-marius-fuscus', 'pray');
-  holdPose(q.game, 'npc-helpis', 'stand');
-  const lines: [number, string, string][] = [
-    [0, 'Fuscus', '(Barefoot, he makes the sign against the dead: thumb between his fingers.)'],
-    [5, 'Fuscus', '(He washes his hands at the basin, three times.)'],
-    [10, 'Fuscus', 'Haec ego mitto; his redimo meque meosque fabis.'],
-    [15, 'Fuscus', '(He throws black beans behind him without looking: once, twice… nine times.)'],
-    [21, 'Fuscus', 'These I send. With these beans I redeem me and mine.'],
-    [27, 'Fuscus', '(He clashes a bronze pot, over and over.)'],
-    [33, 'Fuscus', 'Manes exite paterni! Ghosts of my fathers, go out!'],
-  ];
-  const run = (fn: () => void, s: number) => (typeof setTimeout === 'function' ? setTimeout(fn, s * 1000) : fn());
-  for (const [t, who, text] of lines) run(() => on() && say(q.game, who, text, 5), t);
-  // At the ninth throw: a figure in Festus' brown cloak at the end of the street, gone at once.
-  run(() => {
-    if (!on()) return;
-    runner(q.game, 'grassator', 'insula-mariorum', 'taberna-tryphonis', { id: 'mq03-figure', npc: 'npc-gemellus', name: 'A figure in a brown cloak' }, { x: 9, z: 3 }, 8);
-    q.notify('Someone in a brown courier’s cloak stands at the end of the street, and then is gone.');
-  }, 18);
+  takePot(q.game);
+  say(q.game, 'Fuscus', 'Go on. Go on, get out!', 5);
+  runner(q.game, 'grassator', 'insula-mariorum', 'taberna-tryphonis', { id: 'mq03-figure', npc: 'npc-gemellus', name: 'A figure in a brown cloak' }, { x: 9, z: 3 }, 8);
+  q.notify('There is a man in a brown cloak at the end of the street. He sees you looking, and runs.');
   run(() => {
     if (!on()) return;
     release(q.game, 'npc-marius-fuscus');
     release(q.game, 'npc-helpis');
     q.completeObjective('wait');
-  }, 40);
+  }, 8);
+}
+
+/**
+ * The rite: Fuscus at his door, the beans, and the pot, which is the player's job. Three bangs (or,
+ * if the player only watches, Helpis at 30 s) bring the figure to the end of the street.
+ */
+function playRite(q: QuestContext) {
+  if (q.vars.riteStarted) return;
+  q.vars.riteStarted = true;
+  q.vars.bangs = 0;
+  q.vars.figure = false;
+  const nth = (rites.get(q.game) ?? 0) + 1;
+  rites.set(q.game, nth);
+  const on = () => q.stage === 'rite' && rites.get(q.game) === nth && !q.vars.figure;
+  holdPose(q.game, 'npc-marius-fuscus', 'pray');
+  holdPose(q.game, 'npc-helpis', 'stand');
+  const lines: [number, string, string][] = [
+    [0, '', 'Fuscus comes to the door with his shoes off and washes his hands.'],
+    [5, 'Fuscus', 'These I throw. With these beans I buy back me and mine.'],
+    [10, '', 'He throws a handful behind him and doesn’t look round.'],
+    [14, 'Helpis', 'That’s one. He does nine.'],
+  ];
+  for (const [t, who, text] of lines) run(() => on() && say(q.game, who, text, 5), t);
+  run(() => {
+    if (!on()) return;
+    say(q.game, 'Helpis', 'Here, you do the pot. Hit it properly, or they don’t go.', 5);
+    givePot(q.game);
+  }, 18);
+  run(() => {
+    if (!on() || Number(q.vars.bangs ?? 0) > 0) return;
+    takePot(q.game);
+    say(q.game, '', 'Helpis takes the pot back and does it herself.', 4);
+  }, 29);
+  run(() => on() && figure(q), 33);
 }
 
 function tryRite(q: QuestContext) {
@@ -90,10 +177,10 @@ export default defineQuest({
   latin: 'Fabae Lemurum',
   category: 'main',
   giver: 'npc-gratus',
-  summary: 'Festus’ tablet is in a cipher only his missing twin can read. On the night of the Lemuria, go to his family in the Velabrum.',
+  summary: 'Festus’ tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
   stages: {
     start: {
-      journal: 'Gratus needed the key to Festus’ cipher, and only his twin, Gemellus, would know it. And I had promised Festus I would tell his mother. The Marii, lamp-makers, live in the Velabrum, behind the Vicus Tuscus.',
+      journal: 'I have to go and tell Festus’ mother. The lamp shop is in the Velabrum, behind the Vicus Tuscus. Then I have to ask her where her other son is.',
       objectives: [{ id: 'go', text: 'Go to the house of the Marii in the Velabrum', target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => {
         if (q.game.locations?.isInside?.('insula-mariorum')) q.completeObjective('go');
@@ -101,12 +188,12 @@ export default defineQuest({
       next: 'family',
     },
     family: {
-      journal: 'Festus’ mother, Helpis, opened the door before I knocked. She knew from my face.',
-      objectives: [{ id: 'tell', text: 'Tell Festus’ mother what happened', target: { kind: 'npc', id: 'npc-helpis' } }],
+      journal: 'They were still up. His mother, Helpis, was doing the floor.',
+      objectives: [{ id: 'tell', text: 'Tell Festus’ mother', target: { kind: 'npc', id: 'npc-helpis' } }],
       next: 'rite',
     },
     rite: {
-      journal: 'Helpis asked me to stay for the rite at midnight and to keep silent, whatever I saw. Gemellus had been gone since the Ides of April; she said his father thought the house was full of ghosts.',
+      journal: 'Helpis knows. At midnight her husband, Fuscus, clears the dead out of the house, as people do on this night. She asked me to stop for it. After that she will think about where Gemellus could be. Fuscus was out the back.',
       objectives: [{ id: 'wait', text: 'Stay at the house for the midnight rite (press T to wait)', target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => {
         q.vars.riteStarted = false;
@@ -116,13 +203,16 @@ export default defineQuest({
       next: 'clues',
     },
     clues: {
-      journal: 'At midnight Fuscus walked barefoot through his door, washed his hands, and threw black beans behind him nine times without looking back: “These I send; with these beans I redeem me and mine.” Then he clashed bronze and called on the ghosts of his fathers to go out. And at the end of the street, for a moment, I saw Festus’ brown cloak. Fuscus would not speak of it. But ghosts, I thought, do not usually leave marks.',
-      objectives: [{ id: 'clues', text: 'Find out who the figure was: look around the house', count: 2, target: { kind: 'location', id: 'insula-mariorum' } }],
-      onEnter: (q) => placeClues(q),
+      journal: 'Fuscus threw his beans, and they gave me the pot to bang. The street didn’t care for it. While he was shouting there was a man in a brown cloak at the end of the street, watching the house. When he saw me he ran.',
+      objectives: [{ id: 'clues', text: 'Find out who that was: ask Helpis, look round the door', count: 2, target: { kind: 'location', id: 'insula-mariorum' } }],
+      onEnter: (q) => {
+        takePot(q.game);
+        placeClues(q);
+      },
       next: 'gemellus',
     },
     gemellus: {
-      journal: 'Not a ghost: a man in Festus’ cloak, with ink on his hands. Gemellus copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus, and he has a key to the back room.',
+      journal: 'It was Gemellus, in his brother’s old cloak. He copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus, and there is a back room to the shop.',
       objectives: [{ id: 'key', text: 'Find Gemellus in Tryphon’s bookshop on the Vicus Tuscus', target: { kind: 'npc', id: 'npc-gemellus' } }],
       onEnter: (q) => {
         clearClues();
@@ -131,7 +221,7 @@ export default defineQuest({
       next: 'warn',
     },
     warn: {
-      journal: 'Gemellus gave me the key: every letter moved four places along, the game the twins played as boys. Festus’ message was three lines. IN DEDICATIONE ARCVS IN LOCO ALTO. EX ORIENTE PECVNIA PER HORREA PIPERATARIA. MONE GRATVM. “At the dedication, a bow in the high place. Money from the East, through the Pepper Warehouses. Warn Gratus.” The dedication was tomorrow.',
+      journal: 'It was a game they had as boys: move every letter four along. Gemellus wrote the message out for me. “At the dedication, a bow in the high place. Money from the East, through the Pepper Warehouses. Warn Gratus.” The dedication is tomorrow. It doesn’t say which high place. Gemellus had been sent the same message two days ago, and he had told nobody.',
       objectives: [{ id: 'warn', text: 'Warn Gratus at the strongrooms of Castor', target: { kind: 'npc', id: 'npc-gratus' } }],
       onEnter: (q) => {
         if (!hasItem(q, 'quest-nuntius-festi')) giveItem(q, 'quest-nuntius-festi');
@@ -139,7 +229,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'Gratus read the message twice and said the high place was the Column itself. Tomorrow Caesar dedicates it, and stands at its foot before all Rome. He would put men on every roof, and I was to be in the Forum of Trajan at dawn. One thing still troubles me. Gemellus swore he never came nearer the house than the end of the street, and I believe him. Somebody gathered the beans from the doorstep, one by one. I did not ask Fuscus.',
+      journal: 'The high place is the Column. Caesar dedicates it in the morning, standing at the foot of it. I am to be in the Forum of Trajan when it gets light. There is one other thing. The beans were gone from the step afterwards, every one, and Gemellus never came nearer than the corner. I haven’t asked Fuscus.',
       onEnter: (q) => {
         clearClues();
       },
@@ -167,6 +257,7 @@ export default defineQuest({
       if (e.dialogueId === 'npc-gratus' && e.nodeId === 'warnEnd') q.completeObjective('warn');
     },
     'content:interact': (q, e) => {
+      if (e.id === 'mq03-pot') return bang(q);
       const c = CLUES.find((x) => x.id === e.id);
       if (!c || q.stage !== 'clues' || q.vars[c.id]) return;
       q.vars[c.id] = true;
@@ -177,6 +268,7 @@ export default defineQuest({
       if (e.itemId === 'quest-clavis-cifrae') q.completeObjective('key');
     },
     'save:loaded': (q) => {
+      takePot(q.game);
       if (q.stage === 'clues') placeClues(q);
       // The rite is played by timers, which are not saved (and the wait for midnight autosaves right as it
       // starts): play it again from the top, or the quest stays here for good.

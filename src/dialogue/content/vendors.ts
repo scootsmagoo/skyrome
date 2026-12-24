@@ -8,11 +8,11 @@
  * loculi); npc-chreste 'hideoutRumour' (mq-01: reveals the knife-men's hideout).
  */
 import { person } from '../../content/people';
-import { completed, rotate, rumor, shut, stage, treat } from '../../content/talk';
+import { columnEve, completed, lemuriaWindow, notStarted, rotate, rumor, shut, stage, treat } from '../../content/talk';
 import { lifeChoices } from '../../life/talk';
 import { EUHODUS_SACCULUS, HERMOGENES_SACCULUS } from './sacculus';
 import { ZENON_AURUM } from './aurum';
-import { defineDialogue, type DialogueContext } from '../types';
+import { defineDialogue, type DialogueChoice, type DialogueContext } from '../types';
 
 const MQ2 = 'mq-02-tabella';
 
@@ -49,6 +49,32 @@ const PALLET_KEY = 'clavis-pergulae';
 /** The pallet is rented while today is no later than the day in `pallet-until`. */
 const palletRented = (c: DialogueContext) => Number(c.flag('pallet-until') ?? -1) >= c.game.time.dayIndex;
 
+const askedOnce = (key: string) => ({ if: (c: DialogueContext) => !c.memory[`q:${key}`], effects: (c: DialogueContext) => void (c.memory[`q:${key}`] = true) });
+
+const chresteChoices: DialogueChoice[] = [
+  { text: 'What have you got?', end: true, effects: (c) => c.openService('barter') },
+  { text: 'Any news?', goto: 'news' },
+  // The pallet behind the Pig (life: act.silver-pig.pallet): 2 den. for 30 days; `pallet-until` is the last day.
+  { text: 'Have you a bed? (A pallet out back, 2 denarii for 30 days.)', if: (c) => !palletRented(c), enabled: (c) => c.denarii() >= 2, goto: 'pallet', effects: (c) => { if (c.pay(2)) { c.setFlag('pallet-until', c.game.time.dayIndex + 30); if (c.game.items?.get(PALLET_KEY) && !c.hasItem(PALLET_KEY)) c.giveItem(PALLET_KEY); } } },
+  { text: 'About my bed.', if: palletRented, goto: 'palletHeld' },
+  { text: 'What are they saying about the man killed at the Capena Gate?', goto: 'courier', if: (c) => askedOnce('courier').if(c) && (completed(c, 'mq-01-madida-capena') || !!c.flag('festus-dead')), effects: askedOnce('courier').effects },
+  { text: 'Are there knife-men living round here?', goto: 'hideoutRumour', ...askedOnce('knives') },
+  { text: 'Rufa at Aricia wants to know what happened to the pig.', if: (c) => askedOnce('pig').if(c) && completed(c, 'mq-01-madida-capena'), effects: askedOnce('pig').effects, goto: 'pig' },
+  { text: 'Could you spare a cup of wine?', if: askedOnce('cup').if, effects: askedOnce('cup').effects, check: { skill: 'rhetoric', difficulty: 25, pass: 'free', fail: 'notFree' } },
+  { text: 'Goodbye.', end: true },
+];
+
+/** What she passes on over the counter: the same news as the street's rumours, as it touches her till. */
+function chresteNews(c: DialogueContext): string {
+  const out: string[] = [];
+  if (notStarted(c, 'misc-lemuria-fabae') && lemuriaWindow(c)) out.push('Florus the cooper’s losing his beans again. He puts them out for the dead and they’re gone by morning. It’s upset him, so don’t go laughing at him.');
+  if (notStarted(c, 'misc-insula-nutans')) out.push('There’s a crack in Prima’s building you could get your hand in. They’ve put a beam against it. She’s still paying full rent.');
+  if (notStarted(c, 'misc-venus-cloacina')) out.push('Somebody’s been at the grating by Venus Cloacina. Ianuarius told me, he does the drains. He wants somebody to go down there with him.');
+  out.push(columnEve(c) ? 'They’re doing the Column tomorrow. I’ve ordered forty loaves, and if it rains I’m stuck with them.' : 'I had forty loaves in for the Column and then everybody ran home. I’ve been frying bread ever since.');
+  out.push('Mules are up again. It’s the army buying. My oil man has to come on foot now, so I’m short till he gets here.');
+  return rotate(c, '_rumor', out);
+}
+
 const chreste = defineDialogue({
   id: 'npc-chreste',
   npcs: ['npc-chreste'],
@@ -58,37 +84,35 @@ const chreste = defineDialogue({
     hub: {
       text: (c) =>
         !c.memory.met
-          ? '(A stocky woman in a faded saffron tunic wields a ladle like a sceptre.) Sit or move, the step isn’t free! Vibia Chreste, keeper of the Silver Pig: house wine, better wine, and Falernian if you want to remember Campania. Hot chickpeas! Lupins!'
-          : rotate(c, '_hub', ['House wine, better wine, and Falernian if you want to remember Campania.', 'Hot chickpeas! Lupins! Sit or move, the step isn’t free!', 'Dice in my popina and the aedile’s men will drink for free. On you.', 'Drink, eat, or make room. I run a house, not a temple.']),
+          ? 'You can sit there if you’re buying. It’s an as for the wine, two for the better.'
+          : rotate(c, '_hub', ['Not that stool, that’s Bucco’s. I want him where I can see him till he’s paid.', 'What is it? I’ve got bread in.', 'An as for the wine, two for the better. The sausage is from yesterday.']),
       effects: (c) => {
         c.memory.met = true;
       },
-      choices: [
-        { text: 'What are you serving?', end: true, effects: (c) => c.openService('barter') },
-        { text: 'What’s the word on the street?', goto: 'news' },
-        // The pallet behind the Pig (life: act.silver-pig.pallet): 2 den. for 30 days; `pallet-until` is the last day.
-        { text: 'Have you a bed to let? (A pallet out back, 2 den. for 30 days.)', if: (c) => !palletRented(c), enabled: (c) => c.denarii() >= 2, goto: 'pallet', effects: (c) => { if (c.pay(2)) { c.setFlag('pallet-until', c.game.time.dayIndex + 30); if (c.game.items?.get(PALLET_KEY) && !c.hasItem(PALLET_KEY)) c.giveItem(PALLET_KEY); } } },
-        { text: 'About that pallet of mine…', if: palletRented, goto: 'palletHeld' },
-        { text: 'You must hear everything here. Anything about the courier killed at the Porta Capena?', if: (c) => completed(c, 'mq-01-madida-capena') || !!c.flag('festus-dead'), goto: 'courier', once: true },
-        { text: 'Hear anything about knife-men in the Velabrum?', goto: 'hideoutRumour', once: true },
-        { text: 'A cup on the house for a traveller?', check: { skill: 'rhetoric', difficulty: 25, pass: 'free', fail: 'notFree' }, once: true },
-        { text: 'Vale.', end: true },
-      ],
+      choices: chresteChoices,
     },
-    news: { text: (c) => rumor(c), next: 'hub' },
-    pallet: { text: '(She counts the coins into her apron without looking at them.) The pallet is in the lean-to behind the kitchen, by the oven, where it’s warm. The chest beside it is yours too, lid and all. Thirty days. Don’t bring a dog. Don’t bring a woman I haven’t met. And if the vigiles ask, you are my cousin from Ostia.', next: 'hub' },
-    palletHeld: { text: (c) => { const n = Math.max(0, Number(c.flag('pallet-until') ?? 0) - c.game.time.dayIndex); return `You’re paid up ${n > 1 ? `for another ${n} days` : n === 1 ? 'for tomorrow too' : 'to the end of today'}, citizen, and not a day over. Round the back, past the oven. Mind what you leave in the chest.`; }, next: 'hub' },
+    more: { text: 'Anything else?', choices: chresteChoices },
+    news: { text: chresteNews, next: 'more' },
+    pallet: { text: 'That’s thirty days. It’s out behind the oven, so it’s warm. This is the key to the chest and there isn’t another. If the aedile’s man asks, you’re my cousin.', next: 'more' },
+    palletHeld: { text: (c) => { const n = Math.max(0, Number(c.flag('pallet-until') ?? 0) - c.game.time.dayIndex); return `${n > 1 ? `You’ve ${n} days left` : n === 1 ? 'You’re paid till tomorrow' : 'You’re paid till tonight'}. Keep the door shut, the cat gets at the bread.`; }, next: 'more' },
+    // She knows the family. By day on the 11th she has not dared to tell them.
     courier: {
-      text: 'A courier at the gate, before dawn. I heard it from the carter, who heard it from his mule. Dromo’s telling it at the Starting Gates by now, with a few more knives. They say it was gladiators. I say it was men who needed a purse. Same thing.',
-      next: 'hub',
+      text: (c) =>
+        c.flag('helpis-told') || completed(c, 'mq-03-lemuria')
+          ? 'It was Helpis’s Festus. I sent a pot of lentils round. She sent the pot back washed.'
+          : 'They’re saying it’s one of the lamp-maker’s boys. Helpis was in for chickpeas this morning and nobody had told her. I didn’t like to say.',
+      next: 'more',
     },
+    // Rufa's errand, "Ask what happened to the pig".
+    pig: { text: 'Is she still on about that? …Tell her it got out.', choices: [{ text: 'Did it get out?', goto: 'pig2' }, { text: 'I’ll tell her.', goto: 'more' }] },
+    pig2: { text: 'It did get out. It got as far as here. Look, she’d have done the same, it was a feast day.', effects: (c) => c.setFlag('pig-known', true), next: 'more' },
     hideoutRumour: {
-      text: 'Knife-men in the burned taberna, so they say. Back along the Vicus Tuscus, the one with the collapsed upper floor. I say nothing. I sell wine. (She lowers her voice.) On ghost night you pay before midnight. After midnight the dead pay, and the dead are terrible at it.',
+      text: (c) => `Who said to ask me? They’re in the burned shop, down the street, where the upstairs fell in. They pay, so I never said anything.${c.flag('mus-has-satchel') && !c.flag('mus-fate') ? ' One of them was in this morning with a sock on. Just the one.' : ''}`,
       effects: (c) => c.setFlag('hideout-known', true),
-      next: 'hub',
+      next: 'more',
     },
-    free: { text: '(She snorts, fills a cup from the cheap jar and thumps it down.) One. And only because you didn’t cry about it.', effects: (c) => c.giveItem('vinum'), next: 'hub' },
-    notFree: { text: 'On the house? The house is a business, traveller, not a charity.', next: 'hub' },
+    free: { text: 'One. And drink it out here, where people can see you.', effects: (c) => c.giveItem('vinum'), next: 'more' },
+    notFree: { text: 'No.', next: 'more' },
   },
 });
 

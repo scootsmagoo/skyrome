@@ -108,7 +108,7 @@ export const CLUES: BoardClue[] = [
     id: 'tabula-rasa',
     cell: 'purse',
     title: 'The scraped tablet',
-    text: 'From Festus’s satchel. Three half-names still show in the wax: “…NARIVS AVIT…”, “…VHOD…”, “HERMOG…”.',
+    text: 'Out of the Mouse’s strongbox. Three half-names still show in the wax: “…NARIVS AVIT…”, “…VHOD…”, “HERMOG…”.',
     known: (s) => s.hasItem('quest-tabula-rasa'),
   },
   {

@@ -47,7 +47,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#e2dac6' }, { kind: 'balteus', color: '#3b2a1c' }],
       footwear: 'barefoot', weapon: 'fustis',
     },
-    barks: ['Feet first, then the shield, then the sword. Then your mouth, if there’s time.', 'You parry with the eyes. The arm only agrees.', 'The crowd isn’t cruel, tiro. It’s bored. Don’t bore it.', 'I got this stick after forty bouts. You’ll get a bruise after four.', 'Guest or sworn? Make up your mind before the sand does.'],
+    barks: ['Whose foot is that?', 'Elbow! Elbow!', 'Again. …No. Again.', 'Put that down, you’ll hurt the post.', 'Who taught you that? Was it me?'],
     tags: ['gladiator', 'arena-fan', 'rudiarius'],
   },
   {

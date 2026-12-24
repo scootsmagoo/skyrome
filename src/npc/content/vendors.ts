@@ -76,7 +76,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#cc9a35' }, { kind: 'apron', color: '#e2dac6' }],
       footwear: 'soleae',
     },
-    barks: ['An as for the house wine, two for the better, four if you want to remember Campania.', 'Hot chickpeas! Lupins! Sit or move, the step isn’t free.', 'Dice in my popina and the aedile’s men will drink for free. On you.', 'Knife-men in the burned taberna, so they say. I say nothing. I sell wine.', 'On ghost night you pay before midnight. After midnight the dead pay, and the dead are terrible at it.'],
+    barks: ['Chickpeas, hot.', 'Bucco. Two asses. I can see you.', 'An as for the wine, two for the better.', 'Who’s had the big ladle?', 'You’re sitting there and you’re not eating.'],
     tags: ['vendor:popina', 'plebs', 'dignitas:libertus'],
   },
   {

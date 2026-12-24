@@ -75,7 +75,7 @@ export const AVITUS_KNIFE_PROFILE: CombatProfile = tier('thug', {
 
 /** §5.2: the mq-01 tutorial pair (A opens with a light chain; B waits 3 s, then a long power wind-up). */
 export function mq01GrassatorProfile(which: 'a' | 'b'): CombatProfile {
-  return archetype('grassator', { kit: which === 'a' ? 0 : 1 }, { name: which === 'a' ? 'Grassator with a knife' : 'Grassator with a cudgel', skill: 15, poise: 30, reactionS: 0.45, blockSkill: 0.15, aggression: 0.55, yieldAt: 0.25, fleeAt: 0.15 });
+  return archetype('grassator', { kit: which === 'a' ? 0 : 1 }, { name: which === 'a' ? 'Man with a knife' : 'Man with a cudgel', skill: 15, poise: 30, reactionS: 0.45, blockSkill: 0.15, aggression: 0.55, yieldAt: 0.25, fleeAt: 0.15 });
 }
 
 /**

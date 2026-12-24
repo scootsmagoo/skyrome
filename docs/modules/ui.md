@@ -36,7 +36,7 @@ The UI only reads through these small read models, defined in `src/ui/types.ts`.
 | Engine | What it provides | Adapter |
 | --- | --- | --- |
 | `src/rpg` (`CharacterSheet`, `Inventory`) | `CharacterView`, `InventoryView` | `characterViewFrom()`, `inventoryViewFrom()`: Equip lets `Inventory.equip()` pick the slot and unequips from whichever slot holds the item; Read goes through `Inventory.use()` so skill books train and are marked read (text from the `book` option, else the item's own `text`) |
-| `src/dialogue` | implements `DialogueView` (`npcName`, `line`, `choices`, `choose()`, `advance()`, `end()`, `onChange()`) and calls `game.ui.openDialogue(view)` | `skillCheckTag()` gives `[Rhetoric 40]` with success odds per the `SkillCheck` rule; `bribeTag()` gives `[25 denarii]` |
+| `src/dialogue` | implements `DialogueView` (`npcName`, `line`, `choices`, `choose()`, `advance()`, `end()`, `onChange()`) and calls `game.ui.openDialogue(view)`; an empty `npcName` (narration) hides the name row | `skillCheckTag()` gives `[Rhetoric 40]` with success odds per the `SkillCheck` rule; `bribeTag()` gives `[25 denarii]` |
 | `src/quests` | `QuestLogView` (quests with journal entries and objectives, `setTracked`, notes) | `questMarkersFrom(log, resolve)` for the map |
 | `src/save` | `SaveSlotsView` (`list` / `save` / `load` / `remove`) | none needed |
 | atlas and terrain | `MapDataSource` (bounds, `heightAt`, rivers, roads, walls, aqueducts, bridges, landmark footprints, labels, `locations()`, `player()`, `questMarkers()`, and optionally `fabric()` (the city's blocks and streets) and `route()` (the quest route)), all in **game meters** | none yet: map atlas landmark `rotation` straight to `MapShape.rot` (the same compass-bearing convention) |
@@ -83,6 +83,15 @@ The UI **listens** to these events (other modules need not import the UI):
 - `ui:notify {text, kind}`, `ui:banner {...}`, `ui:subtitle {text, speaker}`, `ui:hit {x, z}`: emit these from anywhere.
 
 The UI **emits** `ui:modal {open, id}`.
+
+## The camera while somebody talks
+`src/player/TalkCamera.ts` (added with the player in `scenes/common.ts`, after `CameraRig`) looks over the player's shoulder
+at the face of the person talked to, above the dialogue panel, for as long as a conversation lasts; the player's own yaw, zoom
+and view are untouched and come back afterwards. In first person the eye stays and only turns. A third speaker who stands near
+the line gets a glance. Walls: the other shoulder, then closer, then the player's own eye. Nobody over 9 m away is framed.
+A spot with a bystander in the picture is only taken when there is no other. The player's figure turns to the speaker, and from dusk to
+dawn a small pool light (no flame) falls on the speaker's face: `TALK_CAMERA.lamp`.
+`tests/talk-camera.test.ts`.
 
 ## Title and loading
 
