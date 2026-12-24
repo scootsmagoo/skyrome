@@ -1,7 +1,11 @@
 /**
- * mq-05-tabula, "The Board" (docs/STORY.md chapter 5): the Castra Peregrina on 13 May AD 113.
- * Quests react to node ids, not to texts:
+ * mq-05-tabula, "The Board" (docs/STORY.md chapter 5): a night on the lamp shop's stairs (12 May),
+ * and the Castra Peregrina the next morning. Quests react to node ids, not to texts:
  *
+ *   mq05-capito             nLamps (you have the lamps: the stairs are yours to set), nQuiet / nShout (what
+ *                           Capito is to do when the man comes; flag mq05-capito)
+ *   mq05-lodger             lBed / lUnder / lDown (where the man from Brundisium goes; flag mq05-lodger)
+ *   mq05-after              aEnd (the household on the landing, after the fight)
  *   npc-custos-peregrinus   gateEnd (the gate opens; Mardonius takes over)
  *   npc-mardonius           mEnd (he points the way to Pudens; flag mq05-told-mardonius if told)
  *   npc-aquarius-caelius    w0 (the warning, also said by the quest when he is staged)
@@ -9,29 +13,208 @@
  *   npc-bitus-vinctus       v1 (where Mucapor trains)
  *   npc-pudens              offer (the offer is made), bitusCell (the archer is in the cell),
  *                           acceptEnd (the player accepts: the board)
+ *   mq05-list               lEnd (Pudens has shown you your shopping list; flag pudens-list)
  *   npc-gratus              g5 (the visit in the infirmary)
  *
  * Pudens's and Gratus's nodes are merged into their own dialogues (dialogue/content/columna.ts,
- * main-quest.ts) through PUDENS_TABULA and GRATUS_TABULA; the other three dialogues are here.
+ * main-quest.ts) through PUDENS_TABULA and GRATUS_TABULA; the other dialogues are here. The `mq05-*`
+ * ones are opened by the quest: they belong to people whose own conversations are in other files.
  * The camp sees visitors from first light on 13 May until dark: the quest keeps the flag
  * `mq05-camp-open` in step, and the gate and Pudens read it.
  */
-import { completed, female, stage } from '../../content/talk';
+import { completed, questVar, rotate, stage } from '../../content/talk';
 import { defineDialogue, type DialogueChoice, type DialogueContext, type DialogueNode } from '../types';
 import { MARDONIUS_AURUM, mardoniusAurumStart } from './aurum';
 
 export const MQ5 = 'mq-05-tabula';
 export const CAMP_OPEN_FLAG = 'mq05-camp-open';
+/** Set when the knife-man died on the lamp shop's stairs, and not on the Caelian. */
+export const NIGHT_FLAG = 'mq05-night';
+/** What Pudens makes of the shopping list: 'mine' (you told him), 'pig' (two men in the Silver Pig), 'quiet'. */
+export const LIST_FLAG = 'pudens-list';
 
 const open = (c: DialogueContext) => c.flag(CAMP_OPEN_FLAG) === true;
 /** "Tomorrow" is over once the quest has stepped the calendar onto 13 May (quest var `calDone`). */
-const tomorrowCome = (c: DialogueContext) => c.game.quests?.state(MQ5)?.vars.calDone === true;
-/** Pudens's word for the player: "my boy", "my girl", or "my friend" when the sex is unknown. */
-const term = (c: DialogueContext) => (!c.game.standing?.sex ? 'my friend' : female(c) ? 'my girl' : 'my boy');
+const tomorrowCome = (c: DialogueContext) => questVar(c, MQ5, 'calDone') === true;
+const night = (c: DialogueContext) => c.flag(NIGHT_FLAG) === 'stairs';
+const mouseAlive = (c: DialogueContext) => c.flag('mus-fate') === 'spared' || c.flag('mus-fate') === 'fled';
 const notAsked = (key: string) => (c: DialogueContext) => !c.memory[`q:${key}`];
 const asking = (key: string) => (c: DialogueContext) => {
   c.memory[`q:${key}`] = true;
 };
+/** The name the player goes by, or nothing: Mardonius uses it. */
+const called = (c: DialogueContext) => {
+  const n = c.game.dialogue?.playerName;
+  return n && n !== 'You' ? n.split(' ').slice(-1)[0] : '';
+};
+
+const FUSCUS = 'npc-marius-fuscus';
+const FLORUS = 'npc-florus';
+const LODGER = 'npc-brundisinus';
+
+// ------------------------------------------------------------------ the foot of the stairs, 12 May
+
+/** Capito has the stairs. It is an as to go up, whoever you are. */
+const capitoNight = defineDialogue({
+  id: 'mq05-capito',
+  npcs: ['npc-capito'],
+  priority: 95,
+  start: (c) => {
+    const s = stage(c, MQ5);
+    if (s !== 'summons' && s !== 'night') return '';
+    if (s === 'night') return c.flag('mq05-capito') ? 'nReady' : 'nAsk';
+    return c.memory.nightTold ? 'nAgain' : 'n0';
+  },
+  nodes: {
+    n0: {
+      text: 'That’s an as, to go up.',
+      choices: [
+        { text: 'I live here.', goto: 'nLive' },
+        { text: '(Give him an as.)', if: (c) => c.denarii() >= 1 / 16, effects: (c) => c.pay(1 / 16), goto: 'nPaid' },
+        { text: 'Aren’t you usually at the gate?', goto: 'nGate' },
+      ],
+    },
+    nGate: { text: 'He said there was room. And it’s a dry stair. You can’t sit on a stair all day and not do anything, so I’m doing this.', next: 'nLive2' },
+    nLive: { text: 'So does everybody. It’s still an as.', next: 'nLive2' },
+    nLive2: { speaker: 'narrator', text: 'He moves his leg, so that you can get by it.', next: 'nPaid' },
+    nPaid: { text: 'That’s two today, with yours.', choices: [{ text: 'Who was the other one?', goto: 'n1' }] },
+    n1: { text: 'He didn’t go up. He gave me one to tell him which was your bed.', choices: [{ text: 'And you told him?', goto: 'n2' }, { text: 'What did he want with my bed?', goto: 'n2' }] },
+    n2: { text: 'He’d paid. I said the top, on the inside, and it’s a short one. He wanted to know if you were a heavy sleeper. I said I couldn’t tell him that, you’d only had the one night.', next: 'n3' },
+    n3: { text: 'He’s coming back when the lights are out. I said, it’s an as to go up. He said that was all right.', next: 'n4' },
+    n4: { speaker: 'narrator', text: 'Capito looks at the coin.', next: 'n5' },
+    n5: {
+      text: 'He might not be a friend of yours.',
+      effects: (c) => {
+        c.memory.nightTold = true;
+      },
+      next: 'n6',
+    },
+    n6: { speaker: 'narrator', text: 'Fuscus comes out of the shop with a lamp in each hand.', next: 'nNote' },
+    // The Mouse makes amends (if he lives): this time it was a warning.
+    nNote: {
+      speaker: FUSCUS,
+      text: (c) => (mouseAlive(c) ? 'There was another one on the step this morning. A ladle, with a note round it. A knife, it said, tonight, up the stairs.' : 'You’re letting the draught in. What is it?'),
+      choices: [
+        { text: 'Where’s the note?', if: mouseAlive, goto: 'nNote2' },
+        { text: 'I need some lamps. Ones you can spare.', goto: 'nSpare' },
+      ],
+    },
+    nNote2: {
+      speaker: FUSCUS,
+      text: 'I took it round to Florus. He’s been waiting on a knife.',
+      effects: (c) => c.setFlag('mq05-florus-note', true),
+      choices: [{ text: 'What did he say?', goto: 'nNote3' }],
+    },
+    nNote3: { speaker: FUSCUS, text: 'He said, about time.', choices: [{ text: 'I need some lamps. Ones you can spare.', goto: 'nSpare' }] },
+    nSpare: { speaker: FUSCUS, text: 'There’s forty by the kiln I’m not happy with. What for?', choices: [{ text: 'The stairs.', goto: 'nStairs' }, { text: 'There’s a man coming to kill me.', goto: 'nKill' }] },
+    nStairs: { speaker: FUSCUS, text: 'About time somebody lit those stairs. Take six. Stand them in the middle, where he can see them.', next: 'nLamps' },
+    nKill: { speaker: FUSCUS, text: 'What, here?', choices: [{ text: 'Up the stairs, when the lights are out.', goto: 'nKill2' }] },
+    nKill2: { speaker: FUSCUS, text: 'He’ll break his neck. There’s no light on them. …Take six.', next: 'nLamps' },
+    nLamps: { speaker: 'narrator', text: 'He gives you six lamps and wipes his hands down his front.', next: 'nAsk' },
+    nAsk: {
+      text: 'What do I do, when he comes?',
+      choices: [
+        { text: 'Take his coin, and don’t say anything about the stairs.', goto: 'nQuiet' },
+        { text: 'Take his coin, and shout.', goto: 'nShout' },
+        { text: 'Go and sit somewhere else tonight.', goto: 'nGo' },
+      ],
+    },
+    nQuiet: { text: 'What, not even mind the step?', effects: (c) => c.setFlag('mq05-capito', 'quiet'), choices: [{ text: 'Not even that.', goto: 'nQuiet2' }] },
+    nQuiet2: { text: 'I don’t like it. I say it to everybody.', next: 'nEnd' },
+    nShout: { text: 'What shall I shout?', effects: (c) => c.setFlag('mq05-capito', 'shout'), choices: [{ text: 'Anything. Loud.', goto: 'nShout2' }] },
+    nShout2: { text: 'I’ll shout what it costs, then. I’d be saying that anyway.', next: 'nEnd' },
+    nGo: { text: 'I’m asleep at that hour. He can leave it in the dish.', effects: (c) => c.setFlag('mq05-capito', 'dish'), next: 'nEnd' },
+    nEnd: { speaker: 'narrator', text: 'He tucks his foot in. You can go up.', end: true },
+    nAgain: { text: 'He’s not been back yet. Are you going up?', next: 'nAsk' },
+    nReady: { text: 'You’ve paid. Go on up.', end: true },
+  },
+});
+
+/** The first man up the stairs, in the dark. */
+const lodger = defineDialogue({
+  id: 'mq05-lodger',
+  npcs: [],
+  start: (c) => (questVar(c, MQ5, 'hitLodger') ? 'l0fell' : 'l0'),
+  nodes: {
+    l0fell: { text: 'There’s oil on your stairs. Is this the top? Festus said there was room.', choices: lodgerChoices() },
+    l0: { text: 'Is this the top? I can’t see a thing. Festus said there was room.', choices: lodgerChoices() },
+    lDead: { text: '…I’ve got his blanket here. He lent it me at Beneventum. I said I’d bring it back.', effects: (c) => c.setFlag('lodger-told', true), choices: lodgerChoices() },
+    lNow: { text: 'Tonight?', choices: [{ text: 'Now.', goto: 'lNow2' }] },
+    lNow2: {
+      text: 'I’ve walked from Brundisium. …Where do you want me?',
+      choices: [
+        { text: 'Get in the bed.', goto: 'lBed' },
+        { text: 'Get under the bed.', goto: 'lUnder' },
+        { text: 'Go back down.', goto: 'lDown' },
+      ],
+    },
+    lBed: { text: 'I’ll just get my boots off.', effects: (c) => c.setFlag('mq05-lodger', 'bed'), choices: [{ text: 'Leave your boots on.', goto: 'lBed2' }] },
+    lBed2: { speaker: 'narrator', text: 'He gets in with his boots on. By the time you have found the wall again he is asleep.', end: true },
+    lUnder: { text: 'There’s a box under here.', effects: (c) => c.setFlag('mq05-lodger', 'under'), choices: [{ text: 'Get round it.', goto: 'lUnder2' }] },
+    lUnder2: { speaker: 'narrator', text: 'He gets round it. His boots stick out at the end.', end: true },
+    lDown: { text: 'I’ve only just paid to come up.', effects: (c) => c.setFlag('mq05-lodger', 'down'), choices: [{ text: 'You can come back up after.', goto: 'lDown2' }] },
+    lDown2: { text: 'Is that another one, or does the same one do?', end: true },
+  },
+});
+
+function lodgerChoices(): DialogueChoice[] {
+  return [
+    { text: 'There’s a man coming up here to kill me.', goto: 'lNow' },
+    { text: 'Ssh.', if: notAsked('ssh'), effects: asking('ssh'), goto: 'lSsh' },
+    { text: 'Festus is dead.', if: (c) => !c.flag('lodger-told'), goto: 'lDead' },
+  ];
+}
+lodger.nodes.lSsh = { text: 'Is somebody asleep?', choices: lodgerChoices() };
+
+/** The household on the landing, when it is over. */
+const tripped = (c: DialogueContext) => questVar(c, MQ5, 'hitLamps') === true;
+const after = defineDialogue({
+  id: 'mq05-after',
+  npcs: [],
+  start: () => 'a0',
+  nodes: {
+    a0: { text: 'Are you cut? Show me. …Show me the other one.', next: 'a1' },
+    a1: { speaker: 'narrator', text: 'Fuscus holds a light over the man on the floor, and then over the stairs.', next: 'a2' },
+    a2: { speaker: FUSCUS, text: (c) => (tripped(c) ? 'He’s slipped on something.' : 'He’s come up here without wiping his feet.'), next: 'a3' },
+    a3: { text: (c) => (tripped(c) ? 'He’ll have had wet feet.' : 'He won’t be stopping.'), next: 'a4' },
+    a4: {
+      speaker: FUSCUS,
+      text: (c) => (tripped(c) ? 'It’s not rained since the Nones.' : 'No.'),
+      choices: [
+        { text: 'He’d come to kill me. Somebody told him which bed.', goto: 'a5' },
+      ],
+    },
+    a5: { speaker: 'narrator', text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'Helpis looks at the bed. There is a man in it, asleep, with his boots on.' : 'Helpis looks at the bed.'), next: 'a6' },
+    // The one that is not funny.
+    a6: { text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'He’s not to be woken. …That was Festus’s, that bed. I’d have put you by the kiln.' : 'That was Festus’s, that bed. I’d have put you by the kiln, if I’d thought.'), next: 'a7' },
+    a7: { speaker: 'narrator', text: 'She pulls the blanket straight.', next: 'a8' },
+    a8: {
+      text: (c) => (c.flag('mq05-lodger') ? 'Has he eaten, the other one?' : 'I’ll get a cloth.'),
+      choices: [
+        { text: 'He’s from Brundisium. Festus said there was room.', if: (c) => !!c.flag('mq05-lodger'), goto: 'a9' },
+        { text: 'I’ll see to the floor.', if: (c) => !c.flag('mq05-florus-note'), goto: 'a10' },
+        { text: 'I’ll see to the floor.', if: (c) => !!c.flag('mq05-florus-note'), goto: 'a10f' },
+      ],
+    },
+    a9: { text: 'Then there’s room.', choices: [{ text: 'I’ll see to the floor.', if: (c) => !c.flag('mq05-florus-note'), goto: 'a10' }, { text: 'I’ll see to the floor.', if: (c) => !!c.flag('mq05-florus-note'), goto: 'a10f' }] },
+    a10: { speaker: 'narrator', text: 'They go down again. Fuscus takes the lamps with him, and counts them.', next: 'aEnd' },
+    // The Mouse's note went to the wrong house.
+    a10f: { speaker: 'narrator', text: 'Somebody else is coming up. It is Florus the cooper, in his bare feet.', next: 'f0' },
+    f0: {
+      speaker: FLORUS,
+      text: 'Has it come? Fuscus said there was a knife.',
+      choices: [
+        { text: 'It isn’t yours.', goto: 'f1' },
+        { text: 'You can have this one. There’s poison on it.', goto: 'f2' },
+      ],
+    },
+    f1: { speaker: FLORUS, text: 'I had a note.', next: 'f3' },
+    f2: { speaker: FLORUS, text: '…How much?', effects: (c) => c.setFlag('mq05-florus-knife', true), choices: [{ text: 'I don’t know. Don’t cut anything with it.', goto: 'f2b' }] },
+    f2b: { speaker: FLORUS, text: 'What am I to do with it, then?', next: 'f3' },
+    f3: { speaker: 'narrator', text: 'Capito lets him down for nothing, since he was only asking.', next: 'aEnd' },
+    aEnd: { speaker: 'narrator', text: 'The man on the floor is still there. Nobody has looked in his belt.', end: true },
+  },
+});
 
 // ------------------------------------------------------------------ the gate
 
@@ -41,35 +224,53 @@ const custos = defineDialogue({
   priority: 90,
   start: (c) => {
     const s = stage(c, MQ5);
-    if (s === 'summons' || s === 'followed' || s === 'search' || s === 'gate') return open(c) ? 'g0' : tomorrowCome(c) ? 'gNight' : 'gTomorrow';
+    if (s === 'summons' || s === 'night' || s === 'followed' || s === 'search' || s === 'gate') return open(c) ? 'g0' : tomorrowCome(c) ? 'gNight' : 'gTomorrow';
     if (s || completed(c, MQ5)) return 'gIn';
     return 'gIdle';
   },
   nodes: {
-    g0: {
-      text: 'Halt. This is the Castra Peregrina. Token or business?',
+    g0: { text: 'Token or business?', choices: gateChoices() },
+    gToken: {
+      text: 'That’s Gratus’s. How is he? We heard it was the sun.',
       choices: [
-        { text: 'Show him Gratus’s token.', if: (c) => c.hasItem('quest-tessera-peregrina'), goto: 'gToken' },
-        { text: 'Show him Pudens’s ring.', if: (c) => c.hasItem('anulus-peregrinorum'), goto: 'gRing' },
-        {
-          text: 'Pudens sent for me. Ask him.',
-          if: (c) => !c.hasItem('quest-tessera-peregrina') && !c.hasItem('anulus-peregrinorum'),
-          check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'gTalked', fail: 'gNo' },
-        },
-        { text: 'Never mind.', end: true },
+        { text: 'It was an arrow.', goto: 'gArrow' },
+        { text: 'It was the sun.', goto: 'gSun' },
+        { text: 'There was a hawk.', goto: 'gHawk' },
       ],
     },
-    gToken: { text: 'Gratus’s mark. The chief said someone would come with this.', next: 'gateEnd' },
-    gRing: { text: 'The chief’s own ring. Well, well. In you go.', next: 'gateEnd' },
-    gTalked: { text: 'He did say someone might come. If you’re lying, it’s your neck, not mine.', next: 'gateEnd' },
-    gNo: { text: 'Everyone says Pudens sent for them. Come back with a token.', end: true },
-    gateEnd: { text: 'Mardonius! Take this one to the chief.', end: true },
-    gTomorrow: { text: 'The chief’s still in the Forum, cleaning up after the Column. Come back tomorrow, at first light.', end: true },
-    gNight: { text: 'The chief sees nobody after dark. Come at first light.', end: true },
-    gIn: { text: 'In you go. The chief’s office is across the court, on the right.', end: true },
-    gIdle: { text: 'Move along, unless you’ve business with the couriers.', end: true },
+    gArrow: { text: 'There wasn’t an arrow. We’ve been told.', next: 'gateEnd' },
+    gSun: { text: 'You want a hat on, in May. I’ve always said it.', next: 'gateEnd' },
+    gHawk: { text: 'I saw that! I was stood here and I saw it.', choices: [{ text: 'You can’t see the Forum from here.', goto: 'gHawk2' }, { text: 'How big was it?', goto: 'gHawk3' }] },
+    gHawk2: { text: 'It was a big one.', next: 'gateEnd' },
+    gHawk3: { text: 'You know a goat?', next: 'gateEnd' },
+    gRing: { text: 'That’s the chief’s ring. …Have you got that off him, or did he give it you? No. Go in.', next: 'gateEnd' },
+    gTalked: { text: 'He did say there’d be somebody. He never said what you’d look like. I’ll say you showed me something.', next: 'gateEnd' },
+    gNo: { text: 'They all say that. There’s one comes every day and says it.', end: true },
+    // The bag is evidence.
+    gBag: { text: 'Leather. There’s one in the store, under Unclaimed, Wet.', choices: [{ text: 'It’s mine.', goto: 'gBag2' }] },
+    gBag2: { text: 'Then it’s not unclaimed, is it? It’s on the wrong shelf. I’ll have to have it moved.', choices: [{ text: 'Can I have it, when it’s been moved?', goto: 'gBag3' }] },
+    gBag3: { text: 'I’ll tell the store you asked. What’s your business?', effects: (c) => c.setFlag('mq05-bag-asked', true), choices: gateChoices() },
+    gateEnd: { text: 'Mardonius! One for the chief!', end: true },
+    gTomorrow: { text: 'He’s down in the Forum still, telling people what they saw. Come tomorrow. First light.', end: true },
+    gNight: { text: 'Not after dark. First light.', end: true },
+    gIn: { text: 'Across the court and on the right. Shut the gate, if you’re the last.', end: true },
+    gIdle: { text: 'You can’t stand there. There’s a cart coming.', end: true },
   },
 });
+
+function gateChoices(): DialogueChoice[] {
+  return [
+    { text: '(Show him Gratus’s token.)', if: (c) => c.hasItem('quest-tessera-peregrina'), goto: 'gToken' },
+    { text: '(Show him Pudens’s ring.)', if: (c) => c.hasItem('anulus-peregrinorum'), goto: 'gRing' },
+    {
+      text: 'Pudens sent for me. Ask him.',
+      if: (c) => !c.hasItem('quest-tessera-peregrina') && !c.hasItem('anulus-peregrinorum'),
+      check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'gTalked', fail: 'gNo' },
+    },
+    { text: 'Have you got a bag here? It’s got one sock in it.', if: (c) => !!c.flag('bag-is-evidence') && !c.flag('mq05-bag-asked'), goto: 'gBag' },
+    { text: 'Never mind.', end: true },
+  ];
+}
 
 // ------------------------------------------------------------------ Mardonius
 
@@ -80,26 +281,55 @@ const mardonius = defineDialogue({
   start: (c) => mardoniusAurumStart(c) ?? (stage(c, MQ5) && !c.memory.walked ? 'm0' : 'mIdle'),
   nodes: {
     m0: {
-      text: 'Mardonius, courier. I’ll take you across. So you’re the one who went up the Column! The whole camp is talking. What did the archer say, up there?',
+      text: (c) => `There you are${called(c) ? `, ${called(c)}` : ''}! Mardonius. It’s across the yard. Mind the chickens, they’re on the strength. How’s the bed?`,
       effects: (c) => {
         c.memory.walked = true;
       },
       choices: [
-        { text: 'He said Caesar was for later.', effects: (c) => c.setFlag('mq05-told-mardonius', true), goto: 'mTold' },
-        { text: 'Ask Pudens.', goto: 'mNot' },
+        { text: 'Somebody came up to it last night with a knife.', if: night, goto: 'mBed' },
+        { text: 'Short.', goto: 'mShort' },
       ],
     },
-    mTold: { text: 'Did he now. Well. The chief’s office is across the court, the door on the right. Mind the step.', next: 'mEnd' },
-    mNot: { text: 'Ha! You’ll do. The chief’s office is across the court, the door on the right.', next: 'mEnd' },
-    mEnd: { speaker: 'player', text: '(Mardonius strolls back toward the gate.)', end: true },
-    mIdle: { text: 'Ask me anything. I hear it all, sooner or later.', end: true },
+    // He knows a thing that he has not been told: the lamps on the stairs, or that it was dark. Chapter 7 can bring it up.
+    mBed: {
+      text: (c) => (questVar(c, MQ5, 'setLamps') ? 'In the dark, over all those lamps? He should have asked for more money. …Are you all right?' : 'Up those stairs, in the dark? He should have asked for more money. …Are you all right?'),
+      effects: (c) => {
+        if (questVar(c, MQ5, 'setLamps')) c.setFlag('mq05-mardonius-lamps', true);
+      },
+      next: 'mAsk',
+    },
+    mShort: { text: 'I had one like that in Antioch. I used to put my feet out of the window and people hung things on them.', next: 'mAsk' },
+    mAsk: {
+      text: 'You went up the Column after him, didn’t you? What do people say, at the top of a thing like that?',
+      choices: [
+        { text: 'He said Caesar was for later.', effects: (c) => c.setFlag('mq05-told-mardonius', true), goto: 'mTold' },
+        { text: 'He said, mind the step.', goto: 'mNot' },
+        { text: 'He wanted to know about the pig.', if: (c) => !!c.flag('list-known'), goto: 'mPig' },
+      ],
+    },
+    mTold: { text: 'Later? …Well, that’s considerate. Tell the chief. He likes a thing with a date on it.', next: 'mDoor' },
+    mNot: { text: 'Ha! And did you? No, keep it, quite right. I wouldn’t tell me either.', next: 'mDoor' },
+    mPig: { speaker: 'narrator', text: 'He has been walking a little ahead of you. He stops.', next: 'mPig2' },
+    mPig2: { text: 'What did he say about it?', choices: [{ text: 'I thought you’d know.', goto: 'mPig3' }, { text: 'Nothing. I made it up.', goto: 'mPig3' }] },
+    mPig3: { text: 'No. …No, I don’t know anything about a pig.', effects: (c) => c.setFlag('mq05-mardonius-pig', true), next: 'mDoor' },
+    mDoor: { text: 'That’s his door, on the right. If he gives you a fig, eat it. He thinks people who don’t want a fig are hiding something.', next: 'mEnd' },
+    mEnd: { speaker: 'narrator', text: 'He goes back across the yard, saying good morning to the chickens.', end: true },
+    mIdle: {
+      text: (c) =>
+        rotate(c, 'mardoniusIdle', [
+          'It’s six days to Brundisium, if you change horses. It’s five if you don’t tell the horses.',
+          'If you’re looking for the latrine, keep going. When you think you’ve missed it, that’s it.',
+          'Helpis sent me home with a lamp. Did she give you one? Have you got yours on a dish?',
+        ]),
+      end: true,
+    },
     ...MARDONIUS_AURUM,
   },
 });
 
 // ------------------------------------------------------------------ the water-carrier
 
-const WARNING = 'Friend, the man in the dark cloak has been walking where you walk since the Colosseum. Mind yourself under the arch.';
+const WARNING = 'Don’t look round. There’s a man in a dark cloak been behind you since the Colosseum. He’s not stopped for anything.';
 
 const aquarius = defineDialogue({
   id: 'npc-aquarius-caelius',
@@ -108,7 +338,7 @@ const aquarius = defineDialogue({
   start: (c) => (stage(c, MQ5) === 'followed' ? 'w0' : 'wIdle'),
   nodes: {
     w0: { text: WARNING, end: true },
-    wIdle: { text: 'Water! Fresh from the arches! Two asses a jar.', end: true },
+    wIdle: { text: 'It’s two asses, and I need the jar back.', end: true },
   },
 });
 
@@ -123,8 +353,17 @@ const sicarius = defineDialogue({
   priority: 90,
   start: () => 's0',
   nodes: {
-    s0: { speaker: 'player', text: '(He says nothing. His eyes are on your hands.)', end: true },
+    s0: { speaker: 'narrator', text: 'He doesn’t answer. He is looking at your hands.', end: true },
   },
+});
+
+/** The man from Brundisium by day: he is asleep, whenever you look. */
+const brundisinus = defineDialogue({
+  id: 'npc-brundisinus',
+  npcs: [LODGER],
+  priority: 80,
+  start: () => 'z0',
+  nodes: { z0: { speaker: 'narrator', text: 'He is asleep. He has his boots on.', end: true } },
 });
 
 // ------------------------------------------------------------------ Bitus in the cell
@@ -133,19 +372,37 @@ const bitusVinctus = defineDialogue({
   id: 'npc-bitus-vinctus',
   npcs: ['npc-bitus-vinctus'],
   priority: 90,
-  start: () => 'v0',
+  start: (c) => (c.memory.seen ? 'vAgain' : 'v0'),
   nodes: {
     v0: {
-      text: 'Roman. Come to look at the bird in its cage? They feed me better than the forum did.',
+      speaker: 'narrator',
+      text: 'He is sitting against the far wall. His bread is by the door, where somebody put it down.',
+      effects: (c) => {
+        c.memory.seen = true;
+      },
+      next: 'vStair',
+    },
+    vStair: { text: 'Is it the stair?', choices: [{ text: 'No. I’ve only come to talk.', goto: 'vHub' }] },
+    vAgain: { text: 'Not the stair?', choices: [{ text: 'Not the stair.', goto: 'vHub' }] },
+    vHub: {
+      text: 'Good.',
       choices: [
+        { text: 'What is it about the stair?', if: notAsked('vstair'), effects: asking('vstair'), goto: 'vStone' },
         { text: 'Where do I find Mucapor?', goto: 'v1' },
-        { text: 'Nothing. Rest.', end: true },
+        { text: '(Move the bread nearer to him.)', if: notAsked('vbread'), effects: asking('vbread'), goto: 'vBread' },
+        { text: 'I’ll go.', end: true },
       ],
     },
+    // The true thing of the chapter: nobody is funny in it.
+    vStone: { text: 'You went past them. Near the top, on the stone. People with a pot, and they drink from it.', choices: [{ text: 'I saw them.', goto: 'vStone2' }, { text: 'I didn’t look.', goto: 'vStone2' }] },
+    vStone2: { text: 'It is my father has the cup. He held it out to me. I was thirteen. I said, I am not thirsty.', next: 'vStone3' },
+    vStone3: { speaker: 'narrator', text: 'He waits to see if you will say anything.', choices: [{ text: '(Stay a while.)', goto: 'vStay' }, { text: '(Leave him.)', end: true }] },
+    vStay: { text: 'I carried that stone. Not that one. The one under it.', effects: (c) => c.changeDisposition(8), next: 'vHub' },
+    vBread: { text: 'You eat it.', next: 'vHub' },
     v1: {
-      text: 'At the Dacian school, by your Colosseum. He laughs with his whole face, and fights with a sickle as long as your arm. Go with friends.',
+      text: 'The Dacian school. Beside the big theatre, where the noise is. He says it is for our people. …He has new shoes.',
       effects: (c) => c.setFlag('mq05-bitus-mucapor', true),
-      end: true,
+      next: 'vHub',
     },
   },
 });
@@ -154,25 +411,27 @@ const bitusVinctus = defineDialogue({
 
 /** The hub's questions, offered until asked. */
 const hub = (): DialogueChoice[] => [
-  { text: 'What was the arrow about?', if: notAsked('arrow'), effects: asking('arrow'), goto: 'tArrow' },
-  { text: 'Who are “they”?', if: notAsked('who'), effects: asking('who'), goto: 'tWho' },
-  { text: 'What happened to the archer?', if: (c) => c.flag('bitus-fate') === 'spared' && notAsked('bitus')(c), effects: asking('bitus'), goto: 'bitusCell' },
-  { text: 'What do you want from me?', goto: 'offer' },
+  { text: 'He said Caesar was for later.', if: (c) => !!c.flag('mq04-bitus-target') && notAsked('arrow')(c), effects: asking('arrow'), goto: 'tArrow' },
+  { text: 'Not much.', if: (c) => !c.flag('mq04-bitus-target') && notAsked('arrow')(c), effects: asking('arrow'), goto: 'tArrow' },
+  { text: 'Who are they?', if: notAsked('who'), effects: asking('who'), goto: 'tWho' },
+  { text: 'You’ve got him here. Ask him.', if: (c) => c.flag('bitus-fate') === 'spared' && notAsked('bitus')(c), effects: asking('bitus'), goto: 'bitusCell' },
+  { text: 'Did you know there’d be men waiting for Festus?', if: notAsked('knew'), effects: asking('knew'), goto: 'tKnew' },
+  { text: 'What do you want me for?', goto: 'offer' },
 ];
 
 /** The offer's questions, then the answer. */
 const offerChoices = (): DialogueChoice[] => [
-  { text: 'You’re asking me to be a spy.', if: notAsked('spy'), effects: asking('spy'), goto: 'tSpy' },
+  { text: 'You want me to spy for you.', if: notAsked('spy'), effects: asking('spy'), goto: 'tSpy' },
   { text: 'Why not tell Caesar?', if: notAsked('caesar'), effects: asking('caesar'), goto: 'tCaesar' },
-  { text: 'What’s in it for me?', if: notAsked('pay'), effects: asking('pay'), goto: 'tPay' },
-  { text: 'I’ll work for you.', goto: 'tAccept' },
+  { text: 'What does it pay?', if: notAsked('pay'), effects: asking('pay'), goto: 'tPay' },
+  { text: 'All right.', goto: 'tAccept' },
   { text: 'Not yet.', goto: 'tLater' },
 ];
 
 /** Pudens's entry node in mq-05, or null when the quest is not his to answer. */
 export function pudensTabulaStart(c: DialogueContext): string | null {
   const s = stage(c, MQ5);
-  if (s === 'summons' || s === 'followed' || s === 'search' || s === 'gate' || s === 'pudens') {
+  if (s === 'summons' || s === 'night' || s === 'followed' || s === 'search' || s === 'gate' || s === 'pudens') {
     if (!open(c)) return tomorrowCome(c) ? 'tNight' : 'tTomorrow';
     return c.memory.offered ? 'tAgain' : 't0';
   }
@@ -181,83 +440,129 @@ export function pudensTabulaStart(c: DialogueContext): string | null {
   return null;
 }
 
+const t0Choices = (): DialogueChoice[] => [
+  { text: '(Give him the knife-man’s tablet.)', if: (c) => c.hasItem('quest-tabula-sicarii'), goto: 'tTablet' },
+  { text: 'A man tried to kill me. He’s dead.', if: (c) => !c.hasItem('quest-tabula-sicarii'), goto: 'tLeak' },
+  { text: 'Who told you that?', if: (c) => night(c) && notAsked('told')(c), effects: asking('told'), goto: 'tTold' },
+];
+
 export const PUDENS_TABULA: Record<string, DialogueNode> = {
   t0: {
-    text: (c) => `You found your way. Sit, ${term(c)}. Eat a fig. Gratus tells me you met someone on the way up the hill.`,
+    text: (c) => (night(c) ? 'Come in, come in. You’ve been up half the night, I’m told. Do have a fig.' : 'Come in, come in. It’s a steep hill. Do have a fig.'),
+    choices: t0Choices(),
+  },
+  tTold: { text: 'They’re very good this year. Have two.', choices: t0Choices() },
+  tTablet: { speaker: 'narrator', text: 'He reads it. Then he turns it over and looks at the frame.', next: 'tTablet2' },
+  tTablet2: {
+    text: 'That’s our wax. …Who knew where you’d be?',
     choices: [
-      { text: 'Show him the knife-man’s tablet.', if: (c) => c.hasItem('quest-tabula-sicarii'), goto: 'tTablet' },
-      { text: 'A man with a poisoned knife. He’s dead.', if: (c) => !c.hasItem('quest-tabula-sicarii'), goto: 'tLeak' },
+      { text: 'You told me to come here in front of the whole Forum.', goto: 'tForum' },
+      { text: 'Everybody at the funeral knows where I sleep.', if: night, goto: 'tFuneral' },
+      { text: 'Capito. He charges an as.', if: night, goto: 'tCapito' },
     ],
   },
-  tTablet: {
-    text: '(Pudens turns the tablet over and goes quiet.) That’s my wax. Somebody in this camp sent that knife after you, and wrote it on my own tablets.',
-    next: 'tWhyYou',
-  },
+  tForum: { text: 'I did, yes.', next: 'tWhyYou' },
+  tFuneral: { text: 'Yes. I sent some of them.', next: 'tWhyYou' },
+  tCapito: { text: 'Does he write it down? …No. A pity.', next: 'tWhyYou' },
   tWhyYou: {
-    text: 'So now you know why I can’t use my own men for this. My men talk to each other. You talk to nobody. Nobody knows your face, and the ones who do, you just killed.',
+    text: 'One of my own people wrote this. So I can’t very well send one of my own people to find out who.',
     next: 'tHub',
   },
   tLeak: {
-    text: 'Then listen. Festus’s road was known only in this camp, and someone sold it. My men talk to each other. You talk to nobody, and nobody knows your face. That’s why you’re sitting there.',
+    text: 'Then somebody knew where you’d be. …It’s somebody here, I’m afraid. So I can’t very well send somebody here to find out who.',
     next: 'tHub',
   },
-  tHub: {
-    text: (c) => `Ask what you like, ${term(c)}. Then I’ll ask you something.`,
-    choices: hub(),
-  },
+  tHub: { text: 'I’ve four names I can’t use, and a fifth I can’t say. What did the archer tell you?', choices: hub() },
+  tHub2: { text: 'Go on.', choices: hub() },
   tArrow: {
-    text: 'Your Dacian told you himself. The centurion was for now; Caesar is for later. “Later” means October, when Caesar rides out for the East and all of Rome lines the road to watch him go. That’s when they’ll try.',
-    next: 'tHub',
+    text: 'Later will be October. He goes out to the East by the Appian road, and they’ll all come and stand along it to wave to him.',
+    next: 'tHub2',
   },
-  tWho: {
-    text: 'Not one man. Money from the East, men with grudges, and someone at the top who wants something money can’t buy. The kind of man who wears a toga.',
-    next: 'tHub',
-  },
-  bitusCell: {
-    text: 'Your archer is in my cell, across the court. He’s talking. Go and see him, if you want.',
-    next: 'tHub',
-  },
+  tWho: { text: 'There’s money in it, and it isn’t our money. There are Dacians. And there’s somebody I’ve had dinner with.', next: 'tHub2' },
+  // He never answers this.
+  tKnew: { speaker: 'narrator', text: 'He picks out a fig, looks at it, and puts it back.', next: 'tKnew2' },
+  tKnew2: { text: 'I was very fond of Festus.', next: 'tHub2' },
+  bitusCell: { text: 'I have. He’s across the yard. He asks everybody if it’s the stairs, and then he won’t eat. You got him to come down. Try him.', next: 'tHub2' },
   offer: {
-    text: 'I want you to work for me. Not on my rolls: you’re not a soldier and not a courier. If you’re caught, I’ve never met you. I pay well, and I pay on time.',
+    text: 'I’d like you to go and talk to some people. You won’t be on the books. If it goes badly, we’ve not met.',
     effects: (c) => {
       c.memory.offered = true;
     },
     choices: offerChoices(),
   },
-  tSpy: {
-    text: 'Spy? Couriers carry letters. Sometimes they read them first.',
-    next: 'tOffer2',
-  },
-  tCaesar: {
-    text: 'And tell him what? That I can’t keep my own camp clean? Bring me names. Then we tell him.',
-    next: 'tOffer2',
-  },
-  tPay: {
-    text: 'Money now. And a friend in the one office in Rome that hears everything.',
-    next: 'tOffer2',
-  },
-  tOffer2: {
-    text: 'Well?',
-    choices: offerChoices(),
-  },
-  tLater: {
-    text: 'Take your time. Rome isn’t going anywhere, and neither are they.',
-    end: true,
-  },
-  tAgain: {
-    text: (c) => `Back again, ${term(c)}. Have you decided?`,
-    choices: offerChoices(),
-  },
-  tAccept: {
-    text: 'Good. Then you’d better see what you’re working for. Nobody else in this camp has seen it.',
-    next: 'acceptEnd',
-  },
-  acceptEnd: { speaker: 'player', text: '(Pudens unlocks a chest and spreads its wax tablets across the table.)', end: true },
-  tBoard: { text: 'Look at it. Take your time.', end: true },
-  tTomorrow: { text: (c) => `I said tomorrow, ${term(c)}. Come at first light. I’ll have the figs out.`, end: true },
-  tNight: { text: (c) => `First light, ${term(c)}. Even I sleep sometimes.`, end: true },
-  tAfter: { text: (c) => `Bring me names, ${term(c)}. Half names, if that’s all you’ve got.`, end: true },
+  tSpy: { text: 'We carry letters here.', next: 'tOffer2' },
+  tCaesar: { text: 'He’d ask me who. Then he’d ask me how long I’d known.', next: 'tOffer2' },
+  tPay: { text: 'A hundred, today. After that it depends who you bring me.', next: 'tOffer2' },
+  tOffer2: { text: 'Well?', choices: offerChoices() },
+  tLater: { text: 'Take the figs with you, if you’d like to think.', end: true },
+  tAgain: { text: 'Have you thought?', choices: offerChoices() },
+  tAccept: { text: 'Good. …Would you wipe your hands?', next: 'acceptEnd' },
+  acceptEnd: { speaker: 'narrator', text: 'He shuts the door, takes the figs off the table, and unlocks a chest.', end: true },
+  tBoard: { text: 'Come round to this side. It’s upside down from there.', end: true },
+  tTomorrow: { text: 'Tomorrow, I said. First light.', end: true },
+  tNight: { text: 'It’s late. Come when it’s light.', end: true },
+  tAfter: { text: 'Have you brought me a name?', end: true },
 };
+
+// ------------------------------------------------------------------ the board (opened by the quest, on Pudens)
+
+const seen = (c: DialogueContext, v: string) => {
+  if (!c.flag(LIST_FLAG)) c.setFlag(LIST_FLAG, v);
+};
+const listChoices = (): DialogueChoice[] => [
+  { text: 'What does it say?', if: notAsked('lsay'), effects: asking('lsay'), goto: 'l2' },
+  { text: 'What about the man with the fish?', if: (c) => !notAsked('lsay')(c) && notAsked('lfish')(c), effects: asking('lfish'), goto: 'lFish' },
+  { text: 'That’s mine. It’s a shopping list.', goto: 'lMine' },
+  { text: 'I know what the pig is.', goto: 'lKnow' },
+  { text: '(Say nothing.)', goto: 'lQuiet' },
+];
+
+const list = defineDialogue({
+  id: 'mq05-list',
+  npcs: [],
+  start: () => 'l0',
+  nodes: {
+    l0: { speaker: 'narrator', text: 'There are twelve small tablets on the table, tied to each other with red thread. All the threads go to one in the middle. The one in the middle is your shopping list.', next: 'l1' },
+    l1: { text: 'This is what Festus was carrying. It’s taken four men two days.', choices: listChoices() },
+    l2: { text: 'Forty long ones. That’s swords, we’re all agreed about that. The blue thread will be so that they know each other. We’ve got as far as the foot.', next: 'lPigNo' },
+    lPigNo: { text: 'I don’t let them work on the pig after dark.', choices: listChoices() },
+    lFish: { text: 'There are two hundred and eleven men who sell fish in Rome. I’ve six of them across the yard.', choices: [{ text: 'What have they said?', goto: 'lFish2' }] },
+    lFish2: { text: 'That it was fresh.', choices: listChoices() },
+
+    // ---- tell him
+    lMine: { text: 'Yours. In what way?', choices: [{ text: 'Rufa gave it to me. She keeps the inn at Aricia. She wants some nails.', goto: 'lMine2' }] },
+    lMine2: { speaker: 'narrator', text: 'He writes down Aricia, and ties a thread to it.', next: 'lMine3' },
+    lMine3: { text: 'That’s on the Appian road. …How long has she been buying nails?', choices: [{ text: 'You could let the fishmongers go.', goto: 'lMine4' }, { text: 'It’s for the roof, I think.', goto: 'lRoof' }] },
+    lRoof: { text: 'You think. …She didn’t say.', choices: [{ text: 'You could let the fishmongers go.', goto: 'lMine4' }] },
+    lMine4: { text: 'Five of them.', effects: (c) => seen(c, 'mine'), choices: [{ text: 'Where did you get it?', goto: 'lCopy' }] },
+
+    // ---- tell him what the pig is
+    lKnow: {
+      speaker: 'narrator',
+      text: 'He stops with a fig halfway.',
+      choices: [
+        { text: 'It’s a wine shop. The Silver Pig, on the Vicus Tuscus.', goto: 'lShop' },
+        { text: 'It got out, and they ate it.', if: (c) => !!c.flag('pig-known'), goto: 'lAte' },
+        { text: 'It’s a pig.', goto: 'lJust' },
+      ],
+    },
+    lJust: { text: 'My third man said that. He’s gone back to the stables.', choices: listChoices() },
+    lShop: { text: 'And who goes there?', choices: [{ text: 'Anybody. They sell wine.', goto: 'lShop2' }] },
+    lShop2: { text: 'Anybody at all.', next: 'lTwoMen' },
+    lAte: { text: 'Who ate it?', choices: [{ text: 'The Silver Pig. It was a feast day.', goto: 'lAte2' }] },
+    lAte2: { text: 'I’d want to know who was at that table.', next: 'lTwoMen' },
+    lTwoMen: { speaker: 'narrator', text: 'He cuts a long piece of thread.', next: 'lTwoMen2' },
+    lTwoMen2: { text: 'I’ll have two men in there tonight. They can say they’re thirsty.', effects: (c) => seen(c, 'pig'), choices: [{ text: 'Where did you get it?', goto: 'lCopy' }] },
+
+    lQuiet: { text: 'You’ve gone a bad colour. …No? Well, if anything comes to you.', effects: (c) => seen(c, 'quiet'), choices: [{ text: 'Where did you get it?', goto: 'lCopy' }] },
+
+    // ---- and what it leaves you asking
+    lCopy: { text: 'It was on this table, the morning after Festus. Copied out fair, in our ink.', choices: [{ text: 'Who by?', goto: 'lCopy2' }] },
+    lCopy2: { text: 'I asked in the yard. Nobody had left it.', next: 'lGroups' },
+    lGroups: { text: 'There are four lots of them, as far as I can see, and three in each. Begin where you like. I’d begin with the money.', next: 'lEnd' },
+    lEnd: { speaker: 'narrator', text: 'He turns the tablets round, so that you can read them.', end: true },
+  },
+});
 
 // ------------------------------------------------------------------ Gratus (merged into his dialogue in main-quest.ts)
 
@@ -270,25 +575,27 @@ export function gratusTabulaStart(c: DialogueContext): string | null {
   return null;
 }
 
+const g5Choices = (): DialogueChoice[] => [
+  { text: 'How’s the sunstroke?', if: notAsked('g5sun'), effects: asking('g5sun'), goto: 'g5sun' },
+  { text: 'What does Pudens want with me?', if: notAsked('g5want'), effects: asking('g5want'), goto: 'g5want' },
+  { text: 'Who knew what road Festus was on?', if: notAsked('g5camp'), effects: asking('g5camp'), goto: 'g5camp' },
+  { text: 'I’ll go and see him.', end: true },
+];
+
 export const GRATUS_TABULA: Record<string, DialogueNode> = {
-  g5: {
-    text: 'Crito said lie still. Crito isn’t the one they shot.',
-    choices: [
-      { text: 'What does Pudens want with me?', if: notAsked('g5want'), effects: asking('g5want'), goto: 'g5want' },
-      { text: 'Who sold Festus?', if: notAsked('g5camp'), effects: asking('g5camp'), goto: 'g5camp' },
-      { text: 'Rest. I’ll see Pudens.', end: true },
-    ],
-  },
+  g5: { text: 'Shut that. I’m to have no light. It’s for the sunstroke.', choices: g5Choices() },
+  g5more: { text: 'What else?', choices: g5Choices() },
+  g5sun: { text: 'It went in here and it came out there.', next: 'g5more' },
   g5want: {
-    text: 'He’ll offer you work, and he’ll make it sound like a favour. It isn’t one. Take it anyway: you’re in this already, and it’s safer to be in it with him.',
-    next: 'g5',
+    text: 'He’ll be polite, and then he’ll stop talking. You’ll want to say something. Don’t. That’s how I told him what road Festus was on.',
+    next: 'g5more',
   },
   g5camp: {
-    text: 'Festus’s road was sold from inside these walls. I still don’t know by whom. Don’t tell anyone here more than you tell me.',
-    next: 'g5',
+    text: 'I did. I told Pudens, and I told nobody else. So I’ve been lying here trying to remember if I talk in my sleep. …Do I look like a man who would?',
+    next: 'g5more',
   },
-  g5after: { text: 'Go on. Pudens is waiting, and he hates waiting.', end: true },
-  g5done: { text: 'So he hired you. Bring him his names, and watch your back on the Caelian.', end: true },
+  g5after: { text: 'Don’t stand in the light. Has Pudens seen you?', end: true },
+  g5done: { text: 'You’re working for him, then. I wasn’t asked. Bring me the name first, if you get one. Then him.', end: true },
 };
 
-export default [custos, mardonius, aquarius, sicarius, bitusVinctus];
+export default [capitoNight, lodger, after, custos, mardonius, aquarius, sicarius, brundisinus, bitusVinctus, list];
