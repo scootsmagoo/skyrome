@@ -67,6 +67,8 @@ export interface PersonSpec {
   /** This vendor's own words for a haggle won, lost, and already had today. */
   haggleSay?: { pass: Text; fail: Text; done: Text };
   persuade?: Persuasion;
+  /** Choices that answer what the greeting asks (flow mode): they stand at the top. */
+  answers?: DialogueChoice[];
   /** Extra hub choices (before the farewell) and the nodes they lead to. */
   choices?: DialogueChoice[];
   nodes?: Record<string, DialogueNode>;
@@ -122,8 +124,9 @@ export function person(spec: PersonSpec): DialogueDef {
       persuade.push(place('persuade', { text: p.ask, if: p.if, once: p.once, check: { skill: 'rhetoric', difficulty: p.dc, kind: p.kind, pass: 'persuadePass', fail: 'persuadeFail' } }));
     }
     const extra = (spec.choices ?? []).map((ch, i) => place(`c${i}`, ch));
+    const answers = (spec.answers ?? []).map((ch, i) => place(`a${i}`, ch));
     const bye: DialogueChoice = { text: spec.bye ?? 'Vale.', end: true };
-    return spec.flow ? [...trade, ...asked, ...extra, ...news, ...haggle, ...persuade, bye] : [...asked, ...news, ...trade, ...haggle, ...persuade, ...extra, bye];
+    return spec.flow ? [...answers, ...trade, ...asked, ...extra, ...news, ...haggle, ...persuade, bye] : [...asked, ...news, ...trade, ...haggle, ...persuade, ...extra, bye];
   };
   const hub = hubChoices();
   // One node serves the greeting and every return to the hub: the effect runs before the text is

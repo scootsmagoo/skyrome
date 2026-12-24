@@ -65,9 +65,11 @@ const apollodorus = person({
     { ask: 'Can’t you have it taken off?', say: 'Where from? There’s a man next to that leg, and he’s got the rope for the next boat. If I take off the leg I lose the whole of the Danube. It’s thirty feet up, nobody’s ever going to see it. …You saw it.', if: (c) => !!c.memory.legs, once: true },
     { ask: 'Did the emperor notice the horse?', say: 'He stood in front of it a long time. I’d had my answer ready since the winter, I’d practised it on my wife. And he said, “That’s a good strong horse.”', if: (c) => !columnEve(c), once: true },
   ],
-  choices: [
+  answers: [
     { text: 'Four.', if: (c) => !c.memory.legs, goto: 'four' },
     { text: 'Five.', if: (c) => !c.memory.legs, goto: 'five' },
+  ],
+  choices: [
     // mq-04 (12 May, the dedication): the door, while the Column is being sealed and guarded.
     {
       text: 'What happened to the Column’s door?',
@@ -146,7 +148,7 @@ const talarius = person({
     { ask: 'And then what?', say: 'They wrote it down! And a widow kissed my hand, and I think I’ve given her a farm, or I’ve taken it off somebody, I don’t know, I was looking for the door.', if: (c) => !!c.memory['_once:t0'], once: true },
     { ask: 'Couldn’t you just give it back?', say: 'I was going to, I was on my way! Only they’ve asked me back for the nineteenth. It’s a will, there are four brothers. I’ve lain awake, and I’ve thought about all four of them, and I’m not sure it’s “no”.', if: (c) => !!c.memory['_once:t1'], once: true, effects: (c) => c.setFlag('toga-sat', true) },
   ],
-  choices: [{ text: '(Throw the bones. 1 as.)', if: (c) => c.denarii() >= AS, goto: 'throw', effects: (c) => { if (c.pay(AS)) { const n = Number(c.memory.throws ?? 0); c.memory.throws = n + 1; if (n % THROWS.length === 2) c.receive(3 * AS); } } }],
+  answers: [{ text: '(Throw the bones. 1 as.)', if: (c) => c.denarii() >= AS, goto: 'throw', effects: (c) => { if (c.pay(AS)) { const n = Number(c.memory.throws ?? 0); c.memory.throws = n + 1; if (n % THROWS.length === 2) c.receive(3 * AS); } } }],
   nodes: { throw: { text: (c) => THROWS[(Number(c.memory.throws ?? 1) - 1) % THROWS.length] } },
   bye: 'Goodbye.',
 });

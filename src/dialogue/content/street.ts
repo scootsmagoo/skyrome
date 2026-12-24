@@ -203,10 +203,10 @@ const latinus = person({
   topics: [
     { ask: 'What’s the husband?', say: 'He comes home, and he finds a man’s shoe under his bed! It’s my masterpiece! And since the Nones he looks, and there’s nothing there, and they say to me, “Oh, Latinus, it’s so sad now!”', if: (c) => c.flag('latinus-shoe') !== 'returned', once: true },
   ],
+  answers: [{ text: 'Is this it?', if: (c) => c.flag('latinus-shoe') === 'bought', goto: 'shoe' }],
   choices: [
     { text: '(Throw him an as.)', if: (c) => c.denarii() >= AS, goto: 'husband', effects: (c) => { c.pay(AS); c.changeDisposition(4); } },
     { text: 'Can you do the emperor?', once: true, goto: 'trajan' },
-    { text: 'Is this it?', if: (c) => c.flag('latinus-shoe') === 'bought', goto: 'shoe' },
   ],
   nodes: {
     husband: sees((c) =>

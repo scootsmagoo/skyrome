@@ -461,7 +461,7 @@ const celer = person({
     }
     return rotate(c, '_again', ['“Two bronze lamps, one awning, one boar.” …We haven’t got a boar. Have we? Who’s written “boar”? What does a boar eat?', 'If it’s about the barley, I know about the barley. It’s four sacks a day, and nobody likes it, and it’s me who has to sign for it.', 'Are you today’s, or are you yesterday’s? Only yesterday’s have been paid for.']);
   },
-  choices: [
+  answers: [
     { text: 'To the Silver Pig.', if: (c) => !c.flag('ludus-send-to'), goto: 'send', effects: (c) => c.setFlag('ludus-send-to', 'pig') },
     { text: 'To my mother.', if: (c) => !c.flag('ludus-send-to'), goto: 'send', effects: (c) => c.setFlag('ludus-send-to', 'mother') },
     { text: 'I’m not going to die.', if: (c) => !c.flag('ludus-send-to'), goto: 'send', effects: (c) => c.setFlag('ludus-send-to', 'nowhere') },
