@@ -230,6 +230,8 @@ async function run(dist, round, query) {
       try {
         pid = pageProcess(mark) ?? pid;
         if (pid) samples.push({ t: (Date.now() - t0) / 1000, phase, ...split(pid) });
+        // (a loop that never ends took 64 GB of the machine once: no phone would live to see 8)
+        if (pid && samples.at(-1).page > 8192) { errors.push('RUNAWAY: past 8 GB, stopped'); stop = true; await browser.close().catch(() => {}); }
       } catch { /* the process went between two reads */ }
       await new Promise((f) => setTimeout(f, 250));
     }
