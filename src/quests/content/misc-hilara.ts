@@ -42,7 +42,7 @@ const NEAR = 150;
 type Mode = 'pack' | 'follow';
 
 interface DogRt {
-  body: { root: THREE.Group; animate(dt: number, speed: number): void; dispose(): void };
+  body: { root: THREE.Group; dispose(): void };
   hilara: boolean;
   tx: number;
   tz: number;
@@ -154,15 +154,9 @@ class Pack implements System {
       this.busy = false;
       if (this.built || !g_scene(this.game)) return;
       const make = (hilara: boolean, i: number) => {
-        const body = new Quadruped('dog');
-        const s = hilara ? 1.6 : 0.95 + 0.1 * (i % 3);
-        body.root.scale.setScalar(s);
-        if (hilara) {
-          const bulla = new THREE.Mesh(BULLA_GEO(), BULLA_MAT());
-          bulla.position.set(0, 0.5, 0.31);
-          bulla.castShadow = false;
-          body.root.add(bulla);
-        }
+        const size = hilara ? 1.5 : 0.95 + 0.1 * (i % 3);
+        const body = new Quadruped('dog', { size, coat: hilara ? 1 : [0, 2, 3][i % 3] });
+        if (hilara) putBulla(body, size);
         const a = this.rnd() * Math.PI * 2;
         const r = hilara && !onlyHilara ? 2 : 1 + this.rnd() * 5;
         // On ground the nav grid calls walkable (the yard is a tight lane between walls).
@@ -285,7 +279,6 @@ class Pack implements System {
         }
       }
     }
-    d.body.animate(dt, speed);
   }
 
   /** Plan the walk to the player (about once a second; a failing search waits longer). */
@@ -339,7 +332,11 @@ const g_scene = (game: Game) => !!game.scene;
 
 let bullaGeo: THREE.SphereGeometry | null = null;
 let bullaMat: THREE.MeshStandardMaterial | null = null;
+let strapGeo: THREE.TorusGeometry | null = null;
+let strapMat: THREE.MeshStandardMaterial | null = null;
 const BULLA_GEO = () => (bullaGeo ??= new THREE.SphereGeometry(0.03, 8, 6));
+const STRAP_GEO = () => (strapGeo ??= new THREE.TorusGeometry(0.05, 0.005, 5, 18));
+const STRAP_MAT = () => (strapMat ??= new THREE.MeshStandardMaterial({ color: '#4a2c1a', roughness: 0.8 }));
 const BULLA_MAT = () => (bullaMat ??= new THREE.MeshStandardMaterial({ color: '#c8a23a', metalness: 0.8, roughness: 0.35 }));
 
 let pack: Pack | null = null;
@@ -374,6 +371,18 @@ function setup(q: QuestContext) {
   const mode: Mode = q.stage === 'follow' ? 'follow' : 'pack';
   const p = ensurePack(q.game);
   if (mode === 'follow') p.tempt();
+}
+
+/** Her bronze bulla, on a strap round her neck. */
+export function putBulla(body: { neck: THREE.Object3D }, size: number) {
+  const bulla = new THREE.Mesh(BULLA_GEO(), BULLA_MAT());
+  bulla.scale.setScalar(size);
+  const strap = new THREE.Mesh(STRAP_GEO(), STRAP_MAT());
+  strap.position.set(0, 0.053 * size, -0.05 * size);
+  strap.rotation.x = -0.8;
+  strap.scale.set(size * 0.95, size * 1.22, size * 1.6);
+  bulla.castShadow = strap.castShadow = false;
+  body.neck.add(bulla, strap);
 }
 
 export default defineQuest({

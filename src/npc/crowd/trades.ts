@@ -237,7 +237,7 @@ export const TRADES: readonly StationDef[] = [
       { role: 'citizen-woman', out: 1.5, side: -1.2, loop: 'stand', face: 'in', prop: 'basket' },
     ],
     dressing: [
-      { kind: 'mill', out: 3.6, side: -3.2 },
+      { kind: 'mill', out: 2.6, side: -4.4 }, // room for the donkey to go round between the wall and the stall
       { kind: 'oven', out: 4.6, side: 2.6, turn: Math.PI },
       { kind: 'stall-food', out: 2.0, side: -1.4 },
     ],

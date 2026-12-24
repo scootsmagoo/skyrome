@@ -1,15 +1,12 @@
 /**
- * Lofted animals and figures for the river district: oxen and cows for the cattle market (live,
- * in vertex-coloured hides), the bronze bull from Aegina, and the bronze Hercules of the Ara
- * Maxima. Same method as the classical kit's statues (src/arch/classical/statues.ts): smooth
+ * Lofted figures for the river district: the bronze bull from Aegina and the bronze Hercules of the Ara
+ * Maxima. (The market's live cattle are src/npc/animals, through ../livestock.ts.) Same method as the classical kit's statues (src/arch/classical/statues.ts): smooth
  * elliptical sections swept along spines and limbs, so silhouettes read as animals and cast
  * bronze rather than stacked blobs.
  *
  * Frames: origin on the ground under the body, facing −z, 1:1 metres.
  *  - `bovine(pose, opts)` returns `Part`s (geometry + a role: hide, horn, hoof, muzzle, switch).
  *  - `emitBronze()` merges parts into a MeshBuilder with one material (statues).
- *  - `HideMesh` collects live animals of one landmark into ONE vertex-coloured mesh (one draw call,
- *    one shared material for every landmark): white, grey, red, dun and piebald hides.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -271,108 +268,4 @@ export function hercules(hi = true): THREE.BufferGeometry[] {
 /** Merge statue geometry into a MeshBuilder with one material, through `at` (scale included). */
 export function emitBronze(b: MeshBuilder, parts: (THREE.BufferGeometry | Part)[], mat: MaterialId, at: THREE.Matrix4) {
   for (const p of parts) b.add('geometry' in p ? p.geometry : p, mat, at);
-}
-
-// ------------------------------------------------------------------ live hides
-
-export type Hide = 'white' | 'grey' | 'red' | 'dun' | 'piebald' | 'black';
-
-const HIDE: Record<Hide, number> = {
-  white: 0xcdc6b8,
-  grey: 0x989288,
-  red: 0x8a4a2a,
-  dun: 0xb48a5a,
-  piebald: 0xd6d0c4,
-  black: 0x2c2724,
-};
-
-let hideMaterial: THREE.MeshStandardMaterial | null = null;
-
-/** The one shared material of every hide mesh (vertex colours, matte). */
-export function hideMat(): THREE.MeshStandardMaterial {
-  hideMaterial ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, name: 'river-hide' });
-  return hideMaterial;
-}
-
-function hash3(x: number, y: number, z: number): number {
-  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-/** Smooth 3D value noise in [0, 1). */
-function noise3(x: number, y: number, z: number): number {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  const xf = x - xi, yf = y - yi, zf = z - zi;
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
-  let r = 0;
-  for (let dz = 0; dz < 2; dz++)
-    for (let dy = 0; dy < 2; dy++)
-      for (let dx = 0; dx < 2; dx++) r += hash3(xi + dx, yi + dy, zi + dz) * (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
-  return r;
-}
-
-/**
- * Live animals of one landmark merged into one vertex-coloured mesh. Add each animal with its
- * matrix (landmark-local) and hide; `build()` returns the mesh (or null if empty).
- */
-export class HideMesh {
-  private geos: THREE.BufferGeometry[] = [];
-
-  add(parts: Part[], at: THREE.Matrix4, hide: Hide, rng: Rng) {
-    const base = new THREE.Color(HIDE[hide]);
-    const patch = new THREE.Color(rng.chance(0.5) ? 0x5a3420 : 0x2e2824);
-    const dark = new THREE.Color(0x2a2420);
-    const horn = new THREE.Color(0xd9ccb0);
-    const seed = rng.range(0, 100);
-    // Slight per-animal tint so a herd is not uniform.
-    const tint = rng.range(0.92, 1.05);
-    const c = new THREE.Color();
-    const p = new THREE.Vector3();
-    for (const part of parts) {
-      const g = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
-      g.deleteAttribute('uv');
-      const pos = g.getAttribute('position') as THREE.BufferAttribute;
-      const col = new Float32Array(pos.count * 3);
-      for (let i = 0; i < pos.count; i++) {
-        p.fromBufferAttribute(pos, i);
-        if (part.role === 'horn') c.copy(horn).lerp(dark, Math.min(1, Math.max(0, (Math.abs(p.x) - 0.24) * 6)));
-        else if (part.role === 'hoof' || part.role === 'switch') c.copy(dark);
-        else if (part.role === 'muzzle') c.copy(hide === 'red' || hide === 'dun' ? new THREE.Color(0x4a3428) : dark);
-        else {
-          c.copy(base).multiplyScalar(tint);
-          if (hide === 'piebald' && noise3(p.x * 2.6 + seed, p.y * 2.6, p.z * 2.6) > 0.56) c.copy(patch);
-          // White and grey oxen darken on the neck, shoulders and lower legs (Maremmana type).
-          if (hide === 'white' || hide === 'grey') {
-            const sh = Math.max(0, 1 - Math.abs(p.z + 0.75) * 2.2) * Math.max(0, (p.y - 0.8) * 2);
-            c.lerp(new THREE.Color(0x77726a), Math.min(0.45, sh * 0.5 + Math.max(0, 0.35 - p.y) * 1.2));
-          } else c.lerp(dark, Math.max(0, 0.3 - p.y) * 1.5);
-          // Darker underneath (soft occlusion).
-          c.multiplyScalar(0.8 + 0.2 * Math.min(1, Math.max(0, (p.y - 0.55) * 2)));
-        }
-        col[i * 3] = c.r;
-        col[i * 3 + 1] = c.g;
-        col[i * 3 + 2] = c.b;
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      g.applyMatrix4(at);
-      this.geos.push(g);
-    }
-  }
-
-  get isEmpty() {
-    return this.geos.length === 0;
-  }
-
-  build(name: string): THREE.Mesh | null {
-    if (!this.geos.length) return null;
-    const merged = mergeGeometries(this.geos.map((g) => (g.getAttribute('normal') ? g : (g.computeVertexNormals(), g))))!;
-    for (const g of this.geos) g.dispose();
-    this.geos = [];
-    merged.computeBoundingSphere();
-    const m = new THREE.Mesh(merged, hideMat());
-    m.name = name;
-    m.castShadow = true;
-    m.receiveShadow = true;
-    return m;
-  }
 }

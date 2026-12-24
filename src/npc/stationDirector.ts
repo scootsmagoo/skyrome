@@ -391,12 +391,6 @@ export class StationDirector {
         const c = makeParkedCart(Math.abs(seed) % 2 < 1 ? 'marble' : 'amphorae');
         object = c.group;
         half = { x: 0.75, y: 0.75, z: 1.6 };
-        let ph = Math.abs(seed);
-        animate = (dt) => {
-          ph += dt;
-          // The mule shifts its weight and flicks its tail now and then.
-          c.mule.animate(dt, Math.max(0, Math.sin(ph * 0.4)) * 0.15);
-        };
         lamp = { at: c.lamp, req: { intensity: 4, distance: 7, flicker: 0.3, night: true, glow: 0.2 } };
         break;
       }
