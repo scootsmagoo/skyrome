@@ -147,6 +147,10 @@ export interface TargetPerception {
   strung?: number;
   /** Seconds the target still needs to recover from the swing it has just made. */
   open?: number;
+  /** …and that swing met nothing. */
+  missed?: boolean;
+  /** Knocked off balance just now (staggered). */
+  reeling?: boolean;
 }
 
 export interface Perception {
@@ -158,6 +162,8 @@ export interface Perception {
   night?: boolean;
   /** The friend whose turn it is with the same target. */
   partner?: { x: number; z: number } | null;
+  /** Nobody else is on the same target. */
+  alone?: boolean;
   /** The difficulty, in three bands (the easy ones: foes read less and never go round behind). */
   level?: 'tiro' | 'normalis' | 'difficilis';
 }
@@ -185,8 +191,10 @@ export interface Intent {
   guard: boolean;
   /** Try a timed parry now (elites, champions, bosses). */
   parry: boolean;
-  /** 'bash': a shield fighter's umbo strike against a target who keeps swinging. */
-  attack: 'light' | 'power' | 'feint' | 'bash' | null;
+  /** 'bash': a shield fighter's umbo strike against a target who keeps swinging; 'shove': anybody's, with hand and shoulder. */
+  attack: 'light' | 'power' | 'feint' | 'bash' | 'shove' | null;
+  /** He has seen it coming: light blows don't put him off this attack. */
+  steady: boolean;
   /** Hop this way (unit) and this far, out of a blow. */
   hop: { x: number; z: number; d: number } | null;
   /** Boss actions: 'net', 'sandKick'. */
@@ -203,5 +211,5 @@ export interface Intent {
 }
 
 export function emptyIntent(): Intent {
-  return { move: { x: 0, z: 0 }, face: null, goal: null, guard: false, parry: false, attack: null, hop: null, special: null, shout: false, yield: false, flee: false };
+  return { move: { x: 0, z: 0 }, face: null, goal: null, guard: false, parry: false, attack: null, steady: false, hop: null, special: null, shout: false, yield: false, flee: false };
 }
