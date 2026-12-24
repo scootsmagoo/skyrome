@@ -228,7 +228,7 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
   4 m; never over a landmark, water or a built block); the street run into is laid first and wins, the other one tucks its
   edge under it (`tuckStart` / `tuckEnd`), and a vicus lets its kerb down there. The mouth is paved in the road's own stone.
 - **Steps.** `trimSteepStreets` cuts a street where a cart could not go. Where the ground is right for stairs (no steeper than
-  0.64, up to 32 m, level across) and the blocks left it open, `planCity` lays a flight between the two pieces
+  0.64, up to 32 m, level across) and the blocks left it open, `planCity` lays a flight between the two pieces, on the higher of its two sides
   (`plan.stats.streetFlights`), as a street of its own at the end of the list so that no block moves.
 - **Aprons.** The edge of a paved street's sidewalk, of a lane, and of every plaza / junction /
   ground-cover surface runs out to the ground in a *walkable* slope (0.9 m, 0.6 m, and the plaza's
@@ -257,7 +257,8 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
 
 - **No idle ground.** `planCommons` takes every stretch of `SCRAP` / `STEEP` over 150 m² that opens on a street. Level ground is let
   in plots square to the street (a kitchen garden, a timber yard, fullers' lines, a stonecutter, a pen, a pergola, a builder's store,
-  carts, an orchard, a ruin, sunk jars, a well, fuel); no use twice within 170 m while another fits. Slopes get dry-stone terraces
+  carts, an orchard, a ruin, sunk jars, a well, fuel); no use twice within 170 m while another fits. What a landmark's builder has paved outside its footprint is not open ground: `landmarkPaving.ts` (GENERATED,
+  `node scripts/audit/landmark-paving.mjs` after a landmark changes). Slopes get dry-stone terraces
   with vines and greens along the contour, or rock and scrub (always on the flanks of the Palatine and the Capitoline). People's
   ways from the street to each plot are trodden, the rest is weeds: `worn` goes into `townGround`, nothing is laid. The story's
   squares and the landmarks' outworks (`plan.kept`) and the Forum's view (`QUIET`) get no objects. All of it is `detail`: gone at 110 m.
