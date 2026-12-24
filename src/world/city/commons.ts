@@ -174,6 +174,13 @@ export function planCommons(plan: CityPlan): Commons {
     }
     if (!quiet) dressSlope(plan, cells, grade, trod, rng, out, ground);
   });
+  // The story's squares and the landmarks' own ground: nothing is put there, but it is not swept earth from wall to wall
+  // either. Trodden in patches and along the streets, weeds in the rest and along the foot of what stands on it.
+  if (kept) for (const i of kept) {
+    if (g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP) continue;
+    const way = N4.some((k) => WAY.has(g.cls[i + k])), foot = N8.some((k) => g.cls[i + k] === K.FREE || g.cls[i + k] === K.LANDMARK);
+    out.worn.set(i, way ? 0.94 : 0.78 + 0.22 * Math.min(1, Math.max(0, (fbm2(X(i) * 0.11, Z(i) * 0.11, 8) - 0.34) / 0.26)) - (foot ? 0.1 : 0));
+  }
   return out;
 }
 
