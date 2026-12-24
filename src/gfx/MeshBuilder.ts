@@ -17,12 +17,15 @@ import { mergeVertices } from './weld';
 import { Layer } from '../core/Physics';
 import { getMaterial } from './materials';
 import type { MaterialId } from './materialIds';
+import { installFastGeometry } from './fastGeometry';
 import { transformedPart } from './meshPart';
 import { boxProjectUVs, roofProjectUVs } from './uv';
 import { UV_AUDIT, uvAuditRecord } from './uvstretch';
 import { separateCoplanar } from './coplanar';
 import { AUDIT, auditRecordBuild, currentAuditSource } from '../dev/audit/geomAudit';
 import { SurfaceIndex, standingHeight } from './surfaceIndex';
+
+installFastGeometry();
 
 export type ColliderSpec =
   | { kind: 'box'; center: THREE.Vector3; half: THREE.Vector3; rotation?: THREE.Quaternion }
@@ -152,6 +155,21 @@ export function weldLater(root: THREE.Object3D): number {
   return n;
 }
 
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const unitBoxAt = (unitBox.getAttribute('position').array as Float32Array).slice();
+/** `new BoxGeometry(w, h, d)`, the same one every time at another size (`add` copies what it is given): half the houses are boxes. */
+function sizedBox(w: number, h: number, d: number): THREE.BufferGeometry {
+  const a = unitBox.getAttribute('position').array as Float32Array;
+  for (let i = 0; i < a.length; i += 3) {
+    a[i] = unitBoxAt[i] * w;
+    a[i + 1] = unitBoxAt[i + 1] * h;
+    a[i + 2] = unitBoxAt[i + 2] * d;
+  }
+  unitBox.boundingBox = null;
+  unitBox.boundingSphere = null;
+  return unitBox;
+}
+
 export class MeshBuilder {
   private parts = new Map<string, THREE.BufferGeometry[]>();
   private shadow = new Map<string, boolean>();
@@ -217,7 +235,7 @@ export class MeshBuilder {
 
   /** Axis-aligned box (before `matrix`) with optional matching collider. */
   box(material: MaterialId | THREE.Material, w: number, h: number, d: number, matrix?: THREE.Matrix4, opts: AddOptions & { collide?: boolean } = {}): this {
-    this.add(new THREE.BoxGeometry(w, h, d), material, matrix, opts);
+    this.add(sizedBox(w, h, d), material, matrix, opts);
     if (opts.collide) {
       const m = matrix ?? new THREE.Matrix4();
       m.decompose(tmpPos, tmpQuat, tmpScale);
