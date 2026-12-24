@@ -544,9 +544,9 @@ function placeRufus(q: QuestContext) {
   rufusOut = stage(q.game, RUFUS, p, Math.PI / 2, 'stand');
 }
 
-/** He waits by the curator's table until somebody clears him. */
+/** He waits by the curator's table, mornings, until somebody clears him. */
 function standRufus(q: QuestContext) {
-  const near = distanceTo(q.game, post('st-minucia-frumentatio', 1.5, -2.4)) < 80;
+  const near = doling(q.game) && distanceTo(q.game, post('st-minucia-frumentatio', 1.5, -2.4)) < 80;
   if (near && (!rufusOut || !body(q.game, RUFUS))) placeRufus(q);
   else if (!near && rufusOut) {
     rufusOut = false;
