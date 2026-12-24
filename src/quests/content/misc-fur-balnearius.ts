@@ -268,7 +268,7 @@ function pegs(q: QuestContext, d: { x: number; z: number; heading: number }) {
 function watchDoor(q: QuestContext, dt: number) {
   const g = q.game;
   const d = deskPoint(g);
-  if (!d || !bathing(g) || g.dialogue?.active || distanceTo(g, d) > 48) {
+  if (!d || !bathing(g) || g.dialogue?.active || distanceTo(g, d) > 80) {
     quiet = 0;
     return;
   }
