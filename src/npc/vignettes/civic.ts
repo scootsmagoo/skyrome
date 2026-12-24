@@ -47,7 +47,7 @@ export const sacrifice: VignetteDef = {
     const priest = recruit(ctx, plan.x, plan.z, 40, (n) => n.role?.id === 'priest', 'priest');
     const popa = priest && recruit(ctx, plan.x, plan.z, 30, (n) => n.role?.id === 'porter' || n.role?.id === 'artisan', 'artisan');
     if (!priest || !popa) return;
-    popa.name = 'Victimarius';
+    popa.name = 'Attendant';
     // Priest behind the altar facing the temple; assistant at his side.
     yield* walkAll(ctx, [
       [priest, plan.x - fx * 1.1, plan.z - fz * 1.1, 1.0],
@@ -56,7 +56,7 @@ export const sacrifice: VignetteDef = {
     stand(priest, 'pray', plan.face);
     stand(popa, 'stand', faceTo(popa, plan.x, plan.z));
     flame.visible = true;
-    ctx.say(priest, 'Favete linguis! Keep holy silence!');
+    ctx.say(priest, 'Quiet, please. Not a word now, till it’s done.');
     const crowd = onlookers(ctx, plan.x, plan.z, 22, 6, (n) => n !== priest && n !== popa);
     const ring = arc(plan.x - fx * 1.1, plan.z - fz * 1.1, plan.face, 4.2, crowd.length, 1.9);
     crowd.forEach((c, i) => c.brain?.scriptGo(ring[i].x, ring[i].z, 1.2));
@@ -68,7 +68,7 @@ export const sacrifice: VignetteDef = {
       priest,
       plan.data?.lares
         ? 'Lares of the crossroads, accept this cake and this wine, and keep the street safe from the restless dead.'
-        : 'Iuppiter Optime Maxime, accept this wine and this incense, and be kind to the city of Rome.',
+        : 'Jupiter, best and greatest, take this wine and this incense, and be kind to the city.',
     );
     yield 5;
     stand(popa, 'work', faceTo(popa, plan.x, plan.z));
@@ -76,7 +76,7 @@ export const sacrifice: VignetteDef = {
     stand(popa, 'stand', faceTo(popa, plan.x, plan.z));
     priest.humanoid.play('interact');
     yield 3;
-    ctx.say(crowd[0] ?? popa, ctx.rng.pick(['The flame burns clear. A good omen.', 'Litatum est. The gods accept.', 'Did you see the smoke rise straight? Good.']));
+    ctx.say(crowd[0] ?? popa, ctx.rng.pick(['It’s gone straight up, the smoke. That’s good.', 'Is that it? Can we talk?', 'It took it. Did you see? It took it straight away.']));
     yield 5;
     for (const c of crowd) ctx.release(c);
     stand(priest, 'stand', plan.face + Math.PI);
@@ -122,10 +122,10 @@ export const procession: VignetteDef = {
     }
     lead.brain?.scriptGo(plan.x, plan.z, 1.05);
     yield () => !!lead.brain?.arrived || Math.hypot(lead.position.x - plan.x, lead.position.z - plan.z) < 8;
-    if (clients[0]) ctx.say(clients[0], ctx.rng.pick(['Make way! Make way for the senator!', 'Way there! Way for Gaius Calpurnius!', 'Stand aside, citizens!']));
+    if (clients[0]) ctx.say(clients[0], ctx.rng.pick(['Make way! Make way for the senator!', 'Way there! Way for Gaius Calpurnius!', 'Mind your backs, please! Mind your backs!']));
     const gawker = ctx.free(lead.position.x, lead.position.z, 12, (n) => !!n.role?.gawks)[0];
     yield* walk(ctx, lead, to.x, to.z, 1.05, 40);
-    if (gawker) ctx.say(gawker, ctx.rng.pick(['Another senator. Another dozen hangers-on.', 'Wonder what he wants from the Senate today.']));
+    if (gawker) ctx.say(gawker, ctx.rng.pick(['Who’s that?', 'That’s the one with the fish ponds. I think it is.', 'Did he wave? Was that at us?']));
     // Then they go on their way (the clients keep following him).
     yield 1;
   },
@@ -134,11 +134,11 @@ export const procession: VignetteDef = {
 // ---------------------------------------------------------------- crier at the Rostra
 
 const ANNOUNCEMENTS = [
-  'Hear me, Quirites! By order of the aediles: no carts in the streets between sunrise and the tenth hour!',
-  'Hear me! Games at the Ludus Magnus — twelve pairs, with venationes, on the coming market day!',
-  'Lost, from the shop of Verus: a bronze pot! Sixty-five sesterces to whoever brings it back!',
-  'Hear me, Quirites! The grain ships from Alexandria have reached Puteoli. The dole is assured!',
-  'Hear me! Caesar\'s new forum stands open — his column will be dedicated with games and largesse!',
+  'Hear, Romans! By order of the aediles, no carts in the streets from sunrise to the tenth hour!',
+  'Hear! Games on the next market day! Twelve pairs, and beasts in the morning!',
+  'Lost, from the shop of Verus, one bronze pot! Sixty-five sesterces to whoever brings it back!',
+  'Hear, Romans! The grain ships are in at Puteoli! There will be bread!',
+  'Hear, Romans! There will be games for the Column! The days will be posted when they are known!',
 ];
 
 export const crier: VignetteDef = {
@@ -173,7 +173,7 @@ export const crier: VignetteDef = {
     ctx.say(praeco, lines[1]);
     yield 5.5;
     for (let i = 0; i < listeners.length; i++) if (i % 2 === 0) stand(listeners[i], 'cheer', faceTo(listeners[i], plan.x, plan.z));
-    if (listeners[0]) ctx.say(listeners[0], ctx.rng.pick(['Io! Io!', 'About time!', 'Games! Did you hear that?']));
+    if (listeners[0]) ctx.say(listeners[0], ctx.rng.pick(['What did he say?', 'About time!', 'Is that this market day, or the one after?']));
     yield 4;
     for (const l of listeners) ctx.release(l);
     yield 2;
@@ -213,8 +213,8 @@ export const dice: VignetteDef = {
       yield 1.2;
       if (round === 1) {
         stand(thrower, 'cheer', null);
-        ctx.say(thrower, 'Venus! The throw of Venus! Pay up!');
-      } else ctx.say(thrower, ctx.rng.pick(['The dog again! Curse these bones.', 'Senio. Not bad, not good.', 'Your throw. And no loaded tali this time.']));
+        ctx.say(thrower, 'Venus! All four different! Pay up!');
+      } else ctx.say(thrower, ctx.rng.pick(['All ones. Again.', 'It’s your throw. …It is, I’ve just been.', 'That one’s leaning. That doesn’t count, it’s leaning.']));
       yield 3.5;
       stand(thrower, 'sitGround', null);
     }
@@ -222,7 +222,7 @@ export const dice: VignetteDef = {
     const dento = namedNear(ctx, 'npc-dento', plan.x, plan.z, 45);
     const law = dento ?? ctx.free(plan.x, plan.z, 30, (n) => !!n.role?.guard)[0];
     if (law) {
-      ctx.say(players[0], dento ? 'Dento! The aediles\' man! Hide the bones!' : 'Quick, the cohort! Hide the bones!');
+      ctx.say(players[0], dento ? 'It’s Dento! Put them away! Sit on them!' : 'Soldier! Put them away!');
       yield 0.8;
       for (const p of players) {
         const dx = p.position.x - law.position.x;

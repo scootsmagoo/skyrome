@@ -19,13 +19,13 @@ export const drunk: VignetteDef = {
   *run(ctx, plan) {
     const d = recruit(ctx, plan.x, plan.z, 30, (n) => n.role?.id === 'reveler', 'reveler');
     if (!d) return;
-    d.name = 'Drunkard';
+    d.name = 'Drunk';
     yield* walk(ctx, d, plan.x, plan.z, 0.9, 25);
     stand(d, 'drunk', faceTo(d, ctx.player.x, ctx.player.z));
-    ctx.say(d, ctx.rng.pick(['Bene sit tibi! Bene sit… everyone!', 'Hic! To the Greens! To the… which one was it?', 'One more cup. Just one. The innkeeper said so.']));
+    ctx.say(d, ctx.rng.pick(['Good night! Good night, everybody! …Good night, dog.', 'Up the Greens! Up the… what are we?', 'I only had the one. I had it a lot of times.']));
     yield 4;
     if (Math.hypot(ctx.player.x - d.position.x, ctx.player.z - d.position.z) < 9) {
-      ctx.say(d, 'You! Where are you from? Whose sour wine and beans are you full of?');
+      ctx.say(d, 'You! I know you. …No. Who are you?');
       yield 3.5;
     }
     // Wander off in a zig-zag.
@@ -35,7 +35,7 @@ export const drunk: VignetteDef = {
       stand(d, 'drunk', null);
       yield 1.5 + ctx.rng.next() * 2;
     }
-    ctx.say(d, 'Manes exite paterni! Ghosts of my fathers, out! …Is that how it goes?');
+    ctx.say(d, 'This isn’t my street. …Who’s moved my street?');
     yield 3;
   },
 };
@@ -94,9 +94,9 @@ export const vigilesRound: VignetteDef = {
     yield* walk(ctx, v, spot.x, spot.z, 1.3, 25);
     stand(v, 'guard', faceTo(v, ctx.player.x, ctx.player.z));
     const near = Math.hypot(ctx.player.x - v.position.x, ctx.player.z - v.position.z) < 12;
-    ctx.say(v, near ? ctx.rng.pick(['Who goes there? Show your face.', 'Late to be out, citizen. Keep to the lit streets.']) : ctx.rng.pick(['Smoke? No — someone\'s supper.', 'All quiet. Fourth watch soon.']));
+    ctx.say(v, near ? ctx.rng.pick(['Who’s that? Come into the light.', 'You’re late out. Keep to where the lamps are.']) : ctx.rng.pick(['Is that smoke? No. It’s supper.', 'Fourth watch soon.']));
     yield 4;
-    ctx.say(v, 'Mind your lamps tonight — no fires!');
+    ctx.say(v, 'Lamps out before you sleep!');
     yield 3;
   },
 };

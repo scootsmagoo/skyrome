@@ -130,7 +130,7 @@ export const DISTRICT_BARKS: Record<DistrictId, BarkLine[]> = {
     day('Hold your nose till the corner.'),
     day('Oil! Good oil, down from Ostia this morning!'),
     day('Cows coming through! Keep the child in!'),
-    day('They’re short of hands at the quay. It’s eight sesterces till dark.'),
+    day('They’re short of hands at the quay. It’s a denarius till dark.'),
     night('Let’s not go that way.'),
     night('Bar it. And the top one.'),
   ],
