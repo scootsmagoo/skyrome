@@ -19,9 +19,11 @@ describe('the whole city', () => {
     expect(built.filter((b) => !inHome(b.centroid[0], b.centroid[1])).length).toBeGreaterThan(300);
   });
 
-  it('lays every street: the cell under its middle has work', () => {
+  it('lays every paved street: the cell under its middle has work', () => {
     const work = streetWork(plan, H, area, 128);
+    // (An alley is trodden earth, the terrain's own.)
     const bare = plan.streets.filter((s) => {
+      if (s.kind === 'alley') return false;
       const p = s.points[Math.floor(s.points.length / 2)];
       return !work.cells.get(cellKey(p[0], p[1], 128))?.items.length;
     });
