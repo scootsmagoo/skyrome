@@ -42,6 +42,8 @@ export interface GuideTarget {
 const v = new THREE.Vector3();
 /** Room kept clear at the screen edges (px): the compass on top, the bars and the minimap below. */
 const BOX: MarkerBox = { left: 46, right: 46, top: 74, bottom: 110 };
+/** On an upright phone: between the columns of touch buttons, under the tracker, over the stick. */
+const BOX_UPRIGHT: MarkerBox = { left: 78, right: 82, top: 190, bottom: 240 };
 
 export class QuestGuide {
   readonly marker: HTMLElement;
@@ -100,7 +102,7 @@ export class QuestGuide {
     // behind you mirrored straight ahead (markerMath.ts has the story).
     v.set(target.x, target.y + lift, target.z).applyMatrix4(cam.matrixWorldInverse);
     const pm = cam.projectionMatrix.elements;
-    const at = placeMarker(this.place, v.x, v.y, v.z, pm[0], pm[5], pm[8], pm[9], viewW, viewH, BOX);
+    const at = placeMarker(this.place, v.x, v.y, v.z, pm[0], pm[5], pm[8], pm[9], viewW, viewH, viewH > viewW * 1.2 ? BOX_UPRIGHT : BOX);
     setClass(this.marker, 'is-edge', at.edge);
     // On the edge the chevron turns to point the way (a target behind points left or right).
     const angle = Math.round(at.angle);

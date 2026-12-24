@@ -90,7 +90,9 @@ const npcs: NpcDef[] = [
     schedule: [
       { from: at('v3', 0.5), at: 'insula-tuccii', activity: 'work' }, // after the rite: gathers the beans
       { from: at('v4'), at: 'compitum-velabri', activity: 'sitGround' }, // feeds her grandchildren
-      { from: at('h1'), at: 'insula-tuccii', activity: 'work' },
+      // By day about his errands: the two of them in his doorway hide him from the street.
+      { from: at('h1'), at: 'lacus-velabri', activity: 'work' },
+      { from: at('h7'), at: 'pistrinum-velabri', activity: 'talk' },
       { from: at('v1'), at: 'insula-tuccii', activity: 'sleep' },
     ],
     dialogue: 'npc-fabae',

@@ -151,3 +151,17 @@ export function makeLeanTo(): THREE.Mesh {
     part(new THREE.SphereGeometry(0.13, 9, 6).scale(1, 0.9, 1), 0x3a2f28, 1.45, 0.16, 0.7),
   ]);
 }
+
+let bronze: THREE.MeshStandardMaterial | null = null;
+
+/** A bronze pot with two handles, `r` metres across the belly's half: Helpis's, for banging, and a very much larger one. */
+export function makePot(r: number, shine: boolean): THREE.Mesh {
+  const c = shine ? 0xd9974a : 0x7a5a38;
+  const prof: [number, number][] = [[0, 0], [0.45, 0.02], [0.82, 0.25], [1, 0.62], [0.97, 0.95], [0.78, 1.28], [0.7, 1.4], [0.86, 1.55], [0.82, 1.56], [0.66, 1.42], [0.72, 1.2], [0.9, 0.9], [0.92, 0.6], [0.7, 0.2], [0, 0.08]];
+  const m = solid([
+    part(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x * r, y * r)), 20), c),
+    ...[1, -1].map((s) => part(new THREE.TorusGeometry(r * 0.26, r * 0.055, 5, 12), shine ? 0xb87a38 : 0x5d432a, s * r * 1.02, r * 1.12, 0)),
+  ]);
+  if (shine) m.material = bronze ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.85, side: THREE.DoubleSide });
+  return m;
+}

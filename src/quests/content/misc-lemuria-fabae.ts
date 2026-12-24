@@ -108,7 +108,7 @@ let owner: Game | null = null;
 let ticker: (() => void) | null = null;
 let rite: Sequence | null = null;
 let tail: Tail | null = null;
-let gather: { walker: Walker; heap: number; busy: number; off: () => void } | null = null;
+let gather: { walker: Walker; heap: number; busy: number; look: number; off: () => void } | null = null;
 let wait = 0;
 let out = new Set<string>();
 let trail: { id: string; at: Point }[] = [];
@@ -161,6 +161,12 @@ function tidy(q: QuestContext) {
 
 function attend(q: QuestContext) {
   if (ticker && owner === q.game) return;
+  // Another game (a load makes none, a test does): nothing of the last one is about here.
+  if (owner !== q.game) {
+    rite = tail = gather = inBed = null;
+    ghosting = false;
+    trail = [];
+  }
   owner = q.game;
   wait = 0;
   let t = 0;
@@ -269,11 +275,12 @@ function comesDown(q: QuestContext) {
   lamp(g, true);
   const off = stealthOf(g).watch({
     npcId: THALLUSA,
-    scale: 0.8,
+    // Alone in the dark with other people's beans, she looks up at everything.
+    scale: () => (distanceTo(g, body(g, THALLUSA)?.position ?? null) < 6 ? 5 : 2),
     onSuspicious: () => say(g, 'Somebody', 'Who’s that? …It’s nobody.', 2.4),
     onNoticed: () => ghost(q),
   });
-  gather = { walker: new Walker(g, THALLUSA), heap: num(q.vars.picked) ?? 0, busy: -1, off };
+  gather = { walker: new Walker(g, THALLUSA), heap: num(q.vars.picked) ?? 0, busy: -1, look: 0, off };
   gather.walker.go(heapAt(g, line, gather.heap), 1.1, 0.7);
 }
 
@@ -284,6 +291,12 @@ function picking(q: QuestContext, dt: number) {
   const n = it.walker.npc;
   if (g.dialogue?.active) return;
   if (!n) return lostHer(q);
+  if (it.look > 0) {
+    // Up again, and a look round before the next: towards whoever is near enough to feel there.
+    it.look -= dt;
+    if (it.look <= 0) it.walker.go(heapAt(g, way(g), it.heap), 1.1, 0.7);
+    return;
+  }
   if (it.busy >= 0) {
     it.busy -= dt;
     if (it.busy > 0) return;
@@ -298,7 +311,10 @@ function picking(q: QuestContext, dt: number) {
       gather = null;
       return setsOff(q);
     }
-    it.walker.go(heapAt(g, way(g), it.heap), 1.1, 0.7);
+    const me = g.player.position;
+    const near = distanceTo(g, n.position) < 12;
+    it.look = 1.7;
+    it.walker.stand('stand', near ? Math.atan2(me.x - n.position.x, me.z - n.position.z) : n.heading + 2.4);
     return;
   }
   if (!it.walker.there) {
@@ -325,6 +341,8 @@ function setsOff(q: QuestContext) {
   const stops = ['pistrinum-velabri', 'lacus-velabri', SHRINE].map((id) => spotOf(g, id)).filter((p): p is Point => !!p).map((p) => walkable(g, p, 6));
   const leg = Math.min(stops.length - 1, num(q.vars.leg) ?? 0);
   q.vars.leg = leg;
+  // She has what she came for: from here it is "where", not "who".
+  if (!q.isObjectiveDone('see')) q.completeObjective('see');
   if (!body(g, THALLUSA)) {
     const from = leg > 0 ? stops[leg - 1] : walkable(g, spotOf(g, HOUSE)!, 6);
     stage(g, THALLUSA, from, 0, 'stand');

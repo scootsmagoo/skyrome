@@ -4,8 +4,10 @@
  *
  *   start     go to the Marii's house in the Velabrum                                   → family
  *   family    tell Helpis, Festus' mother; she asks you to stay for the rite            → rite
- *   rite      wait for midnight at the house; bang the pot for them; a figure in Festus' cloak → clues
+ *   rite      wait for midnight at the house; bang the pot for them; a figure in Festus' cloak runs, and
+ *             the player goes after him with the pot (src/content/twin-chase.ts)          → clues
  *   clues     two of three: the beans gathered up, the missing cloak, ink on the doorpost → gemellus
+ *             (caught, or seen going in at Tryphon's: nothing left to find out)
  *   gemellus  find Gemellus in Tryphon's back room on the Vicus Tuscus; get the key       → warn
  *   warn      the message read: warn Gratus at the strongrooms                            → done
  *   done      Gratus thinks it is the Column (Act I continues with mq-04)
@@ -21,6 +23,7 @@ import * as THREE from 'three';
 import type { Game } from '../../core/Game';
 import { hint, holdPose, isLemuriaMidnight, placeExamine, release, removeExamine, runner, say } from '../../content/director';
 import { giveItem, hasItem } from '../../content/questkit';
+import { bangAtTwin, dropPot, holdPot, startTwin, stopTwin, twinDistance, twinGoesIn, twinRunning, type ChaseEnd } from '../../content/twin-chase';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'mq-03-lemuria';
@@ -60,6 +63,7 @@ const pots = new WeakMap<Game, () => void>();
 const eye = new THREE.Vector3();
 
 function takePot(g: Game) {
+  dropPot();
   pots.get(g)?.();
   pots.delete(g);
 }
@@ -72,6 +76,7 @@ function givePot(g: Game) {
   takePot(g);
   const inter = g.interactions;
   if (!inter?.add) return;
+  holdPot(g);
   let resting = false;
   const off = inter.add({
     id: 'content:mq03-pot',
@@ -83,7 +88,8 @@ function givePot(g: Game) {
     },
     verb: () => 'Bang',
     label: () => 'The pot',
-    enabled: () => !resting,
+    // (within reach of him, the hand is for the cloak)
+    enabled: () => !resting && twinDistance(g) > 3.4,
     interact: (gg: Game) => {
       if (resting) return;
       resting = true;
@@ -102,6 +108,7 @@ const STREET: [string, string][] = [
 ];
 
 function bang(q: QuestContext) {
+  if (q.stage === 'rite' && twinRunning(q.game)) return void bangAtTwin(q.game);
   if (q.stage !== 'rite' || !q.vars.riteStarted || q.vars.figure) return;
   const n = Number(q.vars.bangs ?? 0) + 1;
   q.vars.bangs = n;
@@ -112,25 +119,53 @@ function bang(q: QuestContext) {
 }
 
 /**
- * A figure in Festus' brown cloak at the end of the street, gone at once; then the rite is over.
- * HOOK (quests lane, the chase): the player is standing here with the pot in their hands, and this is
- * the moment he runs. A chase would start in place of `runner`, and complete 'wait' when it ends.
+ * A figure in Festus' brown cloak at the end of the street. He sees the player looking, and runs; the
+ * player is standing there with the pot in their hands. Without a street he is simply gone.
  */
 function figure(q: QuestContext) {
   if (q.vars.figure || q.stage !== 'rite') return;
   q.vars.figure = true;
   const nth = rites.get(q.game);
   const on = () => q.stage === 'rite' && rites.get(q.game) === nth;
-  takePot(q.game);
   say(q.game, 'Fuscus', 'Go on. Go on, get out!', 5);
+  const home = () => {
+    release(q.game, 'npc-marius-fuscus');
+    release(q.game, 'npc-helpis');
+  };
+  if (startTwin(q.game, (how) => on() && ranOff(q, how))) {
+    q.notify('There is a man in a brown cloak at the end of the street. He sees you looking, and runs.');
+    q.reveal('chase');
+    q.completeObjective('wait');
+    run(() => on() && home(), 8);
+    return;
+  }
+  takePot(q.game);
   runner(q.game, 'grassator', 'insula-mariorum', 'taberna-tryphonis', { id: 'mq03-figure', npc: 'npc-gemellus', name: 'A figure in a brown cloak' }, { x: 9, z: 3 }, 8);
   q.notify('There is a man in a brown cloak at the end of the street. He sees you looking, and runs.');
   run(() => {
     if (!on()) return;
-    release(q.game, 'npc-marius-fuscus');
-    release(q.game, 'npc-helpis');
+    home();
     q.completeObjective('wait');
+    q.completeObjective('chase');
   }, 8);
+}
+
+/** The end of the chase, one way or another. */
+function ranOff(q: QuestContext, how: ChaseEnd) {
+  const g = q.game;
+  q.vars.chase = how;
+  if (how === 'caught' && g.dialogue?.start('npc-gemellus', { dialogueId: 'mq03-caught' })) return;
+  chaseOver(q);
+}
+
+function chaseOver(q: QuestContext) {
+  const how = q.vars.chase;
+  twinGoesIn(q.game);
+  if (how === 'door') q.notify('He has gone in at the bookshop by the statue, round the back.');
+  else if (how === 'away') q.notify('He’s gone. Half the Velabrum is at its windows, looking at you and the pot.');
+  q.completeObjective('chase');
+  // Caught, or seen to his door: there is nothing left to find out at the house.
+  if (how !== 'away' && q.stage === 'clues') q.progress('clues', 2);
 }
 
 /**
@@ -194,7 +229,7 @@ export default defineQuest({
     },
     rite: {
       journal: 'Helpis knows. At midnight her husband, Fuscus, clears the dead out of the house, as people do on this night. She asked me to stop for it. After that she will think about where Gemellus could be. Fuscus was out the back.',
-      objectives: [{ id: 'wait', text: 'Stay at the house for the midnight rite (press T to wait)', target: { kind: 'location', id: 'insula-mariorum' } }],
+      objectives: [{ id: 'wait', text: 'Stay at the house for the midnight rite (press T to wait)', target: { kind: 'location', id: 'insula-mariorum' } }, { id: 'chase', text: 'Go after the man in the brown cloak', hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } }],
       onEnter: (q) => {
         q.vars.riteStarted = false;
         if (isLemuriaMidnight(q.game)) tryRite(q);
@@ -248,6 +283,9 @@ export default defineQuest({
       tryRite(q);
     },
     'time:hour': (q) => tryRite(q),
+    'dialogue:ended': (q, e) => {
+      if (e.npcId === 'npc-gemellus' && q.stage === 'rite' && q.vars.chase === 'caught') chaseOver(q);
+    },
     'dialogue:node': (q, e) => {
       if (e.dialogueId === 'npc-helpis' && e.nodeId === 'stay') q.completeObjective('tell');
       if (e.dialogueId === 'npc-helpis' && e.nodeId === 'tryphon' && q.stage === 'clues' && !q.vars.tryphon) {
@@ -269,10 +307,15 @@ export default defineQuest({
     },
     'save:loaded': (q) => {
       takePot(q.game);
+      stopTwin();
       if (q.stage === 'clues') placeClues(q);
       // The rite is played by timers, which are not saved (and the wait for midnight autosaves right as it
       // starts): play it again from the top, or the quest stays here for good.
-      if (q.stage === 'rite') {
+      if (q.stage === 'rite' && q.isObjectiveDone('wait')) {
+        // Saved with the chase on: he has got away, and there are the clues.
+        q.vars.chase = 'away';
+        q.completeObjective('chase');
+      } else if (q.stage === 'rite') {
         rites.set(q.game, (rites.get(q.game) ?? 0) + 1);
         q.vars.riteStarted = false;
         tryRite(q);

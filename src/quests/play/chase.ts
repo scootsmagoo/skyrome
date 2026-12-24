@@ -26,6 +26,8 @@ export interface ChaseSpec {
   /** Away: farther than this (m) for three seconds. Default 42. */
   escape?: number;
   beats?: readonly { at: number; run: (npc: Npc) => void }[];
+  /** He is making for point `i` of the route now. */
+  onLeg?: (i: number, npc: Npc) => void;
   onCaught: (npc: Npc) => void;
   onAway: () => void;
   /** He got to the end of his way (he had a reason to go there). Without it he turns back. */
@@ -42,6 +44,7 @@ export class Chase implements Ticked {
   private gone = 0;
   private stuck = 0;
   private idle = 0;
+  private held = 0;
   private walker: Walker;
   private off: (() => void)[] = [];
   active = true;
@@ -100,6 +103,20 @@ export class Chase implements Ticked {
     if (!keep) this.walker.stop();
   }
 
+  /** He stops where he is for `s` seconds (a mule, a fright), facing `face`; then he runs on. */
+  hold(s: number, face: number | null = null) {
+    if (!this.active) return;
+    this.held = Math.max(this.held, s);
+    this.walker.stand('stand', face);
+  }
+
+  /** How far off he is (m). */
+  get distance(): number {
+    const n = this.walker.npc;
+    const p = this.game.player?.position;
+    return n && p ? Math.hypot(n.position.x - p.x, n.position.z - p.z) : Infinity;
+  }
+
   private caught() {
     const n = this.walker.npc;
     if (!this.active || !n) return;
@@ -138,12 +155,17 @@ export class Chase implements Ticked {
     if (this.spec.grab && this.t >= (this.spec.start ?? 0) && d <= this.spec.grab) return this.caught();
     this.far = d > (this.spec.escape ?? 42) ? this.far + dt : 0;
     if (this.far > 3) return this.away();
+    if (this.held > 0) {
+      if ((this.held -= dt) > 0) return;
+      this.go();
+    }
     this.walker.pace(this.spec.pace(this.t));
     if (this.walker.there) {
       if (this.i < this.spec.route.length - 1) {
         this.i++;
         this.go();
         this.stuck = 0;
+        this.spec.onLeg?.(this.i, n);
       } else if (this.spec.onEnd) {
         this.stop(true);
         this.spec.onEnd();
