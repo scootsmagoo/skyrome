@@ -245,7 +245,8 @@
   }
   const items = () => [...game.interactions.items].filter((i) => (!i.enabled || i.enabled()) && i.position().y > -1000);
   const find = (re) => items().filter((i) => re.test(i.id)).sort((a, b) => flat(a.position()) - flat(b.position()))[0] ?? null;
-  const nearestItem = (v, r) => (v ? (items().filter((i) => Math.hypot(i.position().x - v.x, i.position().z - v.z) < r)[0] ?? null) : null);
+  // (a door, not the man who stands before it)
+  const nearestItem = (v, r) => (v ? (items().filter((i) => !/^npc:/.test(i.id) && Math.hypot(i.position().x - v.x, i.position().z - v.z) < r)[0] ?? null) : null);
 
   let aim = { id: '', since: 0, pressed: 0, n: 0 };
   /** Look at it until its prompt is up, then press Use. */
@@ -514,7 +515,7 @@
       goUse(/mq05-board/);
     }],
     // -------------------------------------------------------------- Chapter 6
-    ['6 the lead', () => completed(Q5) && !running(Q6) && !completed(Q6), () => goTalk('npc-pudens')],
+    ['6 the lead', () => !O.seven && completed(Q5) && !running(Q6) && !completed(Q6), () => goTalk('npc-pudens')],
     ['6 the keeper', () => S(Q6) === 'lead' || (S(Q6) === 'names' && !F('mq06-porter')), () => (day() ? goTalk('npc-horrearius') : waitTill(8))],
     ['6 the sacks', () => F('mq06-porter') === 'hired', () => {
       const n = Number(V(Q6).sacksIn ?? 0);
@@ -544,7 +545,7 @@
     ['6 his chest', () => S(Q6) === 'report' && !V(Q6).papers && !!find(/mq06-chest/), () => void goUse(/mq06-chest/)],
     ['6 the report', () => S(Q6) === 'report', () => (day() ? goTalk('npc-pudens') : waitTill(8))],
     // -------------------------------------------------------------- Chapter 7
-    ['7 the lead', () => completed(Q6) && !running(Q7) && !completed(Q7), () => (day() ? goTalk('npc-pudens') : waitTill(8))],
+    ['7 the lead', () => (O.seven || completed(Q6)) && !running(Q7) && !completed(Q7), () => (day() ? goTalk('npc-pudens') : waitTill(8))],
     ['7 Malchus', () => S(Q7) === 'lead' || (S(Q7) === 'names' && (!F('mq07-pepper-cheap') || !F('mq07-chaldaean-named'))), () => (day() ? goTalk('npc-malchus') : waitTill(8))],
     ['7 the sack', () => S(Q7) === 'names' && !proven('mercator-piperis'), () => (day() ? void (goUse(/mq07-sack/) || goPlace({ kind: 'location', id: 'interior:piperataria-bay:sacks' })) : waitTill(8))],
     ['7 the astrologer', () => S(Q7) === 'names' && !proven('asclepiodotus') && !has('quest-genitura-caesaris') && !has('quest-tabula-siderum'), () => {

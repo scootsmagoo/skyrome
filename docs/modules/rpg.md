@@ -221,7 +221,9 @@ A save file is `{ format, saveVersion, generatorVersion, worldSeed, gameTime, me
 (`saveNew`, `manualSlots`), 3 rotating autosaves, 1 quicksave (input actions `quickSave` /
 `quickLoad`). Saving is blocked in combat, in dialogue and while falling (`addBlocker` adds more).
 Autosaves fire on quest stages (at most every 120 s, deferred until saving is allowed), every 10
-real minutes, and on `save:request` (emit it for sleep/wait and interior changes). An autosave
+real minutes, and on `save:request` (emit it for sleep/wait and interior changes). A quest that sends the
+player across the city to a fight asks for one at the door (`saveBefore`, `src/quests/play/save.ts`: Avitus's
+counting-room, the cave of Mithras). An autosave
 picks its slot, saves and advances the rotation in one queued operation. Storage is IndexedDB with
 a localStorage fallback, every access in try/catch, and `navigator.storage.persist()` is requested.
 An IndexedDB write counts only when its transaction commits, so a quota abort falls back. The
