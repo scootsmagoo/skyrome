@@ -582,6 +582,9 @@ export class CombatCore {
     const len = Math.hypot(dx, dz) || 1;
     const x = dx / len;
     const z = dz / len;
+    // Not into a wall, nor off a landing: cornered, he has to stand.
+    const p = c.position;
+    if (this.env.nav?.blocked(p.x, p.z, p.x + x * distance, p.z + z * distance, p.y, c.body.radius)) return false;
     c.action = { kind: 'dodge', start: now, end: now + H.move + H.settle, resolved: true, dx: x, dz: z };
     const v = distance / H.move;
     c.motion = { vx: x * v, vz: z * v, until: now + H.move, accel: 60 };

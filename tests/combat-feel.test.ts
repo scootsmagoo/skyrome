@@ -303,3 +303,17 @@ describe('the riposte', () => {
     expect(r.p.action?.kind).toBe('bash');
   });
 });
+
+describe('a knife-man with his back to a wall', () => {
+  it('has nowhere to hop to', () => {
+    const env = fakeEnv();
+    const core = makeCore(env);
+    const c = addNpc(core, 'knife', combatProfileFor('thug', { kit: 0 }), { x: 0, z: 0, ai: false });
+    let wall = true;
+    env.nav = { blocked: (_ax, _az, _bx, bz) => wall && bz > 1 };
+    expect(core.hop(c, 0, 1)).toBe(false);
+    expect(c.action).toBeNull();
+    wall = false;
+    expect(core.hop(c, 0, 1)).toBe(true);
+  });
+});
