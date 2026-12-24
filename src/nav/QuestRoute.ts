@@ -78,7 +78,7 @@ export class QuestRoute implements System {
   along = 0;
   /** Where the player is (null = outside, else the cell id), as of the last check. */
   place: string | null = null;
-  readonly stats = { plans: 0, failures: 0, lastMs: 0, maxMs: 0, gridReplans: 0, stallReplans: 0, linkReplans: 0, cuts: 0 };
+  readonly stats = { plans: 0, failures: 0, lastMs: 0, maxMs: 0, gridReplans: 0, stallReplans: 0, linkReplans: 0, doorReplans: 0, cuts: 0 };
 
   /** Street routes wanted (else doors only). */
   private full = true;
@@ -223,6 +223,13 @@ export class QuestRoute implements System {
     }
     if (grid && this.clock - this.lastLinkCheck >= ROUTE.linkCheck) {
       this.lastLinkCheck = this.clock;
+      if (this.doorMoved()) {
+        // A named room's door is hung on the wall behind its place when the player is near enough for the wall to
+        // stand: until then the route ends at the place, and the door may be a house further along.
+        this.stats.doorReplans++;
+        this.plan(p, place, false);
+        return;
+      }
       if (this.linkNowBlocked(grid)) {
         // The city's colliders came in round a link ahead: the grid now finds it blocked (drawn round, or cut).
         this.stats.linkReplans++;
@@ -245,6 +252,15 @@ export class QuestRoute implements System {
       this.stats.stallReplans++;
       this.plan(p, place, false);
     }
+  }
+
+  /** Is the door the first leg ends at somewhere else than when it was planned? */
+  private doorMoved(): boolean {
+    const leg = this.legs[0];
+    if (!leg?.door?.startsWith('into:') || !leg.line.n) return false;
+    const at = this.doors().find((d) => d.id === leg.door)?.at;
+    const n = leg.line.n - 1;
+    return !!at && Math.hypot(at.x - leg.line.x(n), at.z - leg.line.z(n)) > 0.7;
   }
 
   /** Can the next `ROUTE.ahead` m of the line be walked, as far as the grid knows? */

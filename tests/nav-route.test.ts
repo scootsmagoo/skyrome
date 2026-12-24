@@ -481,7 +481,8 @@ describe('QuestRoute (replanning and back-off)', () => {
 
   it('leads to a room whose street door is hung on its front: the way in is the way out, backwards', () => {
     const { game } = fakeGame(gridGraph(10, 10));
-    const room = { id: 'shop', doors: [{ id: 'shop:out', from: 'shop', at: { x: 0, y: 0, z: 1 }, to: { interior: null, position: () => ({ x: 100, y: 0, z: 101 }) } }] };
+    const door = { x: 100, y: 0, z: 101 };
+    const room = { id: 'shop', doors: [{ id: 'shop:out', from: 'shop', at: { x: 0, y: 0, z: 1 }, to: { interior: null, position: () => door } }] };
     (game as unknown as { interiors: unknown }).interiors = {
       current: () => null,
       cellAt: () => null,
@@ -495,6 +496,15 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(r.legs.map((l) => [l.cell, l.door])).toEqual([[null, 'into:shop'], ['shop', null]]);
     expect(r.legs[0].line.x(r.legs[0].line.n - 1)).toBeCloseTo(100);
     expect(r.legs[0].line.z(r.legs[0].line.n - 1)).toBeCloseTo(101);
+    // The door is hung when the player is near enough for its wall to stand: the route's end goes to it.
+    const grid: GridLike = { ready: () => true, lineWalkable: () => true, findPath: () => null };
+    (game as unknown as { population: unknown }).population = { grid };
+    door.x = 104;
+    run(r, 1.5);
+    expect(r.stats.doorReplans).toBe(1);
+    expect(r.legs[0].line.x(r.legs[0].line.n - 1)).toBeCloseTo(104);
+    run(r, 5);
+    expect(r.stats.doorReplans).toBe(1);
   });
 
   it('works out only the doors while every route display is off', () => {
