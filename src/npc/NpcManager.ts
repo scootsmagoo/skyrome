@@ -28,6 +28,7 @@ import { ALL_LAYERS, groups, Layer, RAPIER } from '../core/Physics';
 import { Rng } from '../core/Rng';
 import * as atlas from '../data/atlas';
 import { toGame } from '../world/coords';
+import { bridgeFloor } from '../world/bridges';
 import { dateOfOrdinal, festivalsOn } from '../game/calendar';
 import { NavGrid } from '../ai/life/navgrid';
 import { NavService } from '../ai/life/nav';
@@ -308,6 +309,7 @@ export class NpcManager implements System {
     this.sampler = new PhysicsCellSampler(game.physics, {
       refHeight: (x, z) => (game.heightmap ? game.heightmap.heightAt(x, z) : null),
       fallbackY: 0,
+      deck: (x, z) => (game.bridges ? bridgeFloor(game.bridges.values(), x, z) : null),
     });
     this.grid = new NavGrid(this.sampler, { radius: opts.navRadius ?? 80 });
     this.nav = new NavService(this.grid, () => this.streets());
