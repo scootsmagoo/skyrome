@@ -13,7 +13,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-euhodus',
     name: 'Tiberius Claudius Euhodus',
-    title: 'Arms dealer (Sacra Via)',
+    title: 'Arms dealer',
     home: 'taberna-armorum',
     schedule: [
       { from: at('h1'), at: 'taberna-armorum', activity: 'work' },
@@ -45,7 +45,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#9c4a3a' }],
       footwear: 'calcei',
     },
-    barks: ['Iron from Noricum, steel from Bilbilis, prices from heaven.', 'Parthia! Every recruit needs a sword, and every sword needs me.', 'Repairs while you wait. Waiting is extra.', 'No segmentata. I don’t sell army plate. Officially.'],
+    barks: ['Swords! Belts! Something for the wife!', 'Mind that pile!', 'You, with the arms! Come and try one!', 'It’s only the handle that’s loose.'],
     tags: ['vendor:armorum-negotiator', 'dignitas:libertus', 'coniuratio-masked'],
   },
   {
@@ -76,13 +76,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#cc9a35' }, { kind: 'apron', color: '#e2dac6' }],
       footwear: 'soleae',
     },
-    barks: ['Chickpeas, hot.', 'Bucco. Two asses. I can see you.', 'An as for the wine, two for the better.', 'Who’s had the big ladle?', 'You’re sitting there and you’re not eating.'],
+    barks: ['Hot chickpeas, my lovelies! Come and sit!', 'Bucco. Two asses. I can see you.', 'An as for the wine, two for the better.', 'Who’s had the big ladle?', 'You with the lovely shoulders! You’re sitting there and you’re not eating!'],
     tags: ['vendor:popina', 'plebs', 'dignitas:libertus'],
   },
   {
     id: 'npc-philetus',
     name: 'Marcus Pomponius Philetus',
-    title: 'Aedituus of the Temple of Castor',
+    title: 'Keeper of Castor’s temple',
     home: 'temple-castor-pollux:front',
     schedule: [
       { from: at('h1'), at: 'temple-castor-pollux:front', activity: 'work' }, // opens the doors (on the Lemuria: stands at the shut doors)
@@ -102,13 +102,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }],
       footwear: 'soleae',
     },
-    barks: ['The Lemures walk tonight. The god’s doors stay shut. Come back tomorrow.', 'Twins, both divine, both horsemen, both patient. Unlike my visitors.', 'An offering for the Dioscuri? A cake will do. A coin will do better.', 'The strongrooms? Down the side, under the podium. They’re not the god’s; they’re the bankers’.'],
+    barks: ['Morning! Mind the step, it’s wet!', 'Who’s walked on that? I only did that this minute!', 'Whose cake is this?', 'Out! …It’s that pigeon.'],
     tags: ['vendor:aedituus', 'pious', 'dignitas:libertus'],
   },
   {
     id: 'npc-demetrius',
     name: 'Demetrius of Tralles',
-    title: 'Physician (Basilica Paulli)',
+    title: 'Doctor',
     home: 'tabernae-aemiliae',
     schedule: [
       { from: at('h2'), at: 'tabernae-aemiliae', activity: 'work' },
@@ -125,13 +125,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#f2eee4' }, { kind: 'palla', color: '#a5916c' }],
       footwear: 'soleae',
     },
-    barks: ['Wine for the wound, honey for the scar, and two denarii for me.', 'Archigenes charges a senator’s fee. I charge a baker’s. Choose.'],
+    barks: ['“Patient, shouting. Outside.” Next!', 'Keep it up. Higher than your head.', 'Somebody hold his feet.'],
     tags: ['vendor:medicus', 'greek'],
   },
   {
     id: 'npc-tryphon',
     name: 'Tryphon',
-    title: 'Barber (Basilica Paulli)',
+    title: 'Barber',
     home: 'tabernae-aemiliae',
     schedule: [
       { from: at('h1'), at: 'tabernae-aemiliae', activity: 'work' },
@@ -147,7 +147,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'apron', color: '#cfc4ad' }],
       footwear: 'soleae',
     },
-    barks: ['A shave, citizen? You look like a mourner, or a philosopher, or worse, a Greek.', 'Sit still. My razor is fast and my tongue is faster.', 'They say the emperor shaves himself. They say a lot of things.'],
+    barks: ['Sit still!', 'It’s only a little one!', 'Shave! Haircut! Next!', 'Has anybody seen a bit of ear? …I’m only joking.'],
     tags: ['vendor:tonsor', 'plebs', 'dignitas:libertus'],
   },
   {
@@ -170,17 +170,17 @@ const npcs: NpcDef[] = [
       footwear: 'calcei',
     },
     barks: [
-      'Hear, Quirites! A bronze pot has walked out of a shop in the Vicus Tuscus. Sixty-five sesterces for its return, more for the thief!',
-      'Tomorrow, the gods willing, Caesar dedicates his column. The Forum will be closed to carts from the fourth hour.',
-      'Lost: a Molossian bitch answering to Hilara. She answers to nothing. Reward.',
-      'The Lemures walk tonight! The temples are shut! The taverns are not!',
+      'LOST, A DOG! A BIG ONE! SHE WON’T COME TO HILARA!',
+      'NO CARTS IN THE FORUM BY DAY! …Not you, madam.',
+      'FOUND, A BRONZE POT! WHOEVER TOOK IT CAN HAVE THE LID!',
+      'FRESH EELS AT THE RIVER! I’M PAID TO SAY THAT!',
     ],
     tags: ['plebs', 'praeco', 'dignitas:civis'],
   },
   {
     id: 'npc-zethus',
     name: 'Marcus Lucretius Zethus',
-    title: 'Vicomagister of the Vicus Tuscus',
+    title: 'Minister of the street’s altar',
     home: 'compitum-vici-tusci',
     schedule: [
       { from: at('h1'), at: 'compitum-vici-tusci', activity: 'pray' },
@@ -200,7 +200,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'toga', color: '#efe8d8', trim: '#5b1f3b' }],
       footwear: 'calcei',
     },
-    barks: ['The Lares see the whole street. Behave as if they do.', 'A pinch of incense costs an as. Bad luck costs more.', 'We renewed our altar this January, when Celsus was consul again. Look, it’s carved.'],
+    barks: ['Don’t put your shopping on the altar.', 'Good feast day! …It is one.', 'Who’s moved the Lares’ cup?'],
     tags: ['plebs', 'pious', 'dignitas:libertus'],
   },
   {
@@ -223,13 +223,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#e2dac6' }, { kind: 'apron', color: '#cfc4ad' }],
       footwear: 'barefoot',
     },
-    barks: ['Liba! Honey cakes for the gods and for you!', 'One for Castor, one for Pollux, one for your stomach.', 'Shut for the dead today, but the gods still eat tomorrow.'],
+    barks: ['Honey cakes! Two asses!', 'Hot! Mind your fingers!', 'Not off the step. Off me!'],
     tags: ['vendor:pistor', 'servus'],
   },
   {
     id: 'npc-cerinthus',
     name: 'Cerinthus',
-    title: 'Fuller of the Velabrum',
+    title: 'Fuller',
     home: 'fullonica-velabri',
     schedule: [
       { from: at('h1'), at: 'fullonica-velabri', activity: 'work' },
@@ -246,14 +246,14 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#cfc4ad' }, { kind: 'apron', color: '#8e8a80' }],
       footwear: 'barefoot',
     },
-    barks: ['Bring me your stains. I’ve a vat for everything, and you don’t want to know what’s in it.', 'Minerva’s my goddess. Urine’s my trade.', 'Non olet, said the deified Vespasian. He never smelled my yard.'],
+    barks: ['Don’t bring it to me with the soap still in!', 'Whose are these? There’s a fish hook in them.', 'Keep treading! …Lift your knees!'],
     tags: ['vendor:fullo', 'plebs', 'dignitas:libertus'],
   },
   // ---- the city's other trades (their quests are v0.2; they stand in their places in v0.1)
   {
     id: 'npc-zenon',
     name: 'Zenon of Seleucia',
-    title: 'Astrologer (mathematicus)',
+    title: 'Astrologer',
     home: 'astrologi-circi',
     schedule: [
       { from: at('v3'), at: 'astrologi-circi', activity: 'sleep' },
@@ -271,13 +271,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#4f6e6a' }, { kind: 'lacerna', color: '#2d3a5a' }],
       footwear: 'soleae',
     },
-    barks: ['Your nativity, citizen? Saturn in the eighth. Terrible. Ten denarii and I’ll fix it.', 'The stars incline; they do not compel. Mostly.', 'Whose stars? Nobody’s. Everybody’s. Don’t ask.'],
+    barks: ['I never said that!', 'Star tables! For decoration!', 'Twelve asses! No promises!'],
     tags: ['vendor:mathematicus', 'dignitas:peregrinus'],
   },
   {
     id: 'npc-arruns',
     name: 'Arruns',
-    title: 'Haruspex of the Circus booths',
+    title: 'Reader of livers',
     home: 'astrologi-circi',
     schedule: [
       { from: at('h2'), at: 'astrologi-circi', activity: 'sit' },
@@ -292,13 +292,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#e2dac6' }, { kind: 'paenula', color: '#5a4632' }],
       footwear: 'calcei', armor: { helmet: { kind: 'leather-cap' } },
     },
-    barks: ['The liver does not lie. Men lie. Livers are honest.', 'Two denarii, and the gods will whisper. Five, and they’ll speak up.', 'Ask the Chaldaean whose stars he sells. Go on, ask him.'],
+    barks: ['Shoo! Get off it!', 'Livers read!', 'It’s fresh! It’s fairly fresh!'],
     tags: ['vendor:haruspex', 'pious', 'dignitas:civis'],
   },
   {
     id: 'npc-philadelphus',
     name: 'Philadelphus',
-    title: 'Baker of the Velabrum',
+    title: 'Baker',
     home: 'pistrinum-velabri',
     schedule: [
       { from: at('v3'), at: 'pistrinum-velabri', activity: 'work' }, // bakers work at night (Martial 12.57)
@@ -316,13 +316,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#e2dac6' }, { kind: 'apron', color: '#efe9dc' }],
       footwear: 'barefoot',
     },
-    barks: ['A hundred modii a day for three years and I’m a citizen. Ninety-one to go today.', 'Bread! Still warm, unlike the city.', 'Donkeys turn the mill, I turn the donkeys.'],
+    barks: ['Bread! Take two!', 'Seventy-one! …Seventy-one or seventy-two.', 'Is that him? Is that the bucket?'],
     tags: ['vendor:pistor', 'plebs', 'dignitas:latinus-iunianus'],
   },
   {
     id: 'npc-fadia',
     name: 'Fadia Musa',
-    title: 'Perfumer of the Vicus Tuscus',
+    title: 'Perfume seller',
     home: 'seplasia-vici-tusci',
     schedule: [
       { from: at('h2'), at: 'seplasia-vici-tusci', activity: 'work' },
@@ -342,13 +342,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#c77b83' }, { kind: 'palla', color: '#6b3a6e' }],
       footwear: 'soleae',
     },
-    barks: ['Nard from India, myrrh from Arabia, honesty from nowhere, sadly.', 'Smell that? That’s money that hasn’t been spent yet.', 'Incense for the gods, perfume for the living, vinegar for the doctors.'],
+    barks: ['Come in, dear, and shut that door.', 'Rose oil! Nard! It’s mostly nard!', 'Who’s been eating onions?'],
     tags: ['vendor:seplasiarius', 'dignitas:libertus'],
   },
   {
     id: 'npc-dama',
     name: 'Lucius Novius Dama',
-    title: 'Innkeeper of the Inn at the Starting Gates',
+    title: 'Innkeeper',
     home: 'caupona-carcerum',
     schedule: [
       { from: at('v3'), at: 'caupona-carcerum', activity: 'sleep' },
@@ -364,13 +364,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#7a6248' }, { kind: 'apron', color: '#cfc4ad' }],
       footwear: 'soleae',
     },
-    barks: ['A bed for four asses, fleas for free.', 'Race days I triple the price and nobody notices.', 'The carter’s been telling that story since dawn. It gets better every cup.'],
+    barks: ['One bed left! It’s half a bed!', 'Boots off on the stairs!', 'Who’s paying for him?'],
     tags: ['vendor:caupona', 'plebs', 'dignitas:libertus'],
   },
   {
     id: 'npc-hermogenes',
     name: 'Hermogenes',
-    title: 'Banker (Basilica Paulli)',
+    title: 'Money-changer',
     home: 'tabernae-aemiliae',
     schedule: [
       { from: at('h2'), at: 'tabernae-aemiliae', activity: 'work' },
@@ -388,13 +388,13 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'toga', color: '#efe8d8' }],
       footwear: 'calcei',
     },
-    barks: ['One in the hundred a month. The law’s limit, and my pleasure.', 'Plated denarii? Not at my table. Bite them yourself.', 'Letters of credit to Brundisium, Antioch, anywhere Caesar goes.'],
+    barks: ['One at a time, please.', 'That’s lead. …That’s lead as well.', 'I need you to sign for that.'],
     tags: ['vendor:argentarius', 'dignitas:civis', 'coniuratio-masked'],
   },
   {
     id: 'npc-tychicus',
     name: 'Tiberius Claudius Tychicus',
-    title: 'Clothier in the Horrea Agrippiana',
+    title: 'Clothes seller',
     home: 'taberna-vestiarii',
     schedule: [
       { from: at('h2'), at: 'taberna-vestiarii', activity: 'work' },
@@ -419,7 +419,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#5e9a8a' }],
       footwear: 'calcei',
     },
-    barks: ['A toga for a citizen, a palla for a lady, a hood for a man with a past.', 'Dyed in Tarentum, cut in Rome, worn by the lucky.', 'We close early on some nights. Don’t ask which.'],
+    barks: ['Would you be so very kind as to keep still?', 'Has anybody seen a grey thread?', 'It will drop, I do assure you. One gives it a day.', 'Please, please don’t sit down in it.'],
     tags: ['vendor:vestiarius', 'dignitas:libertus'],
   },
 ];

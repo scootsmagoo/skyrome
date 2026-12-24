@@ -348,8 +348,8 @@ describe('npc-apollodorus: the door on the morning of 12 May', () => {
     v = pick(w, 'come out');
     expect(v!.nodeId).toBe('door2');
     expect(flag(w, 'mq04-apollodorus-door')).toBe(true);
-    v = w.rpg.dialogue.advance();
-    expect(v!.nodeId).toBe('hub');
+    // The answer keeps his other questions on the table (person(), flow).
+    expect(v!.choices.length).toBeGreaterThan(0);
     expect(v!.choices.map((c) => c.text)).not.toContain('What happened to the Column’s door?');
     close(w);
   });

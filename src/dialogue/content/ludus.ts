@@ -12,6 +12,11 @@
  *   npc-nereus       spared, struck (the missio choice)
  *   npc-hermippus    patched
  *
+ * Small things that carry: what Asiaticus shouts for you (ludus-name, content/ringname.ts), where Celer
+ * sends word if you die (ludus-send-to 'pig' | 'mother' | 'nowhere'; ludus-boy-sent when you lose a bout),
+ * the nine swords (Euhodus, vendors.ts; nine-swords, nine-counted), Pullus's mother and Philadelphus's
+ * oven (pullus-oven 'asked' | 'yes' | 'done'), the cloak the Mouse stole (mus-cloak → cloak-returned).
+ *
  * After lud-01 Asiaticus offers the daily practice bout (job-ludus-lusio, world-life §4.7), and
  * Hermippus' talk carries the life lines of src/life/talk.ts (his mortar, when the CRAFT crew's
  * bench is there).
@@ -22,7 +27,7 @@ import { person } from '../../content/people';
 import { lusioFoe } from '../../life/jobs/lusio';
 import { jobKey } from '../../life/jobs/defineJob';
 import { jobRuntime, lifeChoices } from '../../life/talk';
-import { defineDialogue, type DialogueContext } from '../types';
+import { defineDialogue, type DialogueChoice, type DialogueContext } from '../types';
 
 const LUD = 'lud-01-sacramentum';
 const MQ2 = 'mq-02-tabella';
@@ -44,6 +49,9 @@ const reached = (c: DialogueContext, s: string) => {
 const boutOn = (c: DialogueContext) => Number(questVar(c, LUD, 'bout')) || 0;
 /** Pullus is at drill and the sand is free: the murder can be shown (mq-02). */
 const sandClear = (c: DialogueContext) => !boutOn(c) && (between(hourNow(c), 'h1', 'h6') || between(hourNow(c), 'h8', 'h10'));
+
+/** In drill hours Glaucus is always talking to somebody else as well: the shout, then what he was saying. */
+const drill = (shout: string, say: string, quiet = say) => (c: DialogueContext) => (between(hourNow(c), 'h1', 'h6') ? `${shout} …${say}` : quiet);
 
 // ------------------------------------------------------------------ Glaucus
 
@@ -100,7 +108,7 @@ const glaucus = defineDialogue({
     mqOut: { speaker: 'narrator', text: 'He walks off a little way across the sand, and comes back.', next: 'mqOut2' },
     mqOut2: { text: 'Eleven years I told him about that elbow! I tied it to him! A whole winter he had it tied to his side with a strap, and the day I took the strap off, out it came!', next: 'named' },
     named: {
-      text: 'Dizas. He calls himself the Mouse. He had thirty-one fights with that elbow, and then he stole a cloak out of the sick-room. There was a man under it.',
+      text: 'Dizas. He calls himself the Mouse. Thirty-one fights he had, with that elbow hanging out like washing. Then he stole a cloak out of the sick-room, and there was a man under it.',
       effects: (c) => c.setFlag('clue-mus', true),
       next: 'mq2',
     },
@@ -111,54 +119,67 @@ const glaucus = defineDialogue({
       end: true,
     },
     n0: {
-      text: 'Look at your feet. No, don’t look at them, I’m looking at them. You stand like a baker. What do you want, baker?',
+      text: drill('Don’t move. Stay like that. All of you, look at this! That’s what I mean by the back foot!', 'Thank you. Who taught you to stand? What do you want?', 'Don’t move. …No, leave it there, I want to remember that, I’ll want it in the morning for the new ones. Who taught you to stand? What do you want?'),
       choices: [
         { text: 'To fight on your sand.', goto: 'n1' },
         { text: 'To fight. Does that bother you?', if: female, goto: 'n0f' },
         { text: 'Just looking.', end: true },
       ],
     },
-    n0f: { text: 'Bother me? Domitian had women fighting by torchlight, and the crowd nearly tore the benches out. They’ll love you twice as fast and the matrons will hate you twice as hard. That’s your business. Fighting is mine.', next: 'n1' },
+    n0f: { text: 'Does what bother me? …Oh! No, no. You’ve a better hip for it than any of them, it’s lower, you could build on that. It’s your thumb that bothers me.', next: 'n1' },
     n1: {
-      text: 'Two ways onto my sand. Guest: you fight for a purse, you go home at night, you’re nobody’s. Or the oath: “to be burned, bound, beaten and killed by the sword.” Sworn men get ranks, and a name the crowd knows. And a stain that never washes out.',
+      text: 'As a guest, it’s three fights, you’re paid, and you go home. Or you swear, and then you’re the school’s, and you don’t go home. It’s the same sand, and it’s the same thumb. Take it off the top.',
       choices: [
         { text: 'As a guest.', goto: 'n2' },
         { text: 'Tell me exactly what the oath costs.', goto: 'n3' },
         { text: 'I’ll swear the oath.', goto: 'n4' },
       ],
     },
-    n2: { text: 'Sensible. Guests are paid three denarii a practice bout and they bleed the same. Go and see Successus.', next: 'signedGuest' },
-    signedGuest: { speaker: 'player', text: '(You are on the roll as a paid guest. The armory is at the far end of the courtyard.)', effects: (c) => c.setFlag('ludus-status', 'guest'), end: true },
-    n3: {
-      speaker: 'player',
-      text: 'SACRAMENTVM GLADIATORIVM — Swearing makes you an auctoratus: Infamia +20 at once (it never falls below 10 again), a bar to the equestrian ring while Infamia is above 20, and every public bout adds +2. In return: the Ludus ranks (tiro → rudiarius), the crowd’s recognition, better purses.',
+    n2: { text: 'Three denarii a bout, and more for the last. Successus has the swords. Don’t take the heavy one. Everybody takes the heavy one, and by the second bout they’re holding it up with their chin.', next: 'signedGuest' },
+    signedGuest: { speaker: 'narrator', text: 'He writes “guest” on the roll, and next to it, “feet”.', effects: (c) => c.setFlag('ludus-status', 'guest'), end: true },
+    n3: { text: 'They can burn you, tie you up, beat you, and kill you with a sword. That’s the words. And there’s people who won’t sit at a table with you after. I eat with the horses, mostly. You do get your own hook.', next: 'n3b' },
+    n3b: {
+      speaker: 'narrator',
+      text: 'The oath: Infamia +20 now, and never below 10 again; +2 for every public bout. Above 20, no equestrian’s ring. In return: the ranks of the Ludus, a name the benches know, and better purses.',
       next: 'n1',
     },
     n4: {
-      text: 'Then say it after me, and mean it: uri, vinciri, verberari, ferroque necari.',
+      text: 'Stand up straight for it, then. Heels together. Say it after me. “To be burned, bound, beaten, and killed by the sword.”',
       choices: [
-        { text: '“Uri, vinciri, verberari, ferroque necari.”', goto: 'n5', effects: (c) => void c.game.factions?.join('ludus-magnus') },
-        { text: 'On second thought, as a guest.', goto: 'n2' },
+        { text: '“To be burned, bound, beaten, and killed by the sword.”', goto: 'n5', effects: (c) => void c.game.factions?.join('ludus-magnus') },
+        { text: 'As a guest, I think.', goto: 'n2' },
       ],
     },
-    n5: { text: 'Welcome, tiro. Now you belong to the sand, and the sand belongs to Caesar. Successus will give you wood. Earn iron.', next: 'signedOath' },
-    signedOath: { speaker: 'player', text: '(You have sworn the gladiator’s oath. Infamia stains you for life.)', effects: (c) => c.setFlag('ludus-status', 'auctoratus'), end: true },
+    n5: { text: 'You dropped your shoulder on “killed”. They nearly all do. No, no, it’s done now, you’ve said it, you can’t have it again. It’s only so that you know.', next: 'signedOath' },
+    signedOath: { speaker: 'narrator', text: 'He writes your name on the roll, under forty-one others. Nine of them have a line through.', effects: (c) => c.setFlag('ludus-status', 'auctoratus'), end: true },
     // ---- while the bouts are on
-    g0: { text: 'Successus has your kit. Then Asiaticus has your bout. Go.', end: true },
-    fighting: { text: 'Eyes on him, not on me!', end: true },
+    g0: { text: 'Get a sword off Successus, and tell Asiaticus when you’re ready. And come up off your heels, you’re not waiting for a cart! Up. Up. There. Now stay like that till you’re over there.', end: true },
+    fighting: { text: 'Don’t look at me! Look at him! Not his face, what’s his face going to do to you? His hip! Look at his hip!', end: true },
     // ---- afterwards
     d0: {
-      text: 'Again? Good. Not today. Your arms are lying to you; they say they’re fine.',
+      text: (c) =>
+        rotate(c, '_after', [
+          questVar(c, LUD, 'halfPurse') ? 'You were doing it right, and then you stopped. Why did you stop? It was the back foot, it went to sleep. You’ve got to keep telling it. Come here, I’ll show you.' : 'You did it all wrong, and he fell over, and I’ve been awake about it. It was the back foot. You put it down where nobody would put a foot, so he wasn’t ready. Come here and do it again.',
+          'Show me your hands. …No. Tomorrow. They’re shaking, and you’re standing there hoping I won’t say so. Go and eat something, and sit down to it.',
+          'Is that the same thumb? Give it here. Let it go loose. It wants to lie along the side, like a dog by a fire, and you’ve got it up on the table.',
+        ]),
       choices: [
         { text: 'The man with the curved blade. Who?', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'named' },
         { text: 'Train me.', end: true, effects: (c) => c.openService('train') },
-        { text: 'Farewell.', end: true },
+        { text: 'Goodbye.', end: true },
       ],
     },
   },
 });
 
 // ------------------------------------------------------------------ Successus (kit and arena stock)
+
+const successusAsk: DialogueChoice[] = [
+  { text: 'What do you keep for sale?', if: (c) => completed(c, LUD) || !!c.game.player?.inventory?.count('rudis'), end: true, effects: (c) => c.openService('barter') },
+  { text: 'Euhodus says you signed for nine swords.', if: (c) => c.flag('nine-swords') === 'asked' && !c.flag('nine-counted'), goto: 'nine' },
+  { text: 'His boy sold one on the way here.', if: (c) => c.flag('nine-swords') === 'known', goto: 'eight' },
+  { text: 'Goodbye.', end: true },
+];
 
 const successus = defineDialogue({
   id: 'npc-successus',
@@ -167,27 +188,38 @@ const successus = defineDialogue({
   start: (c) => (stage(c, LUD) === 'kit' ? 'k0' : 'hub'),
   nodes: {
     k0: {
-      text: 'One rudis, one shield, one signature. Bring them back or I’ll know. Which shield: the big curved scutum, or the little thraex parmula?',
+      text: 'Sign there for the sword. That’s number four, it’s got a bite out of it, I know about the bite. There for the shield. And there, to say you’ve signed. Which shield is it?',
       choices: [
         { text: 'The scutum.', goto: 'issueScutum' },
         { text: 'The parmula.', goto: 'issueParmula' },
         { text: 'I’ll bring my own shield.', if: (c) => !!c.game.player?.inventory?.equipped('offHand'), goto: 'issueOwn' },
       ],
     },
-    issueScutum: { text: '(He hands you a scarred wooden sword and a battered shield stamped LVD·MAG. He makes you sign for both.) That scutum has blocked more blows than you’ve thrown. Wood for practice, iron for Caesar.', end: true },
-    issueParmula: { text: '(He hands you a scarred wooden sword and a small square shield with the paint flaked off. He makes you sign for both.) The parmula doesn’t forgive a slow arm. Wood for practice, iron for Caesar.', end: true },
-    issueOwn: { text: 'Your own shield, then. The sword stays mine: real steel is refused at a lusio. Wood, or nothing.', end: true },
+    issueScutum: { text: 'The big one, that’s nineteen, it’s on the back. If it comes back without a nineteen on it, then it isn’t mine, and I don’t want it, and I’ll want nineteen.', end: true },
+    issueParmula: { text: 'The little one, that’s number six. Everybody likes six, till somebody hits them. There’s a dent at the top, that’s old, that’s written down. Don’t you go adding to it.', end: true },
+    issueOwn: { text: 'Your own shield, then, and I’ve never seen it, and it’s not going on one of my hooks. The sword’s mine, though, and it’s wood. You can’t take a sharp one in there.', end: true },
     hub: {
-      text: (c) => rotate(c, '_hub', ['One rudis, one shield, one signature. Bring them back or I’ll know.', 'Wood for practice, iron for Caesar.', 'That scutum has blocked more blows than you’ve thrown.']),
-      choices: [
-        { text: 'What do you keep for sale?', if: (c) => completed(c, LUD) || !!c.game.player?.inventory?.count('rudis'), end: true, effects: (c) => c.openService('barter') },
-        { text: 'Vale.', end: true },
-      ],
+      text: (c) =>
+        c.flag('nine-swords') === 'told'
+          ? rotate(c, '_eight', ['Go on, ask me how many swords. …Eight! Ask me tomorrow as well, if you’re passing.', 'Turn that over. What does it say? …That’s right, that’s one of mine, that’s number four.'])
+          : rotate(c, '_hub', ['Is that one of mine? Turn it over. If it’s mine there’s a number on the back, and a bit of red string.', 'Don’t lean there, please! That’s forty shields on twenty-six hooks, it took me all morning, and it’s only the top one that’s holding them.', 'Wait, let me get to the end, or I’ll have to go back. …Six, seven, eight. Eight. Yes?']),
+      choices: successusAsk,
     },
+    nine: { text: 'I did sign. And I’ve got eight. I’ve counted them every night since April! I count everything, I count the stairs. And that one day I had a tooth, and I just signed.', effects: (c) => c.setFlag('nine-counted', true), choices: successusAsk },
+    eight: { speaker: 'narrator', text: 'He sits down on the shields. It is some time before he says anything.', next: 'eight2' },
+    eight2: { text: 'So it was eight. It was eight the whole time! …I’ve had all the beds out. I’d started on my wife’s spoons.', effects: (c) => { c.setFlag('nine-swords', 'told'); c.changeDisposition(10); }, choices: successusAsk },
   },
 });
 
 // ------------------------------------------------------------------ Asiaticus (the referee)
+
+/** Who it is today, as he tells it (the regulars themselves: src/life/jobs/lusio.ts). */
+const LUSIO_CALLS: Record<string, string> = {
+  'npc-pullus': '“Pullus! In his fifth week!” He’s learned to keep his shield up, and he’s very proud of it, so do me a kindness and don’t go under it straight away.',
+  'npc-auctus': '“Auctus! Eighteen wins!” He asked for you specially. He says he can hear in that ear again, so if you could leave the ear.',
+  'lusio-ursio': '“Ursio! The long spear, and the short knife!” Far off, he’s got you. Close up, he’s got you. There’s a bit in the middle. I’d go and stand in that.',
+  'lusio-callinicus': '“Callinicus! The man with no face!” He can hardly see out of that helmet, so he just keeps walking till he comes to somebody. Don’t call out.',
+};
 
 const asiaticus = defineDialogue({
   id: 'npc-asiaticus',
@@ -208,30 +240,45 @@ const asiaticus = defineDialogue({
   },
   nodes: {
     lusio: {
-      text: (c) => `${lusioFoe(c.game.time?.dayIndex ?? 0).call}, against the guest! Practice arms, and the crowd decides the purse. Show them something worth paying for.`,
+      text: (c) => {
+        const foe = lusioFoe(c.game.time?.dayIndex ?? 0);
+        return LUSIO_CALLS[foe.id] ?? foe.call;
+      },
       choices: [{ text: 'Ready.', goto: 'lusioBegin' }, { text: 'One moment.', end: true }],
     },
-    lusioBegin: { text: 'A horn! Shields up! The sand is hungry!', end: true },
+    lusioBegin: { text: 'Wait for the horn. …That was it. Go on!', end: true },
+    // What does he shout? Whatever he's told (content/ringname.ts).
     ready1: {
-      text: 'Pullus, a boy from Capua, against the guest! Practice arms! Parry with the shield, riposte on the beat, and dodge when you can’t parry. Lock on with X; the crowd likes a man who looks his enemy in the face.',
-      choices: [{ text: 'Ready.', goto: 'begin1' }, { text: 'One moment.', end: true }],
+      text: (c) =>
+        c.flag('ludus-name')
+          ? 'It’s Pullus. He’s new, he’s only on his fourth week. If you see it coming, shield. If it’s too late for the shield, move. And give him a nod first, would you? He likes a nod.'
+          : 'It’s Pullus first. Now, what do I call you? I can’t go out there with nothing. “Pullus! In his fourth week! Against…” You see? I’ve got to have something to land on.',
+      choices: [
+        { text: 'Ready.', goto: 'begin1' },
+        { text: 'Nobody.', if: (c) => !c.flag('ludus-name'), goto: 'callNobody' },
+        { text: 'The Terror of the Appian Way.', if: (c) => !c.flag('ludus-name'), goto: 'callTerror' },
+        { text: 'One moment.', end: true },
+      ],
     },
+    callNobody: { text: '“Pullus! Against Nobody!” …They’ll think I’ve given him the day off. No, no, you said Nobody, I’ll shout Nobody. I’ll do it slowly.', effects: (c) => c.setFlag('ludus-name', 'nobody'), next: 'ready1' },
+    callTerror: { text: 'Oh, that’s good! That’s got some length to it. Which part of the Appian Way?', choices: [{ text: 'From Bovillae to the gate.', goto: 'callTerror2' }, { text: 'All of it.', goto: 'callTerror2' }] },
+    callTerror2: { text: 'I’ll need to breathe in for that. “The Terror of the Appian Way, from Bovillae to…” No. I’ll have some honey first.', effects: (c) => c.setFlag('ludus-name', 'terror'), next: 'ready1' },
     ready2: {
-      text: 'Auctus the thraex! Eighteen wins! He fights low and he hooks round your shield: a block is not a wall. Dodge, circle, and mind the parmula.',
+      text: '“Auctus! Eighteen wins!” He comes in low, and he comes round the side of your shield, so don’t stand behind it feeling safe. And if he doesn’t stop when I say, it’s not rudeness, it’s his ear.',
       choices: [{ text: 'Ready.', goto: 'begin2' }, { text: 'One moment.', end: true }],
     },
     ready3: {
-      text: (c) => `Nereus! Retiarius! Victor of thirty-one! ${female(c) ? 'And the crowd has heard there is a woman on the sand today. ' : ''}Watch the net: when he twirls it, step aside. If it lands, keep your shield up and pull. When he drops to one knee, the sand will be silent. The crowd asks, and you decide.`,
+      text: (c) => `It’s Nereus. When the net goes round, get out sideways. If you’re in it, shield up, and pull. And if he puts a finger up, you stop, right there, whatever they’re shouting.${female(c) ? ' They’ve heard it’s a woman. They’ve brought cushions.' : ''}`,
       choices: [{ text: 'Ready.', goto: 'begin3' }, { text: 'One moment.', end: true }],
     },
-    begin1: { text: 'A horn! Shields up! The sand is hungry!', end: true },
-    begin2: { text: 'A horn! Step apart when I say, not before!', end: true },
-    begin3: { text: 'A horn! Fight!', end: true },
-    calls: { text: 'Step apart! Step apart, I said, or I’ll part you.', end: true },
-    rest: { text: 'The doctor says an hour. I say an hour. Sit, drink water, and try not to look at the net.', end: true },
-    needKit: { text: 'A guest without a rudis on my sand? Successus at the armory, quickly, and bring wood, not iron.', end: true },
+    begin1: { text: 'Wait for the horn. …No, that’s a man selling eels. Wait. …That’s it!', end: true },
+    begin2: { text: 'When I put the stick in, you stop. Both of you. I’m looking at you, Auctus. …Horn!', end: true },
+    begin3: { text: 'Sit down at the front! They can’t see! …Horn.', end: true },
+    calls: { text: 'Apart! When the stick goes in, you stop! Whose tooth is that?', end: true },
+    rest: { text: 'The doctor says an hour. Sit down. …Not there. That’s where people land.', end: true },
+    needKit: { text: 'With what? You’re not bringing that in here, it’s got an edge on it. Successus has wooden ones.', end: true },
     hub: {
-      text: (c) => rotate(c, '_hub', ['Shields up! The sand is hungry!', 'A finger! He raises a finger! Ad digitum!', 'The crowd asks: Mitte! or Iugula? Today, it asks Mitte!']),
+      text: (c) => rotate(c, '_hub', c.flag('ludus-name') === 'nobody' ? ['Nobody! Come in! …You see, it doesn’t work indoors, either.', 'A man asked me who was on next, and I said, “Nobody!” So he picked up his cushion and went home. I ran after him down the street, shouting it.'] : ['I’m resting my voice, they’ve got me on honey and water. What is it?', '“He’s up! He’s on his feet!” …He isn’t, they’ve got him under the arms. But you have to shout it, or they come down to look.', 'Mind the stick! It’s had two eyes out, that stick, and one of them was mine.']),
       choices: [
         {
           text: (c) => {
@@ -244,7 +291,7 @@ const asiaticus = defineDialogue({
           goto: 'lusio',
         },
         { text: 'Teach me to hold a shield.', if: (c) => completed(c, LUD), end: true, effects: (c) => c.openService('train') },
-        { text: 'Vale.', end: true },
+        { text: 'Goodbye.', end: true },
       ],
     },
   },
@@ -259,24 +306,24 @@ const auctus = defineDialogue({
   start: (c) => (reached(c, 'bout3') ? 'a0' : 'b0'),
   nodes: {
     b0: {
-      text: 'After the bout, stranger. I don’t talk to people I haven’t hit.',
+      text: 'I know you. No, don’t tell me. Did I hit you? Was it Capua? …Then I don’t know you. I’m sorry. I mostly know people by where I hit them.',
       choices: [
         { text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), check: { skill: 'rhetoric', difficulty: 25, pass: 'mus', fail: 'b1' } },
-        { text: 'After the bout, then.', end: true },
+        { text: 'All right. Later.', end: true },
       ],
     },
-    b1: { text: 'Hm. After the bout.', end: true },
+    b1: { text: 'I’d have to think about that, and I’ve got a bout. You come and ask me after, if I can hear you.', end: true },
     a0: {
-      text: 'Good bout. You parry like a man who’s been hit a lot. That’s a compliment.',
+      text: (c) => rotate(c, '_a0', ['It’s you! That one on the ear was good, I can still hear it, it’s like a bee. Sit down. Have some of this.', 'Come round this side, would you? It’s that ear. I told my wife about it. She said, “Which ear?” And I said, “What?”']),
       choices: [
         { text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'mus' },
         { text: 'How do I beat Nereus?', goto: 'a1' },
-        { text: 'Farewell.', end: true },
+        { text: 'Goodbye.', end: true },
       ],
     },
-    a1: { text: 'Don’t be where the net lands. If it lands on you, raise your shield and pull; he always follows with a big slow poke. And don’t let him make you run; the crowd hates a runner.', next: 'a0' },
+    a1: { text: 'He’s very polite. When he’s being polite to you, look where the net is. If it’s on you, get your shield up, and pull. Don’t lie there thinking about it. I lay there thinking about it.', choices: [{ text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'mus' }, { text: 'Goodbye.', end: true }] },
     mus: {
-      text: 'With his elbow out? That’s Dizas. The Mouse. He’s in the burned shop, off the Vicus Tuscus. Don’t tell Glaucus about the elbow. He takes it personally.',
+      text: 'With his elbow out, like that? That’s Dizas. That’s the Mouse! He’s in the burned shop, off the Vicus Tuscus. Don’t tell Glaucus about the elbow, will you? He’ll only want to go round there.',
       effects: (c) => c.setFlag('clue-mus', true),
       end: true,
     },
@@ -284,6 +331,13 @@ const auctus = defineDialogue({
 });
 
 // ------------------------------------------------------------------ Nereus
+
+const nereusAsk: DialogueChoice[] = [
+  { text: 'You were holding back.', if: (c) => !c.memory.r1, goto: 'r1' },
+  { text: 'Thirty-one wins. Why are you still here?', if: (c) => !c.memory.r3, goto: 'r3' },
+  { text: 'Teach me the spear.', goto: 'r2' },
+  { text: 'Goodbye.', end: true },
+];
 
 const nereus = defineDialogue({
   id: 'npc-nereus',
@@ -298,15 +352,16 @@ const nereus = defineDialogue({
   nodes: {
     // ---- the missio (a lusio: nobody dies, and the winner decides)
     m0: {
-      speaker: 'player',
-      text: '(Nereus kneels on the sand, one finger raised, ad digitum. The benches are on their feet. Asiaticus lifts his staff and waits for you.)',
+      speaker: 'narrator',
+      text: (c) =>
+        `Nereus is down on one knee, with one finger up. Asiaticus has put his stick between you, and everybody is looking at you.${c.flag('ludus-name') === 'nobody' ? ' At the back a man is asking why, if nobody’s beaten him, he’s on the floor.' : ' The benches are shouting, and it isn’t all the same word.'}`,
       choices: [
-        { text: 'Spare him. Mitte!', goto: 'spared' },
+        { text: 'Spare him.', goto: 'spared' },
         { text: 'Strike the yielded man.', goto: 'struck' },
       ],
     },
     spared: {
-      text: (c) => (c.flag('lud01-favor') && Number(c.flag('lud01-favor')) >= 50 ? 'Mitte! Mitte! Mitte!' : 'Mitte! Mitte!') + ' (Nereus laughs and catches the hand you offer.) “Again, one day. With iron, if Caesar pays for it.”',
+      text: 'Thank you. That’s very good of you. It was the shield, wasn’t it? I was quite certain you’d go to your left. …I’m so sorry, could I trouble you for a hand up? It’s this knee.',
       effects: (c) => {
         c.game.devotion?.sparedYielded();
         c.game.standing?.addFame('dist-vallis-colossei', 2);
@@ -316,7 +371,8 @@ const nereus = defineDialogue({
       end: true,
     },
     struck: {
-      text: '(Asiaticus’ staff is there before your blade is. The benches boo.) “In a lusio, citizen, nobody dies. Not today.”',
+      speaker: 'npc-asiaticus',
+      text: 'Get back! It’s wood! They get up again, that’s what it’s for! …Give me that. Give it to me. Look at your hands.',
       effects: (c) => {
         c.game.factions?.addReputation('ludus-magnus', -5);
         c.setFlag('nereus-spared', false);
@@ -325,18 +381,17 @@ const nereus = defineDialogue({
     },
     // ---- after the bout (dlg-lud01-nereus)
     r0: {
-      text: 'You blocked my net with your shield. Nobody does that. Everybody tries to run.',
-      choices: [
-        { text: 'You were holding back.', goto: 'r1' },
-        { text: 'Teach me the spear.', goto: 'r2' },
-        { text: 'Thirty-one wins. Why are you still here?', goto: 'r3' },
-      ],
+      text: (c) => {
+        const hello = c.flag('ludus-name') === 'nobody' ? 'Good day, Nobody.' : c.flag('ludus-name') === 'terror' ? 'Good day, Terror.' : 'Good day.';
+        return `${hello} ${c.flag('nereus-spared') === false && !c.memory._met ? ((c.memory._met = 1), 'No, please, don’t apologise. People get carried away, I’ve done it myself. I only wish you’d used the flat.') : rotate(c, '_met', ['I’ve been thinking about your shield. Most people run from a net, you see, and you put the shield in it. I’ve told the others. I do hope you don’t mind.', 'I wonder, would you hold that end for me? Thank you. A little tighter. That’s perfect. Now, if you could possibly stay like that until about noon.', 'Is the shoulder any better? You were holding it when you went out. I did mean to come after you and ask, only I was still in the net.'])}`;
+      },
+      choices: nereusAsk,
     },
-    r1: { text: 'In a lusio? Of course. And so were you, I hope. If not, you have work to do.', next: 'r0' },
-    r2: { text: 'The trident is a spear that changed its mind three times. Come at the eighth hour.', effects: (c) => c.openService('train'), end: true },
-    r3: { text: 'Because the sand is the only place in Rome where everyone can see you’re good at something.', next: 'r0' },
+    r1: { text: 'A little. I’m sorry. If you can hear the net, it’s missed you, so I let you hear it, twice. It seemed only fair, for a first time.', effects: (c) => { c.memory.r1 = true; }, choices: nereusAsk },
+    r2: { text: 'I’d be delighted. Hold it further back, if you would. It wants to go wherever you’re looking, so do look.', effects: (c) => c.openService('train'), end: true },
+    r3: { text: 'They very kindly offered me the wooden sword, in the spring. I said, when the nets are mended. But there’s always a bit more to do on a net, you know. You pull on one thread, and then…', effects: (c) => { c.memory.r3 = true; }, choices: nereusAsk },
     idle: {
-      text: (c) => rotate(c, '_idle', ['The net has no edges. Only patience.', 'Thirty-one wins, and I still pray before each one.', 'I mend my nets in the evening. Come back when the sand has had its say.']),
+      text: (c) => rotate(c, '_idle', ['Good day. Do forgive me for not getting up. If I let go of this end, I’m afraid I’ll never find it again.', 'I expect they’ll give you Pullus first. He’s left-handed. I don’t think he knows, and I haven’t liked to say anything.', 'I’m so sorry, have you been there long? You should have said something. You should have trodden on the net.']),
       end: true,
     },
   },
@@ -353,7 +408,7 @@ const hermippus = defineDialogue({
   start: (c) => (completed(c, LUD) && !c.flag('hermippus-patched') ? 'patch' : 'hub'),
   nodes: {
     patch: {
-      text: 'Lie down. You’ll be a hero tomorrow; today you’re a patient. (He sluices a cut with vinegar, binds a rib, and clucks over a bruise.) Rest till the lamps are lit. Doctor’s orders, and the doctor is me.',
+      text: 'Look at the door. What colour would you call that door? …There. That was your shoulder going back in. Lie down till they light the lamps. If Glaucus comes, shut your eyes, or he’ll show you what you did.',
       effects: (c) => {
         treat(c);
         c.setFlag('hermippus-patched', true);
@@ -361,46 +416,84 @@ const hermippus = defineDialogue({
       },
       next: 'patched',
     },
-    patched: { speaker: 'player', text: '(He sets a cup of watered wine in your hand.)', end: true },
+    patched: { speaker: 'narrator', text: 'He puts a cup in your hand. It was wine once, and then something was done to it.', end: true },
     hub: {
-      text: (c) => rotate(c, '_hub', ['Vinegar, honey and silence. Mostly silence.', 'The best wound is the one you stepped away from.', 'Lie down. You’ll be a hero tomorrow; today you’re a patient.']),
+      text: (c) => rotate(c, '_hub', ['Is that yours, or somebody else’s? The blood. …And how old were you when you learned to swim? No, don’t look down. Tell me about the swimming.', 'Not on that one, please, he’s only asleep. Sit here. Now, tell me the names of all your uncles, slowly, and don’t look at what I’m doing.', 'Show me the thumbs first, it’s nearly always thumbs. What did you have for breakfast? Was it nice? Was there honey? …And that’s that one done.']),
       choices: [
+        { text: 'Wasn’t this cloak taken from here?', if: (c) => !!c.flag('mus-cloak') && !c.flag('cloak-returned') && c.hasItem('cucullus'), goto: 'cloak' },
         { text: 'Treat my wounds. (2 den.)', enabled: (c) => c.denarii() >= 2, effects: (c) => { if (c.pay(2)) treat(c); }, goto: 'treated' },
         { text: 'What do you sell?', end: true, effects: (c) => c.openService('barter') },
         { text: 'Teach me. (Medicina)', end: true, effects: (c) => c.openService('train') },
         // His mortar and anything else the life of the city gives him (src/life/talk.ts).
         ...hermippusLife.choices,
-        { text: 'Vale.', end: true },
+        { text: 'Goodbye.', end: true },
       ],
     },
-    treated: { text: '(He works quickly, with the air of a man who has seen worse before breakfast.) Done. Don’t thank me; thank Aesculapius, he sends the patients.', next: 'hub' },
+    cloak: { text: 'Where did you get that? There was a man under that! He’s asked me for it every day since the winter. I’ve been telling him it’s in the wash.', choices: [{ text: '(Give it back.)', goto: 'cloak2', effects: (c) => { if (c.takeItem('cucullus')) c.setFlag('cloak-returned', true); } }, { text: 'I’ll hang on to it for now.', goto: 'hub' }] },
+    cloak2: { speaker: 'narrator', text: 'He takes it behind the curtain. There is some talk, and he comes out again without it.', next: 'cloak3' },
+    cloak3: { text: 'He says it’s been worn.', effects: (c) => c.changeDisposition(8), next: 'hub' },
+    treated: { text: 'And who lived next door to you, when you were little? Did they have a dog? …There, you see, all finished. You can use it, but don’t use it for anything.', next: 'hub' },
     ...hermippusLife.nodes,
   },
 });
 
 // ------------------------------------------------------------------ the rest of the school
 
+const SEND: Record<string, string> = {
+  pig: 'The Silver Pig. Oh, the boy’ll be pleased. I shan’t see him again till tomorrow.',
+  mother: 'Which road’s that? …How far? He’ll want the mule, then, and that’s two asses, and I’ve only put down for sandals.',
+  nowhere: 'That’s what they all say! Look, I’ve got it all the way down the page. “Not going to.” “Not going to.” I’ve started putting the date by them.',
+};
+const BOY: Record<string, string> = {
+  pig: 'Oh, you’re all right! Only the boy’s been. He’s told the whole of the Silver Pig you’re dead, and they’ve had a collection, and now I don’t know who to give it back to.',
+  mother: 'Oh, you’re all right! Only the boy’s gone, on the mule, to your mother. I’ve sent another boy after him, to say you aren’t. He’s on foot.',
+  nowhere: 'Oh, you’re all right! And I’d ruled you off! I’ll have to do the whole page again now, and they count the pages.',
+};
+
 const celer = person({
   id: 'npc-celer',
-  greet: (c) => `(An heavy equestrian with a gold ring and a slave with tablets at his elbow.) Sextus Attius Celer, procurator of the Ludus Magnus, the emperor’s school. ${hourNow(c) < 12 ? 'Guests sign here' : 'Guests signed this morning'}. The sworn sign there. The dead sign nothing.`,
-  again: ['Each pair costs Caesar more than a ship. Fight like it.', 'The Column will want games. Games want men.', 'Quid vis? Money is my business; blood is Glaucus’.'],
-  topics: [
-    { ask: 'How does the school work?', say: 'Caesar owns the school and the men in it: the sworn, the slaves, the condemned. Paying guests are my idea and they pay for the benches. Everything is in pairs, citizen. Pairs of fighters, pairs of swords, pairs of accounts: what comes in and what goes out.' },
-    { ask: 'I’m looking for a man who hires knives.', say: 'Then you are in the wrong building, or the right one. Half the men in here could hire out a knife. Ask in the barracks. Nobody talks to strangers.', once: true },
-    { ask: 'Is it true Nereus has never been touched?', say: 'In pairs, I said. Thirty-one wins, and a scar for every one of them that he doesn’t show. The crowd prefers legends. I prefer accounts.' },
+  flow: true,
+  greet: 'You’re the new one, are you? Good, good. Where do we send word, if you die? It’s nothing personal, it’s only so that the boy knows which way to run.',
+  again: (c) => {
+    if (c.flag('ludus-boy-sent')) {
+      c.setFlag('ludus-boy-sent', false);
+      return BOY[String(c.flag('ludus-send-to'))] ?? BOY.nowhere;
+    }
+    return rotate(c, '_again', ['“Two bronze lamps, one awning, one boar.” …We haven’t got a boar. Have we? Who’s written “boar”? What does a boar eat?', 'If it’s about the barley, I know about the barley. It’s four sacks a day, and nobody likes it, and it’s me who has to sign for it.', 'Are you today’s, or are you yesterday’s? Only yesterday’s have been paid for.']);
+  },
+  answers: [
+    { text: 'To the Silver Pig.', if: (c) => !c.flag('ludus-send-to'), goto: 'send', effects: (c) => c.setFlag('ludus-send-to', 'pig') },
+    { text: 'To my mother.', if: (c) => !c.flag('ludus-send-to'), goto: 'send', effects: (c) => c.setFlag('ludus-send-to', 'mother') },
+    { text: 'I’m not going to die.', if: (c) => !c.flag('ludus-send-to'), goto: 'send', effects: (c) => c.setFlag('ludus-send-to', 'nowhere') },
   ],
+  topics: [
+    { ask: 'Does the school make any money?', say: 'It costs! They eat barley for two years, and there’s the oil, and there’s a doctor, and then it’s all over in the one afternoon. I’ve written to ask if we could have longer afternoons.', once: true },
+    { ask: 'I’m looking for a man who hires out knives.', say: 'Any of them could, and none of them’d tell me, I only do the barley. Ask Glaucus. He never knows their names, but he knows all their arms.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), once: true },
+    { ask: 'Why hasn’t Nereus been let go?', say: 'We offered him, in the spring! He said, when the nets are mended. So I went down to see how many there were, for the list. There’s one net.', once: true },
+  ],
+  nodes: { send: { text: (c) => SEND[String(c.flag('ludus-send-to'))] ?? SEND.nowhere } },
+  bye: 'Goodbye.',
 });
 
 const tirones = person({
   id: 'npc-ludus-tirones',
   npcs: ['npc-pullus'],
-  greet: '(A thin boy with a first beard and a wooden sword that is too big for him.) You’re the guest. Glaucus says I’m to hit you. I’m sorry in advance.',
-  again: ['My mother thinks I’m a baker.', 'Go easy. Not too easy. Medium.', 'Is it true they throw roses? Or is it just the bread?'],
+  flow: true,
+  greet: 'Good day. You’re the guest, aren’t you? Only I’m supposed to hit you, later on. Is that all right? They said you knew.',
+  again: (c) => {
+    if (c.flag('pullus-oven') === 'yes') {
+      c.setFlag('pullus-oven', 'done');
+      return 'She came! She looked in the oven, and she cried, and she said I’d got thin. I’d carried sixty sacks for that baker by then, and now I can’t get my arms up. Please don’t tell Glaucus.';
+    }
+    return rotate(c, '_again', reached(c, 'bout2') ? ['I nearly had you, didn’t I? Did it look as if I nearly had you? If you were sitting a good way back?', 'I’ve been practising that one. It’s the same as it was before, only now I shout first. Glaucus says not to shout first.'] : ['Which hand do you hold yours in? …Oh. Is it? Everybody’s been telling me, and I thought they were the ones doing it wrong.', 'I’ve been hitting the post since it got light. I think I’ve hurt it. It’s got a sort of a lean.']);
+  },
   topics: [
-    { ask: 'Why did you sell yourself to the school?', say: 'Debts. My father’s, then mine. Fifteen hundred sesterces and a year of sand, and then I’m a freeman with a name the crowd knows. Or I’m ash. Glaucus says ash is rare. I’d like to see the count.' },
-    { ask: 'Any advice for the bout?', say: 'Block early, strike when he’s tired, and don’t listen to the crowd. They’ll shout for me. They always shout for the one who’s losing.' },
+    { ask: 'Does your mother know you’re here?', say: 'She thinks I’m at a baker’s. I told her I was somewhere with a lot of people and they fed us, and she thought it was a baker’s. And now she’s coming up for the games, and she wants to see the oven.', if: (c) => !c.flag('pullus-oven'), once: true },
+    { ask: 'There’s a baker in the Velabrum. You could borrow his.', say: 'Would he let me stand in it? By it. I’d only need it for the one morning, and I could carry things. Would you ask him? I’d go myself, only they count us.', if: (c) => !!c.memory['_once:t0'] && !c.flag('pullus-oven'), effects: (c) => c.setFlag('pullus-oven', 'asked') },
+    { ask: 'Why did you sign on?', say: 'My father owed fifteen hundred, and it’s only for the year. There were five of us came in together. They don’t tell you anything. You just notice there’s a hook with nothing on it.', once: true },
+    { ask: 'How’s the training?', say: 'Glaucus says I always look at where I’m going to hit, and then they know. So now I look somewhere else. And now I don’t know, either.', once: true },
   ],
+  bye: 'Goodbye.',
 });
 
 export default [glaucus, successus, asiaticus, auctus, nereus, hermippus, celer, tirones];
-
