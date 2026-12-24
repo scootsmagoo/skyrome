@@ -22,6 +22,19 @@
   const L = (window.__gp = { t0: performance.now(), events: [], snags: [], errors: [], talks: [], done: false, goal: null, walked: 0, teleports: 0, fights: 0 });
   const at = () => +((performance.now() - L.t0) / 1000).toFixed(1);
   const log = (...a) => L.events.push([at(), ...a]);
+  /** First blood: seconds (game time) from a foe coming within 3 m, on the player, to the first blow that hurts either of them. */
+  const met = new Map();
+  const meetFoes = () => {
+    const core = game.combat?.core;
+    if (core) for (const c of core.list) if (!c.isPlayer && c.active && c.target === core.player && !met.has(c.id) && c.position.distanceTo(core.player.position) < 3) met.set(c.id, core.now);
+  };
+  game.events.on('combat:hit', (e) => {
+    const id = e.attackerId === 'player' ? e.targetId : e.attackerId;
+    const t = met.get(id);
+    if (t === undefined || t < 0 || e.blocked || !(e.damage > 0)) return;
+    met.set(id, -1);
+    log('first blood', id, `${(game.combat.core.now - t).toFixed(1)} s after they met`, `by ${e.attackerId}`);
+  });
   const snag = (kind, detail) => {
     const pos = [p.position.x, p.position.y, p.position.z].map((v) => Math.round(v));
     L.snags.push({ t: at(), kind, detail, pos, goal: L.goal ? `${L.goal.quest}/${L.goal.obj}` : null });
@@ -561,6 +574,7 @@
       }
       // Close any menu a notice or a level-up opened.
       if (top && top.id !== 'console') game.ui?.closeAll?.();
+      meetFoes();
       const list = foes();
       if (list.length) {
         if (!L.inFight) (L.inFight = true), L.fights++, log('fight', list.map((c) => c.id).join(','));

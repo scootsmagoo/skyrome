@@ -1489,7 +1489,7 @@ export class CombatCore {
     }
     const m = this.motionFor(c);
     // Round walls, carts and stalls toward where the brain is heading (and never stuck, AC-22).
-    if (!m && this.env.nav) this.follower(c).steer({ now, x: c.position.x, y: c.position.y, z: c.position.z, radius: c.body.radius, goal: I.goal, wish: I.move, free: !c.action && !c.stunned(now) });
+    if (!m && this.env.nav) this.follower(c).steer({ now, x: c.position.x, y: c.position.y, z: c.position.z, radius: c.body.radius, goal: I.goal, round: I.round, wish: I.move, free: !c.action && !c.stunned(now) });
     c.body.move(m ?? I.move, dt, m?.accel);
     // The fight is over for an NPC another module owns: hand the body back.
     if (!c.keepDriven && !c.target && b.state === 'idle' && !c.action && !c.motion) {
@@ -1625,6 +1625,7 @@ export class CombatCore {
     p.night = this.env.night();
     const self = p.self;
     self.x = c.position.x;
+    self.y = c.position.y;
     self.z = c.position.z;
     self.heading = c.heading;
     self.health = c.healthFrac();
@@ -1653,6 +1654,7 @@ export class CombatCore {
       // another floor, though: nobody chases a foe through the floor.
       tp.visible = Math.abs(tp.dy) <= HEIGHT.aware && (d <= Math.max(TRACK, this.hearing.get(c.id) ?? 0) || this.sight(c, t));
       // An archer with arrows shoots at whatever it can see, above or below.
+      tp.barred = this.barred(c, t, d);
       tp.los = c.brain?.profile.shoot && c.ammo > 0 ? this.sight(c, t) : undefined;
       tp.reach = meleeRange(t.weapon.reach, c.body.radius);
       tp.attacking = t.attacking();
@@ -1691,6 +1693,12 @@ export class CombatCore {
     }
     allies.length = n;
     return p;
+  }
+
+  /** In reach in plan (`d`), but no blow of either gets to the other: something solid between them, or a height no blade covers. */
+  private barred(a: Combatant, b: Combatant, d: number): boolean {
+    if (d > meleeRange(Math.max(a.weapon.reach, b.weapon.reach)) + HEIGHT.barredBeyond) return false;
+    return dy(a.position, b.position) > HEIGHT.blade || !this.sight(a, b);
   }
 
   private readonly partners = new WeakMap<Combatant, { x: number; z: number }>();
