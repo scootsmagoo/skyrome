@@ -47,7 +47,7 @@ export default defineLife({
         greet: 'Morning. Stand still a minute, would you? They’re mine, they come in with me. They won’t hurt you, they only like to know who’s who.',
         again: ['Oh, they know you now. You can go like this with your hand, if you want to. Slowly.', 'I’ll be off at noon, whatever I’ve got left. It’s twelve miles, and they don’t like to be out after dark.'],
         topics: [
-          { ask: 'There’s a garland-seller with bees she says aren’t hers.', say: 'Are they the little dark ones? Then they’re mine! I was forty short, last market. You tell her to put her flowers down by the road about noon, and I’ll come past slowly, and they’ll get on.', once: true, if: (c) => !!c.memory['_once:t1'] },
+          { ask: 'There’s a garland-seller with bees she says aren’t hers.', say: 'Are they the little dark ones? Then they’re mine! I was forty short, last market. You tell her to put her flowers down by the road about noon, and I’ll come past slowly, and they’ll get on.', once: true, if: (c) => c.flag('licinia-bees') === 'asked', effects: (c) => c.setFlag('licinia-bees', 'known') },
           { ask: 'How is the honey?', say: 'That’s thyme, the dark one, it catches you at the back. They don’t like that up on the Palatine, so I put a bit of clover with it. It’s the same bees.', once: true },
           { ask: 'Why every eighth day?', say: 'It always has been. My father came in on the market day, and his father did. If you came in on the day before, there’d be nobody here.', once: true },
         ],
