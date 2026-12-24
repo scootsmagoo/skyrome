@@ -170,6 +170,7 @@
   let unstuckUntil = 0;
   let lastPos = p.position.clone();
   let noWay = null;
+  let far = { key: '', best: 0, t: 0 };
   /** Walk toward `to` (world, in any cell) by the game's own route. True once within `stop` of it, on its floor. */
   function walk(key, to, stop = 2, opts = {}) {
     if (!to) return false;
@@ -208,6 +209,10 @@
       const it = [...game.interactions.items].find((i) => i.id === leg.door) ?? nearestItem(link?.at, 1.2);
       if (it) return use(it), false;
     }
+    // Moving, and no nearer for half a minute: the line on the ground leads nowhere.
+    const left = flat(goal);
+    if (far.key !== key || left < far.best - 2) far = { key, best: left, t: now() };
+    else if (now() - far.t > 30000) (far.t = now()), unclear('no nearer', `${key}, ${left.toFixed(0)} m to go (${route.status})`);
     if (now() > unstuckUntil) {
       look({ x: next.x, z: next.z });
       const off = Math.abs(wrap(Math.atan2(-(next.x - p.position.x), -(next.z - p.position.z)) - p.yaw));

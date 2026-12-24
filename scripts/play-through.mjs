@@ -4,9 +4,9 @@
  * fights by input, and no god mode. Reports how long each chapter took, every fight and death, and every place
  * where it was not clear where to go or what to do.
  *
- *   node scripts/play-through.mjs [--minutes 50] [--part stairs] [--touch] [--size 390x844] [--style a|b] [--shots dir]
+ *   node scripts/play-through.mjs [--minutes 50] [--part stairs] [--touch] [--size 390x844] [--style a|b] [--shots dir] [--trace] [--eval js]
  *
- * --touch plays with the on-screen controls. Reading is not in the clock (the bot answers at once): the words are counted,
+ * --eval runs in the page first (`game` is there): a state to begin from. --touch plays with the on-screen controls. Reading is not in the clock (the bot answers at once): the words are counted,
  * and the report adds them at 200 a minute.
  */
 import { createServer as createNetServer } from 'node:net';
@@ -42,6 +42,7 @@ page.on('crash', () => console.log('PAGE CRASHED'));
 await page.goto(`http://127.0.0.1:${port}/?scene=rome&part=${args.part ?? 'stairs'}${args.touch ? '&mobile=1' : ''}&${args.query ?? ''}`);
 await page.waitForFunction(() => window.__skyrome?.ready, null, { timeout: 150000, polling: 200 });
 await page.waitForTimeout(3000);
+if (args.eval) console.log('eval:', await page.evaluate(`(async () => { const game = window.__skyrome.game; ${args.eval} })()`));
 await page.evaluate((o) => (window.__pbOpts = o), { touch: !!args.touch, style: args.style ?? 'a' });
 await page.addScriptTag({ content: bot });
 
@@ -49,15 +50,18 @@ const t0 = Date.now();
 let seen = 0;
 let shot = 0;
 let lastTrace = 0;
+let errors = 0;
 while (Date.now() - t0 < Number(args.minutes ?? 50) * 60000) {
   await page.waitForTimeout(1000);
   const s = await page.evaluate((from) => {
     const L = window.__pb;
     const g = window.__skyrome.game;
-    return { done: L.done, events: L.events.slice(from), n: L.events.length, shots: L.shots.splice(0), step: L.step, pos: g.player.position.toArray().map((v) => +v.toFixed(1)), hour: g.time.hour.toFixed(1), cell: g.interiors?.current?.() ?? '-' };
+    return { done: L.done, events: L.events.slice(from), n: L.events.length, errors: L.errors.slice(), shots: L.shots.splice(0), step: L.step, pos: g.player.position.toArray().map((v) => +v.toFixed(1)), hour: g.time.hour.toFixed(1), cell: g.interiors?.current?.() ?? '-' };
   }, seen);
   for (const e of s.events) console.log(`${String(e[0]).padStart(7)} s  ${e.slice(1).join(' · ')}`);
   seen = s.n;
+  for (const e of s.errors.slice(errors)) console.log(`        ERROR ${e}`);
+  errors = s.errors.length;
   if (shots) for (const n of [...new Set(s.shots)]) await page.screenshot({ path: join(shots, `${String(shot++).padStart(3, '0')}-${n}.png`) });
   if (args.trace && Date.now() - lastTrace > 10000) (lastTrace = Date.now()), console.log(`        trace ${s.step} at ${s.pos.join(',')} ${s.cell} hour ${s.hour}`);
   if (s.done) break;

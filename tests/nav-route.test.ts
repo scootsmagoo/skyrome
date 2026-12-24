@@ -367,7 +367,7 @@ describe('QuestRoute (replanning and back-off)', () => {
 
   it('replans when the player pushes for 3 s without gaining, and cuts the link they are stuck on', () => {
     const { game, player } = fakeGame(gridGraph(10, 10));
-    (game as unknown as { input: unknown }).input = { down: (a: string) => a === 'forward' };
+    (game as unknown as { input: unknown }).input = { moveAxes: () => ({ x: 0, z: -0.7 }) };
     const r = new QuestRoute(game, () => goalAt(178, 181));
     run(r, 0.3);
     const l = r.legs[0].line;

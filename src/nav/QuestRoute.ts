@@ -246,8 +246,9 @@ export class QuestRoute implements System {
 
   /** Has the player pushed along the route for `ROUTE.stall` s without gaining on it? (Checked every `ROUTE.every`.) */
   private stalled(off: number, p: P3): boolean {
-    const input = this.game.input;
-    const pushing = !!input && (input.down('forward') || input.down('back') || input.down('left') || input.down('right'));
+    // (the axes, not the keys: a thumbstick pushes too)
+    const m = this.game.input?.moveAxes();
+    const pushing = !!m && Math.hypot(m.x, m.z) > 0.2;
     if (!pushing || off > ROUTE.offRoute || this.along > this.stallAlong + ROUTE.stallGain) {
       this.stallT = 0;
       this.stallAlong = this.along;
