@@ -208,6 +208,11 @@ function weigh(q: QuestContext, how: 'followed' | 'carried') {
   s.start();
 }
 
+/** Put down through the conversation of whoever stands at the table. */
+export function onScale(q: QuestContext) {
+  if (q.vars.other === 'bag') weigh(q, 'carried');
+}
+
 function clearScales(g: Game) {
   removeThing(SCALES);
   scalesOut.delete(g);

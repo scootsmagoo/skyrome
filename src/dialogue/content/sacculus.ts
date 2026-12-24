@@ -10,6 +10,7 @@
  *   npc-ianitor-horreorum   nOpen (a bay opened at night: a bribe, or you were on the sacks)
  *   npc-euhodus             eConfessEnd (he gives up the buyer: unmasked by the arrow), ePage (he sells the page)
  *   npc-puer-euhodi         fLedger (the boy brings out the page: Euhodus unmasked)
+ *   npc-hermogenes, npc-lycus  scale (the other porter's sack is on the banker's scale)
  *   npc-hermogenes          hgOthers (his ready price for Parthian silver: unmasked by the drachm)
  *   npc-lycus               lTablets (the clerk's tablets: Hermogenes unmasked)
  *   mq06-heads              kEnd (Callistus has counted the lamp shop)
@@ -279,8 +280,13 @@ export const EUHODUS_SACCULUS = {
 
 // ------------------------------------------------------------------ Hermogenes (merged into his dialogue in vendors.ts)
 
+/** The other porter's sack, put down before whoever is standing at the table (content/otherOne.ts weighs it). */
+const PUT_DOWN: DialogueChoice = { text: '(Put the sack on the scale.)', if: (c) => c.hasItem(SILVER), goto: 'scale' };
+const ON_SCALE: DialogueNode = { speaker: 'narrator', text: 'You put it down on the scale. The other side goes up.', end: true };
+
 export const HERMOGENES_SACCULUS = {
   choices: [
+    PUT_DOWN,
     {
       text: 'What would you give me for this? (The Parthian drachm.)',
       if: (c: DialogueContext) => running(c) && c.hasItem(DRACHM) && !unmasked(c, 'hermogenes'),
@@ -298,6 +304,7 @@ export const HERMOGENES_SACCULUS = {
     },
   ] as DialogueChoice[],
   nodes: {
+    scale: ON_SCALE,
     hgDrachm: {
       text: 'One and a quarter. By weight, the same as the others.',
       choices: [
@@ -634,11 +641,13 @@ const lycus = defineDialogue({
     l0: {
       text: 'Don’t move your foot! Sorry. Would you mind? There’s a quarter-as under there somewhere, and we can’t shut till it’s found, and we didn’t shut yesterday.',
       choices: [
+        PUT_DOWN,
         { text: '(Move your foot.)', goto: 'lFoot' },
         { text: 'What does Pinarius change here?', goto: 'lAsk' },
         { text: 'I’ll come back.', end: true },
       ],
     },
+    scale: ON_SCALE,
     lFoot: { text: 'That’s it! That’s it. Oh, thank you. I’d thought of putting one of my own in, but then it would have come out right when it was wrong, and I’d have known. …Was there something?', effects: (c) => { c.memory.foot = true; }, choices: [{ text: 'What does Pinarius change here?', goto: 'lAsk' }] },
     lAsk: {
       text: 'Silver. It’s by weight, so there’s no names. I’m not to put names. I did ask. I said, but there’s a column for it, it’s ruled, and he said, then leave it empty, Lycus.',

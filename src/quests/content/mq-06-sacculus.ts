@@ -28,7 +28,7 @@ import type { Game } from '../../core/Game';
 import { howFlag } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, unstage } from '../../content/director';
 import { AVITUS_KNIFE_PROFILE } from '../../content/profiles';
-import { goneHome, otherLoaded, otherTalked, theOtherOne } from '../../content/otherOne';
+import { goneHome, onScale, otherLoaded, otherTalked, theOtherOne } from '../../content/otherOne';
 import { LAMP_SHOP_TARGET, lampShop, sceneOver } from '../../content/lampShop';
 import { giveItem, hasItem } from '../../content/questkit';
 import { currentPorterDay, FALLEN, PILE, PorterDay, PUT_DOWN, SACK_ITEM } from '../../content/porterDay';
@@ -453,6 +453,7 @@ export default defineQuest({
         if (d === 'npc-euhodus' && n === 'eConfessEnd') unmask(q, 'euhodus', 'arrow', 'Tiberius Claudius Euhodus', 'euhodus');
         if (d === 'npc-euhodus' && n === 'ePage') q.setFlag(howFlag('euhodus'), HOW.ledger);
         if (d === 'npc-puer-euhodi' && n === 'fLedger') unmask(q, 'euhodus', 'ledger', 'Tiberius Claudius Euhodus', 'euhodus');
+        if ((d === 'npc-hermogenes' || d === 'npc-lycus') && n === 'scale') onScale(q);
         if (d === 'npc-hermogenes' && n === 'hgOthers') unmask(q, 'hermogenes', 'drachm', 'Hermogenes', 'hermogenes');
         if (d === 'mq06-caught' && n === 'cPage') unmask(q, 'euhodus', 'ledger', 'Tiberius Claudius Euhodus', 'euhodus');
         if (d === 'npc-lycus' && n === 'lTablets') unmask(q, 'hermogenes', 'lycus', 'Hermogenes', 'hermogenes');

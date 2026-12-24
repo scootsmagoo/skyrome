@@ -1168,6 +1168,26 @@ describe('the other porter', () => {
     expect(flag(w, 'board-how:hermogenes')).toContain('carried his silver');
   });
 
+  it('with the banker or his clerk before the table, the sack goes down through them', () => {
+    for (const who of ['npc-lycus', 'npc-hermogenes']) {
+      const { w, b } = out();
+      b.walls.blocked = false;
+      b.run(20, after(b, 2));
+      talk_on(w, 'I’m the other one.');
+      close(w);
+      b.player.position.copy(at(w, 'tabernae-aemiliae') as Vector3);
+      w.rpg.dialogue.start(who);
+      talk_on(w, '(Put the sack on the scale.)');
+      close(w);
+      b.run(20);
+      expect(has(w, SILVER)).toBe(false);
+      expect(flag(w, 'mq06-other')).toBe('carried');
+      w.rpg.dialogue.start(who);
+      expect(w.rpg.dialogue.view!.choices.some((c) => c.text.includes('sack'))).toBe(false);
+      close(w);
+    }
+  });
+
   it('seen and sent on, he can be walked behind in the open', () => {
     const { w, b } = out();
     b.walls.blocked = false;
