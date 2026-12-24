@@ -171,6 +171,13 @@ skip quietly, which hid a street graph that leads into walls), uses `lineClear` 
 detector (the goal no nearer than 3 m from the best for 20 s counts as the same snag as a jam, 8 s without 1.5 m of
 movement). `golden-path.mjs --trace` prints the position, the next waypoint and the distance to the goal every 5 s.
 
+`scripts/play-through.mjs` (page side: `player-bot.js`) plays Chapters 5 to 7 from `?part=stairs` the other way: it can die, it
+looks at a thing until its prompt is up and presses Use, clicks or taps the answers where they are on the screen, and fights
+with attack, block and dodge (it sees two blows of three, a quarter of a second late). `--touch` sends pointer events to
+whatever lies under the finger. It walks by a `QuestRoute` of its own, so it goes where the drawn route would, through doors
+too. It prints the time of each chapter, the fights, the deaths and an "Unclear" list: no marker, a prompt that will not come
+up, a way that jams, a covered button. `--style a|b` are two different ways through the same chapters.
+
 The three places the bot used to be helped through are fixed where they are, not in the bot (2026-10-10, MOVE-finish):
 
 | place | what it was | fix |

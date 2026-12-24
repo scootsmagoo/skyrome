@@ -168,7 +168,7 @@
   let dodgeSide = 1;
   let unstuckUntil = 0;
   let lastPos = p.position.clone();
-  let doorT = 0;
+  let noWay = null;
   /** Walk toward `to` (world, in any cell) by the game's own route. True once within `stop` of it, on its floor. */
   function walk(key, to, stop = 2, opts = {}) {
     if (!to) return false;
@@ -184,6 +184,7 @@
     let next = goal;
     let end = false;
     if (leg?.line?.n) {
+      noWay = null;
       const line = leg.line;
       let acc = 0;
       next = { x: line.x(line.n - 1), z: line.z(line.n - 1) };
@@ -197,7 +198,8 @@
         }
       }
     } else if (!same) {
-      if (now() - doorT > 9000) (doorT = now()), unclear('no way drawn', `${key} (${route.status})`);
+      noWay ??= now();
+      if (now() - noWay > 4000) (noWay = null), unclear('no way drawn', `${key} (${route.status})`);
     }
     // At a door on the way: use it.
     if (leg?.door && end && flat(next) < 2.2) {
@@ -485,7 +487,11 @@
     ['5 the gate', () => S(Q5) === 'gate', () => goTalk('npc-custos-peregrinus')],
     ['5 by day, followed', () => S(Q5) === 'followed' || (S(Q5) === 'summons' && V(Q5).nightOver), () => (hour() < 5.5 || hour() > 19 ? waitTill(6) : goPlace({ kind: 'location', id: 'peregrina-gate-front' }))],
     ['5 Pudens', () => S(Q5) === 'pudens', () => goTalk('npc-pudens')],
-    ['5 the board', () => S(Q5) === 'board', () => void goUse(/mq05-board/)],
+    ['5 the board', () => S(Q5) === 'board', () => {
+      // (Pudens stands before it: a player who gets his prompt instead speaks to him)
+      if (flat(find(/mq05-board/)?.position() ?? p.position) < 2.4 && game.interactions.focus?.id === 'npc:npc-pudens' && now() - aim.since > 1500) return goTalk('npc-pudens');
+      goUse(/mq05-board/);
+    }],
     // -------------------------------------------------------------- Chapter 6
     ['6 the lead', () => completed(Q5) && !running(Q6) && !completed(Q6), () => goTalk('npc-pudens')],
     ['6 the keeper', () => S(Q6) === 'lead' || (S(Q6) === 'names' && !F('mq06-porter')), () => (day() ? goTalk('npc-horrearius') : waitTill(8))],

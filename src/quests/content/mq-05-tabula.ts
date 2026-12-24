@@ -589,6 +589,11 @@ export default defineQuest({
       // Capito knows what he is to do: up you go.
       if (e.dialogueId === 'mq05-capito' && q.flag('mq05-capito')) startNight(q);
       if (e.dialogueId === 'mq05-list' && q.flag(LIST_FLAG)) boardSeen(q);
+      // He stands between you and it: asked, he has said "come round to this side", and that is as good as looking.
+      if (e.dialogueId === 'npc-pudens' && q.vars.cameRound) {
+        q.vars.cameRound = false;
+        lookAtBoard(q);
+      }
     },
     'time:hour': (q, e) => {
       if (e.hour === 0) stepCalendar(q);
@@ -599,6 +604,7 @@ export default defineQuest({
         passGate(q);
         afterIn(q, 1.2, () => openMardonius(q));
       }
+      if (e.dialogueId === 'npc-pudens' && e.nodeId === 'tBoard') q.vars.cameRound = true;
       if (e.dialogueId === 'npc-pudens' && q.stage === 'pudens') {
         if (e.nodeId === 'offer') {
           q.completeObjective('pudens');

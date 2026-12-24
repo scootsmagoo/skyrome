@@ -314,6 +314,15 @@ describe('mq-05-tabula: The Board', () => {
     expect(opening(w, 'npc-pudens')).toContain('Which of them would you like first');
   });
 
+  it('he stands between you and the board: spoken to again, he shows you it', () => {
+    const w = pudensWorld();
+    talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'What do you want me for?', 'All right.');
+    close(w);
+    expect(talk(w, 'npc-pudens')!.nodeId).toBe('tBoard');
+    close(w);
+    expect(w.rpg.dialogue.view!.text).toContain('your shopping list');
+  });
+
   it('a spared Bitus is in the cell: Pudens mentions him, and he says where Mucapor trains', () => {
     const w = pudensWorld({ spared: true });
     expect(w.staged.some((s) => s.id === 'npc-bitus-vinctus')).toBe(true);
