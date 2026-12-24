@@ -65,6 +65,7 @@ describe('shot', () => {
   });
 });
 
+type V3 = { x: number; y: number; z: number };
 type View = { npcId: string; speaker: string; text: string; look?: string; to?: string };
 
 function world(viewMode: 'first' | 'third' = 'third') {
@@ -173,6 +174,19 @@ describe('TalkCamera', () => {
     w.game.dialogue.view = null;
     w.run(0.1);
     expect(ring.every((p) => p.avatar.root.visible)).toBe(true);
+  });
+  it('shows both sides of a face, not half of it round the edge of a wall', () => {
+    const w = world();
+    // A wall that ends just beside the line from the best spot to the eyes.
+    const hits = (a: V3, b: V3) => {
+      const t = (-1.1 - a.z) / (b.z - a.z || 1e-9);
+      return t > 0 && t < 1 && a.x + (b.x - a.x) * t > 0.5;
+    };
+    const ray = (o: V3, d: V3, len: number) => (hits(o, { x: o.x + d.x * len, y: 0, z: o.z + d.z * len }) ? { distance: 0.1 } : null);
+    Object.assign(w.game.physics, { raycast: ray });
+    w.say('npc');
+    w.run(0.1);
+    for (const x of [-0.15, 0, 0.15]) expect(hits(w.camera.position, { x, y: 1.6, z: -2 })).toBe(false);
   });
   it('films nobody through an ox', () => {
     const w = world();

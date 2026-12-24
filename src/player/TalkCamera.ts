@@ -35,10 +35,16 @@ export const TALK_CAMERA = {
   headroom: 0.07,
   /** Metres of world from the top of the picture to the bottom: never tighter (a face filling it) or wider. */
   span: [1.25, 1.95] as readonly [number, number],
-  /** Nobody else's head or shoulders may be nearer than this to the line of sight (m). */
-  elbow: 0.4,
+  /**
+   * Nobody else's shoulders come nearer to the line of sight than the first (m) at the camera, and the second
+   * more at the subject; and nobody right behind the subject shows a second head beside theirs (`twin`, m).
+   */
+  elbow: [0.2, 0.5] as readonly [number, number],
+  twin: 0.3,
   /** Nobody stands nearer to the camera than this inside the picture (m): a shoulder the size of a door. */
-  room: 1.25,
+  room: 1.5,
+  /** Half the width of a head: both sides of the face are in sight, not only the middle (m). */
+  cheek: 0.17,
   /** The camera keeps this far from walls (m). */
   margin: 0.24,
   /** Somebody who faces further from the camera than this (rad) is shown from a new place. */
@@ -227,7 +233,7 @@ export class TalkCamera implements System {
       return;
     }
     if (this.game.settings?.data.talkCamera === false) {
-      this.shine(s.at, camera.position);
+      this.shine(s, camera.position);
       return;
     }
     // Another one, or the same one who has turned away to talk to somebody else.
@@ -267,7 +273,7 @@ export class TalkCamera implements System {
       camera.fov = c.fov;
       camera.updateProjectionMatrix();
     }
-    this.shine(s.at, camera.position);
+    this.shine(s, camera.position);
     // The player's own back is not what anybody came to see.
     if (!first && p.avatar && this.subject !== 'player') p.avatar.root.visible = false;
     for (const a of this.absent) if (a.avatar) a.avatar.root.visible = false;
@@ -285,7 +291,7 @@ export class TalkCamera implements System {
     // Two people who talk to each other are seen from the same side of the line between them.
     const side = ((name === 'player' ? -1 : 1) * (rig?.shoulderSide ?? 1)) as 1 | -1;
     // Of a person the chest as well; a thing stands on something.
-    const free = (a: V3, b: V3) => this.free(a, b) && !talkSolid(this.game, b, a) && (!who || this.clear(a, { x: b.x, y: b.y - 0.4, z: b.z }));
+    const free = (a: V3, b: V3) => this.free(a, b) && !talkSolid(this.game, b, a) && (!who || (this.clear(a, { x: b.x, y: b.y - 0.4, z: b.z }) && this.cheeks(a, b)));
     const found = shot(s, this.panel, side, free, (a, b) => this.inTheWay(a, b, who).length);
     if (found) {
       this.absent = this.inTheWay(found.pos, s.at, who);
@@ -417,7 +423,8 @@ export class TalkCamera implements System {
   }
 
   /** Between the speaker and the camera, above them both; no flame to see. */
-  private shine(at: V3, from: V3) {
+  private shine(s: Subject, from: V3) {
+    const { at } = s;
     const { lights, sky } = this.game;
     const { night, day, warm, pale, out, up, distance } = TALK_CAMERA.lamp;
     this.lamp ??= lights?.request({ position: at, distance, intensity: 0, dayScale: 1, glow: 0, priority: 4 }) ?? null;
@@ -429,15 +436,17 @@ export class TalkCamera implements System {
     this.lamp.setEnabled(lit > 0.05);
     if (lit <= 0.05) return;
     dir.set(from.x - at.x, 0, from.z - at.z).normalize();
-    dir.set(at.x + dir.x * out, at.y + up, at.z + dir.z * out);
+    // Over somebody who lies down it hangs where the camera is: there are people standing round them.
+    if (s.near) dir.set(from.x, from.y, from.z);
+    else dir.set(at.x + dir.x * out, at.y + up, at.z + dir.z * out);
     this.lamp.setPosition(dir);
-    this.lamp.setIntensity(lit * (out * out + up * up));
+    this.lamp.setIntensity(lit * dir.distanceToSquared(at as THREE.Vector3));
     this.lamp.setColor(dark > 0.5 || sky?.indoor ? warm : pale);
   }
 
   // ---------------------------------------------------------------- where the camera can stand
 
-  /** Who stands in the picture and is not its subject: at the camera's elbow, or in front of the face. */
+  /** Who stands in the picture and is not its subject: at the camera's elbow, in front of the face, or right behind the head. */
   private inTheWay(a: V3, b: V3, who: Actor | null): Actor[] {
     const dx = b.x - a.x;
     const dz = b.z - a.z;
@@ -450,8 +459,9 @@ export class TalkCamera implements System {
       const near = Math.hypot(x - a.x, z - a.z);
       if (near < TALK_CAMERA.room && ((x - a.x) * dx + (z - a.z) * dz) / (near * Math.sqrt(l2) || 1) > 0.7) return true;
       const t = ((x - a.x) * dx + (z - a.z) * dz) / l2;
-      if (t > 0.9 || t < -0.15) return false;
-      return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < TALK_CAMERA.elbow;
+      if (t < -0.15 || t > 1.8) return false;
+      const off = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+      return t < 0.9 ? off < TALK_CAMERA.elbow[0] + TALK_CAMERA.elbow[1] * Math.max(0, t) : t > 1.1 && off < TALK_CAMERA.twin * t;
     });
   }
 
@@ -462,6 +472,14 @@ export class TalkCamera implements System {
     if (ph.overlapSphere?.(spot, TALK_CAMERA.margin, solid).length) return false;
     return this.clear(at, spot) && this.clear(spot, at);
   };
+
+  /** Both sides of a face, seen from `a`: not half of it round the edge of a wall. */
+  private cheeks(a: V3, b: V3) {
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const x = (-(b.z - a.z) / l) * TALK_CAMERA.cheek;
+    const z = ((b.x - a.x) / l) * TALK_CAMERA.cheek;
+    return this.clear(a, { x: b.x + x, y: b.y, z: b.z + z }) && this.clear(a, { x: b.x - x, y: b.y, z: b.z - z });
+  }
 
   private clear(a: V3, b: V3) {
     dir.set(b.x - a.x, b.y - a.y, b.z - a.z);
