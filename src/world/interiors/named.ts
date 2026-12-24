@@ -11,6 +11,7 @@ import { castorLoculi } from './named/castor';
 import { collapsaCell, collapsaFront } from './named/collapsa';
 import { registerNamed, type NamedCell } from './named/common';
 import { NamedFronts, type FrontSpec } from './named/front';
+import { lampShopCell, lampShopFront } from './named/lucernaria';
 import { ludusCellae } from './named/ludus';
 import { mithraeumCell, mithraeumFront } from './named/mithraeum';
 import { peregrinaCell, peregrinaFront } from './named/peregrina';
@@ -19,10 +20,10 @@ import { popinaCell, popinaFront } from './named/popina';
 import { registerAemiliaStrongbox } from './named/shops';
 
 /** The named cells, in slot order. */
-export const NAMED_CELLS: NamedCell[] = [castorLoculi, ludusCellae, popinaCell, armsCell, collapsaCell, piperatariaCell, mithraeumCell, asclepiodotusCell, peregrinaCell];
+export const NAMED_CELLS: NamedCell[] = [castorLoculi, ludusCellae, popinaCell, armsCell, collapsaCell, piperatariaCell, mithraeumCell, asclepiodotusCell, peregrinaCell, lampShopCell];
 
 /** The cells whose street door is hung by the door finder (named/front.ts) rather than at a fixed doorway. */
-export const NAMED_FRONTS: FrontSpec[] = [popinaFront, armsFront, collapsaFront, piperatariaFront, mithraeumFront, asclepiodotusFront, peregrinaFront];
+export const NAMED_FRONTS: FrontSpec[] = [popinaFront, armsFront, collapsaFront, piperatariaFront, mithraeumFront, asclepiodotusFront, peregrinaFront, lampShopFront];
 
 export function registerNamedInteriors(game: Game): void {
   for (const cell of NAMED_CELLS) registerNamed(game, cell);

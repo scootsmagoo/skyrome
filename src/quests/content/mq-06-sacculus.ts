@@ -25,6 +25,7 @@ import type { Game } from '../../core/Game';
 import { howFlag } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, unstage } from '../../content/director';
 import { AVITUS_KNIFE_PROFILE } from '../../content/profiles';
+import { LAMP_SHOP_TARGET, lampShop, sceneOver } from '../../content/lampShop';
 import { giveItem, hasItem } from '../../content/questkit';
 import { currentPorterDay, FALLEN, PILE, PorterDay, PUT_DOWN, SACK_ITEM } from '../../content/porterDay';
 import { Sequence, stageTicker } from '../../content/sequence';
@@ -45,7 +46,6 @@ const GATE = 'agrippiana-gate';
 const BAYS = 'agrippiana-bays';
 const OFFICE = 'agrippiana-office';
 const CAMP = 'castra-peregrina';
-const HOME = 'insula-mariorum';
 const KEEPER = 'npc-horrearius';
 const CALLISTUS = 'npc-callistus';
 
@@ -144,27 +144,10 @@ function later(q: QuestContext, seconds: number, fn: () => void) {
 
 const COUNTING = new Set(['names', 'avitus', 'report']);
 
-/** Callistus is at the lamp shop, by day, until he has counted it. */
+/** Callistus is indoors at the lamp shop, by day, until he has counted it (content/lampShop.ts). */
 function countHeads(q: QuestContext) {
-  const g = q.game;
-  if (q.flag('mq06-heads') || q.vars.counting || !COUNTING.has(q.stage) || !daytime(hourOf(g))) return;
-  const shop = where(g, HOME);
-  const p = g.player?.position;
-  if (!shop || !p) return;
-  q.vars.counting = true;
-  stage(g, CALLISTUS, { x: shop.x + 1.2, y: shop.y, z: shop.z + 1 }, Math.atan2(p.x - shop.x - 1.2, p.z - shop.z - 1), 'stand');
-  const open = () => {
-    const at = g.player?.position;
-    if (q.flag('mq06-heads')) return;
-    // Gone again before he had begun: he will be there the next time.
-    if (!at || Math.hypot(at.x - shop.x, at.z - shop.z) > 14) {
-      q.vars.counting = false;
-      return;
-    }
-    if (g.dialogue?.active || g.paused || g.combat?.isInCombat?.('player')) return later(q, 1.5, open);
-    if (!g.dialogue?.start(CALLISTUS, { dialogueId: 'mq06-heads' })) q.vars.counting = false;
-  };
-  later(q, 1.5, open);
+  const waiting = !q.flag('mq06-heads') && COUNTING.has(q.stage) && daytime(hourOf(q.game));
+  lampShop(q, waiting ? { key: 'heads', dialogueId: 'mq06-heads', npc: CALLISTUS, guest: { npc: CALLISTUS, place: 'count', loop: 'stand' }, call: ['Capito', 'He’s in there. The landlord. He’s got a sheet.'] } : null);
 }
 
 /** Put this stage's people and interactions where they belong. False until the spots exist. */
@@ -206,7 +189,9 @@ function ensurePoll(q: QuestContext) {
         acc += dt;
         if (acc < 0.5) return;
         acc -= 0.5;
-        if (q.running && q.vars.staged !== q.stage) stageNow(q);
+        if (!q.running) return;
+        if (q.vars.staged !== q.stage) stageNow(q);
+        countHeads(q);
       },
     }),
   );
@@ -312,7 +297,7 @@ const names: QuestStageDef = {
     { id: 'euhodus', text: 'Find out what Euhodus sold Avitus', target: { kind: 'npc', id: 'npc-euhodus' } },
     { id: 'hermogenes', text: 'Find out what Hermogenes changes for him', target: { kind: 'npc', id: 'npc-hermogenes' } },
     { id: 'bays', text: 'See inside Avitus’s bays at the warehouse (they need a porter)', target: { kind: 'location', id: BAYS } },
-    { id: 'heads', text: 'Look in at the lamp shop: Callistus is counting heads for the rent', optional: true, target: { kind: 'location', id: HOME } },
+    { id: 'heads', text: 'Look in at the lamp shop: Callistus is counting heads for the rent', optional: true, target: LAMP_SHOP_TARGET },
     drachmObjective,
   ],
   onEnter: (q) => {
@@ -414,7 +399,7 @@ export default defineQuest({
       }
     },
     'dialogue:ended': (q, e) => {
-      if (e.dialogueId === 'mq06-heads') unstage(q.game, CALLISTUS);
+      if (e.dialogueId === 'mq06-heads') sceneOver(q, false);
       if (e.dialogueId === 'mq06-foreman' && q.flag('mq06-porter') === 'paid') {
         currentPorterDay(q.game)?.dispose();
         unstage(q.game, KEEPER);
@@ -458,7 +443,6 @@ export default defineQuest({
     },
     'location:entered': (q, e) => {
       if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees people by day. Press T to wait until morning.');
-      if (e.locationId === HOME) countHeads(q);
       stageNow(q);
     },
     // Beaten and carried off to the Tiber Island: the knife-men don't wait for a second round (as after a load).
@@ -470,7 +454,7 @@ export default defineQuest({
       const g = q.game;
       unmark(g);
       ensurePoll(q);
-      q.vars.counting = false;
+      q.vars.homeScene = q.vars.shopGuest = '';
       currentPorterDay(g)?.dispose();
       startPorter(q);
       if (q.flag('mq06-porter') === 'hired' && Number(q.vars.sacksIn ?? 0) >= 5) later(q, 3, () => paidOff(q));

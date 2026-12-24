@@ -44,6 +44,7 @@ const FLAT = 'domus-asclepiodoti';
 
 /** The cells' spots the quest asks for (fixed points, one set per cell, a distinct x per spot). */
 const SPOTS: Record<string, string[]> = {
+  'taberna-mariorum': ['entry', 'helpis', 'fuscus', 'kiln', 'count'],
   [BAY]: ['sacks'],
   [FLAT]: ['table', 'reader'],
   [CAVE]: ['feast-mardonius', 'feast-malchus', 'feast-chaldaean', 'stair-1', 'stair-2', 'father', 'entry', 'initiate-1', 'initiate-2'],
@@ -1040,14 +1041,16 @@ describe('mq-07-aurum: The Eastern Gold', () => {
   });
 
   describe('at home', () => {
-    /** The lamp shop, with the player at its door. */
+    /** In at the lamp shop's door, from the street. */
     const atShop = (w: World) => {
       const g = w.game as unknown as { locations: { get(id: string): unknown } };
       const real = g.locations;
       g.locations = { get: (id: string) => (id === 'insula-mariorum' ? { id, position: new Vector3(0, 0, 0) } : real?.get?.(id)) } as never;
       body(w).position.set(0, 0, 0);
-      w.events.emit('location:entered', { locationId: 'insula-mariorum' });
-      w.step(120, 1 / 60);
+      w.state.cell = null;
+      w.step(60, 1 / 60);
+      enter(w, 'taberna-mariorum');
+      w.step(200, 1 / 60);
     };
     const finish = (w: World, ...picks: string[]) => {
       for (const p of picks) talk_on(w, p);
@@ -1059,7 +1062,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       atShop(w);
       expect(w.rpg.dialogue.active).toBe(false);
       setHour(w, 18);
-      w.step(120, 1 / 60);
+      w.step(200, 1 / 60);
       expect(w.rpg.dialogue.view!.nodeId).toBe('su0');
       finish(w, 'What did Festus lend you', 'Eat your beans', 'It’s pepper');
       expect(flag(w, 'mq07-supper')).toBe(true);
@@ -1070,6 +1073,29 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       // Once.
       atShop(w);
       expect(w.rpg.dialogue.active).toBe(false);
+    });
+
+    it('supper is indoors: called in from the street, he has the stool by the kiln, and going out before it begins puts it off', () => {
+      const w = namesWorld({ hour: 18 });
+      const calls = () => w.subtitles.filter((s) => s.text.includes('There’s company'));
+      atShop(w);
+      expect(calls()).toHaveLength(1);
+      expect(w.staged.filter((s) => s.id === 'npc-mardonius').at(-1)).toMatchObject({ loop: 'sit', y: -250 });
+      expect(w.rpg.dialogue.view!.nodeId).toBe('su0');
+      close(w);
+
+      const v = namesWorld({ hour: 18 });
+      (v.game as unknown as { locations: unknown }).locations = (w.game as unknown as { locations: unknown }).locations;
+      body(v).position.set(0, 0, 0);
+      enter(v, 'taberna-mariorum');
+      v.step(60, 1 / 60);
+      v.state.cell = null;
+      v.step(200, 1 / 60);
+      expect(v.rpg.dialogue.active).toBe(false);
+      expect(v.unstaged).toContain('npc-mardonius');
+      enter(v, 'taberna-mariorum');
+      v.step(200, 1 / 60);
+      expect(v.rpg.dialogue.view!.nodeId).toBe('su0');
     });
 
     it('the bag’s slip sends you to his bed; the sixth lamp is under it; and Fuscus has to be told, or not', () => {
