@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import type { Game } from '../../core/Game';
 import { fastCullSwitches } from '../../gfx/fastCull';
 import { allMaterials } from '../../gfx/materials';
+import { collectSoon } from '../../gfx/collect';
 import { freeArray } from '../../gfx/release';
 
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -57,6 +58,7 @@ export async function uploadBatchesNow(game: Game, groups: readonly (readonly TH
       }
       for (const [g, start, count] of ranges) g.setDrawRange(start, count);
       stage.clear();
+      collectSoon(); // (the arrays that have just gone up are garbage now)
       await tick();
     }
   } finally {
