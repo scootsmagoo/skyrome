@@ -185,9 +185,10 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       box(b, 'bronze', 0.45, 2.75, 0.1, 0.45, 0.55, 0.25, grp);
       box(b, 'wood_dark', 0.45, 2.4, 0.1, 0.06, 1.6, 0.06, grp);
     }
+    // From the copies at Pompeii (CIL X 808 and 809, ILS 63 and 64); Romulus' is shortened.
     const lines =
       side > 0
-        ? ['AENEAS VENERIS ET ANCHISAE FILIVS', 'TROIANOS QVI CAPTA TROIA BELLO SVPERFVERANT', 'IN ITALIAM ADDVXIT']
+        ? ['AENEAS VENERIS ET ANCHISAE FILIVS', 'TROIANOS QVI CAPTA TROIA ET INCENSA SVPERFVERANT', 'IN ITALIAM ADDVXIT']
         : ['ROMVLVS MARTIS FILIVS', 'VRBEM ROMAM CONDIDIT ET REGNAVIT ANNOS DVODEQVADRAGINTA', 'SPOLIA OPIMA IOVI FERETRIO CONSECRAVIT'];
     const text = inscription(b, lines, 2.6, 0.75, mul(apex, T(0, 0.55, -1.71)), 'painted', { ground: '#efe6d2', ink: '#a3271f' });
     const pFront = new THREE.Vector3(0, 0, -3.2).applyMatrix4(apex);
@@ -198,7 +199,7 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
         text,
         gloss:
           side > 0
-            ? 'Aeneas, son of Venus and Anchises, led the Trojans who had survived the war to Italy after Troy was taken.'
+            ? 'Aeneas, son of Venus and Anchises, led to Italy the Trojans who were left after Troy was taken and burned.'
             : 'Romulus, son of Mars, founded the city of Rome and reigned 38 years; he dedicated the spolia opima to Jupiter Feretrius.',
       }),
     );

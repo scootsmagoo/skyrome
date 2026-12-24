@@ -333,7 +333,8 @@ function areaCapitolina(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
     span(b, 'marble', xo, top - 0.1, A.front - 0.6, xo + 0.55, top + 0.12, A.north + 0.6, I);
   }
   // Bronze tablets of laws, treaties and veterans' discharges fixed to the wall behind the temple of
-  // Fides (the military diplomas quote it: "post aedem Fidei populi Romani in muro").
+  // Fides (military diplomas of the AD 80s quote it: "post aedem Fidei populi Romani in muro";
+  // from AD 90 they say "in muro post templum divi Augusti ad Minervam", e.g. ILS 2000, of AD 99).
   {
     const xw = A.west - A.porticoWall - 0.03;
     for (let r = 0; r < 2; r++)
@@ -355,7 +356,7 @@ function areaCapitolina(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
       spotAt('tabulae-aeneae', 'inscription', xw - 2.6, 0.4, -32.4, xw, -32.4, {
         label: 'Bronze tablets behind the Temple of Fides',
         text,
-        gloss: "Copied and checked from the bronze tablet that is fixed at Rome on the Capitol, on the wall behind the temple of the Faith of the Roman People. Every veteran's discharge diploma ends with these words: the originals hang here by the hundred, beside laws and treaties.",
+        gloss: "Copied and checked from the bronze tablet that is fixed at Rome on the Capitol, on the wall behind the temple of the Faith of the Roman People. The veterans' discharge diplomas used to end with these words, and the old originals still hang here by the hundred, beside laws and treaties. The new ones go up behind the temple of the deified Augustus.",
       }),
     );
   }
