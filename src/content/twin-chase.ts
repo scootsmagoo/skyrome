@@ -153,7 +153,10 @@ export function startTwin(game: Game, end: (how: ChaseEnd) => void): boolean {
       if (i + 1 > muleAt) blown = true;
       at.get(i)?.();
     },
-    onCaught: () => over('caught'),
+    onCaught: () => {
+      faceToFace(game);
+      over('caught');
+    },
     onEnd: () => {
       const near = (chase?.distance ?? Infinity) < 26;
       over(near ? 'door' : 'away');
@@ -161,6 +164,20 @@ export function startTwin(game: Game, end: (how: ChaseEnd) => void): boolean {
     onAway: () => over('away'),
   });
   return true;
+}
+
+/** Pulled round by the cloak: he faces the player and the player's view turns to him, however they came together. */
+function faceToFace(game: Game) {
+  const n = body(game, HE);
+  const p = game.player;
+  if (!n) return;
+  const dx = n.position.x - p.position.x;
+  const dz = n.position.z - p.position.z;
+  if (Math.hypot(dx, dz) < 0.05) return;
+  p.yaw = Math.atan2(-dx, -dz);
+  p.pitch = -0.08;
+  n.heading = Math.atan2(-dx, -dz);
+  if (n.root) n.root.rotation.y = n.heading;
 }
 
 /** Home to the back room on his own feet, or out of sight at once. */

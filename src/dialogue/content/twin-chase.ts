@@ -11,7 +11,7 @@ export default [
     priority: 0,
     start: () => 'c0',
     nodes: {
-      c0: { speaker: 'narrator', text: 'You pull him round by the cloak, and it’s Festus.', next: 'c1' },
+      c0: { speaker: 'narrator', look: 'npc-gemellus', text: 'You pull him round by the cloak, and it’s Festus.', next: 'c1' },
       c1: {
         speaker: 'npc-gemellus',
         text: 'Is my father behind you?',
