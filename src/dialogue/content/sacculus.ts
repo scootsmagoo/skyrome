@@ -728,7 +728,7 @@ const papers = defineDialogue({
   nodes: {
     p0: { speaker: 'narrator', text: '“Wheat, old. Sacks, new. Sacks, mended. Knives, 200, less 6.” He has written everything down, and what he thinks it should have cost.', next: 'p1' },
     p1: { speaker: 'narrator', text: '“To M. Ulpius Chrysogonus, of the chancery, for the fine hand: 2,000 sesterces.”', next: 'p2' },
-    p2: { speaker: 'narrator', text: 'And at the bottom, in the margin, because there was no room: “To the copyist at Tryphon’s, for the one page: 40.”', choices: [{ text: '(Read it again.)', goto: 'p3' }] },
+    p2: { speaker: 'narrator', text: 'And at the bottom, in the margin, because there was no room: “To the copyist at Tryphon’s, for the one page: 40 denarii.”', choices: [{ text: '(Read it again.)', goto: 'p3' }] },
     // Nobody is funny in it.
     p3: {
       speaker: 'narrator',

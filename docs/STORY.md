@@ -170,7 +170,7 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 4. **Hermogenes** changes Avitus's silver. Show him the drachm; or ask his clerk **Lycus**, who has put the names in very small. He wears a dolphin: he is "the man with the fish", because Rufa charged him for two. Telling Pudens lets the fishmongers go (flag `mq06-fish`).
 5. *(Optional)* **The count.** Callistus counts heads at the lamp shop for the rent. The player can be a customer, a lampstand, or the third (flag `mq06-heads`). He mentions that the rent was paid in one go, by Gemellus: forty denarii.
 6. **Avitus** in his counting-room. He takes a porter for furniture and does his sums aloud. He offers two hundred, two fifty, three hundred; or eleven, if Hermogenes sent you. Then his two knives. Beaten, he haggles over the charge (flag `mq06-charge`). Arrest, let go, or kill (flag `mq06-avitus-fate`).
-7. **His accounts** *(optional)*. Two thousand to a chancery scribe, **Chrysogonus**, for the fine hand. And in the margin: "To the copyist at Tryphon's, for the one page: 40." That is Gemellus, and it is the rent. Leave the line or tear it off.
+7. **His accounts** *(optional)*. Two thousand to a chancery scribe, **Chrysogonus**, for the fine hand. And in the margin: "To the copyist at Tryphon's, for the one page: 40 denarii." That is Gemellus, and it is the rent. Leave the line or tear it off.
 8. **Pudens** reads it. Give him the name, or don't (flag `mq06-copyist`: 'given', 'kept'). Chreste has sent him a bill for his two men in the Silver Pig, if he was told about the pig.
 9. **Done.** 150 denarii, Mercatura; banner **The Purse**. Euhodus and Hermogenes are left where they are, and watched.
 

@@ -181,7 +181,7 @@ happens in all of them is in `docs/STORY.md`.
 
 *In his chest, in his accounts, at the bottom, in the margin, because there was no room:*
 
-> "To the copyist at Tryphon's, for the one page: 40."
+> "To the copyist at Tryphon's, for the one page: 40 denarii."
 > *Gemellus is the copyist at Tryphon's. Forty is what Helpis gave the landlord.*
 > **You:** (Leave the page as it is.) *or* (Tear off the last line.)
 

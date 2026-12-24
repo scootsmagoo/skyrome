@@ -922,7 +922,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       setHour(w, 22);
       expect(opening(w, 'npc-cassius-ursus')).toContain('by the new one');
       sitDown(w);
-      expect(opening(w, 'npc-cassius-ursus')).toContain('He’s at the end');
+      expect(opening(w, 'npc-cassius-ursus')).toContain('on the bench');
     });
 
     it('he will not talk until the supper is done; then he does, and he has a knife out at the end of it, and yields at 30%', () => {

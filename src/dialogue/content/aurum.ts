@@ -663,7 +663,7 @@ const ursus = defineDialogue({
     uNo: { text: 'I won’t tell you I don’t know, because I do. But what’s said down here stays down here. Mind the third step. It isn’t dangerous, I only mean that people have fallen on it.', end: true },
     uDay: { text: 'It’s when it’s dark. You’re early. I don’t mind that you’re early, but there’s nothing to eat.', end: true },
     uPlace: { text: 'Over there, by the new one. Do what the others do, and don’t talk. I’m allowed to talk. I’m telling you what to do.', end: true },
-    uFeast: { text: 'He’s at the end of the bench. Say what you have to say to him. I’ll be on the stair. I’m not guarding it, I’m standing on it, but he won’t get by me.', end: true },
+    uFeast: { text: 'He’s along there, on the bench. Say what you have to say to him. I’ll be on the stair. I’m not guarding it, I’m standing on it, but he won’t get by me.', end: true },
     uAfter: {
       text: (c) => (fate(c) === 'father' ? 'He’s not here now. I’ll tell you where, if you ask me, because I’d have to, so I’d be glad if you didn’t ask me.' : 'There’s a place on the bench now, if you want one. I’d not say that if there weren’t. You’d have to learn which eye.'),
       end: true,
