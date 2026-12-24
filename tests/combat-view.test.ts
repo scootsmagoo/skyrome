@@ -54,6 +54,18 @@ describe('the fight camera', () => {
     expect(chooseShot(scene({ up: SHOT.upPortrait, halfH: 0.28 }), rays([]), 0.35, null)).toBeNull();
   });
 
+  it('a man half behind the corner of a pier, or at the edge of a narrow phone, is not yet seen', () => {
+    // A pier ahead of the player, its left corner between the camera and the right half of the foe.
+    const s = scene({ foe: { x: -1.2, y: 0, z: -4 }, halfH: 0.8 });
+    const pier: Box[] = [[-0.62, 4, 0, high, -2.4, -1.4]];
+    const seen = lookFrom(s, rays([]), 0, SHOT.up).foe;
+    const half = lookFrom(s, rays(pier), 0, SHOT.up).foe;
+    expect(half).toBeLessThan(seen);
+    expect(chooseShot(s, rays(pier), 0, null)).not.toBeNull();
+    const phone = scene({ up: SHOT.upPortrait, halfH: 0.28, foe: { x: -1.1, y: 0, z: -1.8 }, side: 0.4 });
+    expect(lookFrom({ ...phone, foe: { x: -2.2, y: 0, z: -1.8 } }, rays([], 0.4), 0.9, SHOT.upPortrait).foe).toBe(0);
+  });
+
   const places: Record<string, Box[]> = {
     'a wall at his back': [[-20, 20, 0, high, 0.6, 2]],
     'a corner behind him': [[-20, 20, 0, high, 0.7, 2], [0.8, 3, 0, high, -20, 20]],

@@ -20,6 +20,8 @@ export const SHOT = {
   offs: [0.12, 0.3, 0.55, 0.8],
   /** Closer than this behind the player the picture is his back (m). */
   near: 1.7,
+  /** The foe is kept this far inside the picture's sides (1 = the edge). */
+  edge: 0.72,
   /** Half the width of a person, for who stands in front of whom (m). */
   girth: 0.25,
   /** What a turn (per rad), height (per rad above the ordinary one) and a change of height (per rad) cost. */
@@ -131,7 +133,7 @@ export function lookFrom(s: ShotScene, rays: ShotRays, off: number, up: number):
   cam.y = from.y + dir.y * dist;
   cam.z = from.z + dir.z * dist;
   // Inside the picture?
-  const shown = (p: P3, h: number, down: number) => {
+  const shown = (p: P3, h: number, down: number, edge = 0.88) => {
     const x = p.x - cam.x;
     const z = p.z - cam.z;
     const ahead = -(x * sin + z * cos);
@@ -140,15 +142,21 @@ export function lookFrom(s: ShotScene, rays: ShotRays, off: number, up: number):
     if (depth < 0.1) return false;
     const across = (x * cos - z * sin) / depth / Math.tan(s.halfH);
     const above = (ahead * Math.sin(down) - under * Math.cos(down)) / depth / Math.tan(s.halfV);
-    return Math.abs(across) < 0.88 && Math.abs(above) < 0.92;
+    return Math.abs(across) < edge && Math.abs(above) < 0.92;
   };
   const down = viewDown(cam, s.player, s.foe, s.halfV);
-  let foe = shown(s.foe, 1.4, down) ? pastPlayer(cam, s.player, s.foe) : 0;
+  let foe = shown(s.foe, 1.4, down, SHOT.edge) ? pastPlayer(cam, s.player, s.foe) : 0;
   if (foe > 0) {
-    at.x = s.foe.x;
-    at.y = s.foe.y + 1.4;
-    at.z = s.foe.z;
-    if (!rays.clear(cam, at)) foe *= 0.2;
+    // Both his shoulders: a man half behind the corner of a wall is half seen.
+    const side = SHOT.girth * 0.8;
+    let hid = 0;
+    for (const k of [-side, side]) {
+      at.x = s.foe.x + cos * k;
+      at.y = s.foe.y + 1.4;
+      at.z = s.foe.z - sin * k;
+      if (!rays.clear(cam, at)) hid++;
+    }
+    foe *= 1 - hid * 0.4;
   }
   let me = shown(s.player, 1.2, down) ? 1 : 0.3;
   at.x = s.player.x;
