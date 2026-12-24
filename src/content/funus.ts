@@ -83,15 +83,20 @@ export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
   grave: { x: 10.5, z: -41.4, face: -1.5 },
 };
 /** The near ox of Dromo's cart: its head, the side it is seen from, and where it stands (between its feet). */
-export const FUNUS_OX = { x: 0.45, z: -6.4, face: -Math.PI / 2, stands: { x: 0.45, z: -7.6 } };
+export const FUNUS_OX = { x: 0.45, z: -6.3, face: -Math.PI / 2, stands: { x: 0.45, z: -7.6 } };
 /** Where the wreath lies on the bier (its own frame): on his chest; at the gate it has slid down to his feet. */
 const WREATH = { chest: new THREE.Vector3(0, 0.26, 0.42), feet: new THREE.Vector3(0, 0.17, 0.95) };
 
 /**
- * What the camera keeps out of, as balls (physics has only the cart): the backs of the two oxen, and the bier
+ * What the camera keeps out of, as balls (physics has only the cart): the two oxen under their yoke, and the bier
  * from end to end with its handles.
  */
-const OXEN = [0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4].map((z) => ({ x, z, y: 1.15, r: 0.5 })));
+const OXEN = [
+  ...[0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4].map((z) => ({ x, z, y: 1.15, r: 0.5 }))),
+  // The yoke over their necks, and the pole between them.
+  ...[0.1, 0.45, 1, 1.55, 1.9].map((x) => ({ x, z: -6.95, y: 1.5, r: 0.24 })),
+  ...[-7.4, -7.9, -8.4].map((z) => ({ x: 1, z, y: 1.35, r: 0.24 })),
+];
 const solids = (part: FunusPart) => {
   const b = FUNUS_BIER[part];
   return [...OXEN, ...[-1.4, -0.95, -0.5, 0, 0.5, 0.95, 1.4].map((d) => ({ x: b.x, z: b.z + d, y: b.height + 0.1, r: 0.38 }))];
