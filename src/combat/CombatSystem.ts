@@ -24,6 +24,7 @@ import { randomAppearance } from '../actors/avatar/variants';
 import { CombatBrain } from '../ai/combat/CombatBrain';
 import { NereusScript } from '../ai/combat/nereus';
 import type { NavPoint, NavProbe } from '../ai/combat/pathing';
+import { climbs, type Feeler } from '../ai/combat/treads';
 import { brainProfileFrom, type BrainProfile } from '../ai/combat/types';
 import type { Surface } from '../audio/FootstepDriver';
 import type { GameEvents } from '../core/Events';
@@ -363,6 +364,14 @@ export class CombatSystem implements System, PlayerCombatHost {
       o.set(x, y, z);
       return !!g.physics.raycast(o, d, len, Layer.World);
     };
+    const inCell = () => !!(g as { interiors?: { current?(): string | null } }).interiors?.current?.();
+    const feeler: Feeler = {
+      ahead: (x, y, z, dx, dz, len) => {
+        d.set(dx, 0, dz);
+        return ray(x, y, z, len);
+      },
+      below: (x, y, z, len) => g.physics.raycast(o.set(x, y, z), d.set(0, -1, 0), len, Layer.World)?.point.y ?? null,
+    };
     return {
       blocked: (ax, az, bx, bz, y, r) => {
         let dx = bx - ax;
@@ -376,12 +385,15 @@ export class CombatSystem implements System, PlayerCombatHost {
         const rise = hm ? hm.heightAt(bx, bz) - hm.heightAt(ax, az) : 0;
         const k = Math.hypot(L, rise);
         d.set((dx * L) / k, rise / k, (dz * L) / k);
-        if (ray(ax, y + 0.55, az, k) || ray(ax, y + 1.25, az, k)) return true;
         const sx = -dz * r * 0.9;
         const sz = dx * r * 0.9;
-        return ray(ax + sx, y + 0.9, az + sz, k) || ray(ax - sx, y + 0.9, az - sz, k);
+        const flat = ray(ax, y + 0.55, az, k) || ray(ax, y + 1.25, az, k) || ray(ax + sx, y + 0.9, az + sz, k) || ray(ax - sx, y + 0.9, az - sz, k);
+        // Indoors the ground doesn't say where the stairs are: feel the way, a tread at a time.
+        return flat && !(inCell() && climbs(feeler, ax, az, dx, dz, L, y));
       },
       findPath: (ax, az, bx, bz) => {
+        // (the streets above are no way across a room)
+        if (inCell()) return null;
         const nav = (g as unknown as { population?: { nav?: { findPath?(ax: number, az: number, bx: number, bz: number): NavPoint[] | null | 'busy' } } }).population?.nav;
         if (!nav?.findPath) return null;
         try {

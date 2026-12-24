@@ -98,7 +98,7 @@ export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: numbe
   bronze: { color: 0xa87a45, roughness: 0.36, metalness: 1 },
   iron: { color: 0x5b5d61, roughness: 0.5, metalness: 1 },
   lead: { color: 0x7d8086, roughness: 0.6, metalness: 0.6 },
-  terracotta: { color: 0xb8653d, roughness: 0.85 },
+  terracotta: { color: 0xa0694c, roughness: 0.92 },
   wood: { color: 0x8a6a48, roughness: 0.85 },
   wood_dark: { color: 0x4f3a28, roughness: 0.85 },
   wood_painted: { color: 0x74402e, roughness: 0.85 },
