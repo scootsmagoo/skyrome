@@ -100,6 +100,17 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     for (const i of cells) if (!landmarkPaved(X(i), Z(i))) paved[i] = mat + 1;
     out.courts.push({ cells, mat, kept: k / cells.length, x, z });
   }
+  // Beside a flight of steps the lane is cobbled up to its walls: the way the mules and the water take.
+  for (const st of plan.streets) st.steps.forEach((step, k) => {
+    if (!step) return;
+    const a = st.points[k], b = st.points[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, r = st.width / 2 + 2.6;
+    for (let z = Math.min(a[1], b[1]) - r; z <= Math.max(a[1], b[1]) + r; z += cell) for (let x = Math.min(a[0], b[0]) - r; x <= Math.max(a[0], b[0]) + r; x += cell) {
+      const i = g.index(x, z);
+      if (i < 0 || edge(i) || (g.cls[i] !== K.STREET && g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP) || paved[i]) continue;
+      const t = Math.max(0, Math.min(1, ((X(i) - a[0]) * dx + (Z(i) - a[1]) * dz) / L2));
+      if (Math.hypot(a[0] + dx * t - X(i), a[1] + dz * t - Z(i)) < r) paved[i] = 1;
+    }
+  });
   // An alley of trodden earth does not cut a paved square in two.
   for (let i = 2 * nx; i < N - 2 * nx; i++) {
     if (g.cls[i] !== K.STREET || plan.streets[g.owner[i]]?.kind !== 'alley') continue;

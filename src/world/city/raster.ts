@@ -481,9 +481,9 @@ export function borderLines(g: Grid, cells: Iterable<number>, b: (i: number) => 
     // (each side runs with the cell on its left)
     for (const [k, p, q] of [[-nx, P(x + 1, z), P(x, z)], [1, P(x + 1, z + 1), P(x + 1, z)], [nx, P(x, z + 1), P(x + 1, z + 1)], [-1, P(x, z), P(x, z + 1)]] as [number, Pt, Pt][]) {
       if (!b(i + k)) continue;
-      sides.push([p, q]);
-      const l = from.get(key(p));
-      if (l) l.push([p, q]); else from.set(key(p), [[p, q]]);
+      const side: [Pt, Pt] = [p, q], l = from.get(key(p));
+      sides.push(side);
+      if (l) l.push(side); else from.set(key(p), [side]);
     }
   }
   const ends = new Set(sides.map((s) => key(s[1]))), used = new Set<[Pt, Pt]>(), out: Pt[][] = [];
