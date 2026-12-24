@@ -38,7 +38,7 @@ import { STATIONS, stationAnchor, stationPoint } from '../../npc/crowd/stations'
 import { attachProp } from '../../npc/props';
 import type { LocationDef } from '../../npc/types';
 import type { ItemDef } from '../../rpg/types';
-import { body, Chase, placeThing, removeThing, stealthOf, Tail, walkable, type Point } from '../play';
+import { body, Chase, clearBetween, placeThing, removeThing, stealthOf, Tail, walkable, type Point } from '../play';
 import { makeLeadYard, makePig, makeSack } from '../play/props';
 import { defineQuest, type QuestContext } from '../types';
 
@@ -213,7 +213,8 @@ function comesToDice(q: QuestContext) {
   const g = q.game;
   const n = body(g, LUCRIO);
   const p = n && dicing(g) ? g.locations?.get('lucrio-dice')?.position : null;
-  if (!n || !p || n.talking || n.inView || Math.hypot(n.position.x - p.x, n.position.z - p.z) < 5) return void (late = null);
+  const me = g.player?.position;
+  if (!n || !p || !me || n.talking || (n.inView && clearBetween(g, n, me)) || Math.hypot(n.position.x - p.x, n.position.z - p.z) < 5) return void (late = null);
   if (!late || Math.hypot(n.position.x - late.x, n.position.z - late.z) > 1.5) late = { x: n.position.x, z: n.position.z, looks: 0 };
   else if (++late.looks >= 12) {
     late = null;

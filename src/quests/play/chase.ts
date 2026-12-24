@@ -41,6 +41,7 @@ export class Chase implements Ticked {
   private far = 0;
   private gone = 0;
   private stuck = 0;
+  private idle = 0;
   private walker: Walker;
   private off: (() => void)[] = [];
   active = true;
@@ -153,6 +154,10 @@ export class Chase implements Ticked {
         this.i = Math.max(0, this.spec.route.length - 2);
         this.go();
       }
+    } else if (n.mover?.active === false && (this.idle += dt) > 0.4) {
+      // Stopped short by somebody in the way: on he goes.
+      this.idle = 0;
+      this.go();
     }
   }
 }

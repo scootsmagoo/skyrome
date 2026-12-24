@@ -59,6 +59,16 @@ interface PopulationView {
   near?(p: THREE.Vector3Like, r: number, filter?: (n: Npc) => boolean): Npc[];
 }
 
+/** Nothing solid between somebody's eyes and a person standing at `p`? */
+export function clearBetween(game: Game, n: Npc, p: THREE.Vector3): boolean {
+  const ph = game.physics;
+  if (!ph?.raycast) return true;
+  eye.copy(n.position).setY(n.position.y + 1.55);
+  dir.set(p.x - eye.x, p.y + 1.3 - eye.y, p.z - eye.z);
+  const d = dir.length();
+  return d < 0.6 || !ph.raycast(eye, dir.divideScalar(d), d - 0.4, Layer.World);
+}
+
 export class Stealth implements System {
   readonly name = 'stealth';
   readonly priority = 45;
@@ -141,7 +151,7 @@ export class Stealth implements System {
         continue;
       }
       w.distance = Math.hypot(n.position.x - p.position.x, n.position.z - p.position.z);
-      w.sight = w.distance < 60 && this.clear(n, p.position);
+      w.sight = w.distance < 60 && clearBetween(this.game, n, p.position);
       const others = pop?.near?.(p.position, 3, (o) => o !== n).length ?? 0;
       const gaze = Math.atan2(p.position.x - n.position.x, p.position.z - n.position.z) - (n.heading ?? 0);
       const rate = noticeRate({
@@ -170,15 +180,6 @@ export class Stealth implements System {
     }
     // Practice: staying unseen near somebody who is looking out for you (under the 30 a minute of the design).
     if (hidden) sheet?.useSkill?.('stealth', XP.stealth.perSecond * 0.8 * step);
-  }
-
-  private clear(n: Npc, p: THREE.Vector3): boolean {
-    const ph = this.game.physics;
-    if (!ph?.raycast) return true;
-    eye.copy(n.position).setY(n.position.y + 1.55);
-    dir.set(p.x - eye.x, p.y + 1.3 - eye.y, p.z - eye.z);
-    const d = dir.length();
-    return d < 0.6 || !ph.raycast(eye, dir.divideScalar(d), d - 0.4, Layer.World);
   }
 
   dispose() {

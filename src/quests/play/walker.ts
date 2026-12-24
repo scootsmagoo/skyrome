@@ -34,6 +34,8 @@ export function walkable(game: Game, p: Point, r = 4): Point {
 
 export class Walker {
   private going: Point | null = null;
+  /** Times they have been sent to the same point. */
+  private tries = 0;
 
   constructor(
     private readonly game: Game,
@@ -51,6 +53,7 @@ export class Walker {
     const p = walkable(this.game, to);
     if (!populationOf(this.game)?.direct?.(n, p.x, p.z, speed, arrive)) return false;
     (n as Npc & { staged?: boolean }).staged = true;
+    this.tries = this.going && Math.hypot(this.going.x - p.x, this.going.z - p.z) < 0.5 ? this.tries + 1 : 0;
     this.going = p;
     return true;
   }
@@ -61,11 +64,17 @@ export class Walker {
     if (m) m.speed = speed;
   }
 
-  /** At the point they were sent to? (Also when the way there is shut: they stop as near as they got.) */
+  /**
+   * At the point they were sent to? Stopped a few steps short counts (somebody stands on it); stopped
+   * far off counts only once they have been sent there again and again (the way there is shut).
+   */
   get there(): boolean {
     const n = this.npc;
     if (!n || !this.going) return false;
-    return !!n.brain?.arrived || Math.hypot(n.position.x - this.going.x, n.position.z - this.going.z) < 1.6 || n.mover?.active === false;
+    const d = Math.hypot(n.position.x - this.going.x, n.position.z - this.going.z);
+    if (d < 1.6) return true;
+    const stopped = !!n.brain?.arrived || n.mover?.active === false;
+    return stopped && (d < 6 || this.tries >= 4);
   }
 
   stand(loop: IdleLoop | null, face: number | null = null) {

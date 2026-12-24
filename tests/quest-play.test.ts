@@ -224,6 +224,19 @@ describe('following somebody', () => {
     expect(calls).not.toContain('arrived');
   });
 
+  it('stopped a long way short, he is not taken to have arrived: he is sent on', () => {
+    const w = flat();
+    const { calls } = tail(w);
+    let stops = 0;
+    w.player.position.set(0, 0, -14);
+    w.run(8, (t) => {
+      if (t > 2 && stops < 2 && w.man.mover.active) (w.man.mover.active = false), stops++;
+    });
+    expect(calls).toEqual([]);
+    expect(w.man.position.z).toBeGreaterThan(6);
+    expect(w.man.mover.active).toBe(true);
+  });
+
   it('begins again from a saved leg, and says nothing after it is stopped', () => {
     const w = flat();
     w.man.position.set(0, 0, 40);
