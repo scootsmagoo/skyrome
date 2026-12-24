@@ -847,7 +847,8 @@ export class NpcManager implements System {
     this.dialogueOpened = false;
     if (dlg && typeof dlg.start === 'function') {
       try {
-        started = !!dlg.start(npc.id, { name: npc.name, dialogueId: npc.def?.dialogue });
+        // Someone with a conversation of their own: theirs, or a quest's at a higher priority; never the crowd's.
+        started = !!dlg.start(npc.id, { name: npc.name, own: !!npc.def?.dialogue });
       } catch (err) {
         console.error('[npc] dialogue failed to start', err);
       }

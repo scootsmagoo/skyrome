@@ -217,8 +217,10 @@ function desk(q: QuestContext, dt: number) {
     n.brain?.scriptStand(busy ? 'work' : 'stand', busy ? d.heading + Math.PI : d.heading);
   }
   const near = distanceTo(g, d);
-  if (near < 45 && !watched) watched = stealthOf(g).watch({ npcId: NICANOR, scale: 0.8 });
-  else if (near > 55 && watched) (watched(), (watched = null));
+  // He minds who stands about while the boy is due, and who comes near peg one; otherwise people come and go.
+  const reach = q.stage === 'watch' ? 45 : q.stage === 'choose' && !q.vars.pegOne ? 12 : 0;
+  if (near < reach && !watched) watched = stealthOf(g).watch({ npcId: NICANOR, scale: 0.8 });
+  else if (near > reach + 6 && watched) (watched(), (watched = null));
 }
 let deskOut = false;
 

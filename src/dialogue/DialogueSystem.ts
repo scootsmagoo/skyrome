@@ -210,10 +210,10 @@ export class DialogueSystem {
   // ---------------------------------------------------------------- conversation
 
   /** Start talking to an NPC. `opts.name` labels unnamed citizens; `opts.dialogueId` forces one. */
-  start(npcId: string, opts: { name?: string; dialogueId?: string } = {}): DialogueView | null {
+  start(npcId: string, opts: { name?: string; dialogueId?: string; own?: boolean } = {}): DialogueView | null {
     if (this.session) this.end();
     const ctx = this.context(npcId);
-    const list = opts.dialogueId ? [this.defs.get(opts.dialogueId)].filter((d): d is DialogueDef => !!d) : this.candidates(npcId);
+    const list = opts.dialogueId ? [this.defs.get(opts.dialogueId)].filter((d): d is DialogueDef => !!d) : this.candidates(npcId).filter((d) => !opts.own || !d.npcs.includes('*'));
     for (const def of list) {
       let entry: string | undefined;
       try {
