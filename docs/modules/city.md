@@ -42,6 +42,8 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `batches.ts` | `BatchPool`: every static city mesh lives in a few dozen `BatchedMesh`es (one per material × shadow × ground offset × tag), so the city costs ~100–130 draw calls whatever is built. The batches draw with the pool's own copies of the library materials (no program thrash with the landmarks' plain meshes), unsorted, and give capacity back when geometry streams out (`trim`). They are culled per instance by `gfx/fastCull.ts`: each pass keeps its own draw list (the indirect texture is re-uploaded only when the pass's instance list changed), and a batch with nothing in view is left out of the main pass before three.js walks the scene. Their matrices are frozen (they never move). Normals are stored as normalized bytes (`gfx/release.packNormals`, applied in `Batch.add`/`instance`/`shape`/`addGeometry`), which saves 9 of every 12 normal bytes, in the CPU copy and on the GPU; every geometry a batch takes must go through those four calls so the batch's attribute types stay the same. They also give it an index in which a vertex that repeats another to the last bit is shared (`gfx/shareVertices.ts`; the builders merge without one): half the vertices, 30 % less on the GPU, the same pixels. The city's batches start at 2048 vertices (half of them never hold more than a few thousand), and the far batch (massing and street ribbons, only shown and hidden after the boot) is `finish`ed at the end of the boot: shrunk to its live size, its arrays let go once uploaded (23 MB, memory audit phase 3). |
 | `monuments.ts` | Servian wall stretches and the agger promenade, gates that are not landmarks, aqueduct arcades along `channelElevation`. |
 | `trees.ts` | `TreeLayer`: instanced trees per species × variant, near / far models by distance, culled per 96 m cell. |
+| `commons.ts` / `commonsDraw.ts` | What is on the open ground between the blocks (`planCommons`, below), and how it is drawn: plots of thirteen uses, dry-stone terraces, rocks. |
+| `burnedShop.ts` | The burned shop of chapter 2: a shell in the row on the Vicus Tuscus (`BURNED_SHOP` in `data.ts`; story spots by `shopPoint` / `fromSeat`). |
 | `vegetation.ts` | Where trees grow: horti and groves, hill flanks, riverbanks (reeds), countryside, scraps; lusher inside the core. |
 | `network.ts` | The street graph (`game.streets`) and its link probes (plan raster + physics). |
 | `debug.ts` | `window.__cityBreakdown()`: draw calls and triangles per family of objects. |
@@ -205,10 +207,10 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
   through), buildings inside a forum or an open square (the roads there are the landmark crews'
   streets), grazes of under 1.5 m, and a road whose bend would split the network (`revertSplitting`).
   A bend that breaks a junction gets a short link road (`plan.stats.roadLinks`).
-- **Pinned open ground** (`data.ts` PINNED_OPEN): the burned taberna (Mus and his knife-men) and the Marii's house
-  (Festus' mother) are left open (`K.SCRAP`) whatever the street layout does: bending a road reshuffles the streets
+- **Pinned open ground** (`data.ts` PINNED_OPEN): the burned taberna (Mus and his knife-men; the pin is the shop's own lot, a
+  gap in the row that `burnedShop.ts` fills) and the Marii's house (Festus' mother) are left open (`K.SCRAP`) whatever the street layout does: bending a road reshuffles the streets
   nearby, and a spawn inside a house wall is a fight that never starts (it happened: the Mus fight took 40 s and never ended).
-  This is a story pin: the two points ([-8,262] and [-82,345]) are content-specific and must move with the story's spawns.
+  This is a story pin: both are content-specific and must move with the story's spawns.
 - **Road ends.** `closeRoadEnds` (runs after the streets are planned) carries every atlas road that
   stopped in the open on to the next road, street, square or building within 45 m; a stairway whose
   foot lands behind a block gets a path to the street (the Scalae Caci's foot was walled in).
@@ -221,6 +223,13 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
 - **Dropped kerbs.** Where a minor street ends on a paved atlas road (`streetMouths`), the road's
   sidewalk on that side ramps down to the carriageway over the street's width plus 1.6 m either
   side (`StreetSpec.dips`): no kerb to step over at a lane mouth.
+- **Mouths.** A minor street's line used to stop at the edge of the one it met, which left a wedge of earth at every slant
+  corner and a full kerb across a lane. `streetJoins` carries each end on to the middle of the street or road it meets (up to
+  4 m; never over a landmark, water or a built block); the street run into is laid first and wins, the other one tucks its
+  edge under it (`tuckStart` / `tuckEnd`), and a vicus lets its kerb down there. The mouth is paved in the road's own stone.
+- **Steps.** `trimSteepStreets` cuts a street where a cart could not go. Where the ground is right for stairs (no steeper than
+  0.64, up to 32 m, level across) and the blocks left it open, `planCity` lays a flight between the two pieces
+  (`plan.stats.streetFlights`), as a street of its own at the end of the list so that no block moves.
 - **Aprons.** The edge of a paved street's sidewalk, of a lane, and of every plaza / junction /
   ground-cover surface runs out to the ground in a *walkable* slope (0.9 m, 0.6 m, and the plaza's
   0.3-0.4 m bevel, now in the collider): the crawl's 3–12 cm ledges at paving edges were a collider
@@ -245,6 +254,13 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
   Outside the paving the mark of the town falls off over `VERGE` m, so grass thins out into earth.
 - **Paint follows the plan.** `terrain.markRoads(pavedLines(plan))` paints the basalt under the roads as the city
   bent them (`plan.drop` uses the same lines); the atlas centrelines left strips of basalt from nowhere to nowhere.
+
+- **No idle ground.** `planCommons` takes every stretch of `SCRAP` / `STEEP` over 150 m² that opens on a street. Level ground is let
+  in plots square to the street (a kitchen garden, a timber yard, fullers' lines, a stonecutter, a pen, a pergola, a builder's store,
+  carts, an orchard, a ruin, sunk jars, a well, fuel); no use twice within 170 m while another fits. Slopes get dry-stone terraces
+  with vines and greens along the contour, or rock and scrub (always on the flanks of the Palatine and the Capitoline). People's
+  ways from the street to each plot are trodden, the rest is weeds: `worn` goes into `townGround`, nothing is laid. The story's
+  squares and the landmarks' outworks (`plan.kept`) and the Forum's view (`QUIET`) get no objects. All of it is `detail`: gone at 110 m.
 
 `groundMap.ts` rasters which surface lies where, `groundAudit.ts` counts bad meetings on it (`cut`: edge with
 neither kerb nor earth, `lawn`: grass right up to paving, `mats`: patches that touch nothing, `stray`: painted
