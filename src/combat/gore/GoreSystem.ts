@@ -285,6 +285,7 @@ export class GoreSystem implements System {
     const now = this.game.elapsed;
     const real = Math.min(0.05, Math.max(0, now - this.realAt));
     this.realAt = now;
+    this.blood.setExposure(this.game.renderer?.toneMappingExposure ?? 1);
     this.blood.update(this.game.paused ? 0 : Math.max(dt, real * 0.7));
     this.sparks.update(real);
   }

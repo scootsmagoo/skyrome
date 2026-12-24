@@ -35,4 +35,22 @@ describe('room for a fight', () => {
     h.run(5);
     expect(near(n, 0, 0)).toBeGreaterThan(8);
   });
+
+  it('a second watchman joins the first against the thief, not against the first', async () => {
+    const h = await npcHarness({ hour: 10 });
+    h.walk(0, 0, 0, 0);
+    h.run(0.2);
+    const [one, two] = [h.pop.spawnAmbient('soldier', 6, 0)!, h.pop.spawnAmbient('soldier', 6, 5)!];
+    const thief = h.pop.spawnAmbient('citizen', 7.5, 0)!;
+    const fighting = new Set<unknown>([one, thief]);
+    const engaged: [unknown, unknown][] = [];
+    (h.game as unknown as { combat: unknown }).combat = {
+      isInCombat: (a: unknown) => fighting.has(a), holds: (a: unknown) => fighting.has(a), playerAggressor: false,
+      engage: (a: unknown, b: unknown) => void engaged.push([a, b]),
+    };
+    h.run(1);
+    expect(engaged.length).toBeGreaterThan(0);
+    expect(engaged.some(([a]) => a === two)).toBe(true);
+    for (const [, b] of engaged) expect(b === thief).toBe(true);
+  });
 });

@@ -15,15 +15,16 @@ const MAX_DROPS = 3000;
 const MAX_DECALS = 420;
 const GRAVITY = -9.8;
 const DOWN = { x: 0, y: -1, z: 0 };
+const DROP = new THREE.Color(0x8c0b08);
 
 /**
- * Droplets (and sparks) that fly at the camera: no bigger than at 2.3 m, and gone just before it, or
+ * Droplets (and sparks) that fly at the camera: no bigger than at 3 m, and gone just before it, or
  * a drop half a metre from the eye is a red disc across the fight. (three's points.glsl: `scale` is half
  * the canvas' height, `size` metres.)
  */
 export function smallAtTheEye(m: THREE.PointsMaterial): THREE.PointsMaterial {
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, size * scale / 2.3) * smoothstep(0.45, 1.1, -mvPosition.z);
+    s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, size * scale / 3.0) * smoothstep(0.45, 1.1, -mvPosition.z);
 	#include <logdepthbuf_vertex>`);
   };
   m.customProgramCacheKey = () => 'small-at-the-eye';
@@ -94,7 +95,7 @@ export class BloodFx {
     geo.setDrawRange(0, 0);
     this.points = new THREE.Points(
       geo,
-      smallAtTheEye(new THREE.PointsMaterial({ color: 0x8c0b08, size: 0.05, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false })),
+      smallAtTheEye(new THREE.PointsMaterial({ color: DROP, size: 0.036, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false })),
     );
     this.points.frustumCulled = false;
     this.points.name = 'blood:drops';
@@ -119,6 +120,11 @@ export class BloodFx {
     this.decals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.decals.name = 'blood:splats';
     this.group.add(this.points, this.decals);
+  }
+
+  /** The drops are unlit: at night, with the eye wide open (`exposure`, 1 by day), they would glow. */
+  setExposure(exposure: number) {
+    (this.points.material as THREE.PointsMaterial).color.copy(DROP).multiplyScalar(Math.pow(Math.max(1, exposure), -1.4));
   }
 
   /** Ground height under a point (searching down from just above it), or `fallback`. */

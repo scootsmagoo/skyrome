@@ -2473,10 +2473,10 @@ export class NpcManager implements System {
         seen.push({ x: f.position.x, z: f.position.z });
         // The aggressor guards go for: the player when the player started it (an assault);
         // otherwise whoever is fighting that isn't the player, a quest's fighter first, so a
-        // scripted fight keeps the watch out of it.
+        // scripted fight keeps the watch out of it. Never one of the watch: they set upon each other.
         const near = (o: Actor) => o !== player && Math.hypot(o.position.x - f.position.x, o.position.z - f.position.z) < 8;
         const quest = fighters.find((o) => near(o) && this.questFighters.has(o));
-        const foe = quest ?? (combat.playerAggressor && combat.isInCombat(player) ? player : (fighters.find(near) ?? null));
+        const foe = quest ?? (combat.playerAggressor && combat.isInCombat(player) ? player : (fighters.find((o) => near(o) && !this.isGuard(o as Npc)) ?? null));
         for (const n of this.near(f.position, 16)) {
           if (n === f || n.isFighting() || n.brain?.task?.kind === 'flee' || n.brain?.task?.kind === 'respond') continue;
           // (someone watching from a safe distance keeps watching; the brain moves them if the fight comes close)

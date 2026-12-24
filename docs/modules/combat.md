@@ -167,6 +167,7 @@ game.combat.danger.trigger('vicus-tuscus-south'); // stage a night mugging now
   **Accidents:** a stray blow on a bystander while a real enemy is on you (`CombatCore.accident`,
   `TIMING.graze`) is a scratch and a yelp (`combat:graze`: they swear and run), no assault. Aimed at
   them (lock or aim assist), the same person again after 1.5 s, or a fourth mishap in a minute is one.
+  A watchman who joins a fight never takes another watchman for the culprit (`NpcManager.updateReactions`).
   **It ends:** the watch fighting over a bounty under 1,000 lowers its arms once you have struck nobody
   for 5 s and comes to talk (`LAW.standOff`); you stop being "the aggressor" 20 s after the last blow on
   an innocent, once out of the fight; an NPC who loses you and gives up the search is no longer your enemy. The
