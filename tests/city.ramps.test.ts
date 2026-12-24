@@ -5,6 +5,8 @@ import * as atlas from '../src/data/atlas';
 import { bridgeLayoutFor } from '../src/world/bridges';
 import { layoutBlock } from '../src/world/city/massing';
 import { rampInside, RAMPS, RUN, throughWalls } from '../src/world/city/ramps';
+import { buildStreetGraph } from '../src/world/city/network';
+import { streetWork } from '../src/world/city/roads';
 import { gameFixture } from './city.fixture';
 
 const wall = (a: [number, number], b: [number, number]): FrontWall => ({ a, b, gate: true, seed: 1, run: 1 });
@@ -35,6 +37,18 @@ describe('a wall across a bridge ramp', () => {
       expect(Math.abs(-layout.start - RUN[br.id][0]), br.id).toBeLessThan(1.5);
       expect(Math.abs(layout.end - l - RUN[br.id][1]), br.id).toBeLessThan(1.5);
     });
+  });
+
+  it('joins the streets at its foot: a way that ends on the ramp is over the street, not on it', () => {
+    const { hm, plan } = gameFixture();
+    const H = (x: number, z: number) => hm.heightAt(x, z);
+    const bridges = new Map(atlas.BRIDGES.map((br) => [br.id, { layout: bridgeLayoutFor(br as never, hm, atlas.RIVERS[0] as never).layout }]));
+    const box = (x: number, z: number) => Math.hypot(x + 291, z - 84) < 150;
+    const graph = buildStreetGraph(plan, streetWork(plan, H, box, 128), { bridges } as never, box);
+    const foot = at(-13.5, 0);
+    const n = graph.nodes.find((q) => Math.hypot(q.x - foot[0], q.z - foot[1]) < 1.2);
+    expect(n).toBeDefined();
+    expect(graph.nodes.filter((q) => Math.hypot(q.x - r.x, q.z - r.z) < 1.5 && q.kind === 'road').length).toBeLessThan(2);
   });
 
   it('is left alone beside the ramp and beyond its foot', () => {
