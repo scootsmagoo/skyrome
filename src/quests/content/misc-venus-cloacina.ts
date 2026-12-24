@@ -55,6 +55,8 @@ function descended(q: QuestContext) {
 // ------------------------------------------------------------------ the outfall
 
 const REX_ID = 'npc-rex-cloacae';
+/** Ianuarius' key: the marker on it is at the grating it opens. */
+const KEY = 'clavis-cloacae';
 /** The grating at the foot of the steps, where the landmark has one. */
 const grating = (g: Game) => {
   for (const l of g.landmarks?.values() ?? []) {
@@ -93,7 +95,7 @@ function attend(q: QuestContext) {
   const s = grating(g);
   if (q.stage !== 'descend' || !s) return;
   placeThing(g, {
-    id: 'cloaca-grating', at: s.position, height: 1.1, reach: 2.6, verb: 'Unlock', label: 'The grating',
+    id: 'cloaca-grating', item: KEY, at: s.position, height: 1.1, reach: 2.6, verb: 'Unlock', label: 'The grating',
     use: (x) => {
       removeThing('cloaca-grating');
       hint(x, 'You unlock the grating, and you say good evening to her.');
@@ -129,7 +131,7 @@ export default defineQuest({
     },
     descend: {
       journal: 'A man came with a bundle of cloaks, went down the grate as if he lived there, and bolted it after him. The other way in is by the river, where she comes out. I’ve got Ianuarius’ key and a torch. I’m supposed to say good evening to her.',
-      objectives: [{ id: 'enter', text: 'Unlock the grating where the drain comes out, down the steps on the river', short: 'Unlock the grating, down the river steps', target: { kind: 'location', id: LANDING } }],
+      objectives: [{ id: 'enter', text: 'Unlock the grating where the drain comes out, down the steps on the river', short: 'Unlock the grating, down the river steps', target: { kind: 'item', id: KEY } }],
       onEnter: attend,
       next: 'rex',
     },

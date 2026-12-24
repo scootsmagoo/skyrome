@@ -38,8 +38,8 @@ type Witness = (typeof WITNESSES)[number];
 
 export const locations: LocationDef[] = [
   // The island (the builder's spots of the temple of Aesculapius, world-space, read from the built landmark):
-  // Daos on a bench by the well, the attendant between the altar and the porch, the patients in the sleeping porch.
-  { id: 'island-daos', name: 'Daos’ Bench on the Island', position: { x: -308.7, y: 6.6, z: 142.1 }, radius: 7, discoverable: false },
+  // Daos in the yard by the well (two metres clear of its wall: he has stood on the far side of it), the attendant between the altar and the porch, the patients in the sleeping porch.
+  { id: 'island-daos', name: 'Daos’ Bench on the Island', position: { x: -311, y: 6.6, z: 142.5 }, radius: 7, discoverable: false },
   { id: 'island-attendant', name: 'The Temple Attendant’s Post', position: { x: -325.5, y: 6.6, z: 135 }, radius: 6, discoverable: false },
   { id: 'island-patients', name: 'The Sleeping Porch', position: { x: -314.5, y: 6.6, z: 134.3 }, radius: 6, discoverable: false },
   // The Pons Fabricius (atlas pons-fabricius, a → b, 62 m): centred between the Campus bridgehead and the crown of the deck.
