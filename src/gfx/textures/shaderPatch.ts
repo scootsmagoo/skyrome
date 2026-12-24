@@ -185,7 +185,7 @@ ${STONE_COLOR}
     float skN2 = skN1;
   #endif
   // (Softened and a shade darker, as the terrain's own mix of its samples, grit and damp comes out.)
-  vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 0.5 ).rgb * skEarthK.rgb * ( 0.77 + 0.2 * skN1 );
+  vec3 skEc = texture2D( skEarth, vSkWorld.xz * skEarthK.w, 0.5 ).rgb * skEarthK.rgb * ( 0.74 + 0.2 * skN1 );
   // Joints are dark in the paving's own picture and hollow in its occlusion: together they tell a joint from a dark stone.
   float skTop = 0.5;
   #ifdef USE_MAP
@@ -256,13 +256,19 @@ ${STONE_COLOR}
 #endif
 `;
 
-/** Buried joints throw no shade: three's aomap_fragment, its strength taken off where the earth lies. */
+/** Buried joints throw no shade: three's aomap_fragment, its strength taken off where the earth lies. There the
+ *  earth's own hollows dim the sky's light instead, as the terrain's do (terrainMaterial.ts: half of the photo's
+ *  occlusion, mean 0.46): without it the earth on a street was half as bright again as the ground beside it in shade. */
 const EDGE_AO = `#ifdef SK_EDGE
 #define SK_AO_KEEP ( 1.0 - skEdgeK )
 #else
 #define SK_AO_KEEP 1.0
 #endif
-${THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity', '* aoMapIntensity * SK_AO_KEEP')}`;
+${THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity', '* aoMapIntensity * SK_AO_KEEP')}
+#ifdef SK_EDGE
+  reflectedLight.indirectDiffuse *= 1.0 - 0.27 * skEdgeK;
+  reflectedLight.indirectSpecular *= 1.0 - 0.46 * skEdgeK;
+#endif`;
 
 /** three's normal_fragment_maps with the detail layer and the specular-AA roughness widening folded in. */
 function normalFragmentMaps(): string {
@@ -484,5 +490,5 @@ export function applyShaderPatch(
       .replace('#include <normal_fragment_maps>', normalFragmentMaps())
       .replace('#include <aomap_fragment>', EDGE_AO);
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v12';
+  material.customProgramCacheKey = () => 'skyrome-macro-v13';
 }
