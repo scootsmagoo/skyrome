@@ -110,7 +110,14 @@ loading and then on a fixed walk (Forum, Subura, Quirinal, Esquiline, Colosseum,
 **A trap.** A browser that is driven keeps the default settings, so everything measured before this chapter was the phone
 savers at the **High** tier. The script asks for `graphics=low`, which a phone gets by itself.
 
-@@TABLE@@
+MB of the page process, each build twice, three minutes of walking (middle of each third):
+
+| build | peak while loading | settled | walk, by thirds | level at the end | gpu | programs |
+|---|---|---|---|---|---|---|
+| `760de9f` (October) | 2622, 2028 | 1128, 1186 | 1004 / 997 / 969, 1097 / 1091 / 1059 | 984, 1068 | 665, 672 | 180 |
+| `15035c6` (live) | 1959, 2126 | 1074, 1291 | 1068 / 1061 / 1028, 1069 / 1075 / 1044 | 1050, 1054 | 665, 661 | 203 |
+| `d17416a` (the whole city, before this) | 1938, 2023 | 1033, 974 | 967 / 962 / 958, 969 / 993 / 977 | 960, 973 | 557, 558 | 136 |
+| now | 1576, 1639 | 843, 934 | 876 / 905 / 883, 912 / 899 / 923 | 879, 949 | 584, 583 | 110 |
 
 What the numbers leave out: the graphics memory (`gpu` is counted at the WebGL calls; on an iPhone it belongs to another
 process, but to the same phone); the software renderer's own memory (`driver`); Safari's own share, the pictures of the page
