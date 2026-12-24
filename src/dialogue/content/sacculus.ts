@@ -4,22 +4,30 @@
  *
  *   npc-pudens              sLead (the Purse's lead: the quest starts), sDrachm (the drachm handed
  *                           back), sDone (the report is over: the quest completes)
- *   npc-horrearius           hNames (Avitus named, and his two visitors), hOpen (a bay opened by day)
- *   npc-ianitor-horreorum   nOpen (a bay opened at night, for a bribe)
- *   npc-euhodus             eConfessEnd (he gives up the buyer: unmasked by the arrow)
- *   npc-puer-euhodi               fLedger (the boy brings out the ledger page: Euhodus unmasked)
+ *   npc-horrearius          hNames (Avitus named, and his two visitors), hHire (you are a porter now:
+ *                           content/porterDay.ts), hOpen (a bay opened by day)
+ *   mq06-foreman            wEnd (paid off, less the sack)
+ *   npc-ianitor-horreorum   nOpen (a bay opened at night: a bribe, or you were on the sacks)
+ *   npc-euhodus             eConfessEnd (he gives up the buyer: unmasked by the arrow), ePage (he sells the page)
+ *   npc-puer-euhodi         fLedger (the boy brings out the page: Euhodus unmasked)
  *   npc-hermogenes          hgOthers (his ready price for Parthian silver: unmasked by the drachm)
  *   npc-lycus               lTablets (the clerk's tablets: Hermogenes unmasked)
- *   npc-avitus              aTake (he pays, and runs: no fight), aFight (he calls his knife-men),
+ *   mq06-heads              kEnd (Callistus has counted the lamp shop)
+ *   npc-avitus              aTake (he pays, and goes: no fight), aFight (he calls his knife-men),
  *                           aArrested / aRun / aKill (the player's choice once the knife-men are down)
+ *   mq06-papers             pEnd (the last line of the accounts; flag mq06-copyist)
  *
  * Pudens's, Euhodus's and Hermogenes's nodes are merged into their own dialogues
  * (dialogue/content/columna.ts, vendors.ts) through PUDENS_SACCULUS, EUHODUS_SACCULUS and
- * HERMOGENES_SACCULUS. The flags the quest keeps: `board:<member>` and `board-how:<member>` (the
- * board), `mq06-bay-open`, `mq06-knives-found`, `mq06-knives-dead`, `mq06-avitus-fate`.
+ * HERMOGENES_SACCULUS. The `mq06-*` dialogues are opened by the quest. The flags kept: `board:<member>`
+ * and `board-how:<member>` (the board), `mq06-bay-open`, `mq06-knives-found`, `mq06-knives-dead`,
+ * `mq06-avitus-fate`; and what people will remember: `mq06-porter` (hired / paid), `mq06-heard` (you
+ * dropped a sack more than once), `mq06-charge` (what Avitus was arrested for), `mq06-copyist` (what
+ * became of the last line: whole / torn, then given / kept), `mq06-felix` (who the boy's master thinks
+ * took the page), `mq06-debt` / `mq06-eleven`, `mq06-heads`, `mq06-fish`, `mq06-bill`.
  */
 import { hourOf } from '../../content/director';
-import { completed, female, notStarted, stage } from '../../content/talk';
+import { completed, notStarted, stage } from '../../content/talk';
 import { defineDialogue, type DialogueChoice, type DialogueContext, type DialogueNode } from '../types';
 import { AURUM_CHOICES, MQ7 } from './aurum';
 
@@ -27,15 +35,19 @@ export const MQ6 = 'mq-06-sacculus';
 const MQ5 = 'mq-05-tabula';
 const DRACHM = 'quest-drachma-parthica';
 const ARROW = 'quest-sagitta-dacica';
+const PAGE = 'quest-rationes-euhodi';
+const PAPERS = 'quest-chartae-aviti';
+const AS = 1 / 16;
+
+const HELPIS = 'npc-helpis';
+const FUSCUS = 'npc-marius-fuscus';
+const CAPITO = 'npc-capito';
 
 const running = (c: DialogueContext) => c.quest(MQ6)?.running === true;
 const unmasked = (c: DialogueContext, id: string) => c.flag(`board:${id}`) === true;
 const fate = (c: DialogueContext) => c.flag('mq06-avitus-fate');
 /** The Eastern Gold's three men are all proven (Chapter 7). */
 const goldBroken = (c: DialogueContext) => ['mercator-piperis', 'asclepiodotus', 'mardonius'].every((id) => unmasked(c, id));
-/** Pudens's word for the player, as in Chapter 5. */
-const term = (c: DialogueContext) => (!c.game.standing?.sex ? 'my friend' : female(c) ? 'my girl' : 'my boy');
-const sirOrMadam = (c: DialogueContext) => (female(c) ? 'madam' : 'sir');
 const notAsked = (key: string) => (c: DialogueContext) => !c.memory[`q6:${key}`];
 const asking = (key: string) => (c: DialogueContext) => {
   c.memory[`q6:${key}`] = true;
@@ -45,6 +57,7 @@ const daytime = (c: DialogueContext) => {
   const h = hourOf(c.game);
   return h >= 6 && h < 19;
 };
+const porter = (c: DialogueContext) => typeof c.flag('mq06-porter') === 'string';
 
 // ------------------------------------------------------------------ Pudens (merged into his dialogue in columna.ts)
 
@@ -60,29 +73,29 @@ export function pudensSacculusStart(c: DialogueContext): string | null {
 
 /** The board's four groups: the Purse and the Eastern Gold lead somewhere (Chapters 8–9 come later). */
 const groups = (): DialogueChoice[] => [
-  { text: 'The Purse: the money men.', if: (c) => notStarted(c, MQ6), goto: 'sLead' },
+  { text: 'The money. Who’s paying for it.', if: (c) => notStarted(c, MQ6), goto: 'sLead' },
   ...AURUM_CHOICES,
-  { text: 'The Dacian Blades.', if: notAsked('falx'), effects: asking('falx'), goto: 'sFalx' },
-  { text: 'The Toga.', if: notAsked('toga'), effects: asking('toga'), goto: 'sToga' },
-  { text: 'Later.', end: true },
+  { text: 'The Dacians.', if: notAsked('falx'), effects: asking('falx'), goto: 'sFalx' },
+  { text: 'The one you’ve had dinner with.', if: notAsked('toga'), effects: asking('toga'), goto: 'sToga' },
+  { text: 'It’s the banker who has the fish. You can let the fishmongers go.', if: (c) => !!c.flag('mq06-ring') && !!c.flag('pudens-list') && !c.flag('mq06-fish'), goto: 'sFish' },
+  { text: 'Not today.', end: true },
 ];
 
 export const PUDENS_SACCULUS: Record<string, DialogueNode> = {
-  sHub: {
-    text: (c) => (goldBroken(c) ? `The Eastern Gold is broken, ${term(c)}. The board’s on the table. Who’s next?` : `Back already, ${term(c)}. The board’s on the table. Where do you want to start?`),
-    choices: groups(),
-  },
+  sHub: { text: (c) => (goldBroken(c) ? 'That’s one of the four. Which will it be now?' : 'Sit down, if you like. Which of them would you like first?'), choices: groups() },
   sLead: {
-    text: 'The money men. Three half-names on a scraped tablet. Start with the grain: “…NARIVS AVIT…” buys wheat for the army, and a man who sells wheat for a war wants the war. Ask at the Horrea Agrippiana, on the Vicus Tuscus. Every big buyer rents a bay there.',
+    text: 'There’s half a name on that scraped tablet. “…NARIVS AVIT…” He buys wheat for the army, and he keeps it at Agrippa’s warehouse, on the Vicus Tuscus.',
     effects: (c) => c.startQuest(MQ6, 'lead'),
-    next: 'sDrachm',
+    choices: [
+      { text: 'What do I say I’m there for?', goto: 'sLead2' },
+      { text: 'What am I looking for?', goto: 'sLead3' },
+    ],
   },
+  sLead2: { text: 'They’re always short of porters.', next: 'sDrachm' },
+  sLead3: { text: 'If I knew that I’d have written it down.', next: 'sDrachm' },
   sDrachm: {
     // (A node's effects run before its text is rendered: the effect notes whether it handed the coin over.)
-    text: (c) =>
-      c.memory.drachmHanded
-        ? 'And take this. Gratus kept it as evidence. A banker will tell you more about a coin than I can.'
-        : 'And keep that Parthian coin of yours handy. A banker will tell you more about a coin than I can.',
+    text: (c) => (c.memory.drachmHanded ? 'You’d better have this back. It was in with your sock. Show it to somebody who changes money, and watch his hands.' : 'You’ve still got that Parthian coin. Show it to somebody who changes money, and watch his hands.'),
     effects: (c) => {
       c.memory.drachmBack = true;
       c.memory.drachmHanded = !c.hasItem(DRACHM);
@@ -91,94 +104,173 @@ export const PUDENS_SACCULUS: Record<string, DialogueNode> = {
     end: true,
   },
   sDrachmBack: {
-    text: 'You’ve started on the Purse without me, I hear. Here: Gratus kept this as evidence. A banker will tell you more about a coin than I can.',
+    text: 'You’ve begun without me. …Quite right. You’d better have this coin back. It was in with your sock.',
     effects: (c) => {
       c.memory.drachmBack = true;
       if (!c.hasItem(DRACHM)) c.giveItem(DRACHM);
     },
     end: true,
   },
-  sFalx: {
-    text: (c) =>
-      `Mucapor and his Dacians. The Dacian school keeps its gate shut to strangers this month. ${notStarted(c, MQ6) ? 'Start with the money; the knives will keep.' : 'Leave them for now; the knives will keep.'}`,
-    next: 'sHub',
-  },
-  sToga: {
-    text: 'Nothing on him yet. Bring me the others, and he’ll show himself.',
-    next: 'sHub',
-  },
-  sBusy: {
-    text: (c) =>
-      stage(c, MQ6) && stage(c, MQ6) !== 'done'
-        ? `The Purse first, ${term(c)}. Three men: the grain, the arms, the bank. Bring me proof on all three.`
-        : `How goes it, ${term(c)}? Bring me proof, and I’ll pin it up.`,
-    choices: groups(),
-  },
-  sR0: {
-    speaker: 'player',
-    text: '(You tell Pudens all of it: the bank, the knives, the wheat. He listens, and eats a fig.)',
-    next: 'sR1',
-  },
-  sR1: {
-    text: 'Euhodus and Hermogenes we leave where they are. They know Avitus, and nobody above him. Arrest them, and the men at the top know we’re close. A watched man is worth more than a jailed one.',
-    next: 'sR2',
-  },
+  sFalx: { text: 'They’ve shut the gate to visitors since the Column. I’m looking for somebody who has to deliver there.', next: 'sHub' },
+  sToga: { text: 'He’s asked me again for the Kalends. I thought I’d go.', next: 'sHub' },
+  // The man with the fish.
+  sFish: { speaker: 'narrator', text: 'He looks along the threads until he comes to the fish.', next: 'sFish2' },
+  sFish2: { text: (c) => (c.flag('pudens-list') === 'mine' ? 'A banker. …I’d only kept the one. I’d rather got used to him. He does a very good eel.' : 'A banker. …I’d rather got used to them. One of them does a very good eel.'), effects: (c) => c.setFlag('mq06-fish', true), next: 'sFish3' },
+  sFish3: { text: (c) => (c.flag('pudens-list') === 'mine' ? 'I’ll have him sent home. He can leave the eel.' : 'I’ll have them sent home. They can leave the eel.'), next: 'sHub' },
+  sBusy: { text: (c) => (stage(c, MQ6) && stage(c, MQ6) !== 'done' ? 'The grain, the swords and the bank. How many have you got?' : 'Have you brought me a name?'), choices: groups() },
+
+  // ---- the report
+  sR0: { text: 'You’ve got chaff in your hair. No, sit down, it doesn’t matter. …Well?', choices: [{ text: '(Tell him.)', goto: 'sR1' }] },
+  sR1: { text: 'We’ll leave the sword man where he is, and the banker. They only know Avitus. But people will go and see them now, and I’d like to know who.', next: 'sR2' },
   sR2: {
     text: (c) =>
       fate(c) === 'arrested'
-        ? 'And Avitus is in my cells. Good. He’s the one who knows the men above. He’ll talk; fat men do.'
+        ? c.flag('mq06-charge') === 'measure'
+          ? 'And I’ve a man across the yard for false measure. The guard wrote down what he was told.'
+          : 'And I’ve Avitus across the yard. He’s asked what we charge for the room.'
         : fate(c) === 'killed'
-          ? 'And Avitus is dead. A dead man can’t name his friends. Let’s hope his papers can.'
-          : 'And Avitus is on a boat to Ostia. Then he’s warning them now. Next time, bring me the man, not his money.',
-    next: 'sR3',
+          ? 'And Avitus is dead. …Had he anything in his hand?'
+          : 'And Avitus was on the river before it was dark. So they’ll have heard.',
+    choices: [
+      { text: 'It’s what he agreed to.', if: (c) => fate(c) === 'arrested' && c.flag('mq06-charge') === 'measure', goto: 'sRmeasure' },
+      { text: 'No.', if: (c) => fate(c) === 'killed', goto: 'sRdead' },
+      { text: 'He gave me two hundred and ninety-six denarii.', if: (c) => fate(c) === 'ran' && !!c.flag('mq06-took'), goto: 'sRtook' },
+      { text: 'He got past me.', if: (c) => fate(c) === 'ran' && !!c.flag('mq06-took'), goto: 'sRlied' },
+      { text: '(Go on.)', if: (c) => fate(c) === 'arrested' ? c.flag('mq06-charge') !== 'measure' : fate(c) === 'ran' ? !c.flag('mq06-took') : false, goto: 'sR3' },
+    ],
   },
+  sRmeasure: { text: 'It’s a fine, for that. He’s paid it. …I’ve asked them to lose the key till I can think of something else.', next: 'sR3' },
+  sRdead: { speaker: 'narrator', text: 'He nods, and moves the figs a little to one side.', next: 'sR3' },
+  sRtook: { text: 'He’ll have told you it was three hundred. Keep it.', next: 'sR3' },
+  sRlied: { text: 'He’s a very large man to get past.', next: 'sR3' },
   sR3: {
-    text: (c) =>
-      c.hasItem('quest-chartae-aviti')
-        ? '(He reads the papers twice, and stops at one line.) Chrysogonus. A chancery man. Why does a wheat dealer pay a scribe for his handwriting? I don’t like that at all. (He pins it under the Toga himself.)'
-        : 'You didn’t bring his papers? Pity. A grain man’s accounts tell you who he’s afraid of.',
-    next: 'sDone',
+    text: (c) => (c.hasItem(PAPERS) ? 'You’ve brought his accounts. Would you hold that end?' : 'And you didn’t look in his chest. …No, don’t go back. It’ll have been swept.'),
+    choices: [
+      { text: '(Hold that end.)', if: (c) => c.hasItem(PAPERS), goto: 'sR4' },
+      { text: '(Say nothing.)', if: (c) => !c.hasItem(PAPERS), goto: 'sBill' },
+    ],
   },
-  sDone: {
-    text: (c) => (goldBroken(c) ? 'Two groups broken. Here, your pay. One more, and we stop October.' : 'One group broken. Here, your pay. Two more, and we stop October.'),
-    end: true,
+  sR4: { text: '“Chrysogonus, for the fine hand, two thousand.” I know him. He writes Caesar’s letters out. He sent me a note when my wife died, and it was beautiful.', choices: [
+    { text: '(Go on.)', if: (c) => c.flag('mq06-copyist') === 'torn', goto: 'sTorn' },
+    { text: '(Go on.)', if: (c) => c.flag('mq06-copyist') !== 'torn', goto: 'sWhole' },
+  ] },
+  // The smallest line.
+  sWhole: {
+    text: '“To the copyist at Tryphon’s, forty.” …Who copies at Tryphon’s?',
+    choices: [
+      { text: 'Gemellus. Festus’s brother.', goto: 'sGiven' },
+      { text: 'I don’t know.', goto: 'sKept' },
+    ],
   },
-  sAfter: {
-    text: (c) =>
-      goldBroken(c)
-        ? `Two groups broken, ${term(c)}. The Dacians have shut their gate, and the Toga hasn’t shown his face. Rest while you can.`
-        : `The Purse is broken, ${term(c)}. The others will take longer.`,
-    choices: groups(),
+  sTorn: {
+    text: 'There’s a strip gone from the bottom.',
+    choices: [
+      { text: 'I tore it off.', goto: 'sTorn2' },
+      { text: 'It was like that.', goto: 'sKept' },
+    ],
   },
+  sTorn2: { text: 'Was it anybody I’d mind about?', choices: [{ text: 'Gemellus. Festus’s brother.', goto: 'sGiven' }, { text: 'No.', goto: 'sKept' }] },
+  sGiven: { text: 'Ah.', effects: (c) => c.setFlag('mq06-copyist', 'given'), next: 'sGiven2' },
+  sGiven2: { text: 'I shan’t send anybody. Not this week. …She’s had rather a lot of people at the door.', next: 'sBill' },
+  sKept: { speaker: 'narrator', text: 'He waits. There is somebody sweeping in the yard, and you both listen to it.', effects: (c) => c.setFlag('mq06-copyist', 'kept'), next: 'sKept2' },
+  sKept2: { text: 'Then it’ll have to be a question mark.', next: 'sBill' },
+  // Two men in the Silver Pig (if the pig was explained to him).
+  sBill: {
+    text: (c) => (c.flag('pudens-list') === 'pig' ? 'There’s this. It came here, but it has your name on it.' : 'Well. That’s one lot of them.'),
+    choices: [
+      { text: '(Read it.)', if: (c) => c.flag('pudens-list') === 'pig', goto: 'sBill2' },
+      { text: 'Is it over?', if: (c) => c.flag('pudens-list') !== 'pig', goto: 'sOver' },
+    ],
+  },
+  sBill2: {
+    speaker: 'narrator',
+    text: 'It is from Chreste. “Two men, one cup each. One stool, by the day. The other one stands. They want to know about the pig and I have told them it was very nice. Three denarii.”',
+    choices: [
+      { text: 'I’ll pay it.', enabled: (c) => c.denarii() >= 3, effects: (c) => { c.pay(3); c.setFlag('mq06-bill', 'paid'); }, goto: 'sBill3' },
+      { text: 'They’re your men.', effects: (c) => c.setFlag('mq06-bill', 'refused'), goto: 'sBill4' },
+    ],
+  },
+  sBill3: { text: 'I should get the other one a stool.', next: 'sOver' },
+  sBill4: { text: 'It’s your pig.', next: 'sOver' },
+  sOver: { text: (c) => (goldBroken(c) ? 'That makes two. I’d be easier with three.' : 'There are three more. I’d be easier with two of them.'), next: 'sDone' },
+  sDone: { text: 'Here. It’s a hundred and fifty. You might brush yourself down before you go across the yard, the chickens will follow you.', end: true },
+  sAfter: { text: (c) => (goldBroken(c) ? 'That’s two of them. I’ve nothing for you on the others yet. Have a fig.' : 'Which will it be now?'), choices: groups() },
 };
 
 // ------------------------------------------------------------------ Euhodus (merged into his dialogue in vendors.ts)
 
+const priced = (n: number): Pick<DialogueChoice, 'enabled' | 'effects'> => ({ enabled: (c) => c.denarii() >= n, effects: (c) => void c.pay(n) });
+
 export const EUHODUS_SACCULUS = {
   choices: [
     {
-      text: 'Show him the Dacian arrow.',
+      text: '(Show him the Dacian arrow.)',
       if: (c: DialogueContext) => running(c) && c.hasItem(ARROW) && !unmasked(c, 'euhodus') && !c.memory.q6arrow,
-      effects: (c: DialogueContext) => {
-        c.memory.q6arrow = true;
-      },
       goto: 'eArrow',
+    },
+    // Felix says that he would (fLeave); and he will still sell when he will not talk.
+    {
+      text: 'I’d like three hundred arrows.',
+      if: (c: DialogueContext) => running(c) && !unmasked(c, 'euhodus') && (c.memory.q6arrow === true || c.flag('mq06-three-hundred') === true),
+      goto: 'eOrder',
+    },
+    {
+      text: 'It was me that took your page. Not the boy.',
+      if: (c: DialogueContext) => c.flag('mq06-felix') === 'took' && stage(c, MQ6) !== 'names',
+      goto: 'eBoy',
     },
   ] as DialogueChoice[],
   nodes: {
     eArrow: {
-      text: '(He turns the arrow in his fingers, and goes pale.) The red bands, that’s Dacian paint. But this… grey goose, cut short. That’s my fletching. I sold three hundred of those.',
+      text: 'That’s one of mine! Where’s that been?',
       choices: [
-        { text: 'Who to? Tell me, and I’ll tell nobody it was you.', check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'eConfess', fail: 'eDeny' } },
+        { text: 'In a centurion.', goto: 'eIn' },
+        { text: 'I’ll take three hundred.', goto: 'eOrder' },
         { text: 'Never mind.', end: true },
       ],
     },
-    eConfess: {
-      text: '(He looks at the door, then back.) Pinarius took them. Bows, arrows, two hundred sicae, sent in grain sacks. Paid in good coin, but it was changed at Hermogenes’ table: his stamp was on the bags.',
-      next: 'eConfessEnd',
+    eIn: {
+      text: 'And look at it! It’s as straight as the day it went out. You can put that back on a string. …Is he all right?',
+      choices: [
+        { text: 'He’ll live. Who did you sell it to?', check: { skill: 'rhetoric', difficulty: 40, label: 'Persuade', pass: 'eConfess', fail: 'eDeny' } },
+        { text: 'I’ll take three hundred.', goto: 'eOrder' },
+      ],
     },
-    eConfessEnd: { text: 'I sell knives. I don’t ask whose throat. Now buy something, or go.', end: true },
-    eDeny: { text: 'Plenty of men buy arrows. I don’t keep a list of their enemies. Good day to you.', end: true },
+    // The daft way is the short way: he cannot help it.
+    eOrder: { text: 'Three hundred. With the red bands? They’re extra, the bands. I only did them for the one customer.', choices: [{ text: 'I want the same as he had.', goto: 'eOrder2' }] },
+    eOrder2: { text: 'The same as Pinarius? What, the bows and everything?', next: 'eConfess' },
+    eConfess: {
+      text: 'It was two hundred of the curved knives, six bows and the arrows, and it all had to go in wheat sacks. He said people would talk. I said, I could do you a box.',
+      effects: (c) => {
+        c.memory.q6arrow = true;
+      },
+      next: 'eConfess2',
+    },
+    eConfess2: { text: 'He’s a slow payer, Avitus. It came through Hermogenes in the end. But it was good money, I’ve no complaint about the money.', next: 'eConfessEnd' },
+    eConfessEnd: {
+      text: 'I’ve the page here, if you’d like it in writing. Twelve.',
+      choices: [
+        { text: 'Twelve.', if: (c) => !c.hasItem(PAGE), ...priced(12), goto: 'ePage' },
+        { text: 'You want me to buy the proof?', if: (c) => !c.hasItem(PAGE), goto: 'eTen' },
+        { text: 'I’ll do without.', end: true },
+      ],
+    },
+    eTen: { text: 'Ten, then. It’s good papyrus.', choices: [{ text: 'Ten.', ...priced(10), goto: 'ePage' }, { text: 'I’ll do without.', end: true }] },
+    ePage: { text: 'There’s a horse on the back, my boy did it. …You’ll want something to put it in. I’ve a very nice case.', effects: (c) => { if (!c.hasItem(PAGE)) c.giveItem(PAGE); }, end: true },
+    eDeny: {
+      text: 'I sell a lot of arrows. People don’t come back and say where they’ve put them. Did you want something?',
+      effects: (c) => {
+        c.memory.q6arrow = true;
+      },
+      end: true,
+    },
+    // Felix (below): somebody has been blamed for a page.
+    eBoy: { text: 'Was it? He never said it was you. He never said it wasn’t him, either. …That’s twelve, for the page.', choices: [
+      { text: '(Pay him twelve.)', enabled: (c) => c.denarii() >= 12, effects: (c) => { c.pay(12); c.setFlag('mq06-felix', 'cleared'); }, goto: 'eBoy2' },
+      { text: 'I haven’t got twelve.', if: (c) => c.denarii() < 12, end: true },
+      { text: 'I’m not paying for it.', if: (c) => c.denarii() >= 12, end: true },
+    ] },
+    eBoy2: { text: 'Felix! You can come out.', end: true },
   } as Record<string, DialogueNode>,
 };
 
@@ -187,80 +279,186 @@ export const EUHODUS_SACCULUS = {
 export const HERMOGENES_SACCULUS = {
   choices: [
     {
-      text: 'Change a Parthian drachm for me.',
+      text: 'What would you give me for this? (The Parthian drachm.)',
       if: (c: DialogueContext) => running(c) && c.hasItem(DRACHM) && !unmasked(c, 'hermogenes'),
       goto: 'hgDrachm',
+    },
+    {
+      text: 'That’s a fish, on your ring.',
+      if: (c: DialogueContext) => c.flag('list-known') === true && completed(c, MQ5) && !c.flag('mq06-ring'),
+      goto: 'hgRing',
+    },
+    {
+      text: 'Avitus sent you eleven.',
+      if: (c: DialogueContext) => c.flag('mq06-eleven') === true && !c.memory.q6paid,
+      goto: 'hgEleven',
     },
   ] as DialogueChoice[],
   nodes: {
     hgDrachm: {
-      text: '(He weighs it on his finger and doesn’t look up.) Parthian. One denarius and a quarter, by weight, as for the others.',
+      text: 'One and a quarter. By weight, the same as the others.',
       choices: [
         { text: 'What others?', goto: 'hgOthers' },
         { text: 'I’ll keep it.', end: true },
       ],
     },
     hgOthers: {
-      text: '(His hand stops on the coin. He gives it back to you.) I change what I’m given. My table is closed for accounts. Good day.',
+      text: 'Pinarius’s. He’s had the good money for them since March, and he hasn’t paid me for the changing. It’s four thousand and eleven. …Has he sent you with it?',
+      choices: [
+        { text: 'I’m going to see him.', goto: 'hgOwe' },
+        { text: 'No.', goto: 'hgNo' },
+      ],
+    },
+    hgOwe: {
+      text: 'Tell him I said four thousand and eleven. He’ll say he hasn’t got it on him. …I’d take the eleven.',
+      effects: (c) => c.setFlag('mq06-debt', true),
       end: true,
     },
+    hgNo: { text: 'No. …One and a quarter, if you change your mind.', end: true },
+    hgEleven: {
+      text: 'He sent it? …He sent eleven.',
+      choices: [
+        { text: '(Give him the eleven.)', enabled: (c) => c.denarii() >= 11, effects: (c) => { c.pay(11); c.memory.q6paid = true; c.changeDisposition(10); }, goto: 'hgEleven2' },
+        { text: 'I’m keeping it for the carrying.', effects: (c) => { c.memory.q6paid = true; }, goto: 'hgEleven3' },
+      ],
+    },
+    hgEleven2: { speaker: 'narrator', text: 'He counts it. He counts it again, and writes down four thousand.', end: true },
+    hgEleven3: { text: 'I see. Then it’s still four thousand and eleven.', end: true },
+    // The man with the fish.
+    hgRing: {
+      text: 'It’s a dolphin. You’re the fifth this week. There was a man on that step all yesterday who bought a brazier so as to go on looking at it.',
+      effects: (c) => c.setFlag('mq06-ring', true),
+      choices: [
+        { text: 'Do you know a Rufa? She keeps the inn at Aricia.', goto: 'hgRufa' },
+        { text: 'I was told not to trust you.', goto: 'hgTrust' },
+        { text: 'It’s a nice ring.', goto: 'hgNice' },
+      ],
+    },
+    hgTrust: { text: 'By whom? Is it to do with money?', choices: [{ text: 'By Rufa. She keeps the inn at Aricia.', goto: 'hgRufa' }] },
+    hgRufa: { text: 'I had one fish. She put down two.', next: 'hgRufa2' },
+    hgRufa2: { text: 'I’ve kept the bill.', end: true },
+    hgNice: { text: 'It was my wife’s father’s. He was in shipping.', end: true },
   } as Record<string, DialogueNode>,
 };
 
 // ------------------------------------------------------------------ Primigenius, keeper of the Horrea Agrippiana
 
-const successus = defineDialogue({
+const keeper = defineDialogue({
   id: 'npc-horrearius',
   npcs: ['npc-horrearius'],
   priority: 90,
   start: (c) => {
     // The keeper can start the Purse himself: before Pudens has sent the player, any time after the board is open.
-    if (!c.memory.named && (running(c) || (notStarted(c, MQ6) && completed(c, MQ5)))) return 'h0';
-    if (running(c) && !c.flag('mq06-bay-open') && (unmasked(c, 'euhodus') || unmasked(c, 'hermogenes')) && daytime(c)) return 'hProof';
+    if (!c.memory.named && (running(c) || (notStarted(c, MQ6) && completed(c, MQ5)))) return daytime(c) ? 'h0' : 'hShut';
+    if (c.flag('mq06-porter') === 'hired') return 'hWorking';
+    if (running(c) && !c.flag('mq06-bay-open') && daytime(c)) return unmasked(c, 'euhodus') || unmasked(c, 'hermogenes') ? 'hProof' : 'hAgain';
     return 'hIdle';
   },
   nodes: {
     h0: {
-      text: '(An old freedman sits at the gate with a stack of tally tablets.) Primigenius, keeper of this warehouse. Cloth on the left, cloth on the right, and only one man’s grain at the back. What do you want?',
+      text: 'You’re late. Where’s the other one?',
       choices: [
-        { text: 'Who is Pinarius?', goto: 'hName' },
-        { text: 'Nothing. Vale.', end: true },
+        { text: 'What other one?', goto: 'hOther' },
+        { text: 'He’s not coming.', goto: 'hNotComing' },
+        { text: 'I’m not a porter.', goto: 'hNot' },
       ],
     },
-    hName: {
-      text: 'Pinarius? Sextus Pinarius Avitus. He has the contract to feed the army for the Syrian war. He bought up all the old wheat he could find this spring, and the price doubled.',
-      next: 'hBays',
-    },
-    hBays: {
-      text: 'He rents three bays at the back and keeps them sealed. His own porters do the carrying, not mine. I don’t like a sealed bay.',
-      choices: [{ text: 'Who comes to see him?', goto: 'hNames' }],
-    },
+    hOther: { text: 'I asked for two. They always send one. …Can you lift?', choices: [{ text: 'Lift what?', goto: 'hJob' }, { text: 'Not much.', goto: 'hNotMuch' }] },
+    hNotMuch: { text: 'It’s only wheat.', next: 'hJob' },
+    hNotComing: { text: 'Is he ill?', choices: [{ text: 'He’s under a cart.', goto: 'hCart' }, { text: 'I never met him.', goto: 'hJob' }] },
+    hCart: { text: 'Then he’ll not want paying. You can do his.', next: 'hJob' },
+    hNot: { text: 'You’re stood where the porter stands.', choices: [{ text: 'All right. I’m a porter.', goto: 'hJob' }, { text: 'Who has the bays at the back?', goto: 'hName' }] },
+    hJob: { text: 'It’s five sacks, from here to the back, and two as the sack. They’re for Pinarius. He’s particular.', next: 'hName' },
+    hName: { text: 'Sextus Pinarius Avitus. He feeds the army. He’s three bays, and he puts his own seal on them, over mine. I’ve never had a man do that.', next: 'hNames' },
     hNames: {
-      text: 'Two men, regular as the Nones. Euhodus, who sells arms on the Sacred Way: his sign’s by the Meta Sudans. And a banker, Hermogenes, from the shops at the Basilica Aemilia.',
+      text: 'He has two that come to see him. There’s Euhodus, that sells swords on the Sacred Way, and a banker from the Aemilia, Hermogenes. I write them both down. Nobody’s ever asked me for it.',
       effects: (c) => {
         c.memory.named = true;
         // Arrived here before asking Pudens: this starts the Purse.
         if (notStarted(c, MQ6)) c.startQuest(MQ6, 'names');
       },
-      end: true,
-    },
-    hProof: {
-      text: 'You again. Found something?',
       choices: [
-        { text: 'Show him what you found on Avitus’s friends.', goto: 'hOpen' },
-        { text: 'Not yet.', end: true },
+        { text: 'Where do you want them, the sacks?', if: (c) => !c.flag('mq06-bay-open'), goto: 'hHire' },
+        { text: 'Open one of his bays for me.', goto: 'hSeal' },
+        { text: 'I’ll come back.', end: true },
       ],
     },
-    hOpen: {
-      text: '(He reads it, and his face hardens.) That’s enough for me. For the army’s sake. (He takes a knife to the seal on the nearest bay.) Go and look. I didn’t see you.',
-      end: true,
+    hHire: { text: 'At the back, where he’s got it open. Don’t drop them and don’t lean on anything. And it’s one at a time, I’ve seen what happens.', effects: (c) => c.setFlag('mq06-porter', 'hired'), end: true },
+    hSeal: { text: 'With his seal on it? I’ve been thirty years on this gate. …No. You can carry something in, if you want to see it. That’s what it’s for.', choices: [
+      { text: 'All right. Where are they?', if: (c) => !c.flag('mq06-bay-open'), goto: 'hHire' },
+      { text: 'Another time.', end: true },
+    ] },
+    hAgain: { text: 'I’ve still got five sacks sat here.', choices: [{ text: 'I’ll do them.', goto: 'hHire' }, { text: 'Not now.', end: true }] },
+    hWorking: { text: 'They won’t walk there.', end: true },
+    hProof: {
+      text: 'I’ve still got five sacks sat here. …What’s that you’ve got?',
+      choices: [
+        { text: '(Show him what you have on Avitus’s friends.)', goto: 'hOpen' },
+        { text: 'I’ll carry your sacks.', goto: 'hHire' },
+        { text: 'Nothing.', end: true },
+      ],
     },
+    hOpen: { text: 'In wheat sacks. …I’ve signed for those. It’s my name on the tally, it isn’t his. Go on, it’s open. I want to know how many.', end: true },
+    hShut: { text: 'I’ve shut. Come when it’s light, and bring the other one.', end: true },
     hIdle: {
-      text: (c) => (fate(c) ? 'The back bays are empty now. The army will want its wheat from someone else.' : 'Cloth on the left, cloth on the right. Mind the porters.'),
+      text: (c) =>
+        c.flag('mq06-sack') === 'rat'
+          ? 'I’ve got a cat in, since you told me about the rat. She’s not found it.'
+          : fate(c)
+            ? 'They’ve had the seals off. There’s a man in there from the camp, counting. He’s been wrong twice.'
+            : c.flag('mq06-porter') === 'paid'
+              ? 'There’s oil coming tomorrow, if you want it.'
+              : 'Mind your feet, there’s one coming through.',
       end: true,
     },
   },
 });
+
+/** Five sacks later (opened by the quest: content/porterDay.ts). */
+const foreman = defineDialogue({
+  id: 'mq06-foreman',
+  npcs: [],
+  start: (c) => (c.flag('mq06-knives-found') ? 'w0' : 'w0whole'),
+  nodes: {
+    w0whole: { text: 'That’s five. That’s ten as. …You’ve put them all the right way up.', next: 'wStay' },
+    w0: {
+      text: 'That’s five. That’s ten as. …Who’s cut that one?',
+      choices: [
+        { text: 'It was a rat.', effects: (c) => c.setFlag('mq06-sack', 'rat'), goto: 'wRat' },
+        { text: 'I did. Look in it.', effects: (c) => c.setFlag('mq06-sack', 'owned'), goto: 'wLook' },
+        { text: 'It was like that when I picked it up.', effects: (c) => c.setFlag('mq06-sack', 'denied'), goto: 'wLike' },
+      ],
+    },
+    wRat: { text: 'What, with a knife?', choices: [{ text: 'It was a big rat.', goto: 'wRat2' }] },
+    wRat2: { text: '…I’ll have to get a cat. It’s an as off, for the sack.', next: 'wStay' },
+    wLike: { text: 'Then it’s two as off. One for the sack, and one for not telling me.', next: 'wStay' },
+    wLook: { speaker: 'narrator', text: 'He puts his hand in, takes it out, and looks at his tally.', next: 'wLook2' },
+    wLook2: { text: 'It says wheat. I’ve put wheat. That’s my name, there.', choices: [{ text: 'I’ll say that you didn’t know.', goto: 'wLook3' }, { text: 'How many have you signed for?', goto: 'wLook4' }] },
+    wLook3: { text: 'They’ll say, you’re the keeper, what do you do all day? …It’s still an as off. It was a good sack.', next: 'wStay' },
+    wLook4: { text: 'Sixty-one. …I can tell you the days. It’s still an as off. It was a good sack.', next: 'wStay' },
+    // Good at it.
+    wStay: {
+      text: 'I’ve had eleven men this month. Can you come tomorrow?',
+      choices: [
+        { text: 'No.', goto: 'wNo' },
+        { text: 'Yes.', effects: (c) => { c.memory.tomorrow = true; }, goto: 'wYes' },
+        { text: 'I’ve got another job.', goto: 'wOther' },
+      ],
+    },
+    wNo: { text: 'There’s a room goes with it. It’s over the gate. It’s dry.', choices: [{ text: 'No. Thank you.', goto: 'wPay' }] },
+    wYes: { text: 'At first light, then. And bring the other one.', next: 'wPay' },
+    wOther: { text: 'What does it pay?', choices: [{ text: 'A hundred denarii.', goto: 'wOther2' }] },
+    wOther2: { text: 'What do you have to carry?', next: 'wPay' },
+    wPay: { speaker: 'narrator', text: (c) => `He counts ${pay(c) === 10 ? 'ten' : pay(c) === 9 ? 'nine' : 'eight'} as into your hand, one at a time.`, effects: (c) => { c.receive(pay(c) * AS); c.setFlag('mq06-porter', 'paid'); }, next: 'wEnd' },
+    wEnd: { text: 'He’ll be in at dusk, Pinarius, to look at his seals. He doesn’t say good evening.', end: true },
+  },
+});
+
+/** Ten as, less what the sack cost. */
+function pay(c: DialogueContext): number {
+  if (!c.flag('mq06-knives-found')) return 10;
+  return c.flag('mq06-sack') === 'denied' ? 8 : 9;
+}
 
 // ------------------------------------------------------------------ the night porter
 
@@ -270,17 +468,25 @@ const ianitor = defineDialogue({
   priority: 90,
   start: (c) => (running(c) && !c.flag('mq06-bay-open') && !daytime(c) ? 'n0' : 'nIdle'),
   nodes: {
-    n0: {
-      text: '(A big man with a lantern and a club.) Warehouse is shut. Nobody goes to the back, and especially not to Pinarius’s bays.',
-      choices: [
-        { text: 'Here’s for your trouble. Look the other way.', bribe: { amount: 15, goto: 'nOpen' } },
-        { text: 'Just passing.', end: true },
-      ],
-    },
-    nOpen: { text: '(He pockets the coins and turns to the wall.) I saw nothing. Cut quick, and put the cord back.', end: true },
-    nIdle: { text: 'Nothing to see at the back. Move along.', end: true },
+    n0: { text: 'It’s shut. Come in under here, if you’re stopping. Don’t stand out there.', choices: night() },
+    // The hawk (it has grown).
+    nHawk: { text: 'It’s that hawk. It’s had a child, off the Aventine.', choices: [{ text: 'Whose child?', goto: 'nHawk2' }, { text: 'I was there. There wasn’t a hawk.', goto: 'nHawk3' }, { text: 'It’s night.', goto: 'nHawk4' }] },
+    nHawk2: { text: 'They’re not saying.', choices: night() },
+    nHawk3: { text: 'That’s what they’ve told you to say.', choices: night() },
+    nHawk4: { text: 'Well, then. You wouldn’t see it.', choices: night() },
+    nOpen: { text: 'Go on, then. Be quick. I’m not coming across there with you.', end: true },
+    nIdle: { text: (c) => (daytime(c) ? 'I’m not on till dark.' : 'Have you seen it? …No. Good.'), end: true },
   },
 });
+
+function night(): DialogueChoice[] {
+  return [
+    { text: 'What’s out there?', if: notAsked('hawk'), effects: asking('hawk'), goto: 'nHawk' },
+    { text: 'I left something in with Pinarius’s sacks. I was carrying today.', if: porter, goto: 'nOpen' },
+    { text: 'I want to see Pinarius’s bay. This is for looking up.', bribe: { amount: 15, goto: 'nOpen' } },
+    { text: 'I’m only passing.', end: true },
+  ];
+}
 
 // ------------------------------------------------------------------ Felix, Euhodus's shop boy
 
@@ -288,33 +494,45 @@ const felix = defineDialogue({
   id: 'npc-puer-euhodi',
   npcs: ['npc-puer-euhodi'],
   priority: 90,
-  start: (c) => (running(c) && !unmasked(c, 'euhodus') && !c.memory.gave ? 'f0' : 'fIdle'),
+  start: (c) => {
+    if (c.flag('mq06-felix') === 'took' && stage(c, MQ6) !== 'names') return 'fCounted';
+    if (c.flag('mq06-felix') === 'cleared') return 'fCleared';
+    return running(c) && !unmasked(c, 'euhodus') && !c.memory.gave ? 'f0' : 'fIdle';
+  },
   nodes: {
     f0: {
-      text: '(A boy of about thirteen is sweeping between the racks.) Master’s at the forge in the back. You want him?',
+      text: 'He’s out at the back, hitting something. Do you want him to stop?',
       choices: [
-        { text: 'Your master keeps an order-book. Bring me the page for Pinarius.', goto: 'fAsk' },
-        { text: 'No. Vale.', end: true },
+        { text: 'No. Is Pinarius in his order-book?', goto: 'fAsk' },
+        { text: 'I’ll wait.', end: true },
       ],
     },
     fAsk: {
-      text: 'And get beaten? He counts the pages.',
+      text: 'He’s got a page to himself. It’s got my horse on it. …You can’t have it. He counts them, and if there’s one gone it’s me that took it.',
       choices: [
-        { text: 'A few coins for your trouble.', bribe: { amount: 10, goto: 'fLedger' } },
-        { text: 'He beats you anyway. This could stop him.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'fLedger', fail: 'fNo' } },
-        { text: 'Forget it.', end: true },
+        { text: 'Would this help?', bribe: { amount: 10, goto: 'fLedger' } },
+        { text: 'Tell him that it was me.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'fTell', fail: 'fNo' } },
+        { text: 'Then leave it where it is.', goto: 'fLeave' },
       ],
     },
+    fTell: { text: 'He’ll say, who’s me? …I’ll say it was somebody tall. Wait there.', effects: (c) => c.setFlag('mq06-felix', 'told'), next: 'fLedger' },
     fLedger: {
-      text: '(He slips into the back and comes out with a page torn from a wax-book, quick as a mouse.) Here. You didn’t get it from me.',
+      speaker: 'narrator',
+      text: 'He goes in with the broom, and comes out with the broom and one arm held close to his side.',
       effects: (c) => {
         c.memory.gave = true;
-        c.giveItem('quest-rationes-euhodi');
+        if (!c.flag('mq06-felix')) c.setFlag('mq06-felix', 'took');
+        c.giveItem(PAGE);
       },
       end: true,
     },
-    fNo: { text: 'He doesn’t beat me that much. Go on, before he hears you.', end: true },
-    fIdle: { text: '(He goes on sweeping.) Master’s in the back.', end: true },
+    fNo: { text: 'He won’t ask me who. He’ll just ask me.', end: true },
+    fLeave: { text: 'He’d sell it to you, you know. You’d only have to say you wanted three hundred of something.', effects: (c) => c.setFlag('mq06-three-hundred', true), end: true },
+    fIdle: { text: 'Mind the end of that. It’s sharp both sides.', end: true },
+    // What it cost.
+    fCounted: { text: 'He counted.', choices: [{ text: 'What did you say?', goto: 'fCounted2' }, { text: '(Say nothing.)', end: true }] },
+    fCounted2: { text: 'Nothing. It’s quicker.', end: true },
+    fCleared: { text: 'He says you owe him for the string.', end: true },
   },
 });
 
@@ -327,31 +545,86 @@ const lycus = defineDialogue({
   start: (c) => (running(c) && !unmasked(c, 'hermogenes') ? 'l0' : 'lIdle'),
   nodes: {
     l0: {
-      text: (c) => `(A young man with a stylus behind his ear looks up from his counting.) My master is busy, ${sirOrMadam(c)}. Can I help?`,
+      text: 'Don’t move your foot. There’s a quarter-as under there somewhere, and we can’t shut till it’s found.',
       choices: [
-        { text: 'What does Pinarius change at this table?', goto: 'lAsk' },
-        { text: 'No. Vale.', end: true },
+        { text: '(Move your foot.)', goto: 'lFoot' },
+        { text: 'What does Pinarius change here?', goto: 'lAsk' },
+        { text: 'I’ll come back.', end: true },
       ],
     },
+    lFoot: { text: 'That’s it! That’s it. Oh, thank you. …Was there something?', effects: (c) => { c.memory.foot = true; }, choices: [{ text: 'What does Pinarius change here?', goto: 'lAsk' }] },
     lAsk: {
-      text: '(He swallows.) I only count. Silver comes in by weight, coin goes out by count. I don’t ask whose.',
+      text: 'Silver. It’s by weight, so there’s no names. I’m not to put names.',
       choices: [
-        { text: 'You know it’s wrong, or you wouldn’t be shaking. Show me.', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'lTablets', fail: 'lNo' } },
-        { text: 'Here. Buy yourself a better master.', bribe: { amount: 10, goto: 'lTablets' } },
+        { text: 'But you like it to be right.', if: (c) => !!c.memory.foot, goto: 'lTablets' },
+        { text: 'Then who does the column say it’s from?', check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'lTablets', fail: 'lNo' } },
+        { text: 'You could drop a tablet. I’d drop this.', bribe: { amount: 10, goto: 'lTablets' } },
         { text: 'Never mind.', end: true },
       ],
     },
     lTablets: {
-      text: '(He slides two wax tablets across, and keeps his voice down.) Eastern silver, by weight, for Pinarius. Every Nones since March. My master says don’t write the names. I write them small.',
+      text: 'You can’t leave a column empty. It’s every Nones since March, and it’s all Pinarius. I’ve put him in very small. …If anybody asks me on oath, I’d like it to have been in there.',
       effects: (c) => c.giveItem('quest-tabulae-lyci'),
       end: true,
     },
-    lNo: { text: 'Please. I have a mother in the Subura. Go away.', end: true },
-    lIdle: { text: '(He keeps counting.) Busy, busy.', end: true },
+    lNo: { text: 'It says “the same”. I can’t. I’ve only just been given a stool.', end: true },
+    lIdle: { text: 'Four hundred and six. Four hundred and… No, go on, you’ve said it now.', end: true },
+  },
+});
+
+// ------------------------------------------------------------------ the landlord's man counts the lamp shop
+
+const HOW_MANY = (c: DialogueContext) => (c.flag('gemellus-revealed') ? 'Somebody upstairs is humming.' : 'There is a pair of boots at the top of the stairs, with the toes up.');
+const heads = defineDialogue({
+  id: 'mq06-heads',
+  npcs: [],
+  start: () => 'k0',
+  nodes: {
+    k0: { text: 'It’s only the count. It’s so much a head, for the summer. I’ve got two down.', next: 'k1' },
+    k1: { speaker: HELPIS, text: 'There’s two.', next: 'k2' },
+    k2: { speaker: 'narrator', text: HOW_MANY, next: 'k3' },
+    k3: { text: 'What’s that?', next: 'k4' },
+    k4: { speaker: HELPIS, text: (c) => (c.flag('gemellus-revealed') ? 'That’s the kiln.' : 'They’re drying.'), next: 'k5' },
+    k5: { speaker: FUSCUS, text: (c) => (c.flag('gemellus-revealed') ? 'The kiln’s out.' : 'There’s feet in them.'), next: 'k6' },
+    k6: {
+      text: 'And who’s this?',
+      choices: [
+        { text: 'I’ve come about a lamp.', goto: 'kBuy' },
+        { text: '(Stand quite still, with the lampstands.)', goto: 'kLamp' },
+        { text: 'I live here.', goto: 'kLive' },
+      ],
+    },
+    // A customer has to buy one.
+    kBuy: { speaker: FUSCUS, text: 'You’ve never bought one yet.', choices: [
+      { text: 'I’ll have that one.', enabled: (c) => c.denarii() >= AS, effects: (c) => { c.pay(AS); c.setFlag('mq06-heads', 'customer'); }, goto: 'kBuy2' },
+      { text: 'I’m only looking.', effects: (c) => c.setFlag('mq06-heads', 'customer'), goto: 'kBuy3' },
+    ] },
+    kBuy2: { speaker: FUSCUS, text: 'It’s an as. …Hold it level.', next: 'kStairs' },
+    kBuy3: { speaker: FUSCUS, text: 'I’ve seen you looking. You were looking at them all last night.', next: 'kStairs' },
+    kLamp: { speaker: 'narrator', text: 'You stand between two tall ones and look at the wall. Callistus goes along the shelf with his finger, and stops.', effects: (c) => c.setFlag('mq06-heads', 'lamp'), next: 'kLamp2' },
+    kLamp2: { text: 'How much is that one?', next: 'kLamp3' },
+    kLamp3: { speaker: FUSCUS, text: 'That’s not for sale. I’m not happy with it.', next: 'kStairs' },
+    kLive: { text: 'Three, then.', effects: (c) => c.setFlag('mq06-heads', 'counted'), next: 'kLive2' },
+    kLive2: { speaker: FUSCUS, text: 'That’s right. Festus said there was room.', next: 'kLive3' },
+    kLive3: { speaker: HELPIS, text: 'We’ll put it with the July. …Is it warm enough for you, up there?', next: 'kStairs' },
+    kStairs: { text: 'And the one on the stairs?', next: 'kStairs2' },
+    kStairs2: { speaker: CAPITO, text: 'That’s an as, to go up.', next: 'kStairs3' },
+    kStairs3: { speaker: 'narrator', text: 'Callistus pays him, goes up two steps, finds they are wet, and comes down again.', next: 'kPaid' },
+    // The plant: the rent, and where it came from.
+    kPaid: { text: (c) => `I’ll put ${c.flag('mq06-heads') === 'counted' ? 'three' : 'two'}. You’re straight to the Kalends, anyhow. It was forty, all in one go. I didn’t know what to write.`, next: 'kPaid2' },
+    kPaid2: { speaker: HELPIS, text: 'That was my Gemellus sent that round. He’d had a good week.', effects: (c) => c.setFlag('mq06-rent', true), next: 'kEnd' },
+    kEnd: { speaker: 'narrator', text: 'She tells you, and then she tells Capito.', end: true },
   },
 });
 
 // ------------------------------------------------------------------ Avitus
+
+const offers = (): DialogueChoice[] => [
+  { text: 'Three hundred.', goto: 'aTake' },
+  { text: 'Hermogenes says it’s four thousand and eleven.', if: (c) => !!c.flag('mq06-debt') && !c.flag('mq06-eleven'), goto: 'aDebt' },
+  { text: 'You’re coming to see Pudens.', goto: 'aFight' },
+  { text: 'No.', goto: 'aFight' },
+];
 
 const avitus = defineDialogue({
   id: 'npc-avitus',
@@ -361,63 +634,103 @@ const avitus = defineDialogue({
     if (fate(c)) return 'aGone';
     if (c.flag('mq06-knives-dead') === true) return 'aDecide';
     if (c.memory.fought) return 'aWait';
-    return c.memory.talked ? 'aOffer' : 'a0';
+    if (c.memory.talked) return 'aOffer';
+    // Your last job: he sees a porter, unless you were heard dropping his sacks.
+    return porter(c) && !c.flag('mq06-heard') ? 'aPorter' : 'a0';
   },
   nodes: {
+    aPorter: {
+      text: 'By the wall. Not that wall.',
+      choices: [
+        { text: '(Go and stand by the wall.)', goto: 'aWall' },
+        { text: 'I’ve come from Pudens.', goto: 'a1' },
+        { text: 'You owe me for five sacks.', goto: 'aSacks' },
+      ],
+    },
+    // He does his sums out loud, and nobody looks at a porter.
+    aWall: { text: 'Two hundred at nine, that’s eighteen hundred, less the six that came blunt. Two thousand for the lettering! And forty to the copyist, forty, for one page, I could have… no, I couldn’t. Forty.', effects: (c) => c.setFlag('mq06-overheard', true), next: 'aWall2' },
+    aWall2: { speaker: 'narrator', text: 'He holds the tablet out to one side for you to take.', choices: [{ text: '(Take it.)', goto: 'aWall3' }, { text: 'I’ve come from Pudens.', goto: 'a1' }] },
+    aWall3: { text: 'That wants to go in the chest. …You’re stood in my light. What are you waiting for?', choices: [{ text: 'You. I’ve come from Pudens.', goto: 'a1' }] },
+    aSacks: { text: 'Ask Primigenius. How much? Two as? I said one and a half.', choices: [{ text: 'I’ve come from Pudens.', goto: 'a1' }] },
     a0: {
-      text: '(A big man in a fine tunic, rings on every finger, sits among his tablets. He doesn’t get up.) So you’re the one cutting my seals. Sit. I’d rather talk than shout.',
+      text: (c) => (c.flag('mq06-heard') ? 'You’re the one that dropped my wheat. I heard it from here. It rang.' : 'If it’s about the seal, I’ve had it looked at, and it’s two as. …It’s not about the seal.'),
+      choices: [{ text: 'I’ve come from Pudens.', goto: 'a1' }],
+    },
+    a1: {
+      text: 'What’s he paying you? No, don’t tell me. A hundred. It’s a hundred, he pays everybody a hundred.',
       effects: (c) => {
         c.memory.talked = true;
       },
-      next: 'a1',
+      choices: [{ text: 'There are two hundred knives in your wheat.', goto: 'a2' }],
     },
-    a1: {
-      text: 'A war is the best customer Rome has. I bought the wheat for it, every modius I could find, with Hermogenes’ money. If the war goes the way Caesar wants, I’m rich. If it’s slow, I’m ruined.',
-      next: 'a2',
-    },
-    a2: {
-      text: 'Then men came who promised me better: a new emperor who pays my price, and a debt that disappears. I didn’t ask who. I asked how much.',
-      next: 'a3',
-    },
-    a3: { text: 'I don’t hold a knife. I hold a warehouse.', next: 'aOffer' },
-    aOffer: {
-      text: 'Three hundred denarii. You walk away, and I’m on the river tonight. Nobody needs to bleed.',
-      choices: [
-        { text: 'Take the money.', goto: 'aTake' },
-        { text: 'No.', goto: 'aFight' },
-        { text: 'You’re under arrest.', goto: 'aFight' },
-      ],
-    },
+    a2: { text: 'A hundred and ninety-four. And I never touched anybody. I rent out bays. Ask Primigenius, I rent out bays.', next: 'aOffer' },
+    aOffer: { text: 'Two hundred, and I’m on the river tonight. …Two hundred and fifty. You’re not saying anything. Three hundred, and that’s with me carrying my own bag.', choices: offers() },
+    aDebt: { text: 'He’s sent you? For that? It’s not even due till… How did he look?', choices: [{ text: 'He said he’d take the eleven.', goto: 'aDebt2' }] },
+    aDebt2: { speaker: 'narrator', text: 'He opens his purse at once and gives you eleven denarii.', effects: (c) => { c.receive(11); c.setFlag('mq06-eleven', true); }, next: 'aDebt3' },
+    aDebt3: { text: 'I want it in writing that I paid that. Now. Three hundred.', choices: offers() },
     aTake: {
-      text: '(He counts it out without hurry.) A sensible friend. Rome is full of fools; it’s nice to meet the other kind.',
-      effects: (c) => c.receive(300),
+      speaker: 'narrator',
+      text: 'He counts it out twice, very fast. It comes to two hundred and ninety-six.',
+      effects: (c) => {
+        c.receive(296);
+        c.setFlag('mq06-took', true);
+      },
       end: true,
     },
     aFight: {
-      text: '(He sighs, and raises his voice.) Then I’m sorry. Show our friend out.',
+      text: 'You two! In here! It’s forty. …Forty each, all right, but it was forty for the both of you when I asked.',
       effects: (c) => {
         c.memory.fought = true;
       },
       end: true,
     },
-    aWait: { text: '(He watches, white-faced, and says nothing.)', end: true },
+    aWait: { text: 'Don’t look at me. I’ve paid.', end: true },
     aDecide: {
-      text: '(Avitus is pale, his hands flat on the table.) Well. What now?',
+      text: 'That’s eighty gone. …Eighty, and they never even broke anything. What do you want?',
       choices: [
-        { text: 'You’re coming to the Castra Peregrina.', goto: 'aArrested' },
-        { text: 'Get out of Rome. Tonight.', goto: 'aRun' },
-        { text: 'You’ve bought your last war. (Kill him.)', goto: 'aKill' },
+        { text: 'You’re under arrest.', goto: 'aHag1' },
+        { text: 'Get out of Rome.', goto: 'aRun' },
+        { text: '(Kill him.)', goto: 'aKill' },
       ],
     },
-    aArrested: { text: '(He gets up slowly.) Pudens. Of course it’s Pudens. Lead the way; I won’t run. I’m too fat to run.', end: true },
-    aRun: { text: '(He doesn’t wait to be told twice. He takes one bag and leaves the rest.) You’ll regret the kindness. They won’t.', end: true },
-    aKill: {
-      text: '(He stands, and reaches for nothing at all.)',
-      effects: (c) => c.attack(),
-      end: true,
-    },
-    aGone: { text: '(The counting-room is quiet.)', end: true },
+    // He haggles over it, and gets it down.
+    aHag1: { text: 'What for?', choices: [{ text: 'Treason.', goto: 'aHag2' }] },
+    aHag2: { text: 'No. No, I can’t do treason. What about receiving?', choices: [{ text: 'It’s treason.', goto: 'aHag3' }, { text: 'It isn’t a market.', goto: 'aHag3' }] },
+    aHag3: { text: 'Who’s going to carry me? Look at me. It’s uphill all the way to the Caelian. False measure, and I’ll walk.', choices: [
+      { text: 'False measure.', effects: (c) => c.setFlag('mq06-charge', 'measure'), goto: 'aArrested' },
+      { text: 'Treason, and you’ll walk.', effects: (c) => c.setFlag('mq06-charge', 'treason'), goto: 'aHag4' },
+    ] },
+    aHag4: { text: 'Treason, and we stop halfway for a drink.', next: 'aArrested' },
+    aArrested: { speaker: 'narrator', text: 'He puts his cloak on, and counts what is on the table before he leaves it.', end: true },
+    aRun: { speaker: 'narrator', text: 'He is out of the door before you have finished. Then he comes back for the scales.', end: true },
+    aKill: { text: 'Wait. Wait, what would it take to…', effects: (c) => c.attack(), end: true },
+    aGone: { speaker: 'narrator', text: 'He has left a lamp burning. It isn’t one of Fuscus’s.', end: true },
   },
 });
 
-export default [successus, ianitor, felix, lycus, avitus];
+// ------------------------------------------------------------------ the accounts, and the last line of them
+
+const copyist = (v: 'whole' | 'torn') => (c: DialogueContext) => c.setFlag('mq06-copyist', v);
+const papers = defineDialogue({
+  id: 'mq06-papers',
+  npcs: [],
+  start: () => 'p0',
+  nodes: {
+    p0: { speaker: 'narrator', text: '“Wheat, old. Sacks, new. Sacks, mended. Knives, 200, less 6.” He has written everything down, and what he thinks it should have cost.', next: 'p1' },
+    p1: { speaker: 'narrator', text: '“To M. Ulpius Chrysogonus, of the chancery, for the fine hand: 2,000 sesterces.”', next: 'p2' },
+    p2: { speaker: 'narrator', text: 'And at the bottom, in the margin, because there was no room: “To the copyist at Tryphon’s, for the one page: 40.”', choices: [{ text: '(Read it again.)', goto: 'p3' }] },
+    // Nobody is funny in it.
+    p3: {
+      speaker: 'narrator',
+      text: (c) => (c.flag('mq06-rent') ? 'Gemellus is the copyist at Tryphon’s. Forty is what Helpis gave the landlord.' : 'Gemellus is the copyist at Tryphon’s.'),
+      choices: [
+        { text: '(Leave the page as it is.)', effects: copyist('whole'), goto: 'pEnd' },
+        { text: '(Tear off the last line.)', effects: copyist('torn'), goto: 'pTear' },
+      ],
+    },
+    pTear: { speaker: 'narrator', text: 'It comes away crooked. Anybody could see that there was something there.', next: 'pEnd' },
+    pEnd: { speaker: 'narrator', text: 'You fold up the rest and put it inside your tunic.', end: true },
+  },
+});
+
+export default [keeper, foreman, ianitor, felix, lycus, heads, avitus, papers];

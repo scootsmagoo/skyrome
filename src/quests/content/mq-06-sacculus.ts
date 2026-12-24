@@ -4,11 +4,14 @@
  *
  *   lead     find out who "…NARIVS AVIT…" is (Primigenius, keeper of the Horrea Agrippiana)  → names
  *   names    prove Euhodus (the arrow, or his shop boy's ledger page), Hermogenes (the drachm,
- *            or his clerk Lycus's tablets) and what Avitus keeps in his sealed bays (Primigenius
- *            opens one by day once shown proof, or the night porter for a bribe); any order → avitus
+ *            or his clerk Lycus's tablets) and what Avitus keeps in his sealed bays: carry five sacks
+ *            in as a porter (content/porterDay.ts), or Primigenius opens one by day once shown proof,
+ *            or the night porter looks up at the sky; any order                          → avitus
+ *            Optional: at the lamp shop Callistus counts heads for the rent.
  *   avitus   face Avitus in his counting-room: he pays and runs, or calls two knife-men; then
  *            arrest, let run or kill                                                   → report
- *   report   report to Pudens at the Castra Peregrina (optional: Avitus's papers)       → done
+ *   report   report to Pudens at the Castra Peregrina (optional: Avitus's papers, and what to do
+ *            about the last line of them)                                               → done
  *   done     the banner "The Purse is broken"; end 'complete'
  *
  * Starts from Pudens ("The Purse", node sLead: stage `lead`) or from Primigenius naming the three
@@ -23,7 +26,8 @@ import { howFlag } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, unstage } from '../../content/director';
 import { AVITUS_KNIFE_PROFILE } from '../../content/profiles';
 import { giveItem, hasItem } from '../../content/questkit';
-import { stageTicker } from '../../content/sequence';
+import { currentPorterDay, FALLEN, PILE, PorterDay, PUT_DOWN, SACK_ITEM } from '../../content/porterDay';
+import { Sequence, stageTicker } from '../../content/sequence';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 
 export const QUEST_ID = 'mq-06-sacculus';
@@ -41,14 +45,17 @@ const GATE = 'agrippiana-gate';
 const BAYS = 'agrippiana-bays';
 const OFFICE = 'agrippiana-office';
 const CAMP = 'castra-peregrina';
+const HOME = 'insula-mariorum';
+const KEEPER = 'npc-horrearius';
+const CALLISTUS = 'npc-callistus';
 
 /** How each man was proven: the line under his face on the board. */
 const HOW: Record<string, string> = {
-  arrow: 'His own fletching, on the arrow from Gratus’s shoulder.',
-  ledger: 'A page of his order-book, from his shop boy.',
-  drachm: 'He had a ready price for Parthian silver.',
-  lycus: 'His clerk’s tablets: Eastern silver, for Pinarius.',
-  bays: 'Knives in the army’s wheat, in his sealed bays.',
+  arrow: 'He tried to sell me the same as he sold Pinarius.',
+  ledger: 'There’s a page of his order-book, with a horse on the back.',
+  drachm: 'He gave me a price for a Parthian coin before he’d picked it up.',
+  lycus: 'His clerk writes the names in, but very small.',
+  bays: 'Three of his sacks were heavier than wheat.',
 };
 
 const base = (id: string) => id.split('~')[0];
@@ -101,11 +108,70 @@ function unmark(g: Game, key?: string) {
   }
 }
 
+// ------------------------------------------------------------------ the porter's morning
+
+/** Five sacks for Primigenius (also after a load, if they were not all in). */
+function startPorter(q: QuestContext) {
+  if (q.flag('mq06-porter') !== 'hired' || currentPorterDay(q.game)) return;
+  new PorterDay(q, {
+    heavyIn: () => bayOpened(q, 'work'),
+    finished: () => later(q, 5, () => paidOff(q)),
+  });
+}
+
+/** Primigenius comes to look at them, and pays. */
+function paidOff(q: QuestContext) {
+  const g = q.game;
+  if (q.flag('mq06-porter') !== 'hired') return;
+  if (g.dialogue?.active || g.paused) return later(q, 1.5, () => paidOff(q));
+  const bays = where(g, BAYS);
+  const p = g.player?.position;
+  // He is not going to shout it across the yard: he comes over, if the player is still by the sacks.
+  if (bays && p && Math.hypot(p.x - bays.x, p.z - bays.z) < 9) stage(g, KEEPER, { x: bays.x + 1.8, y: bays.y, z: bays.z }, Math.atan2(p.x - bays.x - 1.8, p.z - bays.z), 'stand');
+  else {
+    const k = g.actors?.get?.(KEEPER)?.position;
+    if (k && p && Math.hypot(p.x - k.x, p.z - k.z) > 6) return later(q, 1.5, () => paidOff(q));
+  }
+  g.dialogue?.start(KEEPER, { dialogueId: 'mq06-foreman' });
+}
+
+/** Run `fn` after `seconds` of game time, if the quest is still running. */
+function later(q: QuestContext, seconds: number, fn: () => void) {
+  new Sequence(q.game).at(seconds, () => q.running && fn()).start();
+}
+
+// ------------------------------------------------------------------ the count at the lamp shop
+
+const COUNTING = new Set(['names', 'avitus', 'report']);
+
+/** Callistus is at the lamp shop, by day, until he has counted it. */
+function countHeads(q: QuestContext) {
+  const g = q.game;
+  if (q.flag('mq06-heads') || q.vars.counting || !COUNTING.has(q.stage) || !daytime(hourOf(g))) return;
+  const shop = where(g, HOME);
+  const p = g.player?.position;
+  if (!shop || !p) return;
+  q.vars.counting = true;
+  stage(g, CALLISTUS, { x: shop.x + 1.2, y: shop.y, z: shop.z + 1 }, Math.atan2(p.x - shop.x - 1.2, p.z - shop.z - 1), 'stand');
+  const open = () => {
+    const at = g.player?.position;
+    if (q.flag('mq06-heads')) return;
+    // Gone again before he had begun: he will be there the next time.
+    if (!at || Math.hypot(at.x - shop.x, at.z - shop.z) > 14) {
+      q.vars.counting = false;
+      return;
+    }
+    if (g.dialogue?.active || g.paused || g.combat?.isInCombat?.('player')) return later(q, 1.5, open);
+    if (!g.dialogue?.start(CALLISTUS, { dialogueId: 'mq06-heads' })) q.vars.counting = false;
+  };
+  later(q, 1.5, open);
+}
+
 /** Put this stage's people and interactions where they belong. False until the spots exist. */
 function applyStaging(q: QuestContext): boolean {
   const g = q.game;
   if (!where(g, OFFICE)) return false;
-  if (q.flag('mq06-bay-open') && !q.flag('mq06-knives-found')) mark(g, SACKS, BAYS, 'The heavy sacks', 'Cut open');
+  if (q.flag('mq06-bay-open') && !q.flag('mq06-knives-found')) mark(g, SACKS, BAYS, 'The heavy sack', 'Cut open');
   if (q.stage === 'avitus') {
     if (!q.flag('mq06-avitus-fate') && !q.vars.avitusGone) {
       const p = where(g, OFFICE)!;
@@ -171,8 +237,8 @@ function allThree(q: QuestContext) {
   if (unmasked(q, 'euhodus') && unmasked(q, 'hermogenes') && unmasked(q, 'pinarius-avitus')) q.setStage('avitus');
 }
 
-/** A bay is open (Primigenius by day, the porter by night): the sacks can be looked at. */
-function bayOpened(q: QuestContext, by: 'keeper' | 'porter') {
+/** A bay is open (Primigenius by day, the porter by night, or you carried them in yourself): the sacks can be looked at. */
+function bayOpened(q: QuestContext, by: 'keeper' | 'porter' | 'work') {
   if (q.flag('mq06-bay-open')) return;
   q.setFlag('mq06-bay-open', true);
   q.vars.bayBy = by;
@@ -181,15 +247,14 @@ function bayOpened(q: QuestContext, by: 'keeper' | 'porter') {
 
 // ------------------------------------------------------------------ Avitus
 
-/** Before the fight: whoever opened the bay warns the player (and the leak, if Mardonius was told). */
+/** On his way in: whoever let you at the sacks says so (and that you were asked about, if Mardonius was told). */
 function warn(q: QuestContext) {
   if (q.vars.warned) return;
   q.vars.warned = true;
-  const who = q.vars.bayBy === 'porter' ? 'Night porter' : 'Primigenius';
-  say(q.game, who, 'He’ll know a seal’s been cut by now. He keeps two hired knives in his counting-room, men of the Mouse’s sort.', 6);
-  if (q.flag('mq05-told-mardonius') === true) {
-    setTimeout(() => say(q.game, who, 'And a man came from the Caelian yesterday, asking what you look like.', 5), 6200);
-  }
+  const night = !daytime(hourOf(q.game));
+  const who = night ? 'Night porter' : 'Primigenius';
+  say(q.game, who, night ? 'He’s in there now, with the lamp lit. He’s got two with him that aren’t porters.' : 'He’s come in to do his sums. He’s got two with him, and neither of them’s asked me for work.', 6);
+  if (q.flag('mq05-told-mardonius') === true) later(q, 6.2, () => say(q.game, who, 'And there was a man from the Caelian here yesterday, wanting to know what you look like. I said, busy.', 5));
 }
 
 /** The two knife-men come out of the back room, either side of the counting-room. */
@@ -221,7 +286,7 @@ function decided(q: QuestContext, fate: 'arrested' | 'ran' | 'killed') {
 
 // ------------------------------------------------------------------ the quest
 
-const drachmObjective = { id: 'drachm', text: 'Collect the Parthian drachm from Pudens', optional: true, hidden: true, target: { kind: 'npc' as const, id: 'npc-pudens' } };
+const drachmObjective = { id: 'drachm', text: 'Get the Parthian coin back from Pudens', optional: true, hidden: true, target: { kind: 'npc' as const, id: 'npc-pudens' } };
 
 /** Without the drachm (Gratus kept it), Pudens has it for the player: an optional objective. */
 function offerDrachm(q: QuestContext) {
@@ -231,8 +296,8 @@ function offerDrachm(q: QuestContext) {
 
 const lead: QuestStageDef = {
   journal:
-    'Pudens sent me after the money first. Three half-names on a scraped tablet, and the first of them buys wheat for the army. Every big buyer rents a bay at the Horrea Agrippiana, on the Vicus Tuscus.',
-  objectives: [{ id: 'name', text: 'Find out who “…NARIVS AVIT…” is', target: { kind: 'npc', id: 'npc-horrearius' } }, drachmObjective],
+    'I said I’d begin with the money. There’s half a name on the scraped tablet, “…NARIVS AVIT…”. He buys wheat for the army and keeps it at Agrippa’s warehouse on the Vicus Tuscus. They’re always short of porters.',
+  objectives: [{ id: 'name', text: 'Find out who “…NARIVS AVIT…” is, at Agrippa’s warehouse', target: { kind: 'npc', id: 'npc-horrearius' } }, drachmObjective],
   onEnter: (q) => {
     ensurePoll(q);
     offerDrachm(q);
@@ -242,11 +307,12 @@ const lead: QuestStageDef = {
 
 const names: QuestStageDef = {
   journal:
-    'Sextus Pinarius Avitus has the army’s grain contract, and three sealed bays at the back of the Horrea Agrippiana. Two men come to see him, regular as the Nones: Euhodus, who sells arms on the Sacred Way, and Hermogenes, a banker at the Basilica Aemilia. Three half-names, three men.',
+    'He’s called Sextus Pinarius Avitus. He has three bays at the back, with his own seal on them over Primigenius’s, which has hurt Primigenius. Euhodus comes to see him, who sells swords on the Sacred Way, and a banker called Hermogenes from the Basilica Aemilia. That’s all three names. Primigenius thinks I’m the porter.',
   objectives: [
-    { id: 'euhodus', text: 'Prove what Euhodus sells, and to whom', target: { kind: 'npc', id: 'npc-euhodus' } },
-    { id: 'hermogenes', text: 'Prove what Hermogenes changes, and for whom', target: { kind: 'npc', id: 'npc-hermogenes' } },
-    { id: 'bays', text: 'Find out what Avitus keeps in his sealed bays', target: { kind: 'location', id: BAYS } },
+    { id: 'euhodus', text: 'Find out what Euhodus sold Avitus', target: { kind: 'npc', id: 'npc-euhodus' } },
+    { id: 'hermogenes', text: 'Find out what Hermogenes changes for him', target: { kind: 'npc', id: 'npc-hermogenes' } },
+    { id: 'bays', text: 'See inside Avitus’s bays at the warehouse (they need a porter)', target: { kind: 'location', id: BAYS } },
+    { id: 'heads', text: 'Look in at the lamp shop: Callistus is counting heads for the rent', optional: true, target: { kind: 'location', id: HOME } },
     drachmObjective,
   ],
   onEnter: (q) => {
@@ -257,6 +323,8 @@ const names: QuestStageDef = {
     if (unmasked(q, 'euhodus')) q.completeObjective('euhodus');
     if (unmasked(q, 'hermogenes')) q.completeObjective('hermogenes');
     if (unmasked(q, 'pinarius-avitus')) q.completeObjective('bays');
+    if (q.flag('mq06-heads')) q.completeObjective('heads');
+    startPorter(q);
     restage(q);
     allThree(q);
   },
@@ -264,8 +332,8 @@ const names: QuestStageDef = {
 
 const avitus: QuestStageDef = {
   journal:
-    'Hermogenes changes the Parthian silver, Euhodus buys the knives with it, and Avitus hides them in the army’s wheat. All three are proven. Avitus stands in his counting-room by the bays, and by now he knows a seal has been cut.',
-  objectives: [{ id: 'face', text: 'Face Avitus', target: { kind: 'npc', id: AVITUS } }],
+    'So the silver goes to Hermogenes and comes out as good money, Euhodus gets the good money, and Avitus gets two hundred knives in his wheat. Nobody has paid anybody the right amount. Avitus is in his counting-room, next to the bays.',
+  objectives: [{ id: 'face', text: 'See Avitus in his counting-room', target: { kind: 'npc', id: AVITUS } }],
   onEnter: (q) => {
     ensurePoll(q);
     restage(q);
@@ -274,29 +342,33 @@ const avitus: QuestStageDef = {
 };
 
 const report: QuestStageDef = {
-  journal: 'It was over at the Horrea Agrippiana. Pudens would want to hear it from me, at the Castra Peregrina.',
+  journal: 'That’s Avitus done with. There’s his chest to look in, if I want to, and then Pudens to tell.',
   objectives: [
-    { id: 'report', text: 'Report to Pudens', target: { kind: 'npc', id: 'npc-pudens' } },
-    { id: 'papers', text: 'Search Avitus’s counting-room', optional: true, target: { kind: 'location', id: OFFICE } },
+    { id: 'report', text: 'Tell Pudens', target: { kind: 'npc', id: 'npc-pudens' } },
+    { id: 'papers', text: 'Look in Avitus’s chest', optional: true, target: { kind: 'location', id: OFFICE } },
   ],
   onEnter: (q) => {
     ensurePoll(q);
     if (q.vars.papers) q.completeObjective('papers');
     restage(q);
-    if (!daytime(hourOf(q.game))) hint(q.game, 'Pudens sees visitors by day. Press T to wait until morning.');
+    if (!daytime(hourOf(q.game))) hint(q.game, 'Pudens sees people by day. Press T to wait until morning.');
   },
 };
 
 const done: QuestStageDef = {
   journal:
-    'The Purse is broken: the grain, the arms and the bank. Pudens leaves Euhodus and Hermogenes in their shops, watched. He wants three groups of the four broken before October.',
+    'That’s the money done. Pudens is leaving the sword man and the banker where they are, to see who calls. I had supper at the lamp shop. There was fish. Fuscus asked me what I’d been carrying, and I said wheat. I found it easier to look at the lamps.',
   onEnter: (q) => {
     const g = q.game;
     unmark(g);
     unstage(g, AVITUS);
+    unstage(g, CALLISTUS);
+    unstage(g, KEEPER);
+    currentPorterDay(g)?.dispose();
+    g.player?.inventory?.remove?.(SACK_ITEM, 1);
     stopPoll(g);
     const gold = ['mercator-piperis', 'asclepiodotus', 'mardonius'].every((id) => q.flag(`board:${id}`) === true);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Purse is broken', subtitle: gold ? 'Two of four. Pudens wants three.' : 'One of four. Pudens wants three.', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Purse', subtitle: gold ? 'That’s two of the four' : 'That’s one of the four', duration: 7 });
   },
   end: 'complete',
 };
@@ -307,7 +379,7 @@ export default defineQuest({
   latin: 'Sacculus',
   category: 'main',
   giver: 'npc-pudens',
-  summary: 'The money behind the plot: a grain contractor, an arms dealer and a banker, three half-names on a scraped tablet.',
+  summary: 'Somebody is paying for all this. There are three men’s names on a scraped tablet, or bits of them.',
   stages: {
     start: lead,
     lead,
@@ -320,10 +392,13 @@ export default defineQuest({
     'dialogue:node': (q, e) => {
       const { dialogueId: d, nodeId: n } = e;
       if (d === 'npc-horrearius' && n === 'hNames' && q.stage === 'lead') q.setStage('names');
+      if (d === 'npc-horrearius' && n === 'hHire') startPorter(q);
       if (d === 'npc-horrearius' && n === 'hOpen') bayOpened(q, 'keeper');
+      if (d === 'mq06-heads' && n === 'kEnd') q.completeObjective('heads');
       if (d === 'npc-ianitor-horreorum' && n === 'nOpen') bayOpened(q, 'porter');
       if (q.stage === 'names' || q.stage === 'lead') {
         if (d === 'npc-euhodus' && n === 'eConfessEnd') unmask(q, 'euhodus', 'arrow', 'Tiberius Claudius Euhodus', 'euhodus');
+        if (d === 'npc-euhodus' && n === 'ePage') q.setFlag(howFlag('euhodus'), HOW.ledger);
         if (d === 'npc-puer-euhodi' && n === 'fLedger') unmask(q, 'euhodus', 'ledger', 'Tiberius Claudius Euhodus', 'euhodus');
         if (d === 'npc-hermogenes' && n === 'hgOthers') unmask(q, 'hermogenes', 'drachm', 'Hermogenes', 'hermogenes');
         if (d === 'npc-lycus' && n === 'lTablets') unmask(q, 'hermogenes', 'lycus', 'Hermogenes', 'hermogenes');
@@ -338,12 +413,20 @@ export default defineQuest({
         q.setStage('done');
       }
     },
+    'dialogue:ended': (q, e) => {
+      if (e.dialogueId === 'mq06-heads') unstage(q.game, CALLISTUS);
+      if (e.dialogueId === 'mq06-foreman' && q.flag('mq06-porter') === 'paid') {
+        currentPorterDay(q.game)?.dispose();
+        unstage(q.game, KEEPER);
+      }
+    },
     'content:interact': (q, e) => {
       const g = q.game;
+      if (e.id === PILE || e.id === FALLEN || e.id === PUT_DOWN) currentPorterDay(g)?.use(e.id);
       if (e.id === SACKS) {
         q.setFlag('mq06-knives-found', true);
         unmark(g, SACKS);
-        say(g, 'You', '(Three sacks are heavier than grain. Inside, wrapped in sacking: sicae, bows, and bundles of arrows.)', 6);
+        say(g, '', 'There is a hand of wheat at the top. Under it are knives, tied in tens, and somebody has put a rag round the points.', 6);
         unmask(q, 'pinarius-avitus', 'bays', 'Sextus Pinarius Avitus', 'bays');
       }
       if (e.id === CHEST && !q.vars.papers) {
@@ -351,6 +434,8 @@ export default defineQuest({
         unmark(g, CHEST);
         if (!hasItem(q, PAPERS)) giveItem(q, PAPERS);
         q.completeObjective('papers');
+        // What is in them, and the last line of it.
+        g.dialogue?.start(AVITUS, { dialogueId: 'mq06-papers' });
       }
     },
     'item:added': (q, e) => {
@@ -366,13 +451,14 @@ export default defineQuest({
         q.vars.knivesKilled = Number(q.vars.knivesKilled ?? 0) + 1;
         if (Number(q.vars.knivesKilled) >= KNIVES.length) {
           q.setFlag('mq06-knives-dead', true);
-          hint(q.game, 'The knife-men are down. Talk to Avitus.');
+          hint(q.game, 'Avitus is still at his table.');
         }
       }
       if (id === AVITUS) decided(q, 'killed');
     },
     'location:entered': (q, e) => {
-      if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees visitors by day. Press T to wait until morning.');
+      if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees people by day. Press T to wait until morning.');
+      if (e.locationId === HOME) countHeads(q);
       stageNow(q);
     },
     // Beaten and carried off to the Tiber Island: the knife-men don't wait for a second round (as after a load).
@@ -384,6 +470,10 @@ export default defineQuest({
       const g = q.game;
       unmark(g);
       ensurePoll(q);
+      q.vars.counting = false;
+      currentPorterDay(g)?.dispose();
+      startPorter(q);
+      if (q.flag('mq06-porter') === 'hired' && Number(q.vars.sacksIn ?? 0) >= 5) later(q, 3, () => paidOff(q));
       // Knife-men who were fighting when the game was saved don't come back: the fight is over.
       if (q.stage === 'avitus' && q.vars.knivesSpawned && !q.flag('mq06-knives-dead') && !KNIVES.some((id) => actorExists(g, id))) q.setFlag('mq06-knives-dead', true);
       restage(q);

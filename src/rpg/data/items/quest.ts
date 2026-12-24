@@ -36,15 +36,16 @@ export const QUEST_ITEMS: ItemDef[] = [
   // mq-04 (docs/design/mq-04-columna.md §2.1): the archer's token, and the arrow Crito takes from Gratus's shoulder.
   q('quest-tessera-mucaporis', 'Bone Token', 'tessera ossea', 'A bone gaming token, scratched with a curved Dacian blade and the letters MVCAPOR.', { icon: '◆', tags: ['clue'] }),
   // mq-06-sacculus, The Purse (docs/STORY.md chapter 6).
-  q('quest-rationes-euhodi', 'Page from Euhodus’s Ledger', 'pagina rationum', 'A page torn from the arms dealer’s order-book: “To P. A., Horrea Agrippiana, in grain sacks: 200 sicae, 6 bows, 300 arrows. Paid through H.”', { icon: '▤', tags: ['clue'] }),
-  q('quest-tabulae-lyci', 'Lycus’s Tablets', 'tabellae', 'The banker’s clerk’s own count: “Eastern silver, by weight, for Pinarius. Every Nones since March.” The names are written very small.', { icon: '▭', tags: ['clue'] }),
-  q('quest-chartae-aviti', 'Avitus’s Papers', 'chartae', 'The grain contract for the army bound for the East, Hermogenes’s loans, and one line that doesn’t fit: “To M. Ulpius Chrysogonus, of the chancery: 2,000 sesterces, for the fine hand.”', { icon: '▤', tags: ['clue'] }),
+  q('quest-saccus-frumenti', 'Sack of Wheat', 'saccus frumenti', 'It says wheat on it. You can’t run with it or jump.', { icon: '◫', tags: ['heavy', 'carry:sack'] }),
+  q('quest-rationes-euhodi', 'Page from Euhodus’s Ledger', 'pagina rationum', '“To P. A., at Agrippa’s, in wheat sacks: 200 sicae, 6 bows, 300 arrows. Paid through H.” On the back somebody has drawn a horse.', { icon: '▤', tags: ['clue'] }),
+  q('quest-tabulae-lyci', 'Lycus’s Tablets', 'tabellae', '“Silver, by weight. Silver, by weight. Silver, by weight.” It is every Nones since March. If you hold it to the light there is a name beside each one.', { icon: '▭', tags: ['clue'] }),
+  q('quest-chartae-aviti', 'Avitus’s Papers', 'chartae', 'Everything he paid for, and what he thinks it should have cost. “To M. Ulpius Chrysogonus, of the chancery, for the fine hand: 2,000 sesterces.”', { icon: '▤', tags: ['clue'] }),
   // mq-07-aurum, The Eastern Gold (docs/STORY.md chapter 7).
-  q('quest-rationes-malchi', 'Malchus’s Ledger', 'rationes', 'The Palmyrene’s ledger, in Greek: “To H., silver by weight. To the Lion, 500, for the road in March.”', { icon: '▤', tags: ['clue'] }),
-  q('quest-tabula-siderum', 'A Star Table', 'tabula siderum', 'A Chaldaean’s table of the planets’ places, copied by Zenon for a client from Seleucia. The numbers don’t fit any sky.', { icon: '✶', tags: ['clue'] }),
-  q('quest-genitura-caesaris', 'Caesar’s Nativity', 'genitura', 'The emperor’s stars, cast by Asclepiodotus: October marked, and one word in Greek, “the departure”. Casting it is treason.', { icon: '✶', tags: ['clue', 'contraband'] }),
-  q('quest-epistula-mardonii', 'Mardonius’s Letter', 'epistula', 'From Mardonius’s box, in the planet cipher, with a purse of drachms. Gemellus read it: “Festus comes by the Appian Way on the eleventh, at dawn, to the Capena gate.”', { icon: '✉', tags: ['clue'] }),
-  q('quest-sagitta-dacica', 'Dacian Arrow', 'sagitta', 'Crito pulled it out of Gratus’s shoulder: barbed, the shaft painted with red bands. He gave it to you without a word.', { icon: '➶' }),
+  q('quest-rationes-malchi', 'Malchus’s Ledger', 'rationes', 'In Greek. “To H., silver, by weight. To the Lion, 500, for the road.” Most of it is presents.', { icon: '▤', tags: ['clue'] }),
+  q('quest-tabula-siderum', 'A Star Table', 'tabula siderum', 'Where the planets are, in columns. The sun is in it twice.', { icon: '✶', tags: ['clue'] }),
+  q('quest-genitura-caesaris', 'Caesar’s Nativity', 'genitura', 'Caesar’s stars, with October marked and two words in Greek: “the departure”. You can be drowned for having one of these.', { icon: '✶', tags: ['clue', 'contraband'] }),
+  q('quest-epistula-mardonii', 'Mardonius’s Letter', 'epistula', '“Festus comes by the Appian Way on the eleventh, at dawn, to the Capena gate.” It is a neat hand, and there is a ring of oil on it.', { icon: '✉', tags: ['clue'] }),
+  q('quest-sagitta-dacica', 'Dacian Arrow', 'sagitta', 'Crito pulled it out of Gratus. It has red bands on the shaft, and there never was one.', { icon: '➶' }),
   // mq-05 (docs/STORY.md chapter 5): what the sicarius under the Arch of Dolabella carried.
   q('quest-tabula-sicarii', 'The Knife-Man’s Tablet', 'tabella', 'A small wax tablet from the man in the dark cloak. THE NEW ONE. AT THE LAMPS, OR BEFORE THE CAMP. The wax is red, and there is a horseman with a spear stamped on the frame.', { icon: '▭', tags: ['clue'] }),
 ];
