@@ -11,7 +11,7 @@
 import type { Rng } from '../core/Rng';
 import type { DayPhase } from './crowd/budget';
 
-export type BarkKind = 'greet' | 'ambient' | 'shoved' | 'dazed' | 'dropped' | 'weapon' | 'thunder' | 'flee' | 'grazed' | 'gawk' | 'guard' | 'brushoff' | 'vendor' | 'crime' | 'sordidus' | 'lautus';
+export type BarkKind = 'greet' | 'ambient' | 'shoved' | 'dazed' | 'dropped' | 'weapon' | 'thunder' | 'flee' | 'grazed' | 'gawk' | 'cheer' | 'jeer' | 'floored' | 'throws' | 'guard' | 'brushoff' | 'vendor' | 'crime' | 'sordidus' | 'lautus';
 
 type Table = Record<string, readonly string[]>;
 
@@ -198,10 +198,10 @@ const PHASE: Partial<Record<DayPhase, readonly string[]>> = {
 const GRAZED: readonly string[] = [
   'Ow! I’m not in this!',
   'The other one! Hit the other one!',
-  'My arm! I only came out for bread.',
-  'I was just standing here!',
+  'My arm! Look at my arm!',
+  'I’m with him! No, I’m with nobody!',
   'Is that sharp? That’s sharp!',
-  'Do that somewhere else!',
+  'Not here! Over there, there’s room over there!',
 ];
 const SHOVED: readonly string[] = ['Careful!', 'Hey!', 'That was my foot!', 'Look where you’re going!', 'Do you mind?', 'What’s the hurry?', 'Ow! My elbow!'];
 const SHOVED_SLAVE: readonly string[] = ['Sorry! Sorry.', 'My fault.', 'Sorry, I didn’t see you.'];
@@ -228,6 +228,11 @@ const SORDIDUS: readonly string[] = ['What have you been in?', 'Is that you? Tha
 const LAUTUS: readonly string[] = ['You’ve been to the baths.', 'Is that rose oil?'];
 const FLEE: readonly string[] = ['Help! Somebody!', 'Run!', 'He’s killed him!', 'Get the children in!', 'Out of the way! Out of the way!'];
 const GAWK: readonly string[] = ['There’s a fight!', 'Hit him!', 'Somebody stop them.', 'What’s it about?', 'I can’t see. What’s happening?', 'He’s down! …No, he’s up.'];
+/** From the ring round a fight: their own man lands one, takes one, somebody goes down, and somebody lets fly. */
+const CHEER: readonly string[] = ['Again! Same place!', 'In the ribs! Go for the ribs!', 'I’ve got two denarii on you! Go on!', 'Now! While he’s looking at it!', 'That’s it! That’s what I said to do!'];
+const JEER: readonly string[] = ['Put your arm up! The other arm!', 'I’ve got two denarii on you!', 'Not with your head!', 'Move your feet! Both of them!', 'Is it too late to change?'];
+const FLOORED: readonly string[] = ['Is that it? I’ve only just got here.', 'He’s down. Two denarii. No, now, please.', 'Does anybody know him?', 'Did he hit his head? I heard a noise.', 'Can we go through now?'];
+const THROWS: readonly string[] = ['Have that!', 'Here! Catch!', 'Take that! …I’ll want that back!'];
 const GUARD: readonly string[] = ['Stop there!', 'Break it up!', 'Drop it! Drop it, now!', 'You! Stand still!'];
 
 const BRUSHOFF: Table = {
@@ -303,6 +308,14 @@ export function barkLines(ctx: BarkContext): readonly string[] {
       return GRAZED;
     case 'gawk':
       return GAWK;
+    case 'cheer':
+      return CHEER;
+    case 'jeer':
+      return JEER;
+    case 'floored':
+      return FLOORED;
+    case 'throws':
+      return THROWS;
     case 'guard':
       return GUARD;
     case 'brushoff':

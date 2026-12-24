@@ -281,7 +281,7 @@ describe('clips', () => {
 
   it('every stance has the hops, the riposte, the recoil and the lurch, and the riposte is quick', () => {
     for (const st of ['oneHand', 'oneHandShield', 'spear', 'spearShield', 'twoHand', 'unarmed'] as const) {
-      for (const n of ['dodgeBack', 'dodgeForward', 'dodgeLeft', 'dodgeRight', 'recoil', 'lurch', 'riposte']) expect(actionInfo(st, n), `${st} ${n}`).toBeDefined();
+      for (const n of ['dodgeBack', 'dodgeForward', 'dodgeLeft', 'dodgeRight', 'recoil', 'lurch', 'pitchOver', 'riposte']) expect(actionInfo(st, n), `${st} ${n}`).toBeDefined();
       expect(actionInfo(st, 'riposte')!.hit!).toBeLessThan(actionInfo(st, 'attackPower')!.hit! * 0.75);
     }
   });

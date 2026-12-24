@@ -133,7 +133,7 @@ export function wireUi(game: Game, ui: UIManager, rpg: RpgServices, flow: GameFl
     new QuestRoute(game, () => {
       const o = ui.hud.objective;
       if (!o) return null;
-      goal.key = o.key ?? `${o.questTitle}|${o.text}`;
+      goal.key = o.key ?? ui.hud.step?.text ?? '';
       goal.x = o.x;
       goal.y = o.y;
       goal.z = o.z;

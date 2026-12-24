@@ -34,10 +34,10 @@ interface Sign {
 }
 
 const SIGNS: Sign[] = [
-  { id: 'nutans-taberna', at: 'insula-nutans-taberna', label: 'The ground-floor wall', verb: 'Examine', weight: 1, note: 'The wall behind the taberna bulges like a stomach after a banquet. Rubble and mortar, and not a course of brick to hold it together.' },
-  { id: 'nutans-scalae', at: 'insula-nutans-scalae', label: 'The propped stair', verb: 'Examine', weight: 1, note: 'An oak prop under the stair, bowed in the middle. Someone has chalked a date on it and then another date, and then the word “soon”.' },
-  { id: 'nutans-tectum', at: 'insula-nutans-tectum', label: 'The crack in the top floor', verb: 'Examine', weight: 1, note: 'A crack in the plaster you can put your hand into. Daylight comes through it.' },
-  { id: 'nutans-cenaculum', at: 'insula-nutans-cenaculum', label: 'Prima’s floor', verb: 'Examine', weight: 1, note: 'You set down a coin. It rolls the whole length of the room, bumps the far wall, and does not come back.' },
+  { id: 'nutans-taberna', at: 'insula-nutans-taberna', label: 'The ground-floor wall', verb: 'Examine', weight: 1, note: 'The wall behind the shop comes out to meet you. Where the plaster has gone there are stones and mud, and a bit of somebody’s jar.' },
+  { id: 'nutans-scalae', at: 'insula-nutans-scalae', label: 'The propped stair', verb: 'Examine', weight: 1, note: 'An oak prop under the stair, bent in the middle. Somebody has chalked a date on it, and crossed it out, and chalked another.' },
+  { id: 'nutans-tectum', at: 'insula-nutans-tectum', label: 'The crack in the top floor', verb: 'Examine', weight: 1, note: 'A crack all the way up. There’s a swallow going in and out of it.' },
+  { id: 'nutans-cenaculum', at: 'insula-nutans-cenaculum', label: 'Prima’s floor', verb: 'Examine', weight: 1, note: 'You put a coin down. It thinks about it, and then it goes off across the floor and under the far wall.' },
 ];
 
 const FOUND = 'found';
@@ -66,7 +66,7 @@ function noteSign(q: QuestContext, id: string) {
   if (id === 'nutans-taberna' && (q.game.player?.sheet?.skillLevel('fabrica') ?? 0) >= 25) {
     weight = 2;
     q.setFlag('nutans-fabrica', true);
-    q.notify('Rubble core, no bonding course: cheap work. You could say as much to a magistrate.');
+    q.notify('No brick in it anywhere. You could tell that to the aediles.');
   }
   q.vars.evidence = (Number(q.vars.evidence) || 0) + weight;
   q.progress('evidence', weight);
@@ -93,36 +93,36 @@ export default defineQuest({
   latin: 'Insula Nutans',
   category: 'misc',
   giver: 'npc-prima',
-  summary: 'The walls of Iulia Prima’s insula crack and the floors slope, and the landlord’s man tells everyone to sleep easy.',
+  summary: 'Iulia Prima’s wall goes out further every week. The man who takes the rent says it’s settling.',
   stages: {
     start: {
-      journal: 'Iulia Prima lives on the third floor of an insula on the Vicus Tuscus. The walls crack, the floors slope, and the landlord’s man, Callistus, props it all up with timber and tells everyone to sleep easy.',
-      objectives: [{ id: 'evidence', text: 'Find proof the building is failing', count: 3, target: { kind: 'location', id: 'insula-nutans' } }],
+      journal: 'Iulia Prima lives on the third floor on the Vicus Tuscus, and the wall is leaving. She asked me to talk quietly. Callistus, who takes the rent, says that it’s settling. She wants three things to show him.',
+      objectives: [{ id: 'evidence', text: 'Find three things wrong with the house', count: 3, target: { kind: 'location', id: 'insula-nutans' } }],
       onEnter: (q) => placeSigns(q),
       next: 'callistus',
     },
     callistus: {
-      journal: 'I took what I had found to Callistus.',
-      objectives: [{ id: 'confront', text: 'Confront Callistus', target: { kind: 'npc', id: 'npc-callistus' } }],
+      journal: 'I’ve got three things. Now for Callistus. He’ll be across the road; he doesn’t stand on this side.',
+      objectives: [{ id: 'confront', text: 'Show Callistus', target: { kind: 'npc', id: 'npc-callistus' } }],
       onEnter: () => clearSigns(),
       next: 'aedile',
     },
     aedile: {
-      journal: 'The aediles answer for walls that fall on the public. Their man in the Forum is called Dento, and he hates scandal more than he hates work.',
-      objectives: [{ id: 'report', text: 'Report the building to the aediles’ man, Dento, by the Rostra', target: { kind: 'npc', id: 'npc-dento' } }],
+      journal: 'Callistus offered me ten denarii to go away. The aediles have a man called Dento in the Forum, by the Rostra. He’ll be having lunch.',
+      objectives: [{ id: 'report', text: 'Tell Dento, the aediles’ man, by the Rostra', short: 'Tell Dento, by the Rostra', target: { kind: 'npc', id: 'npc-dento' } }],
       next: 'evacuate',
     },
     evacuate: {
-      journal: 'Dento ordered the building emptied before dark. The tenants did not believe him either.',
+      journal: 'I’ve got an order from Dento with cheese on it. Everybody out before dark: Prima and the children, the cobbler, Fabia and Gnaeus, and Abdes’ family from Antioch.',
       objectives: [
         { id: 'warn', text: 'Get the tenants out before nightfall', count: 4, target: { kind: 'location', id: 'insula-nutans' } },
       ],
       onEnter: (q) => {
-        if (q.flag('dento-order')) q.notify('Dento’s order will move most of them.');
+        if (q.flag('dento-order')) q.notify('You’ve got Dento’s order. That should move most of them.');
       },
     },
     done: {
-      journal: 'The back of the insula came down in the first watch, and nobody was under it. Callistus has not been seen since. Prima says her husband built half the Forum and never once a wall like that.',
+      journal: 'The back of the house came down at supper time and there was nobody in it. I’ve never heard Prima shout before. Callistus says he isn’t Callistus.',
       onEnter: (q) => {
         q.setFlag('callistus-fled', true);
         q.giveReward({ denarii: 20, skillXp: ['rhetoric'] });
@@ -131,12 +131,12 @@ export default defineQuest({
       end: 'complete',
     },
     collapsed: {
-      journal: 'I was too slow. The back of the insula came down in the first watch, with people still inside. They are still digging. Prima will not look at me.',
+      journal: 'I was too slow. The back of the house came down at supper time, and they were still in it. They’re digging.',
       onEnter: (q) => q.game.standing?.addFame('dist-velabrum-boarium', -5),
       end: 'fail',
     },
     bribed: {
-      journal: 'I took Callistus’ ten denarii. In the first watch the back of the insula came down. They are still digging.',
+      journal: 'I took the ten denarii. The back of the house came down at supper time. They’re digging.',
       onEnter: (q) => {
         q.game.standing?.addFame('dist-velabrum-boarium', -15);
         q.game.devotion?.losePietas(10);

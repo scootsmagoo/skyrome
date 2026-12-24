@@ -80,7 +80,7 @@ export default defineLife({
       id: 'rum.quests-g.mercury-talk',
       kind: 'talk',
       hook: 'misc-mercuralia',
-      text: 'On the Ides every merchant in Rome will be at Mercury’s spring by the Capena Gate with a laurel branch and a jar, begging forgiveness. Fadia the perfumer goes early. The aediles’ clerk says some have more to be forgiven than others.',
+      text: 'On the Ides they all go down to Mercury’s spring to say sorry, everybody with a shop. Fadia’s got hers written out. There’s a clerk at the Temple of Ceres who’d give anything to hear it.',
       period: 'The Mercuralia (Ovid, Fasti 5.673-692) [A]',
     },
     {
@@ -89,14 +89,14 @@ export default defineLife({
       boards: ['board-ceres', 'board-forum'],
       hook: 'misc-mercuralia',
       latin: 'MERCATORES · IDIBVS · MAIIS · AD · AQVAM · MERCVRII',
-      text: 'The plebeian aediles remind merchants: on the Ides of May to the spring of Mercury. Measures will be proved by the aediles’ clerk at the Temple of Ceres. A false measure is a fine, and a tenth of the fine is the informer’s.',
+      text: 'Merchants: on the Ides of May to the spring of Mercury. Anybody who has been sold short is to see Naevius, clerk to the aediles, at the Temple of Ceres. A tenth of the fine is yours. Bring the loaf. Do not eat any of it first.',
       period: 'The aediles policed markets and measures [A]; painted edicta [A, Pompeii]',
     },
     {
       id: 'rum.quests-g.mercury-cry',
       kind: 'cry',
       hook: 'misc-mercuralia',
-      text: 'Mercuralia on the Ides! Laurel and a jar for Mercury’s spring! Merchants, have your measures proved!',
+      text: 'Mercury’s spring on the Ides! Merchants, bring laurel! Bring a list, if it’s been that sort of year!',
       period: 'The crier [G]',
     },
     {
@@ -104,7 +104,7 @@ export default defineLife({
       kind: 'talk',
       districts: ['dist-velabrum-boarium'],
       gate: { questRunning: 'misc-mercuralia' },
-      text: 'The oil-dealer at the cattle market has a very good price this year. A suspiciously good price. A man who can see through a jar says the jar is a sixth smaller than the sign.',
+      text: 'I get my oil from Septimius in the cattle market. It’s the cheapest there is. It does run out, though. It runs out on the twenty-fifth.',
       period: 'The fraud is invented [G]',
     },
 
@@ -115,7 +115,7 @@ export default defineLife({
       districts: ['dist-forum-holitorium', 'dist-velabrum-boarium'],
       hook: 'misc-servus-aesculapii',
       gate: { questDone: 'mq-03-lemuria' },
-      text: 'A slave left to die on the Island has got up and walked, they say. A Syrian cook. Now his master’s steward wants him back, and the god’s attendants say that is not how the god’s house works.',
+      text: 'There’s a cook on the Island who was left there to die, and he’s got better. Now the house wants him back. My brother’s in there with his chest. He says the man never stops talking about the porridge.',
       period: 'Claudius’ edict on slaves abandoned at the temple of Aesculapius (Suet. Claud. 25.2) [A]; the case is invented [G]',
     },
     {
@@ -125,7 +125,7 @@ export default defineLife({
       hook: 'misc-servus-aesculapii',
       gate: { questDone: 'mq-03-lemuria' },
       latin: 'SERVVS · AESCVLAPII · LIBER',
-      text: 'By the edict of the deified Claudius a slave left sick at the temple of Aesculapius who recovers is free. A cook named Daos, on the Island, would be glad of witnesses to his arrival.',
+      text: 'A slave left sick at the temple on the Island who gets better is free, by the law of Claudius. Did you see a cook left there? He would like to meet you. Ask for Daos, on the bench. He was lying down at the time.',
       period: 'Claudius’ edict (Suet. Claud. 25.2) [A]; painted notices [A, Pompeii]',
     },
     {
@@ -133,7 +133,7 @@ export default defineLife({
       kind: 'talk',
       districts: ['dist-forum-holitorium', 'dist-velabrum-boarium'],
       gate: { questRunning: 'misc-servus-aesculapii' },
-      text: 'Philo the temple attendant writes down every patient who is brought in. The carter Bato drives from the bridge. The patient with the bad leg sleeps in the porch and notices everything, and says so to anyone who gives him a denarius.',
+      text: 'If it’s about the cook, Philo at the temple writes everything down, and Bato at the bridge will have driven him. And there’s one with a leg, in the porch. He doesn’t sleep, that one. Ask him about the snake.',
       period: 'Incubation in the porches of Aesculapius [A]',
     },
   ],

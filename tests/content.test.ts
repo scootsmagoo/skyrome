@@ -269,7 +269,7 @@ describe('NPCs', () => {
     expect(npcs.length).toBeGreaterThanOrEqual(45);
     for (const n of npcs) {
       const a = n.appearance;
-      expect(a.height, n.id).toBeGreaterThan(1.3);
+      expect(a.height, n.id).toBeGreaterThan(a.age === 'child' ? 0.95 : 1.3);
       expect(a.height, n.id).toBeLessThan(1.95);
       expect(a.garments.length, n.id).toBeGreaterThan(0);
       expect(a.skin, n.id).toMatch(/^#[0-9a-f]{6}$/i);

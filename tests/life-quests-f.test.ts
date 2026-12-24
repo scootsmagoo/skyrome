@@ -175,7 +175,7 @@ describe('Hilara', () => {
     const v2 = w.rpg.dialogue.start('npc-tryphon')!;
     expect(v2.dialogueId).toBe('misc-hilara-tryphon');
     expect(v2.nodeId).toBe('returned');
-    pick(w, 'She was in the yard');
+    pick(w, 'She was at the starting gates');
     close(w);
     expect(status(w, HILARA)?.completed).toBe(true);
     expect(money(w)).toBeCloseTo(before + 5, 5);
@@ -207,7 +207,7 @@ describe('The Bronze Pot', () => {
   /** Offer through Primus's own talk, then through Felix's confession by way of the dice. */
   async function toFence(w: World) {
     expect(has(w, PRIMUS, 'That notice by your shop')).toBe(true);
-    talk(w, PRIMUS, 'That notice by your shop', 'I’ll look into it');
+    talk(w, PRIMUS, 'That notice by your shop', 'I’ll look for her');
     close(w);
     expect(status(w, POT)?.stage).toBe('start');
     expect(w.rpg.quests.tracked).toBe('mq-02-tabella');
@@ -219,7 +219,7 @@ describe('The Bronze Pot', () => {
     await toFence(w);
     // Felix lies; the dicers know better.
     expect(has(w, FELIX, 'The missing pot')).toBe(true);
-    talk(w, 'npc-cnaeus-aleator', 'coppersmith’s apprentice');
+    talk(w, 'npc-cnaeus-aleator', 'coppersmith’s boy');
     close(w);
     expect(w.rpg.dialogue.flags.get('felix-debt-known')).toBe(true);
     expect(w.rpg.quests.isObjectiveDone(POT, 'dice')).toBe(true);
@@ -231,7 +231,7 @@ describe('The Bronze Pot', () => {
     // Crispina wants ten denarii.
     w.rpg.inventory.addDenarii(30);
     const before = money(w);
-    talk(w, CRISPINA, 'apprentice sold you a pot', 'Ten denarii. Here.');
+    talk(w, CRISPINA, 'boy sold you a pot', 'Ten denarii. Here.');
     close(w);
     expect(money(w)).toBeCloseTo(before - 10, 5);
     expect(w.rpg.inventory.count('olla-aenea')).toBe(1);
@@ -241,27 +241,27 @@ describe('The Bronze Pot', () => {
   it('Primus pays 65 sesterces for the pot and 20 for the name', async () => {
     const w = await world(10);
     await toFence(w);
-    talk(w, FELIX, 'The missing pot', 'You’ve been white');
+    talk(w, FELIX, 'The missing pot', 'You said you didn’t sell it');
     close(w);
     // The Rhetoric road: with a high skill the check passes (or the quest is still at the start, and the next test covers it).
     if (status(w, POT)?.stage === 'start') {
       w.rpg.sheet.setSkill('rhetoric', 99);
       w.game.time.advanceHours(24);
-      talk(w, FELIX, 'The missing pot', 'You’ve been white');
+      talk(w, FELIX, 'The missing pot', 'You said you didn’t sell it');
       close(w);
     }
     expect(status(w, POT)?.stage).toBe('fence');
     w.rpg.inventory.addDenarii(20);
-    talk(w, CRISPINA, 'apprentice sold you a pot', 'Ten denarii. Here.');
+    talk(w, CRISPINA, 'boy sold you a pot', 'Ten denarii. Here.');
     close(w);
     expect(status(w, POT)?.stage).toBe('return');
     const before = money(w);
     const plebs = w.rpg.factions.reputation('plebs');
-    talk(w, PRIMUS, 'I have your pot');
+    talk(w, PRIMUS, 'Put the pot down');
     expect(money(w)).toBeCloseTo(before + 65 / 4, 5);
     expect(status(w, POT)?.stage).toBe('thief');
     expect(w.rpg.inventory.count('olla-aenea')).toBe(0);
-    pick(w, 'It was Felix');
+    pick(w, 'Felix. He owed');
     close(w);
     expect(status(w, POT)?.completed).toBe(true);
     expect(status(w, POT)?.stage).toBe('done-named');
@@ -279,7 +279,7 @@ describe('The Bronze Pot', () => {
     talk(w, FELIX, 'The missing pot', 'Thirty asses');
     close(w);
     expect(status(w, POT)?.stage).toBe('fence');
-    talk(w, 'npc-optio-vigilum', 'stolen bronze pot');
+    talk(w, 'npc-optio-vigilum', 'stolen pot');
     close(w);
     expect(w.rpg.inventory.count('olla-aenea')).toBe(1);
     expect(w.rpg.quests.flags.get('urna-road')).toBe('vigiles');
@@ -290,9 +290,9 @@ describe('The Bronze Pot', () => {
     expect(money(w)).toBeCloseTo(m0 - 30 / 16, 5);
     expect(w.rpg.quests.flags.get('felix-debt-paid')).toBe(true);
     const m1 = money(w);
-    talk(w, PRIMUS, 'I have your pot');
+    talk(w, PRIMUS, 'Put the pot down');
     expect(money(w)).toBeCloseTo(m1 + 40 / 4, 5);
-    pick(w, 'I never found who took it');
+    pick(w, 'I never found out');
     close(w);
     expect(status(w, POT)?.stage).toBe('done-cover-paid');
     expect(status(w, POT)?.completed).toBe(true);
@@ -307,22 +307,22 @@ describe('The Bronze Pot', () => {
     close(w);
     w.rpg.sheet.setSkill('rhetoric', 99);
     const view = w.rpg.dialogue.start(CRISPINA)!;
-    expect(view.choices.some((c) => c.text.includes('apprentice sold you a pot'))).toBe(true);
-    pick(w, 'apprentice sold you a pot');
+    expect(view.choices.some((c) => c.text.includes('boy sold you a pot'))).toBe(true);
+    pick(w, 'boy sold you a pot');
     const v = w.rpg.dialogue.view!;
-    expect(v.choices.some((c) => c.text.includes('make a lot of noise'))).toBe(true);
-    pick(w, 'make a lot of noise');
+    expect(v.choices.some((c) => c.text.includes('hammer cut under the rim'))).toBe(true);
+    pick(w, 'hammer cut under the rim');
     close(w);
     if (status(w, POT)?.stage === 'fence') {
       // The roll failed: refused. The other road is still open.
       w.rpg.inventory.addDenarii(10);
       w.game.time.advanceHours(24);
-      talk(w, CRISPINA, 'apprentice sold you a pot', 'Ten denarii');
+      talk(w, CRISPINA, 'boy sold you a pot', 'Ten denarii');
       close(w);
     }
     expect(status(w, POT)?.stage).toBe('return');
-    talk(w, PRIMUS, 'I have your pot');
-    pick(w, 'I never found who took it');
+    talk(w, PRIMUS, 'Put the pot down');
+    pick(w, 'I never found out');
     close(w);
     expect(status(w, POT)?.stage).toBe('done-cover');
   });
@@ -623,5 +623,14 @@ describe('The Bath Thief', () => {
       w3.events.emit('save:loaded', { slot: 'test' } as never);
       expect(status(w3, BATH)?.stage).toBe('choose');
     }
+    // He has let go of the bundle: the quest says to pick it up, not to follow a boy who has gone.
+    const w4 = await world(14);
+    old.vars = { leg: 2, bx: 3, bz: 4 };
+    w4.rpg.quests.restore(saved);
+    w4.events.emit('save:loaded', { slot: 'test' } as never);
+    const open = w4.rpg.quests.objectives(BATH).filter((o) => o.active && !o.done);
+    expect(open.map((o) => o.id)).toEqual(['pick']);
+    w4.rpg.inventory.add('fascis-palliorum', 1, { source: 'quest' });
+    expect(status(w4, BATH)?.stage).toBe('choose');
   });
 });

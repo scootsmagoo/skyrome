@@ -237,6 +237,69 @@ describe('following somebody', () => {
     expect(w.man.mover.active).toBe(true);
   });
 
+  it('he looks behind him now and then: walk on and he has seen you, stop with him and he has not', () => {
+    const run = (stops: boolean) => {
+      const w = flat();
+      const calls: string[] = [];
+      new Tail(w.game, { npcId: 'man', legs: [{ x: 0, z: 70 }], speed: 2, glance: [4, 6], onWonders: () => calls.push('wonders'), onNoticed: () => calls.push('noticed'), onLost: () => calls.push('lost'), onArrived: () => calls.push('arrived') });
+      w.run(110, () => {
+        const moving = w.man.mover.active;
+        if (moving || !stops) w.player.position.set(0, 0, Math.max(-10, w.man.position.z - 10));
+        w.player.velocity.set(0, 0, moving || !stops ? 2 : 0);
+      });
+      return calls;
+    };
+    expect(run(true).at(-1)).toBe('arrived');
+    expect(run(false)).toContain('noticed');
+  });
+
+  it('by night as well: at a dozen metres it is no use to walk on when he looks round', () => {
+    const run = (stops: boolean) => {
+      const w = flat();
+      w.game.time.advanceHours((22 - w.game.time.hour + 24) % 24);
+      let wonders = 0;
+      let noticed = false;
+      new Tail(w.game, { npcId: 'man', legs: [{ x: 0, z: 70 }], speed: 2, glance: [4, 6], onWonders: () => wonders++, onNoticed: () => (noticed = true), onLost: () => {}, onArrived: () => {} });
+      let d = 12;
+      w.run(110, () => {
+        const moving = w.man.mover.active;
+        if (moving) d = 12;
+        else if (!stops) d = Math.max(3, d - 2 * 0.05);
+        w.player.position.set(0, 0, w.man.position.z - d);
+        w.player.velocity.set(0, 0, moving || !stops ? 2 : 0);
+      });
+      return { wonders, noticed };
+    };
+    expect(run(true)).toEqual({ wonders: 0, noticed: false });
+    const on = run(false);
+    expect(on.wonders).toBeGreaterThan(0);
+  });
+
+  it('he comes back once some of the way he came, then goes on to where he was going', () => {
+    const w = flat();
+    const calls: string[] = [];
+    const zs: number[] = [];
+    new Tail(w.game, { npcId: 'man', legs: [{ x: 0, z: 10 }, { x: 0, z: 40 }, { x: 0, z: 60 }], speed: 2, doubleBack: 1, witness: 200, loseAt: 200, onDoubleBack: () => calls.push('back'), onLeg: (i) => calls.push(`leg${i}`), onNoticed: () => calls.push('noticed'), onLost: () => calls.push('lost'), onArrived: () => calls.push('arrived') });
+    w.player.position.set(0, 0, -60);
+    w.run(60, () => zs.push(w.man.position.z));
+    expect(calls).toEqual(['leg1', 'back', 'leg2', 'arrived']);
+    const top = zs.indexOf(Math.max(...zs.slice(0, zs.findIndex((z, i) => i > 5 && z < zs[i - 1]))));
+    expect(Math.min(...zs.slice(top))).toBeLessThan(28);
+  });
+
+  it('a noise behind him: he stops and looks, and the third one is too many', () => {
+    const w = flat();
+    const { calls, t } = tail(w);
+    w.run(2, behind(w, 16));
+    t.startle(35);
+    expect(calls).toEqual(['wonders']);
+    w.run(1);
+    t.startle(35);
+    w.run(2);
+    t.startle(90);
+    expect(calls).toContain('noticed');
+  });
+
   it('begins again from a saved leg, and says nothing after it is stopped', () => {
     const w = flat();
     w.man.position.set(0, 0, 40);
@@ -282,6 +345,8 @@ describe('a chase', () => {
     expect(calls).toEqual([]);
     w.player.heading = 0;
     w.events.emit('combat:swing', { attackerId: 'player', power: false, hits: 0, reach: 1 });
+    expect(calls).toEqual([]); // pulled round first, so that he faces the player
+    w.run(0.7);
     expect(calls).toEqual(['caught']);
   });
   it('left alone he gets away, dropping things as he goes', () => {

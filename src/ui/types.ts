@@ -159,6 +159,8 @@ export type QuestState = 'active' | 'completed' | 'failed';
 export interface ObjectiveView {
   id: string;
   text: string;
+  /** The banner's and the tracker's words, where the quest gives its own. */
+  short?: string;
   done: boolean;
   optional?: boolean;
   /** Counted objectives: progress / count. */

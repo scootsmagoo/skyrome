@@ -3,7 +3,7 @@
  * Win rates and fight lengths for scripted players (scripts/fight-sim.ts), no browser.
  *
  *   node scripts/fight-sim.mjs [--n 60] [--lineups opening,mugging,…] [--difficulties tiro,normalis,difficilis]
- *                              [--bots masher,good,passive] [--weapon gladius] [--shield scutum-ovale] [--json out.json]
+ *                              [--bots masher,good,passive] [--weapon gladius] [--shield scutum-ovale] [--json out.json] [--trace seed]
  */
 import { writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -15,6 +15,11 @@ const server = await createServer({ root, logLevel: 'error', server: { middlewar
 try {
   const m = await server.ssrLoadModule('/scripts/fight-sim.ts');
   const list = (k, d) => (args[k] ? args[k].split(',') : d);
+  if (args.trace) {
+    // One fight, blow by blow: --trace <seed> with one line-up, difficulty and bot.
+    m.simulate({ lineup: list('lineups', ['grassator'])[0], difficulty: list('difficulties', ['normalis'])[0], bot: list('bots', ['masher'])[0], seed: Number(args.trace), weapon: args.weapon, shield: args.shield, trace: (l) => console.log(l) });
+    process.exit(0);
+  }
   const rows = m.table({ lineups: list('lineups', Object.keys(m.LINEUPS)), difficulties: list('difficulties', ['tiro', 'normalis', 'difficilis']), bots: list('bots', ['masher', 'good', 'passive']), n: Number(args.n ?? 60), weapon: args.weapon, shield: args.shield });
   const keys = Object.keys(rows[0]);
   const w = keys.map((k) => Math.max(k.length, ...rows.map((r) => String(r[k]).length)));

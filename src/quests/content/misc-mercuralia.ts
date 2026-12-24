@@ -52,7 +52,7 @@ export const locations: LocationDef[] = [
 export const items: ItemDef[] = [
   {
     id: MEASURE, name: 'The Aediles’ Standard Measure', latin: 'sextarius aedilicius', type: 'quest', questItem: true, weight: 0, value: 0, icon: '⚱',
-    description: 'A bronze sextarius stamped by the plebeian aediles, kept by their clerk beside the album. Whatever it holds, it holds exactly; that is the whole point of it.',
+    description: 'A bronze measure with the aediles’ stamp on it. All the others in Rome are copied from it. Naevius calls it “her”.',
     tags: ['measure'],
   },
 ];
@@ -104,8 +104,8 @@ function clearScene(q: QuestContext) {
 /** The prayer at the spring: Ovid's merchant, with the invented fraud in it. */
 function overhear(q: QuestContext) {
   const lines: [string, string][] = [
-    ['Merchant at the spring', 'Mercury, wash from me the lies of the last year. And be a little blind to the ones I mean to tell.'],
-    ['Lucius Septimius', 'Wash it away, god of the market. The short measure, the wet oil, the thumb on the scale. All of it. All! Wash it away, and I will give you the first jar of the new press.'],
+    ['Merchant at the spring', 'For the eggs. And for what I said about the eggs. And for tomorrow, I’ll be saying it again tomorrow.'],
+    ['Lucius Septimius', 'And the short measure. You know how short. Don’t make me say it, there are people here! A sixth. All right? A sixth!'],
   ];
   lines.forEach(([who, text], i) => {
     if (typeof setTimeout === 'function' && i) setTimeout(() => say(q.game, who, text, 5), i * 3800);
@@ -128,16 +128,16 @@ export default defineQuest({
   latin: 'Aqua Mercurii',
   category: 'misc',
   giver: CLERK,
-  summary: 'On the Ides of May the merchants of Rome wash their lies away at Mercury’s spring. One is washing away a real fraud.',
+  summary: 'On the Ides of May the merchants all go to Mercury’s spring to be forgiven, out loud. The aediles’ clerk would like somebody to listen.',
   stages: {
     start: {
-      journal: 'On the Ides of May, the Mercuralia, every merchant in Rome went to Mercury’s spring by the Capena Gate at dawn with a laurel branch and a jar, to wash away the lies of the year. The aediles’ clerk at the Temple of Ceres lent out the standard measures that day to anyone who would use them. I meant to be there on the Ides.',
-      objectives: [{ id: 'ides', text: 'Be at Mercury’s spring at dawn on the Ides of May (15 May)', target: { kind: 'location', id: 'fons-mercurii' } }],
+      journal: 'Naevius checks the measures for the aediles and has never caught anybody, because they all know him. Nobody knows me. On the Ides of May, at dawn, the merchants go to Mercury’s spring by the Capena Gate and own up to things. I’m going to stand near them.',
+      objectives: [{ id: 'ides', text: 'Be at Mercury’s spring at dawn on the Ides of May (15 May)', short: 'Mercury’s spring, dawn, 15 May', target: { kind: 'location', id: 'fons-mercurii' } }],
       onEnter: (q) => checkDay(q),
       next: 'spring',
     },
     spring: {
-      journal: 'The Ides. At the spring by the Capena Gate the merchants came in a queue with jars and bunches of laurel, and the water ran over their hands. One of them was praying louder than the rest.',
+      journal: 'It’s the Ides. They’re all at the spring by the Capena Gate until the third hour, with laurel, owning up.',
       objectives: [{ id: 'overhear', text: 'Go to Mercury’s spring before the third hour', target: { kind: 'location', id: 'fons-mercurii' } }],
       onEnter: (q) => {
         placeCrowd(q);
@@ -146,21 +146,21 @@ export default defineQuest({
       next: 'clerk',
     },
     clerk: {
-      journal: 'Lucius Septimius, the oil-dealer of the Forum Boarium, was praying to wash away “the short measure”, and he meant it. The aediles keep the true measures with their clerk beside the album at the Temple of Ceres.',
-      objectives: [{ id: 'measure', text: 'Borrow the aediles’ standard measure from their clerk (Temple of Ceres)', target: { kind: 'npc', id: CLERK } }],
+      journal: 'Septimius, who sells oil at the cattle market, asked Mercury to let him off a short measure. A sixth short. Naevius at the Temple of Ceres will know how to prove it.',
+      objectives: [{ id: 'measure', text: 'Tell Naevius at the Temple of Ceres, and borrow the real measure', short: 'Tell Naevius about Septimius', target: { kind: 'npc', id: CLERK } }],
       next: 'test',
     },
     test: {
-      journal: 'The clerk lent me the aediles’ sextarius and told me to bring it back by dusk and to say nothing about the aediles.',
-      objectives: [{ id: 'test', text: 'Have Septimius fill the measure at his stall (Forum Boarium)', target: { kind: 'npc', id: LUCIUS } }],
+      journal: 'Naevius has lent me the real measure, the one the others are copied from. I’m to have Septimius fill it in front of his customers, and I’m not to put it down on anything wet.',
+      objectives: [{ id: 'test', text: 'Have Septimius fill the measure at his stall in the cattle market', short: 'Have Septimius fill the measure', target: { kind: 'npc', id: LUCIUS } }],
       next: 'choose',
     },
     choose: {
-      journal: 'The aediles’ vessel came back a finger and a half short of full: Septimius’s measure was a sixth short. A sixth, on every jar, since the Kalends at least.',
-      objectives: [{ id: 'decide', text: 'Decide what to do about Septimius (report him to the clerk, or settle it at his stall)', target: { kind: 'npc', id: LUCIUS } }],
+      journal: 'Septimius poured in a whole measure, and it came a finger and a half short. A sixth, as he told Mercury. I can tell Naevius, or I can have it out with Septimius at his stall.',
+      objectives: [{ id: 'decide', text: 'Decide what to do about Septimius: tell Naevius, or have it out at the stall', short: 'Naevius, or Septimius?', target: { kind: 'npc', id: LUCIUS } }],
     },
     'done-report': {
-      journal: 'I took the measure back to the clerk and told him what it had held. The aediles sealed Septimius’s measures that afternoon and shut his stall for eight days. The clerk counted ten denarii out of the fine for the informer, which is the law and an old custom.',
+      journal: 'I told Naevius it was a sixth. He sealed the measures himself that afternoon and shut the stall for eight days. I got ten denarii out of the fine. I’ve never seen a man so happy.',
       onEnter: (q) => {
         takeItem(q, MEASURE);
         q.setFlag('merc-sealed-until', Math.round(q.game.time.totalHours + 8 * 24));
@@ -169,7 +169,7 @@ export default defineQuest({
       end: 'complete',
     },
     'done-squeeze': {
-      journal: 'I told Septimius what his measure held and what the aediles would do about it, and then I told him what I would do for fifteen denarii. He paid. I returned the aediles’ measure to the clerk with a straight face. It is not a thing I am proud of, but I am fifteen denarii richer.',
+      journal: 'Septimius gave me fifteen denarii to say it was the cold. I took the measure back and told Naevius that the man was honest. He looked very let down.',
       onEnter: (q) => {
         takeItem(q, MEASURE);
         q.setFlag('merc-squeezed', true);
@@ -179,7 +179,7 @@ export default defineQuest({
       end: 'complete',
     },
     'done-warn': {
-      journal: 'I did not report Septimius. I told him that Mercury had heard him at the spring and was not a blind god, and that the next jar was the god’s to measure. He went the colour of old wax and filled his measure true in front of me. From then on he sold to me at cost, and looked at the sky when he did.',
+      journal: 'I told Septimius I’d heard him at the spring. If I had, he said, then so had Mercury. He got a bigger measure out from under the counter. He’s to sell me olives at cost.',
       onEnter: (q) => {
         takeItem(q, MEASURE);
         q.setFlag('septimius-at-cost', true);
@@ -189,7 +189,7 @@ export default defineQuest({
       end: 'complete',
     },
     missed: {
-      journal: 'The Ides came and went while I was busy elsewhere. Rome’s merchants washed their lies away at the spring without me, and no doubt told some fresh ones by noon. The aediles’ clerk said the day comes round again.',
+      journal: 'I missed the Ides. They’ve all been forgiven, and Naevius still hasn’t caught anybody.',
       onEnter: (q) => {
         clearScene(q);
         takeItem(q, MEASURE);

@@ -209,6 +209,7 @@ export type JobDone =
 export interface JobStep {
   id: string;
   text: string;                   // the tracker line
+  short?: string;                 // the banner's words, where text is long
   target: MarkerTarget;
   done: JobDone;
   /** Job goods handed over when the step starts (quest items, so they can't be sold). */

@@ -95,6 +95,8 @@ export const LINEUPS: Record<string, SpawnRequest[]> = {
   ],
   mugging: [{ archetype: 'grassator', kit: 0 }, { archetype: 'grassator', kit: 1 }],
   grassator: [{ archetype: 'grassator', kit: 0 }],
+  'grassator-club': [{ archetype: 'grassator', kit: 1 }],
+  'collegium-clava': [{ archetype: 'collegium-bruiser', kit: 1 }],
   'ebrius-rixator': [{ archetype: 'ebrius-rixator' }],
   'collegium-bruiser': [{ archetype: 'collegium-bruiser' }],
   pullus: [{ archetype: 'murmillo', practice: true, profile: PULLUS_PROFILE }],
@@ -113,6 +115,8 @@ export interface SimOptions {
   shield?: string;
   skill?: number;
   limit?: number;
+  /** Told what happens, blow by blow. */
+  trace?: (line: string) => void;
 }
 export interface SimResult {
   won: boolean;
@@ -144,6 +148,7 @@ export function simulate(o: SimOptions): SimResult {
     ...nullEnv,
     rng,
     emit: (type, p: any) => {
+      if (o.trace && /^combat:(hit|parry|fled|knockout)|actor:/.test(type)) o.trace(`${core.now.toFixed(2)} ${type} ${p.attackerId ?? p.actorId ?? p.victimId ?? ''} > ${p.targetId ?? ''} ${p.kind ?? ''} ${p.damage !== undefined ? p.damage.toFixed(1) : ''}${p.blocked ? ' blocked' : ''}${p.parried ? ' parried' : ''} ${p.stagger ?? ''}`);
       if (type === 'combat:hit') {
         if (p.attackerId === 'player') p.blocked ? R.foeBlocks++ : p.parried ? 0 : R.dealt++;
         else if (p.parried) R.parries++;
@@ -202,7 +207,14 @@ export function simulate(o: SimOptions): SimResult {
   const start = core.startAttack.bind(core);
   core.startAttack = (c, k, x) => {
     const ok = start(c, k, x);
+    if (ok) o.trace?.(`${core.now.toFixed(2)}   ${c.id} starts ${c.action?.kind}${c.action?.shrugs ? ' steady' : ''} lands ${c.action?.hitAt?.toFixed(2)} (${dist2D(c.position, c.isPlayer ? foes[0].position : p.position).toFixed(1)} m, strung ${p.strung})`);
     if (ok) c.isPlayer ? R.swings++ : R.foeAttacks++;
+    return ok;
+  };
+  const hop = core.hop.bind(core);
+  core.hop = (c, ...a) => {
+    const ok = hop(c, ...a);
+    if (o.trace) o.trace(`${core.now.toFixed(2)}   ${c.id} hops ${ok}`);
     return ok;
   };
   const input = new FakeInput();

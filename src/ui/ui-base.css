@@ -366,6 +366,11 @@
 }
 .sr-hint { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; white-space: nowrap; }
 .sr-hint:hover { color: var(--sr-gold); }
+/* Fingers on the glass (html.by-touch: UIManager): no keys to press. What a hint does on a tap is a
+   button; a hint that only names keys (↑↓ Select) goes. */
+.by-touch .sr-hint .sr-key, .by-touch .sr-btn .sr-key, .by-touch .dlg-continue .sr-key { display: none; }
+.by-touch .sr-hint:has(.sr-key-pair) { display: none; }
+.by-touch .sr-hint { min-height: 44px; padding: 0 1.1rem; box-sizing: border-box; border: 1px solid var(--sr-line-strong); background: rgba(20, 15, 11, 0.6); color: var(--sr-ink); font-size: 1rem; }
 
 /* ---------------------------------------------------------------- toasts inside menus */
 .sr-flash {

@@ -25,6 +25,8 @@ export interface WatcherSpec {
   street?: boolean;
   /** He sleeps now: he can only hear. */
   asleep?: () => boolean;
+  /** He is looking for whoever is there, not just passing (notice.ts). */
+  keen?: () => boolean;
   /** Quicker or slower than most (default 1); a function when it changes with what he is doing. */
   scale?: number | (() => number);
   /** The level reached 35 (again, after it had dropped away). */
@@ -106,6 +108,25 @@ export class Stealth implements System {
     w.suspicious = w.noticed = false;
   }
 
+  /** A noise he heard: so many points at once (the callbacks come with it). */
+  add(npcId: string, points: number) {
+    const w = this.watchers.find((x) => x.spec.npcId === npcId);
+    if (!w || w.noticed) return;
+    w.level = Math.min(NOTICED, w.level + points);
+    this.tell(w);
+  }
+
+  private tell(w: Watcher) {
+    if (w.level >= SUSPICIOUS && !w.suspicious) {
+      w.suspicious = true;
+      w.spec.onSuspicious?.();
+    }
+    if (w.level >= NOTICED && !w.noticed) {
+      w.noticed = true;
+      w.spec.onNoticed?.();
+    }
+  }
+
   /** The highest level, 0..1, or null when nobody is watching (the HUD eye). */
   detection(): number | null {
     if (!this.watchers.length) return null;
@@ -164,19 +185,13 @@ export class Stealth implements System {
         hisLight: !!n.light,
         asleep: w.spec.asleep?.() ?? false,
         street: w.spec.street,
+        keen: w.spec.keen?.() ?? false,
       });
       const scale = typeof w.spec.scale === 'function' ? w.spec.scale() : (w.spec.scale ?? 1);
       if (!w.noticed) w.level = Math.min(NOTICED, Math.max(0, w.level + (rate > 0 ? rate * scale : rate) * step));
       if (w.level < 20) w.suspicious = false;
       if (w.level < SUSPICIOUS && w.distance < 20) hidden = true;
-      if (w.level >= SUSPICIOUS && !w.suspicious) {
-        w.suspicious = true;
-        w.spec.onSuspicious?.();
-      }
-      if (w.level >= NOTICED && !w.noticed) {
-        w.noticed = true;
-        w.spec.onNoticed?.();
-      }
+      this.tell(w);
     }
     // Practice: staying unseen near somebody who is looking out for you (under the 30 a minute of the design).
     if (hidden) sheet?.useSkill?.('stealth', XP.stealth.perSecond * 0.8 * step);

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { loadQuestContent } from '../src/quests/QuestSystem';
+import { feedTurn } from '../src/ui/hud/feedTurn';
+import { objectiveParts } from '../src/ui/hud/objectiveText';
 import {
   formatClock,
   formatDuration,
@@ -236,5 +239,38 @@ describe('item effects in words (describeEffect)', () => {
   });
   it('no item shows an id ("injury:cruentus", "stamina.regen")', () => {
     for (const i of ITEMS) for (const e of i.effects ?? []) expect(describeEffect(e), i.id).not.toMatch(/[a-z][.:_][a-z]|undefined/);
+  });
+});
+
+describe('one thing at a time on the HUD (feedTurn)', () => {
+  const idle = { bannerUp: false, bannerWaiting: false, notesUp: false, warning: false };
+  it('notes wait while a banner is up, and a banner waits for the notes on screen, which hurry', () => {
+    expect(feedTurn({ ...idle, bannerUp: true })).toMatchObject({ startNotes: false, startBanner: false, cutBanner: false });
+    expect(feedTurn({ ...idle, bannerWaiting: true, notesUp: true })).toMatchObject({ startNotes: false, startBanner: false, hurryNotes: true });
+    expect(feedTurn({ ...idle, bannerWaiting: true })).toMatchObject({ startBanner: true, startNotes: false });
+    expect(feedTurn(idle)).toMatchObject({ startNotes: true });
+  });
+  it('a warning breaks into a banner and goes before the next', () => {
+    expect(feedTurn({ ...idle, bannerUp: true, warning: true }).cutBanner).toBe(true);
+    expect(feedTurn({ ...idle, bannerWaiting: true, warning: true })).toMatchObject({ startNotes: true, startBanner: false });
+  });
+});
+
+describe('short objectives (objectiveParts)', () => {
+  it('takes where and when out of the brackets, and cuts a long sentence at its first clause', () => {
+    expect(objectiveParts('Get the pot back from Crispina (a Subura doorway, afternoon to night)')).toEqual({ short: 'Get the pot back from Crispina', hint: 'a Subura doorway, afternoon to night' });
+    expect(objectiveParts('Deal with Nicanor: face him, tell the watch, or take his money')).toEqual({ short: 'Deal with Nicanor', hint: 'face him, tell the watch, or take his money' });
+    expect(objectiveParts('Wait').short).toBe('Wait');
+  });
+  it('the quest’s own short words win', () => {
+    expect(objectiveParts('Ask the curator of the dole what is wrong with the token (mornings)', 'Ask the curator about the token')).toEqual({ short: 'Ask the curator about the token', hint: 'mornings' });
+  });
+  it('every objective in the game fits a banner on two lines of a phone', () => {
+    const long: string[] = [];
+    for (const d of loadQuestContent()) for (const s of Object.values(d.stages)) for (const o of s.objectives ?? []) {
+      const { short } = objectiveParts(o.text, o.short);
+      if (short.length > 52) long.push(`${d.id}/${o.id}: ${short}`);
+    }
+    expect(long).toEqual([]);
   });
 });

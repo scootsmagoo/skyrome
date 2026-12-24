@@ -43,8 +43,9 @@ difficulty, block mode, power-hold time and lock-on follow Esc → Settings.
 8. **Night muggers.** After dark (19:30 until first light at 06:10) a pair of *grassatores* may wait
    by the street ahead of you: under the Palatine, on the Vicus Tuscus or on the road from the Porta
    Capena to the Colosseum. On a new game's walk from the Porta Capena you meet the first pair on
-   the street under the Palatine. They step out when you come near: *"Purse or blood, friend."* Pay
-   a quarter of your purse and they let you pass, or refuse and fight. Run, and they let you go.
+   the street under the Palatine. They step out when you come near: they want
+   some of your money. Pay a quarter of your purse, or talk it down, and they go; or refuse and fight.
+   The last one left gives up and holds out a purse. Run, and they let you go.
    To see one at once:
    <http://127.0.0.1:5173/?scene=rome&quick=1&hour=21&danger=circus-north-capena> (they wait 20 m
    ahead). `&danger=0` keeps the streets safe.
@@ -162,7 +163,7 @@ game.combat.danger.trigger('vicus-tuscus-south'); // stage a night mugging now
   scatters and nearby guards fight you. With a bounty, a guard who sees you walks up ("Stop right
   there!") and talks: pay the fine, a word (bounty under 200), a bribe (a corruptible guard, 200 or
   less), the Carcer (days pass, you walk out at its door), or resist (+50 %, guards attack on
-  sight for a game hour, `CRIME.resistHours`, then come to arrest again). Walking away from the talk is resisting; running from the guard adds 10 %. At 1,000 or
+  sight for a game hour, `CRIME.resistHours`, then come to arrest again). Closing the talk (Tab, Esc) is going quietly; running from the guard adds 10 %. At 1,000 or
   more guards attack on sight; hold Y while they fight you to give up into the same talk.
   **Accidents:** a stray blow on a bystander while a real enemy is on you (`CombatCore.accident`,
   `TIMING.graze`) is a scratch and a yelp (`combat:graze`: they swear and run), no assault. Aimed at
@@ -286,7 +287,15 @@ that lands never changes it.
 two-handers keep beating. A **bash** shoves an NPC's guard aside for 1.1 s and the next cut is a
 riposte; a **power attack** beats it down for 0.9 s. A heavy blow or a bash that drives an enemy into a
 wall within 1.15 m behind him leaves him open to a riposte for 1.2 s. The first two times cuts bounce
-off a guard twice running, a notice says what opens it (`combatGuardHints`).
+off a guard twice running, a notice says what opens it (`combatGuardHints`: the shove, then the heavy cut), and the
+second blow taken by a player who has never dodged names the dodge, once (`combatDodgeHint`; `hints.ts`).
+
+**Foes learn, from Normalis up (`CombatBrain.learn`).** A third cut the same way running is read: the man has his guard
+up for it or hops back out of it, and answers in the opening. He steps in after a cut that met nothing. A man with a
+shield who has caught a few cuts shoves with it, and that shove stops the player's next one. Two men learn half as
+well as one. Tiro and Facilis are left out (nobody learns), and so is Nereus, who has his own book. What a masher and a
+player who guards get out of it is measured by `scripts/fight-sim.mjs` and held by `tests/combat-balance.test.ts`.
+A drunk who swings and misses goes down on his face, the way he was going (`pitchOver`).
 
 **Dodge.** 2.5 m over 0.3 s, i-frames for the first 0.12 s and 0.2 s of recovery. It costs 15
 stamina, double for the third within 1 s (a dodge can cancel a charge, an attack's recovery or the
@@ -319,12 +328,15 @@ blow, not on top of it.
 
 **Lock-on.** X picks the target nearest the screen centre within 15 m and ±35°, X again cycles left
 to right, and holding X for 0.5 s releases. The lock breaks at 20 m or after 2 s without sight.
-Third person turns the camera a little off the line to the foe so the player never hides him, and
-stands 3.1–5 m off, a little further out over the shoulder (`FRAME` in `CombatSystem.ts`). With no lock and
-no hand on the camera for 1.1 s, a softer version of the same turns until the nearest foe stands
-beside the player's back instead of behind it (`frameLoose`). With a wall or a parapet close behind the
-player both look for an angle with room for the camera, on either side of the line to the foe, and hold it
-(`fightView.ts`, `roomy`); `CameraRig` keeps the shoulder on this side of a wall beside it. First person tracks the target's chest with a
+Third person belongs to `FightCamera.ts` (`combat.view`; numbers in its `FRAME`): a little off the line to
+the foe, further out over the shoulder and higher (much higher on an upright phone, where the foe stands above the
+player in the picture), 3.4–5 m off. Five times a second `fightView.ts` (pure) asks whether player and foe can both
+be seen from there; if not, it tries a few angles either side of the line and a few heights and takes the best, so
+with a wall behind him the view goes up and looks down over the player, or round to the open side. A shot is held
+until the ordinary view is clear again. With no lock it only turns 1.1 s after the last look by hand. Turns, rise and
+tilt have speed limits. People in between, and anyone nearer the lens than 1.45 m, are drawn see-through
+(`PeopleFade.ts`: a constant alpha, no material changes). First person (every interior) tracks a locked target; with
+no lock it only tips up or down to keep his chest in the picture (stairs). First person tracks the target's chest with a
 0.15 s lag. With a weapon drawn, the body squares up to the target.
 
 **Non-lethal rules (§6.9, §6.10).** Fists and the caestus always knock humans out at 0. The fustis,
@@ -452,17 +464,28 @@ and nothing has been going on for 20 s (no fight, no menu, no dialogue), the sit
 **ahead** of the player (within 60° of the way they are moving, or looking when standing) and out
 of sight (80 m or more off in the dark, or off to the side of the view), it hasn't been used
 tonight, and no vigil stands within 20 m. The pair waits beside the street (`lean` or `stand`) and
-steps out when the player comes within 14 m in sight ("You there. A word, friend."); only then is
+steps out when the player comes within 14 m in sight ("Excuse me! Have you got a minute?"); only then is
 the street spent for the night. Face to face (3 m, or 5 m after 8 s) they make their demand in the
-dialogue panel: pay `max(3, ⌈purse/4⌉)` denarii (never more than the purse) and they walk off, or
-refuse and fight. Drawing a blade, striking first, walking off from the demand or closing the panel
-counts as a refusal. A mark who keeps more than 15 m away for 3 s is let go ("Run, then."), so the
+dialogue panel: pay `max(3, ⌈purse/4⌉)` denarii (never more than the purse), or name a lower price once (60 %), and they walk off, or
+refuse and fight. An empty purse can say sorry. In the fight the first to have had enough runs; the other then gives up
+at 70 % of his health and holds out the purse (`surrender`): what they made tonight, some of it his own, or, when a pair
+has robbed the player before (knocked out), the player's own, a denarius short. Leaving him his own coins sends the
+next street's pair home as well. Drawing a blade, striking first, walking off from the demand or closing the panel
+counts as a refusal. A mark who keeps more than 15 m away for 3 s is let go ("Leave it. My knee’s gone."), so the
 demand never pops up for muggers who can't reach you. A pair walked past without meeting (the
 player 15 m farther than their closest and 30 m off) slips away and frees the slot for the next
 street ahead. At first light unmet muggers slip away; far from the player (200 m) the encounter
 ends. One encounter at a time. `tests/combat-danger.test.ts` walks the golden path from the Porta
 Capena at 04:30 at 1.9, 3.0 and 4.4 m/s: each meets the pair on the street under the Palatine
 before first light.
+
+## The ring (`ring.ts`)
+
+People who stop for a fight in the street stay in a ring 6–10 m round it until it is over (`brain.ts` `alarm`,
+`isWatching`); each is for one of the two and shouts when a blow lands, for his man or at him, at most every 3.2 s.
+Once in a while one who carries a basket, an amphora or a sack throws it at the other side's man (`core.pelted`: no
+damage, 0.45 s put off, a guard or a dodge deals with it; on Tiro nobody throws at the player) and then walks into the
+fight to get it back. Not in the arena.
 
 ## Verified (scripts/shot.mjs and Vitest)
 

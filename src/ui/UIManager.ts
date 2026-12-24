@@ -28,6 +28,7 @@ import { formatMoney } from './format';
 import { h } from './dom';
 import { Hud } from './hud/Hud';
 import type { BannerOptions, NotifyKind } from './hud/Feed';
+import { objectiveParts } from './hud/objectiveText';
 import type { Modal } from './Modal';
 import { bindSettings, uiBindings, uiFontPx, type UiAction } from './settings';
 import { installTextures } from './textures';
@@ -98,6 +99,8 @@ export class UIManager implements System {
   private offs: (() => void)[] = [];
   private pendingObjectives = new Set<string>();
   private shownObjectives = new Set<string>();
+  private pendingStarts = new Map<string, { title: string; latin?: string }>();
+  private pendingDone: { questId: string; text: string }[] = [];
   private menuShell: MenuShell | null = null;
   private lookHints = 0;
   private mapWarm = false;
@@ -119,6 +122,10 @@ export class UIManager implements System {
     this.offs.push(bindSettings(game, (s) => this.applyUiScale(s)));
     this.offs.push(game.settings.onChange((s) => (this.hud.subtitles.enabled = s.subtitles !== false)));
     this.hud.subtitles.enabled = game.settings.data.subtitles !== false;
+    // Hints and buttons drop their keys while the player uses a touch screen (ui-base.css).
+    const byTouch = () => document.documentElement.classList.toggle('by-touch', game.input.device === 'touch');
+    this.offs.push(game.input.onDeviceChange(byTouch));
+    byTouch();
 
     const onKeyDown = (e: KeyboardEvent) => this.onKeyDown(e);
     const onKeyUp = (e: KeyboardEvent) => this.onKeyUp(e);
@@ -508,14 +515,15 @@ export class UIManager implements System {
     const questTitle = (id: string) => this.sources.quests?.()?.quests().find((q) => q.id === id);
     on('quest:started', (e) => {
       const q = questTitle(e.questId);
-      this.banner({ kind: 'quest-start', title: q?.title ?? e.questId, subtitle: q?.latin });
+      // Its banner says the first step too (flushObjectives): one banner, not two in a row.
+      this.pendingStarts.set(e.questId, { title: q?.title ?? e.questId, latin: q?.latin });
       this.pendingObjectives.add(e.questId);
     });
     on('quest:stage', (e) => this.pendingObjectives.add(e.questId));
     on('quest:objective', (e) => {
       if (!e.done) return;
       const o = questTitle(e.questId)?.objectives.find((x) => x.id === e.objectiveId);
-      if (o) this.notify(`Completed: ${o.text}`, 'quest');
+      if (o) this.pendingDone.push({ questId: e.questId, text: objectiveParts(o.text, o.short).short });
     });
     on('quest:completed', (e) => {
       const q = questTitle(e.questId);
@@ -549,35 +557,48 @@ export class UIManager implements System {
 
   /**
    * New objectives of quests that just started or advanced: the tracked quest's next step gets a
-   * banner in the middle of the screen ("Next: Ask Glaucus at the Ludus Magnus…"), the rest a note.
+   * banner in the middle of the screen (with the quest's own, when it just started), the rest a
+   * note. A step done is a line only when no banner for the next one follows it.
    */
   private flushObjectives() {
-    if (!this.pendingObjectives.size) return;
-    const log = this.sources.quests?.();
-    if (log) {
-      for (const q of log.quests()) {
-        if (!this.pendingObjectives.has(q.id) || q.state !== 'active') continue;
-        const open = q.objectives.filter((o) => !o.done);
-        const next = open.find((o) => !o.optional) ?? open[0];
-        for (const o of q.objectives) {
-          const key = `${q.id}:${o.id}`;
-          if (o.done || this.shownObjectives.has(key)) continue;
-          this.shownObjectives.add(key);
-          if (q.tracked && o === next) {
-            const qid = q.id;
-            const oid = o.id;
-            const stale = () => {
-              const now = this.sources.quests?.()?.quests().find((x) => x.id === qid);
-              const ob = now?.objectives.find((x) => x.id === oid);
-              return !now || now.state !== 'active' || !now.tracked || !ob || ob.done;
-            };
-            this.banner({ kind: 'objective', title: o.text, subtitle: q.title, stale });
-          }
-          else this.notify(o.optional ? `${o.text} (optional)` : o.text, 'quest');
-        }
-      }
+    if (!this.pendingObjectives.size && !this.pendingStarts.size && !this.pendingDone.length) return;
+    const quests = this.sources.quests?.()?.quests() ?? [];
+    for (const d of this.pendingDone) {
+      const q = quests.find((x) => x.id === d.questId);
+      if (q?.state === 'active' && !this.pendingObjectives.has(d.questId)) this.notify(`Done: ${d.text}`, 'quest');
     }
+    for (const q of quests) {
+      if (!this.pendingObjectives.has(q.id) || q.state !== 'active') continue;
+      const start = this.pendingStarts.get(q.id);
+      const open = q.objectives.filter((o) => !o.done);
+      const next = open.find((o) => !o.optional) ?? open[0];
+      let told = false;
+      for (const o of open) {
+        const key = `${q.id}:${o.id}`;
+        if (this.shownObjectives.has(key)) continue;
+        this.shownObjectives.add(key);
+        const { short } = objectiveParts(o.text, o.short);
+        if (o === next && (q.tracked || start)) {
+          told = true;
+          if (start) this.banner({ kind: 'quest-start', title: start.title, subtitle: short, duration: 4.6 });
+          else this.banner({ kind: 'objective', title: short, stale: () => this.stepOver(q.id, o.id) });
+        } else if (!start) this.notify(o.optional ? `${short} (optional)` : short, 'quest');
+      }
+      if (start && !told) this.banner({ kind: 'quest-start', title: start.title, subtitle: start.latin });
+      this.pendingStarts.delete(q.id);
+    }
+    // Started and over at once.
+    for (const s of this.pendingStarts.values()) this.banner({ kind: 'quest-start', title: s.title, subtitle: s.latin });
+    this.pendingStarts.clear();
+    this.pendingDone.length = 0;
     this.pendingObjectives.clear();
+  }
+
+  /** The step a banner announces is done, or its quest is no longer the one followed. */
+  private stepOver(questId: string, objectiveId: string): boolean {
+    const q = this.sources.quests?.()?.quests().find((x) => x.id === questId);
+    const o = q?.objectives.find((x) => x.id === objectiveId);
+    return !q || q.state !== 'active' || !q.tracked || !o || o.done;
   }
 }
 
