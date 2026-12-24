@@ -512,9 +512,15 @@ const report = defineDialogue({
     oWrite: { text: 'We get a lot of those. Describe it.', choices: [{ text: '(Describe what he has on.)', goto: 'oDescribe' }, { text: 'It has a ticket on the hem. Thirty-one.', goto: 'oHem' }] },
     oDescribe: { speaker: 'narrator', text: 'He writes it all down. The colour. The darn on the shoulder. Then he looks at his shoulder.', next: 'oDarn' },
     oDarn: { text: 'You see a lot of darns like that.', choices: [{ text: 'There’s a ticket on the hem. Thirty-one.', goto: 'oHem' }] },
-    oMine: { text: 'It’s mine. I paid nine denarii for it.', choices: [{ text: 'There’s a ticket on the hem. Thirty-one.', goto: 'oHem' }] },
+    oMine: {
+      text: 'It’s mine. I paid nine denarii for it.',
+      effects: (c) => {
+        c.memory._bathNine = true;
+      },
+      choices: [{ text: 'There’s a ticket on the hem. Thirty-one.', goto: 'oHem' }],
+    },
     oHem: { speaker: 'narrator', text: 'He turns up the hem, and reads the ticket, and turns it down again.', next: 'oAsked' },
-    oAsked: { text: 'I asked her if it was stolen.', choices: [{ text: 'What did she say?', goto: 'oNo' }, { text: 'Didn’t you want to know why it was nine?', goto: 'oNine' }] },
+    oAsked: { text: 'I asked her if it was stolen.', choices: [{ text: 'What did she say?', goto: 'oNo' }, { text: 'Didn’t you want to know why it was only nine?', if: (c) => !!c.memory._bathNine, goto: 'oNine' }] },
     oNo: { text: 'She said no. So I paid her.', next: 'oForm' },
     oNine: { text: 'I thought she liked me.', next: 'oForm' },
     oForm: { text: 'Well, it’s stolen goods, and it’s on an officer. That has to be reported to the optio of the watch.', next: 'oForm2' },

@@ -130,7 +130,7 @@ lawFine, lawClear · `npc-fabae` accept, florusLie, florusPersuaded, florusTold 
 | | Use | Save it by |
 |---|---|---|
 | `stealthOf(game).watch({npcId, street, asleep, onSuspicious, onNoticed})` | somebody who may notice the player; returns the undo. `seen(id)` gives level (0..100), distance, sight. This is `game.stealth`; the HUD eye reads it | putting the watcher back on `save:loaded` |
-| `new Tail(game, {npcId, legs, onNoticed, onLost, onArrived})` | somebody walks a way with stops and looks back; the player keeps behind | `onLeg` → `q.vars.leg`, then `from` |
+| `new Tail(game, {npcId, legs, onNoticed, onLost, onArrived})` | somebody walks a way with stops and looks back; the player keeps behind (whoever only comes the other way is hardly looked at: `passing`) | `onLeg` → `q.vars.leg`, then `from` |
 | `new Chase(game, {npcId, route, pace, grab \| prompt, beats, onCaught, onAway, onEnd})` | somebody runs; `pace(t)` may start under a walk; caught by nearness, a blow or a prompt | what he dropped and where |
 | `placeThing` / `removeThing`, `props.ts` | an object in the street with one prompt | placing it again |
 | `remarks(game, {when, lines})` | passers-by say things about what the player carries (item tags `carry:sack`, `conspicuous`, `heavy`) | – |
