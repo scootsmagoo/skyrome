@@ -479,7 +479,7 @@ const done: QuestStageDef = {
     unstage(g, CHALDAEAN);
     stopPoll(g);
     const purse = ['pinarius-avitus', 'euhodus', 'hermogenes'].every((id) => q.flag(`board:${id}`) === true);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Eastern Gold', subtitle: purse ? 'That’s two of the four' : 'That’s one of the four', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Eastern Gold', subtitle: purse ? 'That’s two of the four' : 'That’s one of the four. Ask Pudens for the next', duration: 7 });
   },
   end: 'complete',
 };
