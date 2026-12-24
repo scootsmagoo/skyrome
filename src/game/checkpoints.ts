@@ -77,6 +77,9 @@ function afterColumn(game: Game) {
   game.quests.flags.set('columna-open', true);
   game.quests.flags.set('bitus-fate', 'spared');
   game.quests.flags.set('mq04-bitus-target', true);
+  game.quests.flags.set('hawk-saw', 'plain');
+  game.quests.flags.set('mardonius-three', true);
+  game.quests.flags.set('bed-festus', true);
   give(game, 'quest-tessera-mucaporis');
   give(game, 'quest-sagitta-dacica');
   // What Mus's chest gave in chapter 2 (the checkpoints skip it): the board pins them.

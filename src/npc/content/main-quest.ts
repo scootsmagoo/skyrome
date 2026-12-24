@@ -123,7 +123,7 @@ const npcs: NpcDef[] = [
       weapon: 'gladius', shield: { model: 'scutum-oval', color: '#9e3b2e', emblem: 'thunderbolt' },
     },
     combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Optio of the Urban Cohorts' }),
-    barks: ['Move along. Rome’s big enough for everyone if everyone moves.', 'Dice? On the basilica steps? I see nothing. I see everything.', 'No fighting in the Forum. Fight in the Subura like civilised people.', 'Before the Column, everyone’s a suspect. After it, everyone’s a hero.'],
+    barks: ['Mind your purse.', 'You can’t sit there.', 'Nineteen since breakfast.', 'Is that yours? Are you sure?'],
     tags: ['soldier', 'official', 'law', 'dignitas:civis'],
   },
   {
@@ -218,7 +218,7 @@ npcs.push(
       garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#6b5236' }],
       footwear: 'soleae',
     },
-    barks: ['Don’t. Please.', 'I copy other men’s words. I don’t say my own.', 'Four. It was always four.'],
+    barks: ['Is somebody with you?', 'I’ve this page to finish.', 'That’s spelt wrong.'],
     tags: ['plebs', 'librarius', 'dignitas:civis'],
   },
 );
