@@ -13,7 +13,7 @@
  *            player (content/caveRite.ts), then Mardonius: he talks, draws, fights and yields;
  *            take him to Pudens, leave him to the Father, or kill him                      → report
  *   report   report to Pudens at the Castra Peregrina (and Helpis has done extra)          → done
- *   done     the banner "The Eastern Gold is broken"; end 'complete'
+ *   done     the banner "The Eastern Gold"; end 'complete'
  *
  * Starts from Pudens ("The Eastern Gold", node gLead: stage `lead`). Each man proven sets
  * `board:<id>` and `board-how:<id>` (game/board/board.ts). The places are interior cells
@@ -281,7 +281,6 @@ function feastArrive(q: QuestContext) {
   const g = q.game;
   if (q.stage !== 'feast' || q.flag('mq07-mardonius-fate') || !feastHours(hourOf(g))) return;
   if (q.vars.riteDone) q.reveal('confront');
-  restage(q);
   if (q.flag('mq05-told-mardonius') === true && !q.vars.knivesSpawned && !q.flag('mq07-knives-dead')) {
     KNIVES.forEach((id, i) => {
       const s = spotOf(g, CAVE, `stair-${i + 1}`);
@@ -291,6 +290,7 @@ function feastArrive(q: QuestContext) {
     q.vars.knivesSpawned = true;
     say(g, 'Cassius Ursus', 'There’s two on my stair with knives. They haven’t been asked either.', 5);
   } else invite(q);
+  restage(q);
 }
 
 const knivesUp = (q: QuestContext) => q.vars.knivesSpawned === true && !q.flag('mq07-knives-dead');
@@ -484,7 +484,7 @@ const done: QuestStageDef = {
     unstage(g, CHALDAEAN);
     stopPoll(g);
     const purse = ['pinarius-avitus', 'euhodus', 'hermogenes'].every((id) => q.flag(`board:${id}`) === true);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Eastern Gold is broken', subtitle: purse ? 'Two of four. Pudens wants three.' : 'One of four. Pudens wants three.', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Eastern Gold', subtitle: purse ? 'That’s two of the four' : 'That’s one of the four', duration: 7 });
   },
   end: 'complete',
 };

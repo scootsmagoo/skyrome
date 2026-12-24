@@ -311,7 +311,7 @@ describe('mq-05-tabula: The Board', () => {
     const view = boardView({ hasItem: (id) => w.rpg.inventory.count(id) > 0, flag: (n) => w.rpg.quests.flags.get(n) })!;
     expect(view.notes.map((n) => n.id)).toEqual(['list', 'leak', 'tabula-sicarii']);
     expect(view.notes[0].text).toContain('Aricia');
-    expect(opening(w, 'npc-pudens')).toContain('Where do you want to start');
+    expect(opening(w, 'npc-pudens')).toContain('Which of them would you like first');
   });
 
   it('a spared Bitus is in the cell: Pudens mentions him, and he says where Mucapor trains', () => {

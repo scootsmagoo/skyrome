@@ -33,7 +33,7 @@ const OTHERS: [string, string][] = [
   ['npc-asclepiodotus', 'feast-chaldaean'],
 ];
 
-type Beat = 'down' | 'up' | 'round' | 'back' | 'eye' | 'still';
+export type Beat = 'down' | 'up' | 'round' | 'back' | 'eye' | 'still';
 export const BEATS: Beat[] = ['down', 'up', 'round', 'back', 'eye', 'still'];
 /** What the new man says beside you, out of the side of his mouth. */
 const WHISPER: Record<Beat, string> = {
@@ -173,6 +173,7 @@ export class CaveRite {
     if (b === 'eye') return this.eye === 'left';
     if (b === 'still') return !this.moved(MOVED);
     if (b === 'down') return d.loop === 'sitGround';
+    if (b === 'up') return d.loop === 'stand';
     return d.loop === 'stand' && d.turned === POSES[b].turned;
   }
 
