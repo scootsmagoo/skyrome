@@ -164,6 +164,8 @@
   let fightBest = Infinity;
   let fightBestT = 0;
   let fightFoe = null;
+  let slowFoe = null;
+  let slowT = 0;
   function fightStep(list) {
     const pc = game.combat.playerC;
     const t = list.sort((a, b) => dist(a.position) - dist(b.position))[0];
@@ -176,9 +178,17 @@
       snag('fight jam', `${t.id} ${d.toFixed(1)} m away for 15 s at ${Math.round(t.position.x)},${Math.round(t.position.z)}`);
       const g = game.population?.nav?.snap?.(t.position.x, t.position.z, 4) ?? { x: t.position.x, z: t.position.z };
       L.teleports++;
-      p.teleport({ x: g.x, y: (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y) + 0.5, z: g.z });
+      // In a cell the ground is the foe's floor, not the street's.
+      p.teleport(inCell() ? { x: t.position.x, y: t.position.y + 0.2, z: t.position.z } : { x: g.x, y: (game.heightmap?.heightAt(g.x, g.z) ?? p.position.y) + 0.5, z: g.z });
       fightBestT = performance.now();
       return;
+    }
+    // A long fight says how it stands, every 15 s.
+    if (t !== slowFoe) (slowFoe = t), (slowT = performance.now());
+    else if (performance.now() - slowT > 15000) {
+      slowT = performance.now();
+      const v = (c) => `${Math.round(c.vitals.health.current)}/${Math.round(c.vitals.health.max)}`;
+      log('long fight', t.id, `${d.toFixed(1)} m off, ${(t.position.y - p.position.y).toFixed(1)} m up, ${t.brain?.state}, health ${v(t)}, at ${t.position.x.toFixed(1)},${t.position.z.toFixed(1)}`);
     }
     hold('KeyW', d > 2.2);
     hold('ShiftLeft', false);
