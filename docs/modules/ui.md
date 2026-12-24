@@ -22,7 +22,7 @@ ui.provide({                            // every source is optional
   currentLocation: () => locations.current()?.name ?? null,
   target: () => combat.targetView(),    // enemy bar
   boss: () => combat.bossView(),
-  detection: () => stealth.detection(), // 0..1 for the sneak eye
+  detection: () => stealth.detection(), // 0..1 for the eye; null when nobody is watching (it then shows only while sneaking)
   inCombat: () => combat.active,
   compassMarkers: () => combat.hostiles().map(...),
   fastTravel: (locationId) => travel.to(locationId),

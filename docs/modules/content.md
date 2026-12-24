@@ -125,6 +125,22 @@ lawFine, lawClear · `npc-fabae` accept, florusLie, florusPersuaded, florusTold 
 `npc-callistus` confronted, bribed · `npc-dento` ordered · `npc-nutans-tenants` warned · `npc-ianuarius` accept, d0.
 `tests/content.test.ts` checks that every node a quest file names exists in the dialogue it names.
 
+### Hands: what a quest can ask the player to do (`src/quests/play/`, why: `docs/design/quests-2026-12.md`)
+
+| | Use | Save it by |
+|---|---|---|
+| `stealthOf(game).watch({npcId, street, asleep, onSuspicious, onNoticed})` | somebody who may notice the player; returns the undo. `seen(id)` gives level (0..100), distance, sight. This is `game.stealth`; the HUD eye reads it | putting the watcher back on `save:loaded` |
+| `new Tail(game, {npcId, legs, onNoticed, onLost, onArrived})` | somebody walks a way with stops and looks back; the player keeps behind | `onLeg` → `q.vars.leg`, then `from` |
+| `new Chase(game, {npcId, route, pace, grab \| prompt, beats, onCaught, onAway, onEnd})` | somebody runs; `pace(t)` may start under a walk; caught by nearness, a blow or a prompt | what he dropped and where |
+| `placeThing` / `removeThing`, `props.ts` | an object in the street with one prompt | placing it again |
+| `remarks(game, {when, lines})` | passers-by say things about what the player carries (item tags `carry:sack`, `conspicuous`, `heavy`) | – |
+| `plain(game)`, `givesAway(game)` | is the player dressed as nobody; if not, which slot gives them away | – |
+
+Rules: drive them from the quest's own handlers, keep the live objects in module variables, stop them in every stage that
+ends them and on `save:loaded`, and keep the ticker per game (tests make many games). Without a population (tests) the
+quest must still pass by way of places and conversations. The worked examples are `misc-fur-balnearius.ts` and
+`misc-tesserae-falsae.ts`; both keep the stage ids of their first version, and say what an old save becomes.
+
 ## People and conversation
 
 - **76 named NPCs.** The bible's v0.1 roster (the courier, the carter, Gratus, Chrysippus, the optio, Mus; Juvenal,
