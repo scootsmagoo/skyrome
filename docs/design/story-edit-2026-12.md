@@ -322,6 +322,7 @@ Limits are per screen (200 characters). A long speech is two or three screens ru
 | **Felix** | One breath, "and then", "and he says" | A boy who tells you everything | Tells you that as well | *(Once: "Nothing. It's quicker.")* |
 | **Lycus** | 20 to 40, with "sorry" | Would like it to be right, and to have been told so | Says it again, with the source | Guesses |
 | **Dasius** (night porter) | Whispers and yelps | Everything proves the hawk | Yelps | Looks at you |
+| **Vitalis** (the other porter) | 10 to 30, all exclamation | Delighted by you, by the step, by the weather. Everything is somewhere to sit | Tells you which step | Is ashamed. Hurries |
 | **Callistus** | Polite, long | "I'm so sorry", "I'm sure" | More polite, and one step back | Believes them. Says so |
 | **Avitus** | Sums | Interrupts himself with a lower number | Offers less, then more | Rounds up |
 | **Euhodus** | Sells | The confession is a sale | Sells you something else | Asks why you want to know |

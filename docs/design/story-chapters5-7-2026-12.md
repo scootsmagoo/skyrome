@@ -139,6 +139,17 @@ happens in all of them is in `docs/STORY.md`.
 > **You:** A hundred denarii.
 > **Primigenius:** What do you have to carry?
 
+*Then the other one comes out of the gate with a sack, and sits down at the temple of Castor.*
+
+> **Primigenius:** That's him! That's the other one! …Where's he going with that?
+> **Vitalis:** Oh, it's you! You're the other one! I said to him, there's another one coming, and I've said it so long that I'd stopped looking!
+> **You:** I'm the other one.
+> **Vitalis:** Then half of it's yours, by rights! It's eleven sits, to the Aemilia, if you do it properly. I've done my half, so you have the sack.
+
+*Afterwards:*
+
+> **Primigenius:** I've stood here till dark, every night since March, with a lamp out, in case he couldn't find the gate. […] Is he all right? He isn't ill?
+
 ## 8. The other two names
 
 | Old | New |

@@ -36,6 +36,7 @@ const MQ5 = 'mq-05-tabula';
 const DRACHM = 'quest-drachma-parthica';
 const ARROW = 'quest-sagitta-dacica';
 const PAGE = 'quest-rationes-euhodi';
+const SILVER = 'quest-saccus-argenti';
 const PAPERS = 'quest-chartae-aviti';
 const AS = 1 / 16;
 
@@ -354,6 +355,7 @@ const keeper = defineDialogue({
     // The keeper can start the Purse himself: before Pudens has sent the player, any time after the board is open.
     if (!c.memory.named && (running(c) || (notStarted(c, MQ6) && completed(c, MQ5)))) return daytime(c) ? 'h0' : 'hShut';
     if (c.flag('mq06-porter') === 'hired') return 'hWorking';
+    if (c.flag('mq06-other') && !c.memory.other) return 'hOther1';
     if (running(c) && !c.flag('mq06-bay-open') && daytime(c)) return unmasked(c, 'euhodus') || unmasked(c, 'hermogenes') ? 'hProof' : 'hAgain';
     return 'hIdle';
   },
@@ -404,6 +406,25 @@ const keeper = defineDialogue({
       ],
     },
     hOpen: { text: 'In wheat sacks? In with the wheat? …I’ve signed for those. That’s my name on the tally, it isn’t his, every one of them, and I do it carefully. Go on in. It’s open. I want to know how many.', end: true },
+    // The other one has been found (content/otherOne.ts).
+    hOther1: {
+      text: 'Did you see him? The other one? I shouted, and he waved. Where was he going?',
+      effects: (c) => {
+        c.memory.other = true;
+      },
+      choices: [
+        { text: 'To the banker’s. It’s silver, and it goes in your sacks.', goto: 'hOther2' },
+        { text: 'He thinks that you like it at the gate.', goto: 'hOther3' },
+      ],
+    },
+    hOther2: { text: 'In one of mine? With my name on? …I’ve stood here till dark, every night since March, with a lamp out, in case he couldn’t find the gate.', next: 'hOther4' },
+    hOther3: { text: 'I do like it. You get the smell of the cloth, of an evening. But I’d a lamp out. I wasn’t stood here with a lamp out because I liked it.', next: 'hOther4' },
+    hOther4: { text: 'Is he all right? He isn’t ill?', choices: [
+      { text: 'He’s very well. He was sitting down.', goto: 'hOther5' },
+      { text: 'He’s been cheating you for two months.', goto: 'hOther6' },
+    ] },
+    hOther5: { text: 'Well, that’s something. I’d thought, under a cart. …I’ll leave the lamp, then. He’ll want it, coming back.', end: true },
+    hOther6: { text: 'He has. He has, and I’ll tell him so. I’ll have it all ready, and he’ll come in, and I’ll ask him if he’s eaten.', end: true },
     hShut: { text: 'I’ve shut. Come when it’s light, and bring the other one.', end: true },
     hIdle: {
       text: (c) =>
@@ -465,6 +486,64 @@ function pay(c: DialogueContext): number {
   if (!c.flag('mq06-knives-found')) return 10;
   return c.flag('mq06-sack') === 'denied' ? 8 : 9;
 }
+
+// ------------------------------------------------------------------ the other one (content/otherOne.ts)
+
+const other = defineDialogue({
+  id: 'npc-baiulus-alter',
+  npcs: ['npc-baiulus-alter'],
+  priority: 90,
+  start: (c) => (c.hasItem(SILVER) ? 'oBag' : c.memory.met ? 'oAgain' : 'o0'),
+  nodes: {
+    o0: {
+      text: 'Oh, it’s you! You’re the other one! I said to him, there’s another one coming, and I’ve said it so long that I’d stopped looking!',
+      effects: (c) => {
+        c.memory.met = true;
+      },
+      choices: otherAsks(),
+    },
+    oYes: { text: 'Then half of it’s yours, by rights! It’s eleven sits, to the Aemilia, if you do it properly. I’ve done my half, so you have the sack, and I’ll walk in front and say mind your backs!', effects: (c) => { if (!c.hasItem(SILVER)) c.giveItem(SILVER); }, end: true },
+    oWhat: { text: 'Wheat! It’s on the sack! It’s the small kind, it runs about in there, you can hear it. He’s ever so careful of it, for wheat. I’ve to say how many knots there were.', choices: otherAsks() },
+    oMonth: { text: 'Here! I take him one of these over, and I sit down, and by the time I’ve sat down properly it’s too late to start on anything else. Why, has he said something?', choices: [
+      { text: 'He waits at the gate for you till dark.', goto: 'oGate' },
+      { text: 'Not a word.', goto: 'oWord' },
+    ] },
+    oGate: { text: 'Does he? I’ve seen him! I’ve seen him from the steps, with his lamp! I thought that he liked it out there! I said to somebody, look at that, that’s a man who enjoys his evenings!', choices: otherAsks() },
+    oWord: { text: 'No, he wouldn’t! He’s a lovely man, he’s never once chased me. You could go your whole life and not be chased, with a man like that!', choices: otherAsks() },
+    oNo: { text: 'You’re not stopping me, I’d stopped! Walk along, if you’re going that way. I’ll show you which steps.', end: true },
+    oAgain: { text: 'There you are again! Have you sat on that one yet, by the statue? You’ve got to give it a minute!', choices: otherAsks() },
+    oBag: { text: 'You’re doing it all in one! You’ll have nothing left to look forward to! …It’s the Aemilia. The banker’s table. He’ll want to weigh it, he always weighs it.', end: true },
+  },
+});
+
+function otherAsks(): DialogueChoice[] {
+  return [
+    { text: 'I’m the other one.', goto: 'oYes' },
+    { text: 'What’s in it?', if: notAsked('oWhat'), effects: asking('oWhat'), goto: 'oWhat' },
+    { text: 'Where have you been all month?', if: notAsked('oMonth'), effects: asking('oMonth'), goto: 'oMonth' },
+    { text: 'Don’t let me stop you.', goto: 'oNo' },
+  ];
+}
+
+// ------------------------------------------------------------------ the order-book, if you are seen at it
+
+const caught = defineDialogue({
+  id: 'mq06-caught',
+  npcs: [],
+  start: () => 'c0',
+  nodes: {
+    c0: { text: 'Don’t pull! You’ll have the string out! Is that the one you want? You’ve got an eye! That’s my biggest order, that page, you couldn’t have picked a better! Twelve!', choices: [
+      { text: 'Twelve.', ...priced(12), goto: 'cPage' },
+      { text: 'I was only looking at the horse.', goto: 'cHorse' },
+    ] },
+    cHorse: { text: 'Everybody does! Then have the horse! It’s ten, for the horse, and I’ll throw the order in for nothing, it’s only on the back!', choices: [
+      { text: 'Ten.', ...priced(10), goto: 'cPage' },
+      { text: 'No, thank you.', goto: 'cNo' },
+    ] },
+    cPage: { text: 'And you want to shout, next time! I’m only out here! I love it when people shout!', effects: (c) => { if (!c.hasItem(PAGE)) c.giveItem(PAGE); }, end: true },
+    cNo: { text: 'Then I’ll leave it open at that one for you! In case you go by!', end: true },
+  },
+});
 
 // ------------------------------------------------------------------ the night porter
 
@@ -743,4 +822,4 @@ const papers = defineDialogue({
   },
 });
 
-export default [keeper, foreman, ianitor, felix, lycus, heads, avitus, papers];
+export default [keeper, foreman, ianitor, felix, lycus, heads, avitus, papers, other, caught];
