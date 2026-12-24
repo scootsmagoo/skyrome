@@ -2,6 +2,7 @@
  * The block key's hold and toggle modes and the parry rule (docs/GDD.md §4.2), the power-attack
  * direction latch mapping (§6.1), and the parry window as the core applies it.
  */
+import { TIMING } from '../src/combat/timing';
 import { describe, expect, it } from 'vitest';
 import { GuardInput } from '../src/combat/guardInput';
 import { axesDir } from '../src/combat/PlayerCombat';
@@ -86,8 +87,8 @@ describe('the parry window as the core applies it', () => {
     const t = addNpc(core, 't', { ...combatProfileFor('thug', { kit: 0 }), health: 300, yieldAt: 0, fleeAt: 0 }, { z: 1.3 });
     core.engage(t, p);
     const g = new GuardInput(true);
-    core.startAttack(t, 'light'); // lands at +0.35
-    run(core, 0.25);
+    core.startAttack(t, 'light');
+    run(core, TIMING.npcMinWindup.light - 0.1);
     g.press(core.now);
     core.pressParry(p);
     core.setGuard(p, g.guard);

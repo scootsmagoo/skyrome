@@ -37,6 +37,8 @@ declare module '../core/Events' {
     'combat:callHelp': { actorId: string; targetId: string; x: number; z: number; radius: number };
     /** The player attacked someone who wasn't hostile (assault: the crime module may react). */
     'combat:assault': { attackerId: string; victimId: string; lawfulVictim: boolean };
+    /** The player's blow at a real enemy caught a bystander: an accident, no crime. */
+    'combat:graze': { attackerId: string; victimId: string };
     /** A brawl turned into an assault (a blade drawn in a rixa, §6.9). */
     'combat:brawlEscalated': { by: string };
     /** A boss changed phase. */

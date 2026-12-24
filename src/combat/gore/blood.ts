@@ -15,6 +15,21 @@ const MAX_DROPS = 3000;
 const MAX_DECALS = 420;
 const GRAVITY = -9.8;
 const DOWN = { x: 0, y: -1, z: 0 };
+const DROP = new THREE.Color(0x8c0b08);
+
+/**
+ * Droplets (and sparks) that fly at the camera: no bigger than at 3 m, and gone just before it, or
+ * a drop half a metre from the eye is a red disc across the fight. (three's points.glsl: `scale` is half
+ * the canvas' height, `size` metres.)
+ */
+export function smallAtTheEye(m: THREE.PointsMaterial): THREE.PointsMaterial {
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, size * scale / 3.0) * smoothstep(0.45, 1.1, -mvPosition.z);
+	#include <logdepthbuf_vertex>`);
+  };
+  m.customProgramCacheKey = () => 'small-at-the-eye';
+  return m;
+}
 
 export interface Spurt {
   anchor: THREE.Object3D;
@@ -80,7 +95,7 @@ export class BloodFx {
     geo.setDrawRange(0, 0);
     this.points = new THREE.Points(
       geo,
-      new THREE.PointsMaterial({ color: 0x5c0505, size: 0.045, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false }),
+      smallAtTheEye(new THREE.PointsMaterial({ color: DROP, size: 0.036, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false })),
     );
     this.points.frustumCulled = false;
     this.points.name = 'blood:drops';
@@ -107,6 +122,11 @@ export class BloodFx {
     this.group.add(this.points, this.decals);
   }
 
+  /** The drops are unlit: at night, with the eye wide open (`exposure`, 1 by day), they would glow. */
+  setExposure(exposure: number) {
+    (this.points.material as THREE.PointsMaterial).color.copy(DROP).multiplyScalar(Math.pow(Math.max(1, exposure), -1.4));
+  }
+
   /** Ground height under a point (searching down from just above it), or `fallback`. */
   groundBelow(x: number, y: number, z: number, fallback = y - 1.2): { y: number; n: THREE.Vector3 } {
     const hit = this.physics.raycast({ x, y: y + 0.3, z }, DOWN, 12, Layer.World);
@@ -115,13 +135,15 @@ export class BloodFx {
 
   /**
    * A burst of droplets from `at` along `dir` (unit), `n` of them, in a cone of `spread` (0..1),
-   * at `speed` m/s (±40 %). `splat`: the share of them that leave a mark where they land.
+   * at `speed` m/s (a quarter of it to 1.6 times). `splat`: the share of them that leave a mark where they land.
    */
   burst(at: THREE.Vector3Like, dir: THREE.Vector3Like, n: number, speed = 3, spread = 0.55, splat = 0.18, ground?: number) {
     const g = ground ?? this.groundBelow(at.x, at.y, at.z).y;
     for (let i = 0; i < n; i++) {
       const k = this.count < MAX_DROPS ? this.count++ : Math.floor(this.rng() * MAX_DROPS);
-      const s = speed * (0.6 + this.rng() * 0.8);
+      // Most of it slow, a few drops far ahead: a gout, not a swarm.
+      const q = this.rng();
+      const s = speed * (0.25 + q * q * 1.35);
       const dx = dir.x + (this.rng() - 0.5) * 2 * spread;
       const dy = dir.y + (this.rng() - 0.3) * 2 * spread;
       const dz = dir.z + (this.rng() - 0.5) * 2 * spread;

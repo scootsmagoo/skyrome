@@ -89,7 +89,7 @@ describe('the bout through the core', () => {
     const bout = core.startBout({ lusio: true, foes: ['f'] });
     core.engage(f, p);
     core.startAttack(f, 'light');
-    run(core, 0.25);
+    run(core, TIMING.npcMinWindup.light - 0.1);
     core.pressParry(p);
     run(core, 0.15);
     expect(bout.favor).toBe(36);

@@ -7,9 +7,24 @@
  */
 import './combat-hud.css';
 
+/** An enemy's swing wound up at the player. */
+export interface SwingTell {
+  /** CSS px; clamped to the edge of the screen for one from outside the view. */
+  x: number;
+  y: number;
+  k: number;
+  heavy: boolean;
+  /** A parry pressed now would land. */
+  now: boolean;
+  /** From outside the view. */
+  off: boolean;
+}
+
 export interface CombatHudState {
   /** Lock-on bracket position in CSS px, or null. */
   lock: { x: number; y: number } | null;
+  /** Swings on their way to the player (CombatSystem.tells): where, how far along (0..1), a heavy one, near enough to parry. */
+  tells?: readonly SwingTell[];
   /** Arena bout favor 0–100 and the crowd's chant. */
   favor: { value: number; chant: 'mitte' | 'iugula' | null } | null;
   /** Entangled: 0..1 of the net time left, or null. */
@@ -41,6 +56,8 @@ export class CombatHud {
   private edge = el('div', 'cb-edge');
   /** Four ticks round the crosshair that flash when the player's blow lands. */
   private hitmark = el('div', 'cb-hitmark', el('i', 'tl'), el('i', 'tr'), el('i', 'bl'), el('i', 'br'));
+  /** Two points closing on a lozenge over the head of whoever is about to strike. */
+  private tells = [0, 1, 2].map(() => el('div', 'cb-tell', el('i', 'l'), el('i', 'r'), el('i', 'c')));
   private blind = el('div', 'cb-blind');
   private dark = el('div', 'cb-dark');
   private netMesh = el('div', 'cb-netmesh');
@@ -107,7 +124,7 @@ export class CombatHud {
 
     // Sand and the net cover the world, not the HUD: that layer goes first, under the bars and compass.
     this.under = el('div', 'cb-hud', this.blind, this.netMesh, this.dark);
-    this.el = el('div', 'cb-hud', this.edge, this.hitmark, this.lock, this.favor, this.net, this.hold, this.msg);
+    this.el = el('div', 'cb-hud', this.edge, this.hitmark, ...this.tells, this.lock, this.favor, this.net, this.hold, this.msg);
     parent.prepend(this.under);
     parent.appendChild(this.el);
   }
@@ -139,6 +156,20 @@ export class CombatHud {
     // Lock-on bracket.
     this.lock.classList.toggle('is-on', !!s.lock);
     if (s.lock) this.lock.style.transform = `translate(${s.lock.x.toFixed(1)}px, ${s.lock.y.toFixed(1)}px)`;
+
+    // Swings on the way.
+    for (let i = 0; i < this.tells.length; i++) {
+      const e = this.tells[i];
+      const t = s.tells?.[i];
+      if (!t) {
+        if (e.className !== 'cb-tell') e.className = 'cb-tell';
+        continue;
+      }
+      const cls = `cb-tell is-on${t.heavy ? ' is-heavy' : ''}${t.now ? ' is-now' : ''}${t.off ? ' is-off' : ''}`;
+      if (e.className !== cls) e.className = cls;
+      e.style.transform = `translate(${t.x.toFixed(1)}px, ${t.y.toFixed(1)}px)`;
+      e.style.setProperty('--gap', `${((1 - t.k) * (t.heavy ? 2.6 : 1.7) + 0.3).toFixed(3)}rem`);
+    }
 
     // Favor.
     this.favor.classList.toggle('is-on', !!s.favor);
