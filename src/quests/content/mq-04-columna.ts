@@ -62,7 +62,8 @@ const BITUS_TAKEN = 'Pudens’ men come up, and take Bitus down the stair.';
 type Pt = { x: number; z: number };
 const GRATUS_POST: Pt = { x: 1.4, z: -4.6 };
 const APOLLODORUS_POST: Pt = { x: -3.0, z: -4.4 };
-const PUDENS_POST: Pt = { x: 1.0, z: -4.0 };
+/** Out on the open side of the court: in front of the court's door its open leaf stood between him and the camera. */
+const PUDENS_POST: Pt = { x: -2.7, z: -4.8 };
 /** Where Crito starts the climb, before he runs to Gratus. */
 const CRITO_START: Pt = { x: 0.9, z: -5.7 }; // where the dedication's Crito stood (src/content/dedication.ts)
 /** Where Gratus falls if the actor cannot be read when the climb starts. */
@@ -210,7 +211,7 @@ function applyStaging(q: QuestContext): boolean {
       const kneel = critoKneel(q);
       if (q.vars.critoArrived) stageAt(g, 'npc-crito', kneel, face(kneel, fall), 'pray');
       else if (stageAt(g, 'npc-crito', CRITO_START, face(CRITO_START, fall), 'stand')) sendCrito(q);
-      if (isAftermath(q.stage)) stageAt(g, 'npc-pudens', PUDENS_POST, Math.PI, 'stand');
+      if (isAftermath(q.stage)) stageAt(g, 'npc-pudens', PUDENS_POST, face(PUDENS_POST, fall), 'stand');
       break;
     }
     default:
