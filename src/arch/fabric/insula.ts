@@ -60,6 +60,8 @@ export interface InsulaSpec {
   streetAt?: LocalGround;
   /** Sides with windows (false = party wall against a neighbour). Default true. */
   sides?: { left?: boolean; right?: boolean; back?: boolean };
+  /** Sides that look into a court or a light well: bare windows, no shutters, sills or stains (nobody walks there). */
+  court?: { left?: boolean; right?: boolean; back?: boolean };
   maxHeight?: number;
   /** Shop awnings, street props (default true). */
   streetDressing?: boolean;
@@ -384,6 +386,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
     const shops: { o: Opening; yb: number; lx: number; z: number; open: boolean }[] = [];
     const withShops = open && (side < 0 ? spec.sideShops?.left : side > 0 ? spec.sideShops?.right : spec.sideShops?.back);
     const niche = withShops && side !== 0 && rng.fork(`niche${side}`).chance(0.3);
+    const court = !!(side < 0 ? spec.court?.left : side > 0 ? spec.court?.right : spec.court?.back);
     const gW = frame.ground(ground);
     if (withShops) {
       const rooms = side === 0 ? Infinity : zf + T + sd + 0.8;
@@ -407,12 +410,15 @@ export function insula(spec: InsulaSpec): BuildingOutput {
     // Socle and dado along free sides (the side span includes the front and back wall ends).
     if (open) socleAndDado(frame, side === 0 ? -W / 2 - 0.03 : -Db / 2, side === 0 ? W / 2 + 0.03 : Db / 2, yMin, terrain, { dado: finish === 'plaster' ? dadoMat : null, socle: socleMat, skip: cutS });
     if (open) {
-      if (!low) for (const o of cutS) if (!shops.some((s) => s.o === o)) windowDetails(frame, o, { t: T, sill: 'travertine', relieving: finish === 'brick' ? 'brick' : null, shutters: drng.weighted([['open', 2], ['closed', 1.5], [null, 2]]), shutterMat, grille: o.y0 < G && o.y0 > 2, fine: full });
+      if (!low) for (const o of cutS) if (!shops.some((s) => s.o === o)) {
+        const shutters = drng.weighted<'open' | 'closed' | null>([['open', 2], ['closed', 1.5], [null, 2]]);
+        if (!court) windowDetails(frame, o, { t: T, sill: 'travertine', relieving: finish === 'brick' ? 'brick' : null, shutters, shutterMat, grille: o.y0 < G && o.y0 > 2, fine: full });
+      }
       for (let k = 1; k < n; k++) band(frame, courseMat, -len / 2 - (len === W ? 0.02 : T + 0.02), len / 2 + (len === W ? 0.02 : T + 0.02), floorY(k) - 0.07, 0.12, 0.07);
       cornice(frame, trim, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), eave);
       if (timber) timberTop(frame, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), floorY(n - 1), eave - 0.3, cutS, timberPlaster);
     }
-    if (open && !low) {
+    if (open && !low && !court) {
       const half = side === 0 ? W / 2 : Db / 2;
       weatherWall(frame, {
         x0: -half, x1: half, top: bodyTop, openings: cutS, sills: cutS.filter((o) => o.y1 < bodyTop && !shops.some((s) => s.o === o)), courses: undersides, ground: terrain, plaster, socle: !!socleMat,
@@ -440,8 +446,9 @@ export function insula(spec: InsulaSpec): BuildingOutput {
       const lo: Opening = { x0: -1.3, x1: 1.3, y0: 0, y1: h };
       S.span(finish === 'brick' ? 'travertine' : 'wood_dark', -1.48, h, -0.035, 1.48, h + 0.22, 0.05);
       S.span('travertine', -1.32, -0.08, -0.14, 1.32, 0.02, T * 0.6);
-      // Its collider as drawn, down to the foundation (the strip under the side shop stops 12 cm under its floor).
-      S.solid(-1.3, yMin - s.yb, -0.12, 1.3, 0.02, T * 0.6);
+      // Its collider as drawn, down to the foundation (the strip under the side shop stops 12 cm under its floor); shutters
+      // that never open lie within the wall's own.
+      if (s.open) S.solid(-1.3, yMin - s.yb, -0.12, 1.3, 0.02, T * 0.6);
       // (the same draws at every level, so the levels agree; a shop the ground closes stays shut)
       const openShop = drng.chance(0.4) && s.open;
       if (low) {
@@ -460,7 +467,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
         S.span('black', -1.3, 0, T * 0.3 + 0.08, 1.3, h, T * 0.3 + 0.1, { shadow: false });
       }
       // How deep the lot's collider is notched here (a walkable shop, or just the shutters' reveal).
-      if (side !== 0) sideNotches.push({ side: side as -1 | 1, z: s.z, y0: s.yb, y1: s.o.y1, depth: openShop && full ? sideShopDepth : T * 0.3 - 0.01 });
+      if (side !== 0 && s.open) sideNotches.push({ side: side as -1 | 1, z: s.z, y0: s.yb, y1: s.o.y1, depth: openShop && full ? sideShopDepth : T * 0.3 - 0.01 });
     }
   }
 
@@ -507,6 +514,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
     wallT: T,
     pitch: (rng.range(19, 23) * Math.PI) / 180,
     ridges: !low,
+    rafters: full, // (10 cm rafter ends, nothing at the distance of mid)
   });
 
   // ---- colliders: upper mass, back of the ground floor, front piers per bay

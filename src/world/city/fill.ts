@@ -90,7 +90,7 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
     const groundAt = (lx: number, lz: number) => H(c[0] + u[0] * lx + v[0] * lz, c[1] + u[1] * lx + v[1] * lz) - bl.floorY;
     const ins = insula({
       width: bl.width, depth: bl.depth, seed: bl.seed, storeys: bl.storeys, wealth: blk.wealth, top: insulaTop(bl.seed, blk.wealth, false), groundAt,
-      sides: { left: true, right: true, back: true }, streetDressing: false, detail, maxHeight: MAX_BUILDING_HEIGHT,
+      sides: { left: true, right: true, back: true }, court: { left: true, right: true, back: true }, streetDressing: false, detail, maxHeight: MAX_BUILDING_HEIGHT,
     });
     const bm = new THREE.Matrix4().makeTranslation(c[0], bl.floorY, c[1]).multiply(new THREE.Matrix4().makeRotationY(bl.rotationY));
     b.append(ins.builder, bm);

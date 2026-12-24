@@ -49,11 +49,13 @@ export interface LotMass {
   quad?: Quad;
   /** Walls with the window pattern: front, right, back, left. */
   windows: [boolean, boolean, boolean, boolean];
+  /** Walls nobody can see: against a neighbour at least as high. */
+  hidden?: [boolean, boolean, boolean, boolean];
   floorY: number;
   base: number;
   eave: number;
-  /** 'flat': a roof terrace behind a parapet (arch/fabric/tops.ts). */
-  roof: 'hip' | 'gable' | 'flat';
+  /** 'flat': a roof terrace behind a parapet (arch/fabric/tops.ts); 'wall': a free wall, two faces and a coping. */
+  roof: 'hip' | 'gable' | 'flat' | 'wall';
   wall: MaterialId;
   /** The building's seed for `coat`. */
   seed: number;
@@ -322,6 +324,7 @@ export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
   if (blk.kind === 'garden') return gardenLayout(blk, H);
   const { lots, walls } = planBlockRing(blk.outline as Polygon, blockFillOptions(blk, H));
   const masses: LotMass[] = lots.map((p) => lotMass(p, blk, H));
+  hideParty(lots, masses);
   const back = backLots(blk, lots, walls, H);
   for (const bl of back) masses.push(bl.mass);
   const rng = new Rng(blk.seed ^ 0x7ee5);
@@ -341,6 +344,21 @@ function gardenLayout(blk: PlanBlock, H: HeightFn): BlockLayout {
   return { opts, lots: [], walls, back: [], masses: walls.map((w) => wallMass(w, H, blk.seed)), trees: [], torches: [] };
 }
 
+/** Marks the side walls that stand against a neighbour of the same height or higher, along their whole length. */
+function hideParty(lots: readonly LotPlan[], masses: LotMass[]) {
+  lots.forEach((p, i) => {
+    if (!p.party.left && !p.party.right) return;
+    const q = lotPoly(p), m = masses[i];
+    m.hidden = [false, false, false, false];
+    for (const k of [1, 3]) {
+      if (k === 1 ? !p.party.right : !p.party.left) continue;
+      const a = q[k], b = q[(k + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const ox = ((b[1] - a[1]) / L) * 0.3, oz = (-(b[0] - a[0]) / L) * 0.3;
+      m.hidden[k] = [0.02, 0.35, 0.7, 0.98].every((t) => lots.some((o, j) => j !== i && masses[j].eave >= m.eave - 0.1 && pointInLot([a[0] + (b[0] - a[0]) * t + ox, a[1] + (b[1] - a[1]) * t + oz], o)));
+    }
+  });
+}
+
 /** Far stand-in of a compound wall (a 2.6 m slab with a low ridge for the coping). */
 function wallMass(w: FrontWall, H: HeightFn, seed: number): LotMass {
   const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1];
@@ -349,7 +367,7 @@ function wallMass(w: FrontWall, H: HeightFn, seed: number): LotMass {
   const c: Pt = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
   const obb: OBB = { c, u, v, hu: L / 2, hv: 0.22 };
   const eg = edgeGround(obb, H);
-  return { obb, windows: [false, false, false, false], floorY: eg.max, base: massBase(eg), eave: eg.max + 2.5, roof: 'gable', wall: 'plaster_cream', seed };
+  return { obb, windows: [false, false, false, false], floorY: eg.max, base: massBase(eg), eave: eg.max + 2.5, roof: 'wall', wall: 'plaster_cream', seed };
 }
 
 // ---------------------------------------------------------------- geometry
@@ -416,7 +434,17 @@ export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
   const wall = coat(m.seed, m.wall);
   s.color(m.wall, 1, wall);
   const lens = [2 * a, 2 * b, 2 * a, 2 * b];
+  if (m.roof === 'wall') {
+    for (const k of [0, 2]) {
+      const p = corners[k], q = corners[(k + 1) % 4];
+      s.quad([p[0], m.base, p[2]], [p[0], m.eave, p[2]], [q[0], m.eave, q[2]], [q[0], m.base, q[2]]);
+    }
+    s.color('roof_tile', 1, coat(m.seed, 'roof_tile'));
+    s.quad(P(-a, -b, m.eave), P(-a, b, m.eave), P(a, b, m.eave), P(a, -b, m.eave));
+    return;
+  }
   for (let k = 0; k < 4; k++) {
+    if (m.hidden?.[k]) continue;
     const p = corners[k], q = corners[(k + 1) % 4];
     // Outward faces (front, right, back, left): the normal points away from the centre. Windowed
     // walls carry facade coordinates for the window pattern of the far material.

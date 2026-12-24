@@ -29,6 +29,12 @@ export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number,
     const steep = runMin(H, ...at(s0), ...at(s1), th / 2 + 0.35);
     const panel = (steep.max - steep.min) / Math.max(1, s1 - s0) > 0.3 ? 2 : 3;
     const n = Math.max(1, Math.ceil((s1 - s0) / panel));
+    // (one collider for a run on level ground)
+    const level = steep.max - steep.min < 0.4;
+    if (level && s1 - s0 > 0.05) {
+      const [mx, mz] = at((s0 + s1) / 2);
+      d.at(mx, 0, mz, rot).solid(-(s1 - s0) / 2, steep.min - 0.45, -th / 2, (s1 - s0) / 2, steep.max + hgt, th / 2);
+    }
     for (let k = 0; k < n; k++) {
       const a0 = s0 + ((s1 - s0) * k) / n, a1 = s0 + ((s1 - s0) * (k + 1)) / n;
       if (a1 - a0 < 0.05) continue;
@@ -40,7 +46,7 @@ export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number,
       const f = d.at(mx, 0, mz, rot);
       f.box(mat, 0, (lo + top) / 2, 0, L + 0.02, top - lo, th);
       coping(f, L + 0.06, top, th / 2 + 0.1);
-      f.solid(-L / 2, lo, -th / 2, L / 2, top, th / 2);
+      if (!level) f.solid(-L / 2, lo, -th / 2, L / 2, top, th / 2);
       if (detail) for (const face of [0, 1]) weatherWall(f.at(0, hi, face ? th / 2 : -th / 2, face * Math.PI), {
         x0: -L / 2, x1: L / 2, top: hgt, openings: [], sills: [], courses: [hgt], ground: H, plaster: mat !== 'brick', seed: w.seed + k * 7 + face, wealth: wealth * 0.5,
       });

@@ -165,6 +165,9 @@ export interface BuiltLot {
   matrix: THREE.Matrix4;
 }
 
+/** Share of the shops that stand open: with fronts from wall to wall there are half as many shops again as when a third of every street was yard. */
+const OPEN_SHOPS = 0.42;
+
 /** The floor of a lot: the highest pavement along its front. */
 export function lotFloor(p: LotPlan, g: LotGround): number {
   const { c, u, v, hu, hv } = p.obb;
@@ -202,9 +205,10 @@ export function buildLot(p: LotPlan, g: LotGround, st: LotStyle): BuiltLot {
   const matrix = new THREE.Matrix4().makeTranslation(obb.c[0], floorY, obb.c[1]).multiply(new THREE.Matrix4().makeRotationY(p.rotationY));
   const sides = { left: !p.party.left, right: !p.party.right, back: !p.party.back };
   const sideShops = { left: p.street.left >= 0, right: p.street.right >= 0, back: p.street.back >= 0 };
+  const court = { left: p.street.left < 0, right: p.street.right < 0, back: p.street.back < 0 };
   const lrng = new Rng(p.seed);
   const { wealth, density, dress, detail } = st;
-  const common = { width: p.width, depth: p.depth, seed: p.seed, groundAt, streetAt, terrainAt, sides, streetDressing: dress, detail };
+  const common = { width: p.width, depth: p.depth, seed: p.seed, groundAt, streetAt, terrainAt, sides, court, openShopChance: OPEN_SHOPS, streetDressing: dress, detail };
   let out: BuildingOutput;
   if (p.kind === 'insula') {
     const storeys = Math.min(st.maxStoreys, Math.round(2.6 + density * 2.2 + (1 - wealth) * 1.2 + lrng.range(-0.6, 0.8)));
