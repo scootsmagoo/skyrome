@@ -50,6 +50,15 @@ vi.mock('../src/content/dedication', () => ({
   },
 }));
 
+vi.mock('../src/content/tableau', () => ({
+  Tableau: class {
+    add() {
+      return null;
+    }
+    dispose() {}
+  },
+}));
+
 let warn: ReturnType<typeof vi.spyOn>;
 let errors: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -68,6 +77,8 @@ const Q = 'mq-04-columna';
 const ARROW = 'quest-sagitta-dacica';
 /** The Column's landmark origin in the world (rotation 0), so column-local points are world points plus an offset. */
 const COLUMN_AT = { x: 300, y: 0, z: 300 };
+/** The Capena Gate, unrotated: the city at +z, the road out at -z. */
+const GATE_AT = { x: 304, z: 573 };
 /** The bronze door in the world: column-local (-1.04, -2.55). */
 const DOOR = { x: COLUMN_AT.x - 1.04, y: 0.03, z: COLUMN_AT.z - 2.55 };
 
@@ -91,7 +102,14 @@ function world() {
     },
   };
   game.actors = { get: (id: string) => (actors.has(id) ? { id, position: new Vector3(), teleport: () => {} } : undefined) };
-  game.landmarks = { get: (id: string) => (id === 'column-trajan' ? { position: new Vector3(COLUMN_AT.x, COLUMN_AT.y, COLUMN_AT.z), rotationY: 0 } : undefined) };
+  game.landmarks = {
+    get: (id: string) =>
+      id === 'column-trajan'
+        ? { position: new Vector3(COLUMN_AT.x, COLUMN_AT.y, COLUMN_AT.z), rotationY: 0 }
+        : id === 'porta-capena'
+          ? { position: new Vector3(GATE_AT.x, 0, GATE_AT.z), rotationY: 0 }
+          : undefined,
+  };
   const placed: { id: string; interact(g: unknown): void }[] = [];
   game.interactions = {
     add: (i: { id: string; interact(g: unknown): void }) => {
@@ -245,7 +263,7 @@ function postWorld() {
 /** Gratus's briefing done: the ceremony. */
 function ceremonyWorld() {
   const w = postWorld();
-  talk(w, 'npc-gratus', 'Where do you want me?');
+  talk(w, 'npc-gratus', 'What am I doing here');
   close(w);
   expect(status(w, Q)!.stage).toBe('ceremony');
   return w;
@@ -272,6 +290,52 @@ function archerWorld() {
   return w;
 }
 
+/** Pudens: the hawk, the twenty denarii, the summons. The funeral is next. */
+function toFuneral(w: World, ...hawk: string[]) {
+  talk(w, 'npc-pudens', 'Yes.', 'It was sealed', 'What happens now?', 'A bird?', 'A hawk.', ...(hawk.length ? hawk : ['I didn’t notice']), 'I’ll be there');
+  close(w);
+}
+
+/** The archer spared and taken down, Pudens spoken to: the evening is ahead. */
+function funeralWorld(o: { gemellus?: boolean; hawk?: string } = {}) {
+  const w = archerWorld();
+  yieldTo(w, 'npc-bitus');
+  choice(w, 'npc-bitus', 'spare');
+  w.step(60 * 1.5);
+  pick(w, 'Get up.');
+  close(w);
+  if (o.gemellus) w.rpg.dialogue.flags.set('gemellus-home', true);
+  w.rpg.dialogue.flags.set('festus-room', true);
+  toFuneral(w, ...(o.hawk ? [o.hawk] : []));
+  expect(status(w, Q)!.stage).toBe('funeral');
+  return w;
+}
+
+const gateLocal = (w: World, x: number, z: number) => {
+  (w.game.player!.position as Vector3).set(GATE_AT.x + x, 0, GATE_AT.z + z);
+  w.step(60);
+};
+const use = (w: World, id: string) => w.placed.find((p) => p.id === id)!.interact(w.game);
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+/** Fuscus, the bier, the ox, the wreath, and what Festus said. Ends at the grave. */
+async function throughTheGate(w: World) {
+  setHour(w, 17);
+  gateLocal(w, 0, 10);
+  talk(w, 'npc-marius-fuscus', 'What does it matter?', 'take the corner');
+  close(w);
+  use(w, 'content:mq04-bier');
+  await settle();
+  w.step(60 * 1.2);
+  pick(w, 'Dromo?');
+  pick(w, 'Push the ox');
+  pick(w, 'Stop pushing');
+  pick(w, 'Keep left');
+  pick(w, 'He did.');
+  close(w);
+  await settle();
+}
+
 describe('mq-04-columna: One Hundred Feet', () => {
   it('mq-03 done → mq-04 at dawn: the calendar steps to the anchor, the court is staged, Trajan is held, the night hint', () => {
     const w = world();
@@ -289,7 +353,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
     const apo = w.staged.find((s) => s.id === 'npc-apollodorus')!;
     expect(apo).toMatchObject({ loop: 'talk' });
     expect(apo.x).toBeCloseTo(COLUMN_AT.x - 3.0, 3);
-    expect(lastJournal(w, Q)).toContain('Gratus had told me to be in the Forum of Trajan at first light.');
+    expect(lastJournal(w, Q)).toContain('Gratus wants me in the Forum of Trajan');
   });
 
   it('dawn completes at 06:00 in the Forum, not before', () => {
@@ -305,7 +369,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
 
   it('Gratus’s briefing (postEnd) → ceremony; the optional door question is an objective of the post', () => {
     const w = postWorld();
-    talk(w, 'npc-gratus', 'Where do you want me?');
+    talk(w, 'npc-gratus', 'What am I doing here');
     close(w);
     expect(status(w, Q)).toMatchObject({ running: true, stage: 'ceremony' });
     expect(objective(w, Q, 'post')!.text).toContain('Column');
@@ -332,6 +396,22 @@ describe('mq-04-columna: One Hundred Feet', () => {
     expect(w.staged.some((s) => s.id === 'npc-gratus' && s.loop === 'stand')).toBe(true);
   });
 
+  it('the crowd keeps its small talk to itself from the start of the dedication, and not before', () => {
+    const w = ceremonyWorld();
+    const pop = (w.game as unknown as { population: { hush?(s: number): void } }).population;
+    let hushed = 0;
+    pop.hush = () => void hushed++;
+    w.step(120);
+    expect(hushed).toBe(0);
+    goTo(w, 'column-door');
+    w.step(120);
+    expect(hushed).toBeGreaterThan(2);
+    current().hooks.onShot();
+    hushed = 0;
+    w.step(60);
+    expect(hushed).toBeGreaterThan(0);
+  });
+
   it('the seal: examining it sets the flag, notifies, and tells the dedication', () => {
     const w = ceremonyWorld();
     const notes = record(w.events, ['rpg:notify']);
@@ -341,7 +421,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
     seal!.interact(w.game);
     expect(flag(w, 'mq04-seal-seen')).toBe(true);
     expect(current().seals).toBe(1);
-    expect(notices(notes).some((t) => t.includes('Someone has been inside since dawn.'))).toBe(true);
+    expect(notices(notes).some((t) => t.includes('Somebody has been in since it was sealed.'))).toBe(true);
     expect(objective(w, Q, 'seal')!.done).toBe(true);
   });
 
@@ -396,21 +476,21 @@ describe('mq-04-columna: One Hundred Feet', () => {
     expect(w.spawned.filter((s) => s.opts.id === 'npc-bitus').length).toBe(1);
   });
 
-  it('Bitus spared → aftermath; his talk opens after 1.2 s; “Get up” takes him down in chains', () => {
+  it('Bitus spared → aftermath; his talk opens after 1.2 s; “Get up” takes him down the stair', () => {
     const w = archerWorld();
     const notes = record(w.events, ['rpg:notify']);
     yieldTo(w, 'npc-bitus');
     choice(w, 'npc-bitus', 'spare');
     expect(status(w, Q)!.stage).toBe('aftermath');
     expect(flag(w, 'bitus-fate')).toBe('spared');
-    expect(lastJournal(w, Q)).toContain('I spared him.');
+    expect(lastJournal(w, Q)).toContain('I didn’t kill him.');
     w.step(60 * 1.5);
     expect(w.rpg.dialogue.view?.npcId).toBe('npc-bitus');
     pick(w, 'Who paid you?');
     pick(w, 'Get up.');
     close(w);
     expect(w.despawned).toEqual(['npc-bitus']);
-    expect(notices(notes)).toContain('Pudens’s men came up the stair and took Bitus down in chains.');
+    expect(notices(notes)).toContain('Pudens’ men come up, and take Bitus down the stair.');
     expect(status(w, Q)!.stage).toBe('aftermath');
   });
 
@@ -450,23 +530,72 @@ describe('mq-04-columna: One Hundred Feet', () => {
     expect(objective(w, Q, 'search')!.done).toBe(true);
     expect(lastJournal(w, Q)).toContain('MVCAPOR');
     // Pudens's talk is the killed variant.
-    const v = talk(w, 'npc-pudens');
-    expect(v!.text).toContain('dead Dacian');
+    const v = talk(w, 'npc-pudens', 'Yes.', 'It was sealed');
+    expect(v!.nodeId).toBe('p1s');
+    expect(w.rpg.dialogue.advance()!.text).toContain('now he’s dead');
+    close(w);
   });
 
-  it('Pudens summonsEnd → done: the banner, the rewards, Trajan and the court released', () => {
+  it('Pudens summonsEnd → the funeral: Trajan and the court released, Gratus kept in his bed, nothing before evening', () => {
     const w = archerWorld();
-    const banners = record(w.events, ['ui:banner']);
     yieldTo(w, 'npc-bitus');
     choice(w, 'npc-bitus', 'spare');
     w.step(60 * 1.5);
     pick(w, 'Get up.');
     close(w);
     const before = w.rpg.inventory.denarii;
+    toFuneral(w);
+    expect(status(w, Q)!.stage).toBe('funeral');
+    // Twenty for the hawk.
+    expect(w.rpg.inventory.denarii).toBe(before + 20);
+    expect(flag(w, 'hawk-saw')).toBe('plain');
+    expect(pop(w).crowdBoost).toBeNull();
+    for (const id of ['npc-gratus', 'npc-crito', 'npc-pudens', 'npc-apollodorus']) expect(w.unstaged).toContain(id);
+    expect(w.released).toContain('npc-traianus');
+    expect(w.held).toContain('npc-gratus');
+    expect(w.released).not.toContain('npc-gratus');
+    expect(current().stops).toBeGreaterThanOrEqual(1);
+    w.staged.splice(0);
+    gateLocal(w, 0, 10);
+    expect(w.staged.some((s) => s.id === 'npc-marius-fuscus')).toBe(false);
+    expect(objective(w, Q, 'evening')!.done).toBe(false);
+    setHour(w, 17);
+    w.step(60);
+    expect(w.staged.some((s) => s.id === 'npc-marius-fuscus')).toBe(true);
+    expect(objective(w, Q, 'evening')!.done).toBe(true);
+  });
+
+  it('the funeral, played: the corner, the cart, the wreath, keep left, three men, the bed → done', async () => {
+    const w = funeralWorld();
+    const banners = record(w.events, ['ui:banner']);
+    const before = w.rpg.inventory.denarii;
     const blades = w.rpg.sheet.baseSkillLevel('blades');
     const athletics = w.rpg.sheet.baseSkillLevel('athletics');
-    talk(w, 'npc-pudens', 'What happens now?', 'A hawk over the Column');
+    await throughTheGate(w);
+    for (const id of ['evening', 'bier', 'lift', 'arch']) expect(objective(w, Q, id)!.done, id).toBe(true);
+    expect(w.rpg.quests.state(Q)!.vars.wreathGone).toBe(true);
+    // At the grave, out beyond the gate, and the others are there.
+    expect(w.game.player!.position.z).toBeLessThan(GATE_AT.z - 18);
+    expect(w.staged.filter((s) => s.id === 'npc-dromo').at(-1)!.z).toBeLessThan(GATE_AT.z - 18);
+    talk(w, 'npc-dromo', 'Nine.', 'What hawk?', 'I was there', 'It was a hawk');
     close(w);
+    expect(flag(w, 'mardonius-three')).toBe(true);
+    talk(w, 'npc-helpis', 'No.', 'Festus said there was room', 'Thank you', 'Finish the egg');
+    close(w);
+    expect(flag(w, 'bed-festus')).toBe(true);
+    // It is over when the player walks away, not while they are standing there.
+    w.step(120);
+    expect(status(w, Q)!.stage).toBe('funeral');
+    w.unstaged.splice(0);
+    gateLocal(w, 0, -4);
+    expect(status(w, Q)).toMatchObject({ completed: true, stage: 'done' });
+    // Mardonius is wanted at the camp; the family is still there behind you, until you are out of sight.
+    expect(w.unstaged).toContain('npc-mardonius');
+    expect(w.unstaged).not.toContain('npc-helpis');
+    gateLocal(w, 0, 90);
+    w.step(120);
+    expect(w.unstaged).toContain('npc-helpis');
+    expect(w.released).toContain('npc-gratus');
     expect(status(w, Q)).toMatchObject({ completed: true, stage: 'done' });
     expect(w.rpg.inventory.denarii).toBe(before + 80);
     // One level's worth of XP in each of the reward's skills.
@@ -498,21 +627,68 @@ describe('mq-04-columna: One Hundred Feet', () => {
     expect(current().starts).toBe(1);
   });
 
-  it('the Dacian arrow is given once, at the first talk with Pudens in aftermath, and Crito does not give it again', () => {
+  it('the Dacian arrow is Crito’s to give; a player who never asks him has it put in their hand on the way out', () => {
     const w = archerWorld();
     yieldTo(w, 'npc-bitus');
     choice(w, 'npc-bitus', 'spare');
     w.step(60 * 1.5);
     pick(w, 'Get up.');
     close(w);
-    expect(w.rpg.inventory.count(ARROW)).toBe(0);
     talk(w, 'npc-pudens');
-    close(w);
-    expect(w.rpg.inventory.count(ARROW)).toBe(1);
-    talk(w, 'npc-crito');
+    w.rpg.dialogue.end();
+    expect(w.rpg.inventory.count(ARROW)).toBe(0);
+    talk(w, 'npc-crito', 'in your hand');
     close(w);
     expect(w.rpg.inventory.count(ARROW)).toBe(1);
     expect(flag(w, 'mq04-arrow-given')).toBe(true);
+    toFuneral(w);
+    expect(w.rpg.inventory.count(ARROW)).toBe(1);
+
+    const late = funeralWorld();
+    expect(late.rpg.inventory.count(ARROW)).toBe(1);
+  });
+
+  it('Gemellus came home: he carries a corner, and Dromo, who saw him die, gets under the cart', async () => {
+    const w = funeralWorld({ gemellus: true });
+    setHour(w, 18);
+    gateLocal(w, 0, 10);
+    expect(w.staged.some((s) => s.id === 'npc-gemellus')).toBe(true);
+    talk(w, 'npc-marius-fuscus', 'Stand up straight', 'take the corner');
+    close(w);
+    use(w, 'content:mq04-bier');
+    await settle();
+    w.step(60 * 1.2);
+    expect(pick(w, 'Dromo?')!.nodeId).toBe('gt0');
+    close(w);
+  });
+
+  it('a save made with the bier in the gate comes back to the bier in the gate, still talking', async () => {
+    const w = funeralWorld();
+    setHour(w, 17);
+    gateLocal(w, 0, 10);
+    talk(w, 'npc-marius-fuscus', 'What does it matter?', 'take the corner');
+    close(w);
+    use(w, 'content:mq04-bier');
+    await settle();
+    w.step(60 * 1.2);
+    w.rpg.dialogue.end();
+    const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
+    w.rpg.quests.restore(saved);
+    w.staged.splice(0);
+    w.events.emit('save:loaded', { slot: 'a', meta: {} as never });
+    expect(w.staged.find((s) => s.id === 'npc-marius-fuscus')!.z).toBeLessThan(GATE_AT.z - 5);
+    w.step(60 * 1.2);
+    expect(w.rpg.dialogue.view!.nodeId).toBe('gaMore');
+    close(w);
+  });
+
+  it('what you were paid to see comes back bigger', async () => {
+    for (const [hawk, node] of [['East.', 'fdEast'], ['It had a lamb', 'fdLamb'], ['I didn’t notice', 'fdPlain']] as const) {
+      const w = funeralWorld({ hawk });
+      await throughTheGate(w);
+      expect(talk(w, 'npc-dromo', 'It was dark', 'What hawk?')!.nodeId).toBe(node);
+      close(w);
+    }
   });
 
   it('rob and arrest are spares too: the archer is taken down and the stage moves to aftermath', () => {
@@ -598,7 +774,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
   it('loading an earlier stage drops a dedication still running from before the load', () => {
     const w = postWorld();
     const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
-    talk(w, 'npc-gratus', 'Where do you want me?');
+    talk(w, 'npc-gratus', 'What am I doing here');
     close(w);
     goTo(w, 'column-door');
     const d = ded.made[0];

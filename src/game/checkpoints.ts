@@ -37,6 +37,7 @@ function give(game: Game, id: string) {
 function afterGate(game: Game) {
   game.quests.flags.set('festus-dead', true);
   game.quests.flags.set('promised-festus', true);
+  for (const f of ['festus-room', 'festus-paid', 'festus-family-known']) game.quests.flags.set(f, true);
   give(game, TABLET);
   scriptedDeath(game, 'npc-festus', 'npc-mus');
   game.quests.setStage(MQ01, 'done');
@@ -55,6 +56,7 @@ function afterDelivery(game: Game) {
   game.quests.flags.set('mus-fate', 'fled');
   game.player?.inventory?.remove(TABLET, 1);
   give(game, 'quest-tessera-peregrina');
+  give(game, 'quest-chirographum-gratti');
   game.quests.setStage(MQ02, 'done');
 }
 
@@ -75,6 +77,9 @@ function afterColumn(game: Game) {
   game.quests.flags.set('columna-open', true);
   game.quests.flags.set('bitus-fate', 'spared');
   game.quests.flags.set('mq04-bitus-target', true);
+  game.quests.flags.set('hawk-saw', 'plain');
+  game.quests.flags.set('mardonius-three', true);
+  game.quests.flags.set('bed-festus', true);
   give(game, 'quest-tessera-mucaporis');
   give(game, 'quest-sagitta-dacica');
   // What Mus's chest gave in chapter 2 (the checkpoints skip it): the board pins them.
@@ -120,7 +125,7 @@ export const CHECKPOINTS: Checkpoint[] = [
   },
   {
     id: 'mouse',
-    label: 'The Mouse: the burned taberna off the Vicus Tuscus, and Festus’ satchel',
+    label: 'The Mouse: the burned shop off the Vicus Tuscus, and your bag',
     at: 'temple-castor-pollux',
     hour: 11,
     place: 'taberna-collapsa',

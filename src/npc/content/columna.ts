@@ -35,7 +35,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4', trim: '#9E3B2E' }, { kind: 'sagum', color: '#9E3B2E' }],
       footwear: 'caligae',
     },
-    barks: ['Everyone in Rome is someone’s informer. The trick is to be mine.', 'Sit. Eat a fig. Then lie to me, if you still want to.', 'The emperor leaves in the autumn. Until then, nobody sleeps.'],
+    barks: ['Would you like a fig?', 'No, don’t get up.', 'Is that door shut?'],
     tags: ['frumentarius', 'official', 'dignitas:civis'],
   },
   {
@@ -53,7 +53,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#8e8a80', sleeves: 'long' }, { kind: 'braccae', color: '#5e5040' }, { kind: 'paenula', color: '#7a6248' }],
       footwear: 'soleae', weapon: 'bow',
     },
-    barks: ['Count the steps, Roman. I did.', 'Look down. That is my country on your stone.', 'Dacians kneel once. I have used mine.'],
+    barks: ['Go down.', 'No nearer.', 'I don’t know you. Go down.'],
     tags: ['dacian', 'archer', 'captive'],
   },
   {
@@ -73,7 +73,7 @@ const npcs: NpcDef[] = [
     },
     // His overheard line from CONTENT §2.B ("Lay him flat...") is said once by the quest's `say`
     // when he reaches Gratus (mq-04 §3.8), so it is not among his barks.
-    barks: ['Boil the linen. Then boil it again.', 'Hippocrates would have hated Rome. Too many stairs.'],
+    barks: ['Boil that. Now boil it again.', 'Who gave him wine?', 'Don’t touch it. That’s why it’s like that.'],
     tags: ['fixed-star', 'greek', 'physician'],
   },
 ];

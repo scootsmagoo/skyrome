@@ -15,27 +15,27 @@
 import { AS } from '../../../rpg/money';
 import { defineLife } from '../../types';
 
-/** Three lines of a nativity: the body, the purse, the warning. One of each, drawn by the day. */
+/** Three lines of a nativity: the body, the purse, the warning, each one something he is not saying. One of each, drawn by the day. */
 const BODY = [
-  'Mars sits kindly in your third house: you will be stubborn, and for once it will be useful.',
-  'The Moon crosses your sixth house: expect tired feet, a good dinner, and a quarrel before it.',
-  'Jupiter looks on your second house: you will be forgiven something you have not yet done.',
-  'Venus rises behind you: you will be liked, which is not the same as being trusted.',
-  'Mercury is quick in your fifth house: a letter, a message, a word said too soon.',
+  'I’m not saying anything about your feet, only that Mars is in them.',
+  'There are people who would say that you’ll have a good dinner, and not care for whoever is next to you.',
+  'It may be that you’ll be forgiven something, and I’d rather not know what.',
+  'There’s a journey, though I don’t say how far, and it could be the stairs.',
+  'Somebody may be thinking about you, in Mercury’s house, so it could be about money.',
 ];
 const PURSE = [
-  'Saturn watches your money. Count it twice, spend it once.',
-  'A coin comes to you from a friend, and a debt from a cousin. They balance, roughly.',
-  'The stars favour a bargain today. They do not say which of you gets it.',
-  'Your purse is lighter by evening, and the weight goes into a good cause or a bad cup.',
-  'A small gain at the market, a small loss at the door. Net: nothing, with feeling.',
+  'I’d count my money tonight, if I were you, which I’m not.',
+  'A friend might wish to borrow something, and it might be the big pan.',
+  'There is a bargain in it for somebody today, and it doesn’t say who.',
+  'You could be an as short by this evening, as could anybody.',
+  'You may find something that you’d lost, and I don’t promise that it’ll work.',
 ];
 const WARNING = [
-  'Beware a man with a fine toga and a poor memory.',
-  'Do not lend fire to a neighbour on the ghost nights.',
-  'Beware the third door on the left, and the second cup on the right.',
-  'Watch the water. Not the river: the cup. Someone has been generous.',
-  'Beware of a stranger who knows your name. He has read it somewhere.',
+  'I make no remark about a tall man. He might be only tallish.',
+  'I’d not lend anybody a light on the ghost nights, but that’s not the stars, that’s my mother.',
+  'I’d avoid the third door. It doesn’t say of what.',
+  'One might look in the cup before drinking from it, as one always might.',
+  'If a stranger should know your name, you could ask who told him.',
 ];
 
 export default defineLife({
@@ -51,7 +51,7 @@ export default defineLife({
           text: 'About the lost dog, Hilara…',
           gate: { questDone: 'mq-01-madida-capena', questNotStarted: 'misc-hilara' },
           effects: [{ kind: 'startQuest', quest: 'misc-hilara' }],
-          result: 'Twenty sesterces. The aedile’s man will pay it himself: he is half out of his mind. She’s a big bitch, she has a bronze bulla, and she hasn’t answered to her name since the day she ran. Ask at the Circus, they keep dogs and lose them.',
+          result: 'It’s twenty sesterces, from the aedile’s man, he’s not been into work since, and she’s a big dog with a bronze tag, and ask round the Circus, because somebody there’ll have been feeding her!',
         },
         {
           id: 'haircut',
@@ -59,7 +59,7 @@ export default defineLife({
           price: 2 * AS,
           gate: { notFlag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['(Snip, snip, a comb through the curls, and the mirror held up at the end.) There. A new man, or at least a tidier one. And while I work, they say:', '(He sets the shears down with a flourish.) Now you look like someone who has been to the Forum on purpose. And I heard, this very morning:'],
+          result: ['There, I evened it up, and then I had to even up the other side, and it’s very cool, isn’t it, and the last man was telling me, listen to this:', 'Don’t feel behind your ear for a bit, it’s nothing, it’s only where it was, and did you hear this one?'],
         },
         {
           id: 'shave',
@@ -67,7 +67,7 @@ export default defineLife({
           price: AS,
           gate: { notFlag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['(A hot cloth, a quick razor, a pass of alum for the nicks.) There. Smooth as a magistrate’s promise. And listen:', '(He wipes the razor on his apron.) Hold still. There. Not a drop of blood, for once. And this I heard from the last chair:'],
+          result: ['That’s only the alum, it’s meant to sting, and the man before you, no, press, he told me this:', 'There, press on that, no, harder, and they’re all saying it this morning, everybody who’s been in:'],
         },
         {
           id: 'haircut-free',
@@ -75,7 +75,7 @@ export default defineLife({
           daily: true,
           gate: { flag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['(He will not hear of payment.) After what you did for the aedile’s man and his hound? Sit, sit. Not an as. And while I trim:', '(Snip, snip.) For the man who found Hilara, the best chair in the Basilica. And listen to this:'],
+          result: ['Put your money away! He cried on my floor when he got that dog back, and the dog sat on him, and now listen to this:', 'Not an as, I wouldn’t hear of it, I’ll do the back twice, and did you hear?'],
         },
         {
           id: 'shave-free',
@@ -83,7 +83,7 @@ export default defineLife({
           daily: true,
           gate: { flag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['(The razor flashes.) For the finder of Hilara, a shave for nothing. Mind you don’t laugh. And:', '(A hot cloth, a steady hand.) On the house, always, for you. Here is something for the road:'],
+          result: ['For you, the new razor, keep still, I’m not used to it, and they were saying:', 'No, no, on the house, tip your head, further, further, and this is what I heard:'],
         },
       ],
     },
@@ -95,7 +95,7 @@ export default defineLife({
           text: 'Wash my clothes',
           price: 3 * AS,
           effects: [{ kind: 'clean', to: 'normal' }],
-          result: ['(He takes the tunic, dunks it, treads it in the vat, hangs it in the sun, and hands you a damp but remarkably clean one.) Urine and fuller’s earth, then the treading, then the sun. You’ll smell like a senator. A clean one.', 'There. Smells like rain on a good day. Wring it out before you put it on.'],
+          result: ['Done. Still wet. Walk about in it.', 'Done. Couldn’t shift the one on the back. Wear a cloak.'],
         },
       ],
     },
@@ -107,7 +107,7 @@ export default defineLife({
           id: 'mend',
           text: 'Mend my arms',
           effects: [{ kind: 'repair' }],
-          result: ['(He runs a thumb along each edge and sucks his teeth.) Repairs while you wait. Waiting is extra, but I’ll waive it for you. This is what it costs:', '(A whetstone, a few taps of the hammer.) Good as new, or near enough. The bill:'],
+          result: ['What have you been hitting with it? No, don’t tell me, don’t tell me! Give it here! Lovely thing, lovely thing:', 'There! You’d hardly know! I could do you a new one, mind, I’ve one just like it, only better:'],
         },
       ],
     },
@@ -120,7 +120,7 @@ export default defineLife({
           price: 1,
           daily: true,
           effects: [{ kind: 'omen' }, { kind: 'skillXp', skill: 'religio', amount: 10 }],
-          result: ['(He bends over the liver on his board, tilting it to the light with the air of a man at his prayers.)', '(He squints at the liver, turns it, turns it back.) The gods do not shout, but they do write.'],
+          result: ['Hold the lamp! Lower! Shoo! It is written:', 'There is a piece gone since this morning! It was a gull, and it will be sorry! What remains says:'],
         },
       ],
     },
@@ -135,7 +135,7 @@ export default defineLife({
           effects: [{ kind: 'skillXp', skill: 'religio', amount: 5 }],
           result: (game) => {
             const d = game.time.dayIndex;
-            return `(He spins the bronze sphere and mutters over a table of numbers.) ${BODY[d % BODY.length]} ${PURSE[(d * 3 + 1) % PURSE.length]} ${WARNING[(d * 7 + 2) % WARNING.length]} (He pockets your coin with a flourish.) Confidence is half the horoscope.`;
+            return `${BODY[d % BODY.length]} ${PURSE[(d * 3 + 1) % PURSE.length]} ${WARNING[(d * 7 + 2) % WARNING.length]} And if anybody asks you, we talked about the weather.`;
           },
         },
       ],

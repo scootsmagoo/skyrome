@@ -33,20 +33,20 @@ export const fabae: VignetteDef = {
   *run(ctx, plan) {
     const pater = recruit(ctx, plan.x, plan.z, 30, (n) => n.role?.id === 'citizen' || n.role?.id === 'elder', 'elder');
     if (!pater) return;
-    pater.name = 'Paterfamilias';
+    pater.name = 'Householder';
     yield* walk(ctx, pater, plan.x, plan.z, 0.9, 25);
     // He faces away from his door and never looks back.
     stand(pater, 'pray', plan.face);
-    ctx.say(pater, 'Haec ego mitto; his redimo meque meosque fabis. — These I cast; with these beans I redeem me and mine.');
+    ctx.say(pater, 'These I send. With these beans I buy back me and mine.');
     yield 4;
     for (let i = 0; i < 3; i++) {
       pater.humanoid.play('throw');
       yield 1.6;
     }
-    ctx.say(pater, 'Nine times, and not one look behind me. Not one.');
+    ctx.say(pater, '…Eight. Nine. I’m not looking.');
     yield 3;
     ctx.sfx('clash.metal', pater.position);
-    ctx.say(pater, 'Manes exite paterni! — Shades of my fathers, go out!');
+    ctx.say(pater, 'Ghosts of my fathers, go out!');
     yield 3;
     stand(pater, 'stand', plan.face);
     yield 2;

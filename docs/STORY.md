@@ -3,8 +3,8 @@
 This is the story as the player meets it. `docs/GDD.md` §10 is the design of the whole main quest, and `docs/CONTENT.md` §3 has the quest specs. Where this file and those two disagree, this file wins: it was written after a playtest found the opening murky ("why was I attacked? why am I fighting gladiators?").
 
 ## The rules this story keeps
-1. **Every scene answers three questions.** Who wants something, why, and what the player should do next. Each character says it in plain words.
-2. **Nothing happens at random in the opening.** The first fight is set up beforehand: Festus says he is being followed. The killer is seen, and he runs with something. Street muggers stay off the streets until Act I's opening night is over.
+1. **Every scene has somebody who wants something.** The player can always tell what to do next from the marker, the tracker and the journal, so the characters don't have to say it. How people talk, and what is banned: `docs/design/story-edit-2026-12.md`, section 5. (The old rule, "each character says it in plain words", is what made everyone explain the plot. Chapters 1 to 4, Chreste and Capito follow the new one.)
+2. **Nothing happens at random in the opening.** The first fight is set up beforehand: Festus mentions two riders and won't say why he wants company. The killer is seen, and he runs with something. Street muggers stay off the streets until Act I's opening night is over.
 3. **One thread at a time.** The main quest never needs a side quest to go on. Side quests show up as offers and never take over the tracker.
 4. **The next step is always on screen.**
    - The objective tracker and the gold marker point at the next step, and the marker rides on the person if it's a person.
@@ -26,89 +26,92 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 
 *How to reach it:* the plain game link now starts in the Forum at 10:00 with the opening skipped; this chapter plays from `?story=1` (or a new game from the title menu, `?menu=1`).
 
-1. **The cart.** The player rides in on the last night wine-cart. The courier Festus shares the cart and opens the conversation by himself. He says:
-   - he carries a sealed dispatch for his centurion;
-   - two riders have kept pace with the cart since Bovillae, never passing and never falling back;
-   - he'd like company through the gate: "Two are harder to knife than one. There's a denarius in it."
+1. **The cart.** The player has come up the Appian Way overnight on a wine cart and stands beside it, outside the gate. The other passenger, Festus, starts talking by himself. He says his horse went lame (it didn't: he left it in a field so as not to look like a courier). The two of them have the same bag, and while the player slept he changed them over, so that a thief would take the wrong one; asked about it, he won't let the player look. The player's own bag holds a sock with nine denarii in it and a **shopping list** from Rufa, who keeps the inn at Aricia: *"Nails, forty, long ones. Blue thread. Something for my husband's foot. Ask what happened to the pig. Do not trust the man with the fish. The money is in the sock."* If asked, he admits to a letter for his centurion, to two riders behind them at Bovillae, and to a family in the Velabrum. He offers a denarius for company as far as his street, pays it first (the player can haggle for a second, which he then owes), and mentions a room over his father's shop.
 
    **Objective:** Walk through the Capena Gate with Festus. He walks beside the player.
-2. **The ambush.** Under the dripping arch three men step out. A hooded man with a curved blade knifes Festus and runs off up the Circus valley with his satchel. The other two turn on the player ("Get the tablet! It's not in the bag!"). The tutorial hints for fighting play here.
+2. **The ambush.** Three men are already waiting under the arch. One in a hood stabs Festus and runs off up the Circus valley with the player's bag. The player can try to hide under the cart, where Dromo already is. The other two turn on the player ("He said look in the belt!"). The tutorial hints for fighting play here.
    **Objective:** Fight off the attackers.
-3. **Festus dying.** He presses the sealed tablet into the player's hand.
-   - "They knew my road and my hour. Only the camp knew that. Don't take it to the camp."
-   - "Take it to Gratus, my centurion. He keeps an office in the strongrooms under the Temple of Castor, in the Forum. Only Gratus."
-   - "The one with the curved blade took my satchel. Up from under, like a gladiator."
-   - "Tell my mother. The Marii, lamp-makers, in the Velabrum."
+3. **Festus dying.** If the player is within a few steps of him the view turns to him and he speaks; from further off the marker leads back to him.
+   - The tablet is in his belt. It goes to Gratus, his centurion, in the strongrooms under the Temple of Castor, and not to the camp: only the camp knew his road.
+   - The player can ask who they were (a hood, a bent knife). Unless told not to talk, he owns up about the bags and the horse.
+   - He asks them to go and see his mother and say it was quick. The player can promise, refuse, or try to fetch help.
+   - The player can leave a coin for the ferryman: his own denarius, an as, or nothing. His father asks about it in Chapter 3.
 
-   **Objectives:** Hear Festus's last words. Optional: ask the carter Dromo what he saw (the hooded man walked like a fighter and ran toward the Circus).
+   **Objectives:** Go to Festus. Optional: ask the carter Dromo what he saw. He is a slave, a slave's evidence is taken under torture, and he denies it until he is paid or promised silence (the hooded man ran on his toes, like a fighter, toward the Circus).
 4. **Chapter complete.** Chapter 2 begins at once.
 
 ## Chapter 2: The Sealed Tablet (`mq-02-tabella`)
 *The Forum, the Ludus Magnus and the Vicus Tuscus. 11 May, from dawn to dusk.*
 
-1. **The road.** Take the tablet to Gratus. The marker leads up the Circus valley, through the Velabrum and the Vicus Tuscus, to the Temple of Castor in the Forum. *Optional:* search Festus's body (his purse and an unsent letter home).
-2. **The keeper.** The temple is shut for the Lemuria, but the strongrooms in its podium are not. Their keeper, **Chrysippus**, doesn't give out his clients' names. Showing him Festus's seal (a horseman with a spear: the couriers' mark) sends him running for Gratus. A bribe or a good word works too.
-3. **Gratus** (centurion of the frumentarii) hears how Festus died and lays it out:
-   - "Festus's road and hour were known only in our camp. Someone there sold him."
-   - "If I'm seen taking that tablet in the Forum in daylight, whoever paid for Festus knows it reached me. Keep it on you, and bring it after sunset, when the Forum's empty."
-   - "Meanwhile, the man who did it. A curved blade, up from under: that's how a thraex finishes a man on his knees. Gladiators. Go to the Ludus Magnus by the Amphitheatre and ask for Glaucus, their chief trainer. He knows every man who ever held a sica in Rome. Get me a name."
-   - Why the player? "Because nobody knows your face. And because Festus chose you."
-4. **Glaucus** at the Ludus names the killer outright. Dizas, called **the Mouse**, was a thraex of the school until Glaucus threw him out last winter for stealing from the infirmary. He runs knife-men out of a burned-out taberna off the Vicus Tuscus.
+*The old and new words side by side: `docs/design/story-chapter2-2026-12.md`.*
+
+1. **The road.** The bag on the player's shoulder is Festus's: a shirt, an unsent letter home and a jar of Falernian for his mother. The marker leads up the Circus valley, through the Velabrum and the Vicus Tuscus, to the Temple of Castor in the Forum. *Optional:* search Festus's body (his purse and a dagger).
+2. **The keeper.** The temple is shut for the Lemuria, but the strongrooms in its podium are not. Their keeper, **Chrysippus**, may not say who has a box there, though Gratus is standing behind him. Festus's seal gets the player through. So does a good word, a failed one, a "bribe" (he takes it as six months' rent), or renting a box and putting in a cheese, or nothing (flag `locker`).
+3. **Gratus** (centurion of the frumentarii) thinks nobody knows he is there; Philetus, who keeps the temple, says good morning to him. He asks about the tablet first and Festus last: he told Festus to come in at night.
+   - Only the camp knew the road Festus would be on.
+   - He won't take the tablet by daylight. The player is to bring it after sunset.
+   - A stroke like that is a gladiator's. Glaucus, at the Ludus Magnus, will know whose.
+   - Told about the shopping list, he writes it down.
+4. **Glaucus** minds less about the murder than about the killer's elbow. In drill hours he has Pullus show it on the player: a practice bout with a lent wooden sword, which nobody has to win. The elbow gives him the name: Dizas, **the Mouse**, put out of the school for stealing a cloak from the sick-room with a man under it. He's in the burned shop off the Vicus Tuscus.
 
    Glaucus also offers the player a place on his sand as a paid guest. That is the side quest *The Oath* (`lud-01-sacramentum`): optional, and it does not take over the tracker.
-5. **The Mouse.** In the burned taberna, Mus has Festus's satchel. The player can:
-   - fight him and his two knife-men (he yields at the end);
-   - frighten him into handing it over;
-   - talk him into naming who paid: "a man with Syrian silver, at the Pepper Warehouses".
+5. **The Mouse** has the player's bag, two men in the cellar who want their wages, and no list: he has sold it. A player who stands still in the burned shop hears the three of them argue about what the list means (forty nails are forty men; the husband's foot is "at the foot of something"). Then the player can:
+   - pay for the bag (offered less, he asks for more; offered thirty, he adds the stolen cloak);
+   - tell him it was the wrong bag, if they listened;
+   - tell him what Glaucus says about his elbow;
+   - frighten him, or fight him and his two men (he yields at the end);
+   - pick the lock of his box without a word.
 
-   The satchel holds an outer tablet with the address scraped off, and a **Parthian silver drachm**: Parthian money in a Roman killer's purse.
-6. **Dusk.** At the strongrooms by lamplight Gratus breaks the seal. The message is in Festus's private cipher, and only his twin, Gemellus, can read it. Gemellus has been missing since the Ides of April.
-   - Gratus: "Tonight is the Lemuria, the night the dead walk. His family will be up at midnight for the rite. Go to them. You promised him you'd tell his mother. And find me the brother."
-   - He gives the player his token (it admits them to the Castra Peregrina later) and money for Festus's family.
+   Alive and asked, he says who bought the list: a man with rings on who smelled of pepper, who **went white and asked who else knew about the pig**. And he says that Festus could have let go of the bag, and wouldn't.
+
+   In the box are the bag, a tablet with the address scraped off, and a **Parthian silver drachm**.
+6. **Dusk.** At the strongrooms by lamplight Gratus breaks the seal. The message is in a code that only Festus's twin, Gemellus, can read, and Gemellus has been missing since the Ides of April.
+   - He keeps the coin, and the player's bag as evidence, and gives a receipt for one bag and one sock.
+   - Told about the pig, he writes that down too. (It is on Pudens's board in Chapter 5.)
+   - Nobody has told the family yet. He gives the player 25 denarii for them ("Say it's from the camp") and his token, which admits them to the Castra Peregrina later.
 
 ## Chapter 3: Beans for the Dead (`mq-03-lemuria`)
 *The Velabrum, the night of 11 May.*
 
-1. **The Marii's house.** **Helpis**, Festus's mother, opens the door before the player knocks; she reads it in their face. **Fuscus**, his father, a veteran of the Flavian wars who now makes lamps, says nothing.
-   - Helpis on Gemellus: gone since April.
-   - Helpis on the cipher: the boys' game, "letters moved along so their father couldn't read their notes".
-   - "Stay for the rite at midnight, and keep silent whatever you see."
-2. **The rite** (Ovid, *Fasti* 5.429–44). At midnight Fuscus walks barefoot, washes his hands, and throws black beans behind him nine times without looking back: "These I send; with these beans I redeem me and mine." He clashes bronze and cries for the ghosts of his fathers to go out. In the dark, a figure in Festus's brown cloak crosses the end of the street and is gone.
+1. **The Marii's house.** By day on the 11th **Helpis**, Festus's mother, will not hear the news and says to come back later. That night she still puts it off, and then asks whether he had eaten and whether it was quick.
+   - The player can give her the unsent letter (she can't read, so they read it to her), the jar of wine, and the 25 denarii from Gratus.
+   - On Gemellus: gone since the Ides of April. On the cipher: the boys' game, letters shifted along so that she couldn't read their notes.
+   - She won't talk about where he might be until the beans are done at midnight.
+   - **Fuscus**, his father, a veteran who makes lamps, asks about Festus's boots, the coin in his mouth and his pay. He pays the denarius Festus still owed, if the player haggled, and hears that he wouldn't let go of the bag. What he does depends on Chapter 1 and on whether the player searched the body; the player can lie.
+2. **The rite** (Ovid, *Fasti* 5.429–44). At midnight Fuscus, barefoot, washes his hands and throws black beans behind him without looking round: "With these beans I buy back me and mine." Helpis gives the player the bronze pot to bang. The street complains. At the third bang (or if Helpis has to do it herself) a man in a brown cloak is at the end of the street, and runs.
 3. **Clues** (two of three are enough):
-   - the beans picked up one by one from the doorstep;
-   - Festus's old brown cloak missing from its peg;
-   - ink on the doorpost at a man's shoulder height. Helpis: "Gemellus always had ink on his hands. He copies books for Tryphon, by the statue of Vertumnus. He has a key to the back room."
-4. **Gemellus** is in Tryphon's back room, wearing his brother's cloak. He's frightened and suspicious. With truth, persuasion or a threat he gives up the key: "Four. Every letter four along. We did it as boys."
+   - the beans gone from the step;
+   - two named pegs by the door, and nothing on Festus's;
+   - ink on the doorpost at shoulder height.
+
+   Helpis knows it was Gemellus and says so; Fuscus believes it was Festus, and the player can tell him or not. She sends the player to Tryphon's, by the statue of Vertumnus.
+4. **Gemellus** is in Tryphon's back room with a page to finish. He gives the key away at once: it was a game, "you move every letter four along". Then he writes the message out, **without having been shown it**: Festus had sent him the same one two days before, and asked him to come to the gate. He told nobody. He set out, and turned back because of a man behind him, who was a baker. The player can catch him in it, or be told at the door.
+   - In April he was given a letter to copy "from Caesar, only it wasn't", with the wrong name in it. Asked whether he copied it, he doesn't answer (Chapter 6 does).
+   - What the player says about his mother decides whether he comes home, and so whether he carries his brother in Chapter 4 (`gemellus-home`).
 5. **The message**, decoded:
    - IN DEDICATIONE ARCVS IN LOCO ALTO: "At the dedication, a bow on the high place."
    - EX ORIENTE PECVNIA PER HORREA PIPERATARIA: "Money from the East, through the Pepper Warehouses."
    - MONE GRATVM: "Warn Gratus."
 
    The player warns Gratus at the strongrooms.
-6. **End of chapter 3.**
-   - Gratus: "A bow on the high place. Tomorrow Caesar stands at the foot of his Column, and the high place is the Column itself. I'll have men on every roof. Be in the Forum of Trajan at dawn."
-   - The journal closes the chapter. Chapter 4 begins at once.
+6. **End of chapter 3.** Gratus reads "Warn Gratus" as an address, and misses that it is about him. They work out the high place together: Caesar will stand at the foot of the Column, and it is a hundred feet high. He has been buying pepper for a month to ask questions in the Pepper Warehouses. Chapter 4 begins at once.
 
 ## Chapter 4: One Hundred Feet (`mq-04-columna`)
 *Forum of Trajan, 12 May AD 113, from first light.*
 
 1. **Dawn.** The Forum is fuller than it was, and Trajan's daily walk is held. The Column's bronze door is sealed with lead.
    - **Objective:** **Be in the Forum of Trajan at first light.** Before 05:30 the journal says to wait (T) until then.
-2. **Gratus's briefing.** Gratus stands in the Column court by the altar. He has moved his men onto the library roofs and into the gallery, and he has put the praetorians thirty paces deep round Caesar.
-   - **Objective:** **Speak to Gratus in the Column court.**
-   - Gratus: "Men on both library roofs and in the gallery." Apollodorus had the Column's door sealed with lead at first light, "after his men swept the stair." Nobody is up there but the statue.
-   - Gratus on who else knows: "Pudens: he's my chief." Pudens had told him, "Then let them shoot, and we'll see who hands them the bow."
-   - If the player asks what happens if the bow isn't on the Column: "Then I'm a fool on the wrong roof. The message said a high place. Look up. There's nothing higher in Rome today."
-   - Gratus gives the post: "Stand at the Column's door. Nobody goes in or out. … If anything feels wrong, shout, and don't wait for my leave."
+2. **Gratus's briefing.** Similis, who has the guard, has sent Gratus's men home, and thinks he hasn't slept. Gratus got the player in by saying that he had somebody to see to the door.
+   - **Objective:** **Speak to Gratus in the Column court.** He walks the player to the door and stands them in front of it: nobody goes in, and nobody comes out.
    - **Optional:** ask Apollodorus, the builder, about the door. He says the scaffold gang, Dacian captives, was in the stair before dawn taking down the last hoist ropes, and that his foreman sealed the door behind them. He assumes they all came out.
 3. **The ceremony.**
    - **Objective:** **Take your post at the Column's door.** The ceremony starts when the player is at the door between 06:00 and 18:00. Earlier, Gratus says Caesar comes "at the second hour", and the journal says to wait.
-   - Caesar's party comes out onto the back steps of the Basilica Ulpia. Horns sound. The herald calls "Favete linguis!" ("Keep holy silence!") and reads the dedication from the pedestal. Trajan pours the libation at the altar.
-   - **Optional:** look at the seal on the door. The lead has been cut and pressed back together to look whole. Someone has been inside since dawn. Gratus sees the player looking and starts over. The arrow follows four seconds later. If the player never looks, Gratus walks over at about the time of the herald and the arrow comes when he is halfway there.
+   - Caesar's party comes out onto the back steps of the Basilica Ulpia. The herald reads the dedication, which goes on, and Plotina asks whether there is much more of it. Trajan pours the wine at the altar.
+   - **Optional:** look at the seal on the door. The lead has been cut and pressed back together to look whole. While they are reading, Gratus only shakes his head. At 42 s, when the reading is over, he starts over, and the arrow follows four seconds later. If the player never looks, something scrapes inside the Column at 47 s, Gratus asks if they heard it, and the arrow comes when he is half-way there. Nobody is funny from that noise until the player is down again.
 4. **The arrow.**
    - A figure stands up on the Column's platform: Bitus, small and high, with a bow. The arrow strikes Gratus in the shoulder and he falls.
    - The court panics. A woman screams, the praetorians hurry Caesar back into the basilica, and the crowd scatters. Crito, Caesar's physician, kneels by Gratus.
-   - Gratus, from the ground: "On top. He's on the top. The seal… Go! Alive if you can. I want the hand that paid him."
+   - Gratus, from the ground: "On top. He's on the top. …Go on. I want him able to talk."
    - The Column's door opens.
 5. **The stair.**
    - **Objective:** **Climb the Column: stop the archer.** The player goes in through the door into a vestibule and a small chamber under the court, then up 185 steps of spiral stair lit by slit windows.
@@ -118,19 +121,19 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 6. **The archer.** The platform is a marble slab round the drum that carries Caesar's gilded statue, about a hundred feet over the Forum.
    - Bitus starts on the far side of the drum, shoots up to six arrows (a shield blocks them), then fights with a sica. He yields at a quarter of his health.
    - **Objective:** **Stop the archer.**
-   - Bitus, when asked: "Mucapor gave me the bow." The silver came from "a man with Syrian rings who smelled of pepper". Bitus, son of Dida, a captive from the hills above Sarmizegetusa, carried stone for this forum for six years. His target was "the centurion in the grey cloak, the one going about asking questions at the pepper house. Caesar, they said, is for later."
-   - Bitus on why: "Your stone says we lost. I wanted it to say one more thing."
+   - Bitus has carried stone for the Column for six years, and his own house is carved on it. Mucapor, at the Dacian school, gave him the bow; the silver came from a man with rings who smells of pepper. He was not sent for Caesar ("Caesar is later. They said.") but for "the grey one, who goes round and asks about pepper".
    - When he yields, the player chooses. **Spare** (or rob or arrest) and Bitus talks, then Pudens's men come up the stair and take him down. **Kill** and the body is searched: **optional objective "Search the archer"**.
    - Either way the bone token scratched with MVCAPOR goes to the player: Bitus gives it up when asked who paid, or it is on his body.
 7. **Aftermath.**
-   - **Objective:** **Go down to Gratus.** Crito, by Gratus, says the arrow missed the great vessel by a finger: "He'll live, if he lies still, which he won't." Crito gives the player the Dacian arrow that came out of Gratus.
-   - **Objective:** **Speak to Pudens.** Pudens, chief of the couriers, is beside Gratus and Crito. He says: "Titus Aufidius Pudens. I keep the couriers, and the couriers keep the secrets." He reacts to Bitus's fate ("A live one talks" or, for a dead archer, "Dead men are poor company and worse witnesses"). He says Gratus will live, then gives the official story: "There was no arrow." A centurion was taken ill in the sun, and a hawk was seen over the Column. The player is to say it back.
-   - Pudens summons the player: "Come to the Castra Peregrina tomorrow, on the Caelian. Show the guard Gratus's token." He gives the player a ring that opens doors.
-   - **Rewards:** 80 denarii and skill XP in blades and athletics (the quest), and the couriers' ring and the Dacian arrow (given in conversation by Pudens and Crito).
-8. **Done.**
-   - Banner: "Act I continues" / **The Board**: "Pudens waits at the Castra Peregrina, on the Caelian, on 13 May." Chapter 5 begins at once.
-   - The calendar runs on to 13 May at the next midnight.
-   - Folk in the city carry a rumour about the omen at the Column.
+   - **Objective:** **Go down to Gratus.** Crito has been told to write that he was taken ill in the sun. The arrow in his hand is nothing, and the player had better have it. Gratus, told that he was the target, says he only ever talked about pepper at the camp.
+   - **Objective:** **Speak to Pudens**, who keeps the couriers, and is eating figs. He asks the player what they saw, and waits until it is a hawk; which way it was going is the player's to say (`hawk-saw`), and the city repeats it. He gives them twenty denarii and doesn't say what for, and a ring that gets them in to most places. Asked whether he knew what road Festus was on, he looks in the bag of figs.
+8. **The funeral** (stage `funeral`; the Capena Gate, from 17:00 on 12 May).
+   - **By the gate.** Fuscus measures the player with his stick: they are the back corner, on the left, and it is to go level. He cut the stone himself. It says FESTV. **Mardonius**, a man from the camp, has another corner, and is good company.
+   - **Under the arch.** Dromo's cart is coming in, and oxen don't go back. The ox eats the wreath. The player remembers what Festus said here: keep left under the arch, it leaks. It was his father who told him.
+   - **By the road.** Dromo has told everybody there were nine men. Mardonius says, "Three, I heard. But they were big", and everybody laughs. (Only the killers' side knows it was three. Nobody points it out before Chapter 7: `mardonius-three`.) The flute-player has heard about the hawk.
+   - Helpis gives the player an egg, and Festus's bed (`bed-festus`). Gemellus is there to argue about the letters, or he stands by the next tomb and she leaves him an egg on the wall.
+   - **Rewards:** 80 denarii and skill XP in blades and athletics.
+9. **Done**, when the player walks away from the grave. Banner: "Act I continues" / **The Board**. The calendar runs on to 13 May at the next midnight.
 
 ## Chapter 5: The Board (`mq-05-tabula`)
 *The Caelian, 13 May AD 113, the day after the Column.*

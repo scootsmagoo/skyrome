@@ -1653,12 +1653,13 @@ export class NpcManager implements System {
       }
       if (n.heldByCombat()) {
         // The combat module owns fighters' movement (and the yielded, cowering and knocked out:
-        // walked on by their schedule they slid along on their knees); keep them solid. Those it
+        // walked on by their schedule they slid along on their knees); fighters are solid. Those it
         // doesn't drive stay at rest (a stale speed kept their legs walking under the kneel).
-        n.setSolid(true);
+        n.settleSolid(true);
         if (!n.isFighting() && n.sim === 'full') n.locomote(ZERO, dt);
         continue;
       }
+      if (n.isSolid) n.settleSolid(false); // its fight is over
       const brain = n.brain!;
       // Sprawled on the ground, then dazed for a moment: the brain, the mover and its stuck ladder
       // wait (nobody is "stuck" lying down), and the person stays put.

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Game } from '../src/core/Game';
-import { spawnEnemyAt, stage as stageAt, unstage as unstageAt } from '../src/content/director';
+import { holdPose, keepTalk, spawnEnemyAt, stage as stageAt, unstage as unstageAt } from '../src/content/director';
 import { NpcRegistry } from '../src/npc/registry';
 import type { NpcDef } from '../src/npc/types';
 import { npcHarness } from './npc-harness';
@@ -57,6 +57,38 @@ describe('NpcManager.stage', () => {
     // A hostile NPC still can't be talked to.
     n.hostile = true;
     expect(n.interactable.enabled?.()).toBe(false);
+  });
+
+  it('a man posed lying in the road loses his prompt; keepTalk gives it back until he dies, and Talk opens his dialogue', async () => {
+    const h = await stageHarness();
+    h.pop.spawnNamed(h.game.npcs!.get('qa-gratus')!, 2, -2, 0);
+    h.run(1);
+    const n = h.pop.get('qa-gratus')!;
+    expect(holdPose(h.game, 'qa-gratus', 'sleep')).toBe(true);
+    expect(n.interactable.enabled?.()).toBe(false);
+    keepTalk(h.game, 'qa-gratus');
+    expect(n.interactable.enabled?.()).toBe(true);
+    const talked = vi.fn();
+    h.game.events.on('npc:talk', talked);
+    n.interactable.interact(h.game);
+    expect(talked).toHaveBeenCalledWith(expect.objectContaining({ npcId: 'qa-gratus' }));
+    n.dead = true;
+    expect(n.interactable.enabled?.()).toBe(false);
+  });
+
+  it('a citizen dragged into a fight is solid only while he fights: not on his knees, and not afterwards', async () => {
+    const h = await stageHarness();
+    let state: 'none' | 'fighting' | 'kneeling' = 'none';
+    (h.game as unknown as { combat: unknown }).combat = { isInCombat: () => state === 'fighting', holds: () => state !== 'none' };
+    h.pop.spawnNamed(h.game.npcs!.get('qa-gratus')!, 2, -2, 0);
+    const n = h.pop.get('qa-gratus')!;
+    const solid = [] as boolean[];
+    for (const s of ['none', 'fighting', 'kneeling', 'fighting', 'none'] as const) {
+      state = s;
+      h.run(0.5);
+      solid.push(n.isSolid);
+    }
+    expect(solid).toEqual([false, true, false, true, false]);
   });
 
   it('keeps the point through the schedule: the NPC does not walk to their place 30 m east', async () => {

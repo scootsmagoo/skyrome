@@ -58,7 +58,7 @@ interface Rig {
   game: Record<string, unknown>;
   stubs: Stubs;
   shots: number[];
-  subtitles: { t: number; speaker: string; text: string }[];
+  subtitles: { t: number; speaker: string; text: string; duration?: number }[];
   /** Advance `seconds` of game time (in whole frames). */
   run(seconds: number): void;
   dedication: Dedication;
@@ -144,9 +144,9 @@ function rig(
   if (opts.extras !== false) game.trajanExtras = { enabled: true };
 
   const shotsFired: number[] = [];
-  const subtitles: { t: number; speaker: string; text: string }[] = [];
+  const subtitles: { t: number; speaker: string; text: string; duration?: number }[] = [];
   let frame = 0;
-  fg.events.on('ui:subtitle', (e) => subtitles.push({ t: frame * DT, speaker: e.speaker ?? '', text: e.text }));
+  fg.events.on('ui:subtitle', (e) => subtitles.push({ t: frame * DT, speaker: e.speaker ?? '', text: e.text, duration: e.duration }));
 
   const dedication = createDedication(game as never, { onShot: () => shotsFired.push(frame * DT) }, { figures: stubs.figures });
   return {
@@ -166,58 +166,69 @@ function rig(
   };
 }
 
+/** After the reading is over (s): the seal brings Gratus to the door at once. */
+const READ = 43;
+
 /** Subtitle texts, in order. */
 const texts = (r: Rig) => r.subtitles.map((s) => s.text);
 /** The world point of a Column-local point (the Column is unrotated). */
 const at = (x: number, z: number) => ({ x: COLUMN.x + x, z: COLUMN.z + z });
 
 describe('dedication: timeline', () => {
-  it('runs the subtitles at their times, each once', () => {
+  it('says every line of the rite at its time, once', () => {
     const r = rig();
     r.dedication.start();
-    r.run(0.1);
-    expect(r.subtitles[0]).toMatchObject({ text: '(The cornicines sound. The crowd falls quiet.)' });
-    r.run(5);
-    expect(r.subtitles.find((s) => s.text.startsWith('Favete'))?.t).toBeCloseTo(5, 1);
-    r.run(6);
-    const inscription = r.subtitles.find((s) => s.text.startsWith('SENATVS'));
-    expect(inscription?.t).toBeCloseTo(10, 1);
-    r.run(40);
-    const lines = texts(r);
-    expect(lines.filter((x) => x.startsWith('SENATVS'))).toHaveLength(1);
-    expect(lines).toContain('Let the dedication be short, Marcus. The gods are patient; the crowd is not.');
-    expect(lines).toContain('Everyone within thirty paces is mine today. Everyone.');
-    expect(lines).toContain('Watered, Caesar, as you asked. Lightly.');
-    expect(r.subtitles.find((s) => s.text.startsWith('Watered'))?.t).toBeCloseTo(46, 1);
-    expect(r.subtitles.find((s) => s.text.startsWith('AD DECLARANDVM'))?.t).toBeCloseTo(17, 1);
+    r.run(51.5);
+    const said: [string, string, number][] = [
+      ['', 'Trumpets', 0],
+      ['Herald', 'Silence', 4.5],
+      ['Similis', 'You! Who’s that by the door?', 8.5],
+      ['Gratus', 'That’s the door.', 12],
+      ['Herald', 'The Senate and People', 15.5],
+      ['Herald', '…conqueror of Germany', 22],
+      ['Plotina', 'Is there much more of it?', 28.5],
+      ['Similis', 'That’s only who he is', 32],
+      ['Herald', '…to show how high', 37],
+      ['', 'Caesar steps down', 42],
+      ['', 'Something scrapes', 47],
+    ];
+    expect(r.subtitles).toHaveLength(said.length);
+    said.forEach(([speaker, text, t], k) => {
+      expect(r.subtitles[k].text.startsWith(text), text).toBe(true);
+      expect(r.subtitles[k].speaker).toBe(speaker);
+      expect(r.subtitles[k].t).toBeCloseTo(t, 1);
+    });
   });
 
-  it('times every line of the spec: 0, 5, 10, 17, 23, 29, 34, 40, 46 s', () => {
+  it('no line is still up when the next one comes (a subtitle replaces the last)', () => {
     const r = rig();
     r.dedication.start();
-    r.run(60);
-    const line = (prefix: string) => r.subtitles.find((s) => s.text.startsWith(prefix));
-    expect(line('(The cornicines')).toMatchObject({ speaker: '' });
-    expect(line('(The cornicines')!.t).toBeCloseTo(0, 1);
-    expect(line('Favete')).toMatchObject({ speaker: 'Herald' });
-    expect(line('Favete')!.t).toBeCloseTo(5, 1);
-    expect(line('SENATVS')).toMatchObject({ speaker: 'Herald' });
-    expect(line('SENATVS')!.t).toBeCloseTo(10, 1);
-    expect(line('AD DECLARANDVM')!.t).toBeCloseTo(17, 1);
-    expect(line('The Senate and People')!.t).toBeCloseTo(23, 1);
-    expect(line('(Trajan steps down')!.t).toBeCloseTo(29, 1);
-    expect(line('Let the dedication')).toMatchObject({ speaker: 'Plotina' });
-    expect(line('Let the dedication')!.t).toBeCloseTo(34, 1);
-    expect(line('Everyone within')).toMatchObject({ speaker: 'Similis' });
-    expect(line('Everyone within')!.t).toBeCloseTo(40, 1);
-    expect(line('Watered')).toMatchObject({ speaker: 'Phaedimus' });
-    expect(line('Watered')!.t).toBeCloseTo(46, 1);
+    r.run(51.5);
+    for (let k = 1; k < r.subtitles.length; k++) {
+      const a = r.subtitles[k - 1];
+      expect(a.t + (a.duration ?? 0), a.text).toBeLessThanOrEqual(r.subtitles[k].t + 0.05);
+    }
   });
 
-  it('Trajan walks two metres toward the altar at 29 s', () => {
+  it('nothing of the rite is said once the shot is set: no joke after the arrow', () => {
+    for (const seal of [false, true]) {
+      const r = rig();
+      r.dedication.start();
+      r.run(20);
+      if (seal) r.dedication.sealSeen();
+      r.run(70);
+      const set = r.subtitles.findIndex((s) => s.speaker === 'Gratus' && s.text !== 'That’s the door.');
+      expect(set, String(seal)).toBeGreaterThan(0);
+      expect(r.subtitles.slice(set + 1).map((s) => s.speaker)).not.toContain('Herald');
+      expect(r.subtitles.slice(set + 1).map((s) => s.speaker)).not.toContain('Similis');
+      expect(r.subtitles.slice(set + 1)[0].text).toBe('A woman screams.');
+    }
+  });
+
+  it('Trajan walks two metres toward the altar at 42 s', () => {
     const r = rig();
     r.dedication.start();
-    r.run(29.2);
+    r.run(42.2);
     const trajan = r.stubs.actors.get('trajan')!;
     const place = at(-1.04, -5.0);
     expect(Math.hypot(trajan.position.x - place.x, trajan.position.z - place.z)).toBeLessThan(0.2);
@@ -326,10 +337,28 @@ describe('dedication: timeline', () => {
 });
 
 describe('dedication: the shot', () => {
-  it('sealSeen fires the shot 4 s later, and onShot once', () => {
+  it('the seal, seen while they are reading: nobody listens until 42 s, and then the shot follows', () => {
     const r = rig();
     r.dedication.start();
     r.run(10);
+    r.dedication.sealSeen();
+    r.run(0.1);
+    expect(texts(r).at(-1)).toContain('shakes his head');
+    r.run(31);
+    expect(r.stubs.directs).toHaveLength(0);
+    r.run(1.2);
+    expect(texts(r).at(-1)).toContain('What have you found?');
+    expect(r.stubs.directs).toHaveLength(1);
+    r.run(3.4);
+    expect(r.shots).toHaveLength(0);
+    r.run(0.8);
+    expect(r.shots).toHaveLength(1);
+  });
+
+  it('sealSeen after the reading fires the shot 4 s later, and onShot once', () => {
+    const r = rig();
+    r.dedication.start();
+    r.run(43);
     r.dedication.sealSeen();
     expect(r.stubs.directs).toHaveLength(1);
     r.run(3.9);
@@ -383,6 +412,7 @@ describe('dedication: the shot', () => {
   it('Gratus is unstaged and walked halfway to the door when the shot is set', () => {
     const r = rig();
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     expect(r.stubs.unstages).toEqual(['npc-gratus']);
     expect(r.stubs.directs).toHaveLength(1);
@@ -396,6 +426,7 @@ describe('dedication: the shot', () => {
   it('with combat, the arrow flies 0.6 s after the draw and the shot lands on arrival', () => {
     const r = rig({ combat: true });
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(4.5);
     expect(r.stubs.shots).toHaveLength(0);
@@ -412,6 +443,7 @@ describe('dedication: the shot', () => {
   it('the arrow still lands if combat disappears during the draw', () => {
     const r = rig({ combat: true });
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(4.3);
     delete r.game.combat;
@@ -423,6 +455,7 @@ describe('dedication: the shot', () => {
   it('removes Bitus when the player enters dun-columna', () => {
     const r = rig();
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(4.1);
     expect(r.stubs.made.some((d) => d.id === 'bitus-top')).toBe(true);
@@ -435,9 +468,10 @@ describe('dedication: the panic', () => {
   it('the party and praetorians leave by 4 s after the panic; Crito steps out of the tableau at once (the quest stages the real one)', () => {
     const r = rig();
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(4.5);
-    expect(r.shots[0]).toBeCloseTo(4, 1);
+    expect(r.shots[0]).toBeCloseTo(READ + 4, 1);
     expect(r.dedication.phase).toBe('shot');
     r.run(1);
     expect(r.dedication.phase).toBe('panic');
@@ -453,6 +487,7 @@ describe('dedication: the panic', () => {
   it('the panic is over 12 s after it starts', () => {
     const r = rig();
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(16);
     expect(r.dedication.phase).toBe('panic');
@@ -510,6 +545,7 @@ describe('dedication: stop and the holds', () => {
   it('stop during the panic cancels the leave and the over', () => {
     const r = rig();
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(6);
     r.dedication.stop();
@@ -524,7 +560,7 @@ describe('dedication: stop and the holds', () => {
     const r = rig({ column: false, extras: false });
     expect(() => r.dedication.start()).not.toThrow();
     expect(r.stubs.made).toHaveLength(0);
-    r.run(10);
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(4.5);
     expect(r.shots).toHaveLength(1);
@@ -537,7 +573,7 @@ describe('dedication: services missing', () => {
     const r = rig({ population: false, extras: false });
     expect(() => r.dedication.start()).not.toThrow();
     expect(r.stubs.made.length).toBeGreaterThan(0);
-    r.run(10);
+    r.run(READ);
     expect(() => r.dedication.sealSeen()).not.toThrow();
     r.run(4.5);
     expect(r.shots).toHaveLength(1);
@@ -548,6 +584,7 @@ describe('dedication: services missing', () => {
   it('an interior other than dun-columna leaves Bitus on the platform', () => {
     const r = rig();
     r.dedication.start();
+    r.run(READ);
     r.dedication.sealSeen();
     r.run(4.1);
     (r.game.events as unknown as { emit(t: string, e: unknown): void }).emit('interior:entered', { id: 'dun-other' });

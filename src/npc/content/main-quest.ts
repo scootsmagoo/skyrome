@@ -13,7 +13,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-festus',
     name: 'Gaius Marius Festus',
-    title: 'Imperial courier (miles frumentarius)',
+    title: 'The other passenger',
     home: 'night-cart-courier',
     dialogue: 'npc-festus',
     disposition: 'friendly',
@@ -25,7 +25,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', weapon: 'pugio',
     },
     combat: tier('civilian', { name: 'Courier', health: 40, weapon: 'pugio', skill: 25, loot: 'body.npc-festus' }),
-    barks: ['Nine days from Brundisium and the last mile is the longest.', 'Don’t ask me what’s in the tube. I’m paid not to know.', 'Mind the arch. It drips on emperors too.', 'Rome. Smell that? Bread, smoke and somebody else’s money.'],
+    barks: ['Is that somebody back there? …No.', 'My feet are soaked.', 'She’ll be up. She’s always up.', 'Did you hear that?'],
     tags: ['soldier', 'frumentarius', 'scripted', 'dignitas:civis'],
   },
   {
@@ -47,7 +47,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#7a6248' }],
       footwear: 'barefoot',
     },
-    barks: ['Up, Ballista! Up, Catapulta! The sun’s coming and the law with it.', 'I was under the cart. Best seat in the house.', 'A man died at the gate. Nobody’s mule will stop there now.', 'Wine for the Velabrum, lime for the Pantheon, and corpses for the gods. Busy night.'],
+    barks: ['Stand still, the pair of you.', 'Forty jars, and I lift every one.', 'I never saw anything.', 'Is that the sky getting light?'],
     tags: ['plebs', 'servus', 'plaustrarius'],
   },
   {
@@ -71,7 +71,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', weapon: 'gladius',
     },
     combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Centurion', armor: 2, armorFamily: 'cloth', shield: undefined, worn: ['tunica', 'paenula', 'caligae'] }),
-    barks: ['Walk on. If you need me you’ll know where.', 'Every seal in Rome tells a story. Most of them lie.', 'Daylight is for honest men and fools.', 'Festus was the best rider in the camp. Remember that, if anyone asks.'],
+    barks: ['I’m not here.', 'Don’t stand there. People will look.', 'Ask at the desk.', 'Did somebody say my name?'],
     tags: ['soldier', 'official', 'frumentarius', 'incorruptible', 'dignitas:civis'],
   },
   {
@@ -93,7 +93,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#e2dac6' }],
       footwear: 'soleae',
     },
-    barks: ['Deposits on the left, withdrawals on the right, complaints to the gods.', 'The temple is shut. The money is not. Money never sleeps.', 'Mind the step. Eleven steps. I counted them in the year of Nerva.'],
+    barks: ['Putting in or taking out?', 'Sign there. No, there.', 'I can’t tell you that.', 'Is that yours? Then don’t lean on it.'],
     tags: ['servus', 'official'],
   },
   {
@@ -123,12 +123,12 @@ const npcs: NpcDef[] = [
       weapon: 'gladius', shield: { model: 'scutum-oval', color: '#9e3b2e', emblem: 'thunderbolt' },
     },
     combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Optio of the Urban Cohorts' }),
-    barks: ['Move along. Rome’s big enough for everyone if everyone moves.', 'Dice? On the basilica steps? I see nothing. I see everything.', 'No fighting in the Forum. Fight in the Subura like civilised people.', 'Before the Column, everyone’s a suspect. After it, everyone’s a hero.'],
+    barks: ['Mind your purse.', 'You can’t sit there.', 'Nineteen since breakfast.', 'Is that yours? Are you sure?'],
     tags: ['soldier', 'official', 'law', 'dignitas:civis'],
   },
   {
     id: 'npc-mus',
-    name: 'Dizas, called Mus',
+    name: 'Dizas, called the Mouse',
     title: 'Leader of the knife-men',
     faction: 'grassatores',
     // Gone to ground after the murder: his corner (mus-latebra, at the burned taberna) exists only
@@ -150,7 +150,7 @@ const npcs: NpcDef[] = [
       footwear: 'barefoot', weapon: 'sica',
     },
     combat: MUS_PROFILE,
-    barks: ['Thirty-one bouts! And they threw me out for a cloak.', 'Up from under, like a thraex finishing a man on his knees.', 'The mice eat what the lions leave.', 'Who sent you? Glaucus? Tell him the Mouse still bites.'],
+    barks: ['Who’s that? Is that you, Bassus?', 'There’s nine of us in here.', 'I had thirty-one fights.', 'You’ll be paid when I’m paid.'],
     tags: ['grassator', 'underworld', 'thraex', 'dun-taberna-collapsa'],
   },
 ];
@@ -177,7 +177,7 @@ npcs.push(
       garments: [{ kind: 'stola', color: '#5e4a36' }, { kind: 'palla', color: '#2e2a26' }],
       footwear: 'soleae',
     },
-    barks: ['Mind the step. The lamps are Fuscus’ business; the step is mine.', 'Two boys, and the house was never quiet. Now listen to it.', 'Light a lamp for the dead, and keep one for the living.'],
+    barks: ['Two for an as.', 'Mind the step, it’s wet.', 'Has that cat been in here?'],
     tags: ['plebs', 'libertina', 'dignitas:civis'],
   },
   {
@@ -199,7 +199,7 @@ npcs.push(
       garments: [{ kind: 'tunica', color: '#6f5843' }, { kind: 'apron', color: '#3b2a1c' }],
       footwear: 'soleae',
     },
-    barks: ['Lamps, two for an as. They burn as long as anyone’s prayers.', 'Twenty-five years with the Fifth Macedonian, and now I make lamps. Better lamps than the legion made soldiers.', 'Tonight the dead walk. Mind your feet.'],
+    barks: ['Don’t lean on that, it’s wet.', 'Who’s moved my small knife?', 'Two for an as.'],
     tags: ['plebs', 'veteranus', 'dignitas:civis'],
   },
   {
@@ -218,7 +218,7 @@ npcs.push(
       garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#6b5236' }],
       footwear: 'soleae',
     },
-    barks: ['Don’t. Please.', 'I copy other men’s words. I don’t say my own.', 'Four. It was always four.'],
+    barks: ['Is somebody with you?', 'I’ve this page to finish.', 'That’s spelt wrong.'],
     tags: ['plebs', 'librarius', 'dignitas:civis'],
   },
 );
