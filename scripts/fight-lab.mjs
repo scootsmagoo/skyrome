@@ -3,7 +3,7 @@
  * Films and measures a fight frame by frame (scripts/fight-lab.js steps the game at exactly 60 Hz).
  *
  *   node scripts/fight-lab.mjs --run <job.mjs> [--out .shots/fight] [--query "scene=arena&enemy=grassator&noai=1&crowd=0&audio=0"] [--size 1280x800] [--touch]
- *   node scripts/fight-lab.mjs --timing [--out ...]     the table: key press to motion, contact, free again; hit-stop, push, sound
+ *   node scripts/fight-lab.mjs     the table (scripts/fight-timing.mjs): key press to motion, contact, free again; hit-stop, push, sound
  *
  * A job file default-exports `async ({ page, lab, sheet, log })`: `lab(fn, arg)` runs in the page
  * (window.__lab, game, core), `sheet(name, cols)` writes the pictures taken so far.
