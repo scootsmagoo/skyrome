@@ -22,8 +22,8 @@ function fake() {
   const game = {
     scene, camera, renderer,
     post: { sceneTarget: target },
-    stepFrames: () => {
-      log.push('frames');
+    stepFrames: (n: number, dt = 1 / 60) => {
+      for (let i = 0; i < n; i++) log.push(dt > 0 ? 'step' : 'still');
       scene.environment = new THREE.Texture();
     },
     renderFrame: () => void yaws.push(Math.round((new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ').y * 180) / Math.PI)),
@@ -35,7 +35,8 @@ describe('prewarm', () => {
   it('compiles for the target the scene is drawn into, once the first frames have lit it', async () => {
     const f = fake();
     await prewarmArrival(f.game, { maxMs: 50 });
-    expect(f.log).toEqual(['frames', 'compile picture lit']);
+    // The still frame first: systems set up lazily (the arena's no-go) before a fixed step places the crowd.
+    expect(f.log).toEqual(['still', 'step', 'step', 'compile picture lit']);
     expect(f.bound()).toBeNull();
     expect(f.yaws.length).toBe(3);
   });

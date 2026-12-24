@@ -5,7 +5,7 @@
  * textures uploaded one by one, and the last street cells and block levels streamed in. All of that is
  * paid behind the loading screen instead, once, bounded by `maxMs`:
  *
- *   0. the game's first two frames are run (its loop has not started yet): the camera, the sky's light and the
+ *   0. the game's first frames are run (its loop has not started yet): the camera, the sky's light and the
  *      first crowd are there from here on;
  *   1. the ground's photo layers (Terrain.ready) and every photo set asked for so far are in, and the
  *      ground's texture arrays are uploaded (renderer.initTexture);
@@ -62,6 +62,9 @@ export async function prewarmArrival(game: Game, opts: { maxMs?: number } = {}):
 
   // 0. The game's loop starts only after this (main.ts): run its first frames here. They put the camera behind the
   //    player, bake the sky's light (without it every program is another one) and call the first crowd out.
+  //    The first takes no time, as the loop's own first frame does not: the systems that set themselves up in their
+  //    first update (the arena's "nobody on the sand") have done so before the first fixed step places the crowd.
+  game.stepFrames(1, 0);
   game.stepFrames(2);
   from = performance.now();
 
