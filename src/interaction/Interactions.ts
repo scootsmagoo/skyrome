@@ -35,8 +35,13 @@ export interface Interactable {
   /** Owned/illegal (prompt shows in red). */
   illegal?(): boolean;
   enabled?(): boolean;
+  /** One of many: gives way to anything else about as near the crosshair (the crowd round a named person). */
+  readonly common?: boolean;
   interact(game: Game): void;
 }
+
+/** What being one of the crowd costs: more than the width of the cone. */
+const COMMON = 1.5;
 
 const eye = new THREE.Vector3();
 const look = new THREE.Vector3();
@@ -91,7 +96,7 @@ export class Interactions implements System {
       to.divideScalar(dist || 1);
       const cos = to.dot(look);
       if (cos < 0.86) continue; // ~30° cone
-      const score = (1 - cos) * 10 + dist * 0.15;
+      const score = (1 - cos) * 10 + dist * 0.15 + (it.common ? COMMON : 0);
       if (score < bestScore) {
         // Line of sight (ignore actors).
         const hit = physics.raycast(eye, to, Math.max(0, dist - 0.4), Layer.World);
