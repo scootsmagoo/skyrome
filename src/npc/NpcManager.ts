@@ -120,6 +120,8 @@ const NAMED_DESPAWN = 140;
 const LEVEL_GAP = 4;
 /** A named NPC never appears more than this far above or below the terrain (m): no roofs. */
 const NAMED_MAX_LIFT = 2.5;
+/** …and one whose own room is not walked to waits until the grid is known this far round it (m). */
+const NAMED_ROUND = 30;
 const SPAWN_MIN = 20;
 /** Unseen people farther than this behind the camera are recycled toward the view… */
 const RECYCLE_BEHIND = 12;
@@ -1135,10 +1137,13 @@ export class NpcManager implements System {
    */
   namedSpawnPoint(loc: { x: number; z: number; radius: number }): { x: number; z: number } | null {
     const g = this.grid;
-    // (and not before the flood has been through the walls as they stand: a room not reached yet sent Pudens to the
-    // nearest ground that was, behind his office's back wall, where he stayed: it is within his place's radius)
     if (!g.ready(loc.x, loc.z) || !g.settled(loc.x, loc.z, 6)) return null;
+    // The place itself is not walked to (yet): a room whose way in, round the other side, is not built. The nearest
+    // ground that is would be the far side of its wall (Pudens stood behind his office), so wait until all round it is known.
     const hm = this.game.heightmap;
+    const low = (x: number, z: number) => !hm || Math.abs((g.heightAt(x, z) ?? Infinity) - hm.heightAt(x, z)) <= NAMED_MAX_LIFT;
+    const own = g.nearestWalkable(loc.x, loc.z, 5, { x: 0, z: 0 });
+    if (own && low(own.x, own.z) && !g.reachable(own.x, own.z) && !g.settled(loc.x, loc.z, NAMED_ROUND)) return null;
     // Several people share a spot (the Ludus regulars all drill at the arena centre): spread them.
     const jitter = Math.max(2.5, Math.min(4, loc.radius));
     for (const [r, tries] of [[5, 8], [12, 3], [25, 1]] as const) {
@@ -1146,9 +1151,7 @@ export class NpcManager implements System {
         const j = i === 0 ? 0 : jitter;
         const c = g.nearestWalkable(loc.x + (this.rng.next() - 0.5) * j, loc.z + (this.rng.next() - 0.5) * j, r, { x: 0, z: 0 }, true);
         if (!c || !g.reachable(c.x, c.z) || this.occupied(c.x, c.z)) continue;
-        const y = g.heightAt(c.x, c.z);
-        if (y === null) continue;
-        if (hm && Math.abs(y - hm.heightAt(c.x, c.z)) > NAMED_MAX_LIFT) continue;
+        if (g.heightAt(c.x, c.z) === null || !low(c.x, c.z)) continue;
         return c;
       }
     }

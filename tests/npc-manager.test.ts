@@ -255,6 +255,37 @@ describe('named NPCs at buildings', () => {
     expect(h.pop.grid.reachable(n!.position.x, n!.position.z)).toBe(true);
   }, 30000);
 
+  it('stand in their own room when its way in is round the other side from where the player comes', async () => {
+    // An office 3 × 5 m, its back to the player's way in, its door on a court whose gate is on the far side
+    // (Pudens's, in the camp on the Caelian: he stood behind the back wall and nobody could talk to him).
+    const X = 60;
+    const h = await npcHarness({
+      hour: 10,
+      build: (p) => {
+        const wall = (x: number, z: number, hx: number, hz: number) => p.addBox({ x: X + x, y: 2, z }, { x: hx, y: 2, z: hz });
+        wall(0.3, 0, 0.3, 12);
+        for (const s of [-1, 1]) {
+          wall(2.2, 2.5 * s, 1.9, 0.15); // the office's side walls
+          wall(4, 6.4 * s, 0.22, 5.6); // the court's wall either side of its door
+          wall(10, 12 * s, 10, 0.3);
+          wall(20, 7 * s, 0.3, 5); // the gate
+        }
+        p.addBox({ x: X + 2.15, y: 0.4, z: 0 }, { x: 0.4, y: 0.4, z: 0.7 }); // his table
+      },
+      opts: { named: true, crowd: false },
+    });
+    const def = { id: 'qa-clerk', name: 'Philo', appearance: randomAppearance(new Rng('qa'), 'plebeian-man'), schedule: [{ from: 0, at: 'qa-office', activity: 'stand' as const }] };
+    h.game.npcs = new NpcRegistry([def]);
+    (h.game as unknown as { locations: unknown }).locations = { get: (id: string) => (id === 'qa-office' ? { id, name: 'Office', position: { x: X + 1.6, z: 0 }, radius: 4 } : undefined) };
+    h.walk(-50, 0, Math.PI / 2, 5);
+    h.run(19); // to 15 m before the back wall
+    const n = h.pop.get('qa-clerk');
+    expect(n).toBeDefined();
+    expect(n!.position.x).toBeGreaterThan(X + 0.6);
+    expect(n!.position.x).toBeLessThan(X + 4);
+    expect(Math.abs(n!.position.z)).toBeLessThan(2.5);
+  }, 30000);
+
   it('resolves the landmark ids the content bible uses to a forecourt outside the building', async () => {
     const h = await npcHarness({ hour: 10, opts: { atlas: true, crowd: false } });
     // The game flow registers every landmark at its centre (src/game/locations.ts).
