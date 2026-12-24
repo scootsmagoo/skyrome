@@ -93,6 +93,20 @@ export function attendFountain(g: Game, hooks: FountainHooks) {
       if ((dx * inX + dz * inZ) / ((Math.hypot(dx, dz) || 1) * (r || 1)) < 0.35) return;
       over(g, him as Actor, hooks);
     }),
+    // Fists at a fountain: whoever has had enough says so and gets up. The choice over a man on his knees
+    // (rob him, kill him), which combat opens 1.2 s after he yields, has no place here.
+    g.events.on('actor:yielded', (e) => {
+      if (!hooks.foes().includes(e.actorId)) return;
+      if (e.byId) say(g, NAME[e.actorId] ?? 'Drunken fan', ENOUGH[e.actorId] ?? 'I only came for the wine.', 2.4);
+      undo.push(
+        stageTicker(g).add(
+          later(0.9, () => {
+            const c = combat(g)?.get?.(e.actorId);
+            if (c) combat(g)?.core?.releaseYielded?.(c);
+          }),
+        ),
+      );
+    }),
   );
 }
 
@@ -157,6 +171,7 @@ export interface LambHooks {
 }
 
 const NAME: Record<string, string> = { 'npc-bassulus': 'Bassulus', 'npc-anicetus': 'Anicetus' };
+const ENOUGH: Record<string, string> = { 'npc-bassulus': 'All right, small! Small ones! They’re lovely!', 'npc-anicetus': 'All right, big! Big ones! They’re lovely!' };
 
 /** She comes round the fountain. False when there is nowhere for her to come from. */
 export function lamb(g: Game, hooks: LambHooks): boolean {

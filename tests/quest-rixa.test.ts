@@ -31,6 +31,7 @@ function world(sword = false) {
   const c = rpg.locations.get('meta-sudans')!.position;
   const centre = new Vector3(c.x, 0, c.z);
   const spawned: string[] = [];
+  const released: string[] = [];
   const combat = {
     get: (id: string) => (s.bodies.has(id) ? { id, status: 'active' } : undefined),
     spawnEnemy: (_a: string, p: Vector3, o: { id: string }) => {
@@ -41,7 +42,7 @@ function world(sword = false) {
     engage: (id: string) => (spawned.push(id), true),
     despawn: (x: { id: string }) => void s.bodies.delete(x.id),
     core: {
-      setHostile() {}, remove() {}, releaseYielded() {},
+      setHostile() {}, remove() {}, releaseYielded: (x: { id: string }) => void released.push(x.id),
       yieldNpc: (x: { id: string }) => s.game.events.emit('actor:yielded', { actorId: x.id } as never),
     },
   };
@@ -64,7 +65,7 @@ function world(sword = false) {
     s.game.events.emit('combat:hit', { attackerId: 'player', targetId: id, damage: 5, blocked: false, power: false, stagger: 'none' } as never);
   };
   const st = () => rpg.quests.state(Q)!;
-  return { ...fg, ...s, rpg, st, hit, spawned, centre };
+  return { ...fg, ...s, rpg, st, hit, spawned, released, centre };
 }
 
 describe('Brawl at the Fountain: the water and the lamb', () => {
@@ -97,6 +98,15 @@ describe('Brawl at the Fountain: the water and the lamb', () => {
     w.run(20);
     expect(w.said).toContain('He had the money.');
     expect(w.said).toContain('Big.');
+  });
+
+  it('who yields says so and gets up by himself, before combat’s choice (rob him, kill him) comes up', () => {
+    const w = world();
+    w.game.events.emit('actor:yielded', { actorId: 'npc-anicetus', byId: 'player' } as never);
+    expect(w.said).toContain('All right, big! Big ones! They’re lovely!');
+    expect(w.st().objectives.ko.count).toBe(1);
+    w.run(1.1);
+    expect(w.released).toEqual(['npc-anicetus']);
   });
 
   it('a save made round the corner: those who were down stay down, the rest are there again', () => {
