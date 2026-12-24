@@ -248,6 +248,8 @@ function householdDown(g: Game) {
 /** To first light. */
 function lieDown(q: QuestContext) {
   const g = q.game;
+  // Nobody sleeps before the house has been up to see.
+  if (q.flag('mq05-night') === 'stairs' && !q.vars.householdUp && g.interiors?.current?.() === STAIR_CELL) return household(q);
   const sheet = g.player?.sheet;
   const hours = (5.6 - hourOf(g) + 24) % 24;
   if (!sheet || hours > 14) return;
@@ -435,6 +437,8 @@ const nightStage: QuestStageDef = {
   objectives: [
     { id: 'stairs', text: 'Set the stairs over the lamp shop', optional: true, target: { kind: 'location', id: 'insula-mariorum' } },
     { id: 'light', text: 'Put out the light, and wait', target: { kind: 'location', id: 'insula-mariorum' } },
+    // (nothing to walk to: no marker)
+    { id: 'dark', text: 'Stay up here in the dark until he comes', hidden: true },
   ],
   onEnter: (q) => {
     q.vars.nightPhase = 'set';
@@ -617,7 +621,10 @@ export default defineQuest({
       if (e.id === BOARD_EXAMINE) lookAtBoard(q);
       else if (e.id === STAIRS) useStairs(q);
       else if (e.id === BED) lieDown(q);
-      else if (e.id === LIGHT || (['lamps', 'beans', 'pot'] as const).some((t) => trapId(t) === e.id)) currentNight(q.game)?.use(e.id);
+      else if (e.id === LIGHT || (['lamps', 'beans', 'pot'] as const).some((t) => trapId(t) === e.id)) {
+        currentNight(q.game)?.use(e.id);
+        if (e.id === LIGHT) q.reveal('dark');
+      }
     },
     'actor:killed': (q, e) => {
       if (base(e.victimId) !== SICARIUS) return;

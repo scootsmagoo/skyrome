@@ -5,7 +5,8 @@
  * choices, fights whoever attacks it, uses what the objective points at (a strongbox, a clue, the
  * seal on the Column's door, a door), and waits (T) when a stage needs the evening, midnight or first
  * light. Inside a cell (the Column's stair and platform) it walks the cell's route (game.interiors
- * routeWorld) instead of the nav paths, which do not exist underground. God mode is on (`tgm`): it
+ * routeWorld) instead of the nav paths, which do not exist underground. On the last night it goes to bed over
+ * the lamp shop, sets the stairs, puts out the light and waits for whoever comes up them. God mode is on (`tgm`): it
  * tests the content, not its own swordplay.
  *
  * Everything that would stop a player is logged in window.__gp: `snags` (a walk that jams, a
@@ -458,6 +459,43 @@
     return true;
   }
 
+  // ------------------------------------------------------------------ the night on the lamp shop's stairs (mq-05)
+
+  const STAIR = 'gen:scala-mariorum';
+  /** Walk to an interaction (up the stair's own route inside it) and use it. True while there is one. */
+  function goUse(id, cell) {
+    const it = usableDoor(id);
+    if (!it) return false;
+    const ip = it.position();
+    if (reach3(ip) > 2.3) {
+      if (cell) walkCell(cell, { x: ip.x, y: ip.y - 0.9, z: ip.z }, `use/${id}`);
+      else walkTo({ quest: MQ05, obj: id, pos: { x: ip.x, z: ip.z } });
+      return true;
+    }
+    hold('KeyW', false);
+    hold('ShiftLeft', false);
+    if (performance.now() - (L.usedAt ?? 0) > 1500) {
+      L.usedAt = performance.now();
+      log('use', it.label());
+      it.interact(game);
+    }
+    return true;
+  }
+  /** The bed is the marker until first light: the stairs, what to set on them, the light, the bed. True when it has this tick. */
+  function nightStep(goal, cell) {
+    if (goal.quest !== MQ05) return false;
+    if (cell === STAIR) {
+      if (goal.obj === 'light') return ['mq05-lamps', 'mq05-beans', 'mq05-pot', 'mq05-light'].some((id) => goUse(`content:${id}`, cell));
+      if (goal.obj === 'rest') return goUse('content:mq05-bed', cell);
+      // By day, out by the door at the foot.
+      if (goal.obj === 'gate') return goUse('door:gen:scala-mariorum:out', cell);
+      return false;
+    }
+    return (goal.obj === 'bed' || goal.obj === 'light' || goal.obj === 'rest') && goUse('content:mq05-stairs', null);
+  }
+  /** The light is out: stand still in the dark until they have both been up. */
+  const inTheDark = () => stageOf(MQ05) === 'night' && !['set', 'over', undefined].includes(game.quests.state(MQ05)?.vars?.nightPhase);
+
   // ------------------------------------------------------------------ the loop
 
   let lastGoalKey = '';
@@ -553,7 +591,7 @@
       }
       // mq-05: Pudens said tomorrow. The camp sees visitors from first light on 13 May until dark
       // (flag mq05-camp-open): wait for it before setting out, as a player who read the hint would.
-      if (goal && until === null && goal.quest === MQ05 && (goal.obj === 'camp' || goal.obj === 'gate' || goal.obj === 'pudens') && !game.quests.flags.get('mq05-camp-open')) {
+      if (goal && until === null && goal.quest === MQ05 && (goal.obj === 'gate' || goal.obj === 'pudens') && !game.quests.flags.get('mq05-camp-open')) {
         const stepped = !!game.quests.state(MQ05)?.vars?.calDone;
         until = stepped && h < 5.5 ? 6 : 30;
       }
@@ -572,6 +610,11 @@
           log('wait', `${hours} h from ${h.toFixed(2)}`);
           waitRefused = 0;
         }
+        return;
+      }
+      if (inTheDark()) {
+        hold('KeyW', false);
+        hold('ShiftLeft', false);
         return;
       }
       if (!goal) {
@@ -600,7 +643,7 @@
         const body = [...(game.interactions?.items ?? [])].find((i) => /^body:npc-sicarius-caelius/.test(i.id));
         if (body) {
           const bp = body.position();
-          if (dist(bp) > 2) return walkTo({ ...goal, pos: { x: bp.x, z: bp.z } });
+          if ((cell ? reach3(bp) : dist(bp)) > 2) return cell ? walkCell(cell, bp, 'body') : walkTo({ ...goal, pos: { x: bp.x, z: bp.z } });
           hold('KeyW', false);
           if (performance.now() - (L.usedAt ?? 0) > 1500) {
             L.usedAt = performance.now();
@@ -612,6 +655,7 @@
           return;
         }
       }
+      if (nightStep(goal, cell)) return;
       if (goal.quest === MQ05 && goal.obj === 'board' && useNear(/mq05-board/, 3)) return;
       if (!goal.pos) {
         snag('marker unresolved', JSON.stringify(goal.target));

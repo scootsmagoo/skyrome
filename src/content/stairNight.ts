@@ -372,9 +372,10 @@ export class StairNight {
     // He finds you by walking into you; and a pot on the head tells him somebody is up.
     if (p && Math.hypot(p.x - c.position.x, p.z - c.position.z) < 1.5 && Math.abs(p.y - c.position.y) < 1.4) return this.found();
     if (this.done.has('hit:pot')) return this.found();
-    // Across the landing, in at the door, to the bed.
+    // Across the landing, square to the door (cut across, he stood three seconds against the jamb), in, to the bed.
     if (!c.march) {
       if (at.x < 1 && at.z < AT.landing.z - 0.8) this.march(AT.landing);
+      else if (at.x < 1 && Math.abs(at.z - AT.doorway.z) > 0.25) this.march({ ...AT.doorway, x: 0.35 });
       else if (at.x < 1) this.march({ ...AT.room, z: AT.doorway.z });
       else if (at.x < 4.4) this.march(AT.bedside);
       else this.atTheBed();
