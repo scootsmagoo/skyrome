@@ -146,13 +146,50 @@ const AQUARIUS: Appearance = {
 
 const box = (w: number, h: number, d: number, m: THREE.Material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 
+/** A ring of laurel in the xy plane: a thin twig and four rows of folded leaves, all lying the same way round. */
+function wreathGeometry(radius: number): THREE.BufferGeometry {
+  const pos: number[] = [], col: number[] = [];
+  const tri = (c: THREE.Color, ...p: THREE.Vector3[]) => {
+    for (const v of p) pos.push(v.x, v.y, v.z), col.push(c.r, c.g, c.b);
+  };
+  const LEAF = 92;
+  const greens = ['#3f5a2b', '#557238', '#34492a', '#6d8148'].map((h) => new THREE.Color(h));
+  const twig = new THREE.TorusGeometry(radius, 0.009, 4, 20).toNonIndexed().attributes.position;
+  const brown = new THREE.Color('#4a3a26');
+  for (let i = 0; i < twig.count; i++) pos.push(twig.getX(i), twig.getY(i), twig.getZ(i)), col.push(brown.r, brown.g, brown.b);
+  for (let i = 0; i < LEAF; i++) {
+    const a = (i / LEAF) * Math.PI * 2;
+    const side = i * 2.4; // round the twig, by the golden angle
+    const out = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(Math.cos(side)).add(new THREE.Vector3(0, 0, Math.sin(side)));
+    const along = new THREE.Vector3(-Math.sin(a), Math.cos(a), 0);
+    const dir = along.clone().addScaledVector(out, 0.55 + 0.2 * Math.sin(i * 5.1)).normalize();
+    const wide = new THREE.Vector3().crossVectors(dir, out).normalize();
+    const up = new THREE.Vector3().crossVectors(wide, dir);
+    const long = 0.062 + 0.014 * Math.sin(i * 7.7);
+    const base = new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+    const mid = base.clone().addScaledVector(dir, long * 0.45);
+    const tip = base.clone().addScaledVector(dir, long).addScaledVector(up, -0.006);
+    const c = greens[(i * 7) % greens.length];
+    for (const s of [-1, 1]) {
+      const edge = mid.clone().addScaledVector(wide, s * 0.013).addScaledVector(up, 0.006);
+      if (s < 0) tri(c, base, mid, edge), tri(c, mid, tip, edge);
+      else tri(c, base, edge, mid), tri(c, mid, edge, tip);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** A board on two poles, somebody under a brown cloak, and a wreath. Feet first: +z is the way out. */
 function buildBier() {
   const g = new THREE.Group();
   g.name = 'funus-bier';
   const wood = new THREE.MeshStandardMaterial({ color: '#6b4d30', roughness: 0.9 });
   const cloak = new THREE.MeshStandardMaterial({ color: '#6b5236', roughness: 1 });
-  const leaf = new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 0.9 });
+  const leaf = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const board = box(0.62, 0.05, 1.95, wood);
   g.add(board);
   const poleGeo = new THREE.CylinderGeometry(0.032, 0.032, 3.0, 8).rotateX(Math.PI / 2);
@@ -172,7 +209,7 @@ function buildBier() {
   lump(0.2, 0.17, 0.6, 0.35);
   lump(0.27, 0.23, 0.45, -0.3);
   lump(0.13, 0.22, 0.17, -0.76);
-  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 6, 16), leaf);
+  const wreath = new THREE.Mesh(wreathGeometry(0.145), leaf);
   wreath.rotation.x = Math.PI / 2;
   wreath.position.copy(WREATH.chest);
   g.add(wreath);
@@ -406,8 +443,8 @@ export function createFunus(game: Game): Funus {
         if (!has && t > 1.8) {
           has = true;
           ox.mouth.add(w);
-          w.position.set(0, -0.11, -0.01);
-          w.rotation.set(0.2, 0.3, 0);
+          w.position.set(0, -0.125, 0.01);
+          w.rotation.set(0, Math.PI / 2 - 0.4, 0.15); // the ring is seen from the side the camera is on
           ox.reach(null);
           ox.chew(9);
         }

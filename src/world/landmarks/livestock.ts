@@ -33,8 +33,8 @@ export class Livestock {
       this.add(d, 'ox', x, y, z, s * 0.03, { solid, size: 1, seed: s > 0 ? 7 : 12, coat: s > 0 ? 0 : 1 });
     }
     // The yoke lies on both necks before the withers, with a pin down each side of a neck and a strap under the throat.
-    const yz = z - 0.735;
-    const at = (x: number) => ({ x, y: top + (Math.abs(Math.abs(x) - half) < 0.2 ? 1.525 : 1.475), z: yz });
+    const yz = z - 0.66;
+    const at = (x: number) => ({ x, y: top + (Math.abs(Math.abs(x) - half) < 0.2 ? 1.5 : 1.475), z: yz });
     const xs = [-half - 0.36, -half - 0.17, -half, -half + 0.17, 0, half - 0.17, half, half + 0.17, half + 0.36];
     for (let i = 1; i < xs.length; i++) d.rod('wood', at(xs[i - 1]), at(xs[i]), 0.042, 7);
     d.rod('wood_dark', { x: 0, y: top + 1.33, z: yz }, { x: 0, y: top + 1.55, z: yz }, 0.05, 6);
