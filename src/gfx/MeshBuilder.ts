@@ -333,8 +333,11 @@ export class MeshBuilder {
     return group;
   }
 
-  /** Merge another builder's parts and colliders into this one, transformed by `matrix`. */
-  append(other: MeshBuilder, matrix?: THREE.Matrix4): this {
+  /**
+   * Merge another builder's parts and colliders into this one, transformed by `matrix`. With `take` its parts are moved as
+   * they are instead of copied first: only for a builder nobody uses again.
+   */
+  append(other: MeshBuilder, matrix?: THREE.Matrix4, take = false): this {
     for (const [k, m] of other.custom) this.custom.set(k, m);
     for (const [key, e] of other.instances) for (const mm of e.matrices) this.instance(key, e.make, matrix ? matrix.clone().multiply(mm) : mm);
     const moved = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
@@ -343,7 +346,7 @@ export class MeshBuilder {
       for (const g of geoms) {
         if (!matrix) list.push(g);
         else {
-          const c = g.clone().applyMatrix4(matrix);
+          const c = (take ? g : g.clone()).applyMatrix4(matrix);
           c.userData.seq = g.userData.seq;
           moved.set(g, c);
           list.push(c);

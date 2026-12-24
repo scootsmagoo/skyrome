@@ -14,6 +14,8 @@
  * --gc       also what JavaScriptCore itself counts as alive, from its log: it collects when its count has grown by a share
  * --route    tour: Forum, Subura, Quirinal, Esquiline, Colosseum, Forum; long: the same twice and out to the Aventine
  *
+ * The Low tier is asked for in the address, as a phone gets it by itself: a browser that is driven keeps the defaults (High).
+ *
  * Printed, in MB (docs/research/mobile-crash-2026-10.md says how far each can be trusted):
  *   js        [anon:WKFastMalloc]: WebKit's allocator (JS objects, DOM, decoded audio)
  *   arrays    [anon:JSGigacage]: typed arrays and WASM memory
@@ -27,10 +29,17 @@ import http from 'node:http';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
-import { webkit, devices } from 'playwright';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (x.startsWith('--') ? [...a, [x.slice(2), all[i + 1] === undefined || all[i + 1].startsWith('--') ? true : all[i + 1]]] : a), []));
 if (typeof args.dist !== 'string') throw new Error('--dist is needed: a built copy of the game, or several with commas');
+// The engine's log comes through Playwright's own, on stderr (read before Playwright is loaded).
+let hear = null;
+if (args.gc) {
+  process.env.DEBUG = 'pw:browser';
+  const say = process.stderr.write.bind(process.stderr);
+  process.stderr.write = (m, ...a) => (String(m).includes('pw:browser') ? (hear?.(String(m)), true) : say(m, ...a));
+}
+const { webkit, devices } = await import('playwright');
 const minutes = Number(args.minutes ?? 3), rounds = Number(args.rounds ?? 1), speed = Number(args.speed ?? 9);
 const TOUR = [[26, 0], [60, 5], [150, -60], [271, -165], [290, -260], [260, -420], [330, -400], [480, -330], [620, -230], [760, -150], [700, -40], [560, 80], [460, 150], [330, 110], [180, 50], [60, 5]];
 const ROUTE = args.route === 'long' ? [...TOUR, [-40, 180], [-60, 420], [120, 560], [318, 588], [330, 300], ...TOUR.slice(2)] : TOUR;
@@ -148,17 +157,7 @@ function noteHeld() {
   WebAssembly.instantiate = async function (...a) { const r = await inst.apply(this, a); for (const e of Object.values((r.instance ?? r).exports)) if (e instanceof WebAssembly.Memory) keep('wasm', e); return r; };
   const size = { canvas: (c) => c.width * c.height * 4, audio: (b) => b.length * b.numberOfChannels * 4, bitmap: (b) => b.width * b.height * 4, image: (d) => d.width * d.height * 4, wasm: (m) => m.buffer.byteLength };
   H.now = () => Object.fromEntries(Object.entries(held).map(([k, l]) => { let n = 0, b = 0; for (const r of l) { const o = r.deref(); if (o) { n++; b += size[k](o); } } return [k, [n, Math.round(b / 1048576)]]; }));
-  H.extra = () => Math.round((window.$vm?.heapExtraMemorySize?.() ?? 0) / 1048576);
-  let was = 0;
-  setInterval(() => { const x = H.extra(); if (Math.abs(x - was) > 60) H.log.push([Date.now(), (was = x), JSON.stringify(H.now())]); }, 100);
-  /** What each kind weighs in the engine's count: let go of it and collect. */
-  H.weigh = () => {
-    const out = [], vm = window.$vm, at = () => { vm.gc(); vm.gc(); return H.extra(); };
-    out.push(['all', at()]);
-    for (const r of held.canvas) { const c = r.deref(); if (c && !c.getContext('webgl2')) c.width = c.height = 0; }
-    out.push(['2D canvases emptied', at()]);
-    return out;
-  };
+  setInterval(() => H.log.push([Date.now(), H.now()]), 500);
 }
 
 /** Draw calls that draw nothing. */
@@ -208,13 +207,13 @@ async function run(dist, round, query) {
   const name = dist.split('/').pop(), server = await serve(resolve(dist)), mark = `${MARK}_${all.length}`;
   const gcs = new Map(); // heap -> [[s, MB before, MB after, full?]]
   const heard = new Map();
-  const logger = { isEnabled: () => !!args.gc, log: (_n, _s, m) => {
-    for (const g of String(m).matchAll(/\[GC<(0x[0-9a-f]+)>: START \w (\d+)kb => (\w+)Collection|=> (\d+)kb, p=/g)) {
+  hear = (m) => {
+    for (const g of m.matchAll(/\[GC<(0x[0-9a-f]+)>: START \w (\d+)kb => (\w+)Collection|=> (\d+)kb, p=/g)) {
       if (g[1]) heard.set('last', [g[1], Number(g[2]) / 1024, g[3] === 'Full']);
       else if (heard.get('last')) { const [h, b, f] = heard.get('last'); heard.delete('last'); if (!gcs.has(h)) gcs.set(h, []); gcs.get(h).push([(Date.now() - t0) / 1000, Math.round(b), Math.round(Number(g[4]) / 1024), f]); }
     }
-  } };
-  const browser = await webkit.launch({ headless: true, ...(args.gc ? { logger } : {}), env: { ...(args.gc ? { JSC_logGC: '1', JSC_useDollarVM: '1' } : {}), ...process.env, JSC_forceRAMSize: '3221225472', GLIBC_TUNABLES: 'glibc.malloc.mmap_max=0:glibc.malloc.arena_max=1', SKYROME_MARK: mark } });
+  };
+  const browser = await webkit.launch({ headless: true, env: { ...(args.gc ? { JSC_logGC: '1' } : {}), ...process.env, JSC_forceRAMSize: '3221225472', GLIBC_TUNABLES: 'glibc.malloc.mmap_max=0:glibc.malloc.arena_max=1', SKYROME_MARK: mark } });
   const context = await browser.newContext({ ...devices['iPhone 15 Pro'] });
   const page = await context.newPage();
   const errors = [], samples = [];
@@ -238,7 +237,7 @@ async function run(dist, round, query) {
   const show = (s) => (s ? `${s.page.toFixed(0).padStart(5)} (js ${s.js.toFixed(0)}, arrays ${s.arrays.toFixed(0)}, other ${s.other.toFixed(0)}; driver ${s.driver.toFixed(0)})` : '-');
   let ready = 0, gl = null, walk = null, steps = [];
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/?scene=rome&at=rostra&hour=10${query ? `&${query}` : ''}`, { timeout: 600000 });
+    await page.goto(`http://127.0.0.1:${server.address().port}/?scene=rome&at=rostra&hour=10${/graphics=/.test(query) ? '' : '&graphics=low'}${query ? `&${query}` : ''}`, { timeout: 600000 });
     await page.waitForFunction(() => window.__skyrome?.ready || window.__skyrome?.error, null, { timeout: 900000, polling: 250 });
     ready = (Date.now() - t0) / 1000;
     steps = (await page.evaluate(() => window.__steps)).map(([t, n]) => [(t - t0) / 1000, n]);
@@ -257,15 +256,20 @@ async function run(dist, round, query) {
     }
     phase = 'end';
     await page.waitForTimeout(5000);
-    gl = await page.evaluate(() => { const g = window.__skyrome.game, i = g.renderer.info; return { ...window.__gl, programs: i.programs?.length, textures_: i.memory.textures, geometries: i.memory.geometries, colliders: g.physics.world?.colliders?.len?.() ?? 0, tier: g.settings?.data.graphicsApplied?.tier ?? '' }; });
+    gl = await page.evaluate(() => { const g = window.__skyrome.game, i = g.renderer.info; return { ...window.__gl, programs: i.programs?.length, textures_: i.memory.textures, geometries: i.memory.geometries, colliders: g.physics.world?.colliders?.len?.() ?? 0, tier: (({ graphics, viewDistance, shadows, crowdDensity }) => `${graphics}, view ${viewDistance}, shadows ${shadows}, crowd ${crowdDensity}`)(g.settings.data) }; });
     if (args.gc) {
-      for (const [t, x, h] of await page.evaluate(() => window.__held.log)) console.log(`  ${((t - t0) / 1000).toFixed(1)} s: ${x} beside the objects; ${h}`);
-      console.log(`  ${JSON.stringify(await page.evaluate(() => [window.__held.now(), window.__held.weigh()]))}`);
-      const step = async (n, f) => { await page.evaluate(f); await page.waitForTimeout(2500); console.log(`  after ${n}: ${show(split(pid))}, extra ${await page.evaluate(() => { window.$vm?.gc(); return window.__held.extra(); })}`); };
-      await step('a full collection', () => window.$vm?.gc());
+      let was = '';
+      for (const [t, h] of await page.evaluate(() => window.__held.log)) { const x = JSON.stringify(h); if (x !== was) console.log(`  ${((t - t0) / 1000).toFixed(1)} s: ${(was = x)}`); }
+      const step = async (n, f) => {
+        await page.evaluate(f);
+        for (let i = 0; i < 5; i++) await page.evaluate(() => { let a = []; for (let k = 0; k < 40; k++) a.push(new Uint8Array(4e6).fill(1)); a = null; return new Promise((f) => setTimeout(f, 500)); }); // nothing in the page can ask for a collection: make it due
+        console.log(`  after ${n}: ${show(split(pid))}, the engine counts ${[...gcs.values()].sort((a, b) => Math.max(...b.map((g) => g[2])) - Math.max(...a.map((g) => g[2])))[0]?.at(-1)?.[2]}`);
+      };
+      await step('nothing', () => {});
       await step('the loop stopped', () => { window.requestAnimationFrame = () => 0; });
       await step('the WebGL context lost', () => window.__skyrome.game.renderer.forceContextLoss());
       await step('decoded sound dropped', () => { const a = window.__skyrome.game.audio; for (const k of Object.keys(a ?? {})) if (a[k] instanceof Map) a[k].clear(); });
+      await step('2D canvases emptied', () => { for (const r of window.__held.held.canvas) { const c = r.deref(); if (c && c !== window.__skyrome.game.renderer.domElement) c.width = c.height = 0; } });
       await step('the scene dropped', () => { window.__skyrome.game.scene.clear(); });
     }
     if (args.shot) { await mkdir(args.shot, { recursive: true }); await page.screenshot({ path: join(args.shot, `${name}-${round}.png`), timeout: 60000 }).catch(() => {}); }
