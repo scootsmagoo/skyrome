@@ -16,6 +16,7 @@
  * Hermippus' talk carries the life lines of src/life/talk.ts (his mortar, when the CRAFT crew's
  * bench is there).
  */
+import { between } from '../../content/hours';
 import { completed, female, hourNow, outcome, questVar, rotate, running, stage, treat } from '../../content/talk';
 import { person } from '../../content/people';
 import { lusioFoe } from '../../life/jobs/lusio';
@@ -41,6 +42,8 @@ const reached = (c: DialogueContext, s: string) => {
   return STAGES.indexOf(q.stage) >= STAGES.indexOf(s);
 };
 const boutOn = (c: DialogueContext) => Number(questVar(c, LUD, 'bout')) || 0;
+/** Pullus is at drill and the sand is free: the murder can be shown (mq-02). */
+const sandClear = (c: DialogueContext) => !boutOn(c) && (between(hourNow(c), 'h1', 'h6') || between(hourNow(c), 'h8', 'h10'));
 
 // ------------------------------------------------------------------ Glaucus
 
@@ -50,29 +53,61 @@ const glaucus = defineDialogue({
   priority: 80,
   start: (c) => {
     // The main quest first: Gratus sent the player for a name (mq-02 'ludus').
-    if (stage(c, MQ2) === 'ludus' && !c.flag('clue-mus')) return 'mq0';
+    if (stage(c, MQ2) === 'ludus' && !c.flag('clue-mus')) return questVar(c, MQ2, 'demo') ? 'mqOn' : c.flag('glaucus-demo') ? 'mqAfter' : 'mq0';
     const q = c.quest(LUD);
     if (q?.done) return 'd0';
     if (q?.running && q.stage !== 'start') return boutOn(c) ? 'fighting' : 'g0';
     return 'n0';
   },
   nodes: {
-    // ---- mq-02: who fights with a curved blade?
+    // ---- mq-02: whose stroke was it? He does not mind the murder. He minds the elbow.
     mq0: {
-      text: '(A scarred, grey-haired Thracian with a long practice stick looks you up and down.) You stand like a baker. What does a baker want with my school?',
-      choices: [{ text: 'A courier was knifed at the Capena Gate this morning. A curved blade, one stroke up from under. Gratus of the frumentarii wants the man’s name.', goto: 'mq1' }],
+      text: 'Stop there. Whose foot is that, the left one? Is that yours? Put it with the other one.',
+      choices: [{ text: 'A man was killed this morning, at the Capena Gate.', goto: 'mq1' }],
     },
-    mq1: {
-      text: 'Up from under. (He spits in the sand.) That’s how a thraex finishes a man on his knees, when the crowd shouts Iugula. Nobody uses it in the street. Nobody but Dizas.',
-      next: 'named',
+    mq1: { text: 'Where did it go in?', choices: [{ text: 'Low. Under the ribs, and up.', goto: 'mq1b' }] },
+    mq1b: {
+      text: 'And the elbow? Was it in or out?',
+      choices: [
+        { text: 'I wasn’t looking at his elbow.', goto: 'mqShow' },
+        { text: 'Out. It stuck out.', goto: 'mqOut' },
+        { text: 'In.', goto: 'mqIn' },
+      ],
     },
+    mqIn: { text: 'In? Then he was good. I don’t know anybody good who’d do it in a gateway. …Are you sure it was in?', choices: [{ text: 'I wasn’t looking at his elbow.', goto: 'mqShow' }] },
+    // In drill hours Pullus can show it, on the player: a practice bout (mq-02 'demo').
+    mqShow: {
+      text: (c) => (sandClear(c) ? 'Nobody ever does. Pullus! Put that down, and come and murder this visitor.' : 'Nobody ever does. Think. He’s come in low, he’s pushed. Where’s his arm?'),
+      choices: [
+        { text: '(Wait for Pullus.)', if: sandClear, goto: 'mqPullus' },
+        { text: 'Out. His elbow stuck out.', goto: 'mqOut' },
+      ],
+    },
+    mqPullus: { speaker: 'npc-pullus', text: 'What, properly?', next: 'mqHow' },
+    mqHow: {
+      text: 'With the wooden one. Low, and up. And you, stand like he stood. Tell me when it looks right.',
+      choices: [
+        { text: '(Let him try.)', goto: 'demo' },
+        { text: 'I remember now. His elbow stuck out.', goto: 'mqOut' },
+      ],
+    },
+    demo: { text: 'Go on, then, Pullus. Kill him.', end: true },
+    mqOn: { text: 'Don’t talk to me. You’re being murdered.', choices: [{ text: 'It was the elbow. It stuck out.', goto: 'mqOut' }, { text: '(Go on being murdered.)', end: true }] },
+    mqAfter: {
+      text: (c) => (c.flag('glaucus-demo') === 'won' ? 'You weren’t meant to win. You were meant to be murdered. …Well? Was that how he did it?' : 'That was very good. You went down just right. …Well? Was that how he did it?'),
+      choices: [{ text: 'No. The other man’s elbow stuck out.', goto: 'mqOut' }],
+    },
+    mqOut: { speaker: 'narrator', text: 'He walks off a little way across the sand, and comes back.', next: 'mqOut2' },
+    mqOut2: { text: 'Eleven years I told him about that elbow.', next: 'named' },
     named: {
-      text: 'Dizas, the Mouse. A thraex of mine until last winter: good feet, quick hands, and the hands went into everybody’s purse. I threw him out for stealing from the sick-room. Now he runs a crew of knife-men out of a burned-out taberna off the Vicus Tuscus, near the Velabrum.',
+      text: 'Dizas. He calls himself the Mouse. He had thirty-one fights with that elbow, and then he stole a cloak out of the sick-room. There was a man under it.',
       effects: (c) => c.setFlag('clue-mus', true),
       next: 'mq2',
     },
-    mq2: {
-      text: 'Go carefully. He fights better than he looks, and he looks like a rat. (He taps your chest with the stick.) And when you’re done with him, come back if you ever want to earn silver on my sand. I take paying guests.',
+    mq2: { text: 'He’s in the burned shop, off the Vicus Tuscus. He sends a boy round here for liniment.', next: 'mq2b' },
+    mq2b: {
+      text: 'If it comes to it, stay on his left. And tell him I asked after the elbow.',
+      effects: (c) => c.setFlag('mus-elbow', true),
       end: true,
     },
     n0: {
@@ -226,7 +261,7 @@ const auctus = defineDialogue({
     b0: {
       text: 'After the bout, stranger. I don’t talk to people I haven’t hit.',
       choices: [
-        { text: 'A courier was knifed at the Capena Gate. Up from under, with a curved blade.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), check: { skill: 'rhetoric', difficulty: 25, pass: 'mus', fail: 'b1' } },
+        { text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), check: { skill: 'rhetoric', difficulty: 25, pass: 'mus', fail: 'b1' } },
         { text: 'After the bout, then.', end: true },
       ],
     },
@@ -234,14 +269,14 @@ const auctus = defineDialogue({
     a0: {
       text: 'Good bout. You parry like a man who’s been hit a lot. That’s a compliment.',
       choices: [
-        { text: 'A courier was knifed this morning with a stroke from below, a curved blade.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'mus' },
+        { text: 'A man was killed at the Capena Gate. Low, and up, with a bent knife.', if: (c) => stage(c, MQ2) === 'ludus' && !c.flag('clue-mus'), goto: 'mus' },
         { text: 'How do I beat Nereus?', goto: 'a1' },
         { text: 'Farewell.', end: true },
       ],
     },
     a1: { text: 'Don’t be where the net lands. If it lands on you, raise your shield and pull; he always follows with a big slow poke. And don’t let him make you run; the crowd hates a runner.', next: 'a0' },
     mus: {
-      text: 'Up from under, like a thraex finishing a man on his knees? That’s our stroke. Nobody uses it in the street… except Dizas. The Mouse. Glaucus threw him out last winter for stealing a cloak from the Saniarium. Now he runs knife-men out of a burned taberna off the Vicus Tuscus.',
+      text: 'With his elbow out? That’s Dizas. The Mouse. He’s in the burned shop, off the Vicus Tuscus. Don’t tell Glaucus about the elbow. He takes it personally.',
       effects: (c) => c.setFlag('clue-mus', true),
       end: true,
     },

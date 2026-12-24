@@ -56,8 +56,7 @@ function afterDelivery(game: Game) {
   game.quests.flags.set('mus-fate', 'fled');
   game.player?.inventory?.remove(TABLET, 1);
   give(game, 'quest-tessera-peregrina');
-  give(game, 'quest-epistula-festi');
-  give(game, 'quest-lagoena-falerni');
+  give(game, 'quest-chirographum-gratti');
   game.quests.setStage(MQ02, 'done');
 }
 
@@ -123,7 +122,7 @@ export const CHECKPOINTS: Checkpoint[] = [
   },
   {
     id: 'mouse',
-    label: 'The Mouse: the burned taberna off the Vicus Tuscus, and Festus’ satchel',
+    label: 'The Mouse: the burned shop off the Vicus Tuscus, and your bag',
     at: 'temple-castor-pollux',
     hour: 11,
     place: 'taberna-collapsa',

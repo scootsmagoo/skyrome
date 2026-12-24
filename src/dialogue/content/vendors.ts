@@ -59,6 +59,7 @@ const chresteChoices: DialogueChoice[] = [
   { text: 'About my bed.', if: palletRented, goto: 'palletHeld' },
   { text: 'What are they saying about the man killed at the Capena Gate?', goto: 'courier', if: (c) => askedOnce('courier').if(c) && (completed(c, 'mq-01-madida-capena') || !!c.flag('festus-dead')), effects: askedOnce('courier').effects },
   { text: 'Are there knife-men living round here?', goto: 'hideoutRumour', ...askedOnce('knives') },
+  { text: 'Rufa at Aricia wants to know what happened to the pig.', if: (c) => askedOnce('pig').if(c) && completed(c, 'mq-01-madida-capena'), effects: askedOnce('pig').effects, goto: 'pig' },
   { text: 'Could you spare a cup of wine?', if: askedOnce('cup').if, effects: askedOnce('cup').effects, check: { skill: 'rhetoric', difficulty: 25, pass: 'free', fail: 'notFree' } },
   { text: 'Goodbye.', end: true },
 ];
@@ -102,8 +103,11 @@ const chreste = defineDialogue({
           : 'They’re saying it’s one of the lamp-maker’s boys. Helpis was in for chickpeas this morning and nobody had told her. I didn’t like to say.',
       next: 'more',
     },
+    // Rufa's errand, "Ask what happened to the pig".
+    pig: { text: 'Is she still on about that? …Tell her it got out.', choices: [{ text: 'Did it get out?', goto: 'pig2' }, { text: 'I’ll tell her.', goto: 'more' }] },
+    pig2: { text: 'It did get out. It got as far as here. Look, she’d have done the same, it was a feast day.', effects: (c) => c.setFlag('pig-known', true), next: 'more' },
     hideoutRumour: {
-      text: 'Who said to ask me? They’re in the burned shop, down the street, where the upstairs fell in. They drink here. They pay, so I never said anything.',
+      text: (c) => `Who said to ask me? They’re in the burned shop, down the street, where the upstairs fell in. They pay, so I never said anything.${c.flag('mus-has-satchel') && !c.flag('mus-fate') ? ' One of them was in this morning with a sock on. Just the one.' : ''}`,
       effects: (c) => c.setFlag('hideout-known', true),
       next: 'more',
     },

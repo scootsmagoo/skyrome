@@ -29,6 +29,10 @@ const capito = person({
   again: ['Have you got an as?', 'It’s the left knee. It’s bad when there’s wind.', 'Is there anybody coming with a basket?'],
   topics: [
     { ask: '(Give him an as.)', say: 'That’s kind. That’s today’s bread.', if: (c) => c.denarii() >= 1 / 16, effects: (c) => { c.pay(1 / 16); c.changeDisposition(8); } },
+    // Asked the other way round, he takes you at your word.
+    { ask: 'Have you got an as?', say: 'Me? …Is it as bad as that? Go on, then. That’s a lend.', if: (c) => !c.flag('capito-lent'), effects: (c) => { c.setFlag('capito-lent', 'owing'); c.receive(1 / 16); } },
+    { ask: '(Give him back his as.)', say: 'I’d forgotten about that. I hadn’t, really.', if: (c) => c.flag('capito-lent') === 'owing' && c.denarii() >= 1 / 16, effects: (c) => { if (c.pay(1 / 16)) { c.setFlag('capito-lent', 'paid'); c.changeDisposition(8); } } },
+    { ask: 'Did you know him, the man who was killed?', say: 'That was Helpis’s boy. He always stopped. He said there was room at theirs, if I was ever stuck. I’ve been meaning to go round. It’d be eight years.', if: (c) => completed(c, MQ1), once: true },
     { ask: 'Did you see what happened here this morning?', say: 'I got in behind the wall and kept my head down. I saw feet. One of them had no shoes on, and he went by me on his toes, off towards the Circus.', if: (c) => completed(c, MQ1) || stage(c, MQ1) === 'dying', effects: (c) => c.setFlag('clue-hooded-fighter', true), once: true },
     { ask: 'How long have you been sitting here?', say: 'Since the wife’s sister got married and they needed the bed. Eight years? It’s dry this side, if you don’t lean back.', once: true },
     { ask: 'What did the army give you?', say: 'A chair. No, they did, a folding one, when I came out. My brother-in-law’s got it.', once: true },

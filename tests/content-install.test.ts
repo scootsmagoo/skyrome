@@ -256,7 +256,7 @@ describe('containers', () => {
     expect(unseen.rpg.crime.totalBounty()).toBe(0);
   });
 
-  it('the Mouse’s strongbox needs the Mouse’s key and holds the satchel, the scraped tablet and the Parthian coin', () => {
+  it('the Mouse’s strongbox needs the Mouse’s key and holds your bag, the scraped tablet and the Parthian coin', () => {
     const w = world();
     const notes = record(w.events, ['rpg:notify']);
     open(w, 'ctn-cista-muris');
@@ -268,7 +268,7 @@ describe('containers', () => {
     open(w, 'ctn-cista-muris');
     expect(w.views).toHaveLength(1);
     const ids = w.views[0].items().map((i) => i.itemId).sort();
-    expect(ids).toEqual(['fascia', 'nugae', 'quest-drachma-parthica', 'quest-lagoena-falerni', 'quest-sacculum-festi', 'quest-tabula-rasa']);
+    expect(ids).toEqual(['fascia', 'nugae', 'quest-drachma-parthica', 'quest-sacculum-festi', 'quest-tabula-rasa']);
     w.views[0].takeAll();
     expect(w.rpg.inventory.count('quest-sacculum-festi')).toBe(1);
     expect(w.rpg.inventory.denarii).toBe(before + 18);

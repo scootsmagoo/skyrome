@@ -98,8 +98,8 @@ each through every stage by emitting what the engines emit ('dialogue:node', 'lo
 
 | Quest | Stages | Notes |
 |---|---|---|
-| `mq-01-madida-capena` (auto-start) | start, gate, ambush, dying, city, done | the cart conversation opens by itself on a new game; two tutorial thugs (`mq01-grassator-a/b` with the bible's stat block) at `capena-grassator-a/b`; Festus is knifed at the ambush and dies after he gives the tablet (`scriptedDeath`); walking on to the Forum while he is dying gives the tablet anyway (no soft-lock); his body is a "Search" point (6 den. 3 as., pugio, the letter home); the hideout objective is hidden until a flag says it is known; ends at the Forum; reward Fama +5 in the Circus district |
-| `mq-02-tabella` | start, loculi, gratus, mus, deliver, done-v01 | Philetus at the shut doors (the Lemuria rule, AC-18), Chrysippus ("there is no Gratus"), Gratus by day and at dusk; the clue "clue-mus" from Auctus, Glaucus or the street; the Mouse fights in the burned taberna or hands over the key; the satchel doubles the pay; "Tomorrow, the Column." |
+| `mq-01-madida-capena` (auto-start) | start, gate, ambush, dying, city, done | the cart conversation opens by itself on a new game; two tutorial thugs (`mq01-grassator-a/b` with the bible's stat block) at `capena-grassator-a/b`; Festus is knifed at the ambush and dies after he gives the tablet (`scriptedDeath`); walking on to the Forum while he is dying gives the tablet anyway (no soft-lock); his body is a "Search" point (6 den. 3 as., pugio; his letter and the jar are in the bag the player carries, given when mq-02 starts); the hideout objective is hidden until a flag says it is known; ends at the Forum; reward Fama +5 in the Circus district |
+| `mq-02-tabella` | start, gratus, ludus, mus, satchel, dusk, done | Philetus at the shut doors (the Lemuria rule, AC-18), Chrysippus (seal, check, "bribe", or a locker: flag `locker`), Gratus by day and at dusk; Glaucus' `demo` node starts a practice bout with Pullus (`q.vars.demo`; kit lent and taken back by job-ludus-lusio's `lendKit`/`returnKit`; ends at `'combat:bout'`, on leaving the Ludus or on a load; flag `glaucus-demo`); `clue-mus` from Glaucus, Auctus or the street; entering the burned shop in stage `mus` plays the argument in subtitles (`tell()`), and hearing it out sets `mus-overheard`; the Mouse hands over the key at node `surrender`, or fights, or the bag is taken from the picked box (stage `mus` moves on, `mus-fate` 'fled'); Gratus keeps the bag for `quest-chirographum-gratti` |
 | `lud-01-sacramentum` | start, kit, bout1, bout2, bout3, missio, done | guest or oath (Infamia +20, a tiro); the armory stores the practice arms whenever you leave the Ludus; bouts start when you tell Asiaticus "Ready"; a lusio injury lasts one game hour; yielding to Nereus rolls the missio (favor); the choice after his yield is made in dialogue (or by `'content:missio'` if combat runs its own prompt); purse 30 den. × (1 + favor/100), half if spared; Hermippus patches you up and tells you to wait for the lamps |
 | `misc-meta-sudans-rixa` | start, rixa, after, done, done-peace, done-walked, fail | armed on the way back from the Ludus (between the 11th hour and the second watch); the other side's three brawlers (its leader, already at the fountain, is engaged where he stands with `fight()`; two drunks are spawned) before the fountain (`meta-sudans:front`); blade drawn or a death fails it; yielding costs a tenth of the purse; the watch asks who started it |
 | `misc-lemuria-fabae` | start, watch, choice, done | the night of 11 May: the stair after midnight, Thallusa, the lean-to at the compitum, three endings; stealth ships later, so the tail is a matter of time and place |
@@ -108,7 +108,9 @@ each through every stage by emitting what the engines emit ('dialogue:node', 'lo
 
 Flags set (global, saved): `festus-dead`, `mus-has-satchel`, `festus-mentioned-twin`, `festus-family-known`,
 `promised-festus`, `clue-curved-blade`, `clue-hooded-fighter`, `clue-mus`, `clue-piperataria`, `mus-fate`,
-`gratus-has-drachm`, `mq02-delivered`, `ludus-status`, `lud01-favor`, `nereus-spared`, `hermippus-patched`,
+`gratus-has-drachm`, `mq02-delivered`, `festus-room`, `festus-owes`, `festus-owned-up`, `under-the-cart`, `locker`
+('nothing', 'cheese', 'withdrawn'), `mus-elbow`, `mus-overheard`, `list-known`, `mus-held-on`, `mus-cloak`, `gratus-knows-list`,
+`bag-is-evidence`, `pig-known`, `capito-lent`, `ludus-status`, `lud01-favor`, `nereus-spared`, `hermippus-patched`,
 `rixa-side`, `threw-first-punch`, `rixa-outcome`, `fabae`, `florus-feeds-family`, `nutans-bribed`,
 `nutans-collapsed`, `nutans-collapse-pending`, `dento-order`, `callistus-fled`, `rex-cloacae-fate`,
 `hideout-known`, `circus-leaning`, `lares-explained`. `hideout-known` (the knife-men's burned taberna, which reveals the
@@ -118,7 +120,7 @@ citizens' gossip; Capito and Dromo give the "hooded fighter" clue instead.
 ### Node ids the quests listen to
 
 `npc-festus` cartEnd, d1, dyingEnd · `npc-dromo` sawIt · `npc-philetus` strongrooms, n2 · `npc-chrysippus` fetch ·
-`npc-gratus` delivered · `npc-auctus` mus · `npc-mus` surrender (and `'dialogue:attack'`) · `npc-glaucus` n0,
+`npc-gratus` gratusDay, delivered · `npc-auctus` mus · `npc-mus` surrender (and `'dialogue:attack'`) · `npc-glaucus` demo, n0,
 signedGuest, signedOath · `npc-successus` issueScutum, issueParmula, issueOwn · `npc-asiaticus` begin1 to begin3 ·
 `npc-nereus` spared, struck · `npc-rixa` sideScutarii, sideParmularii, peace, cupThrown, walked · `npc-rixa-law`
 lawFine, lawClear · `npc-fabae` accept, florusLie, florusPersuaded, florusTold · `npc-prima` offerAccept, p-evacuate ·

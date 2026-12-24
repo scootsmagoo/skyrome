@@ -5,23 +5,30 @@
  *
  *   start    take the tablet to the strongrooms under the Temple of Castor (ask the keeper)  → gratus
  *   gratus   Gratus hears how Festus died                                                   → ludus
- *   ludus    "a curved blade, up from under: a thraex". Ask Glaucus at the Ludus Magnus      → mus
- *   mus      Glaucus names Dizas, the Mouse: deal with him in the burned taberna             → satchel
- *   satchel  take Festus' satchel back from Mus' strongbox                                   → dusk
- *   dusk     bring Gratus the tablet after sunset                                            → done
- *   done     Festus wrote in a cipher only his twin can read; the Lemuria night (mq-03)
+ *   ludus    whose stroke was it? Glaucus at the Ludus Magnus has it demonstrated on you     → mus
+ *   mus      Dizas, the Mouse, has your bag: listen, pay, scare, reason, fight or help yourself → satchel
+ *   satchel  take your bag out of his strongbox                                             → dusk
+ *   dusk     bring Gratus the tablet after sunset (he keeps the bag: it is evidence)          → done
+ *   done     Festus wrote in a code only his twin can read; the Lemuria night (mq-03)
+ *
+ * Festus had changed the player's bag for his own (mq-01): the player carries his, with his letter and
+ * the jar; 'quest-sacculum-festi' (the id is older than the story) is the player's.
  *
  * Hooks (node ids and flags): npc-chrysippus 'fetch', npc-gratus 'gratusDay' / 'delivered',
- * npc-glaucus 'named' (flag 'clue-mus'; Auctus 'mus' and the street gossip set it too), npc-mus
- * 'surrender' / 'tellAll' / 'dialogue:attack', the item 'quest-sacculum-festi'. Gratus keeps the
- * strongrooms from the first hour through the night while the story needs him there.
+ * npc-glaucus 'demo' (a practice bout: flag 'glaucus-demo') and 'named' (flag 'clue-mus'; Auctus 'mus'
+ * and the street gossip set it too), npc-mus 'surrender' / 'dialogue:attack', the item
+ * 'quest-sacculum-festi'. Standing in the burned shop until the argument is over sets 'mus-overheard'.
+ * Gratus keeps the strongrooms from the first hour through the night while the story needs him there.
  */
 import { fight, hint, isDusk, placeExamine, removeExamine, say, spawnEnemy } from '../../content/director';
-import { MUS_PROFILE } from '../../content/profiles';
-import { addFoe, beatFoe } from '../../content/questkit';
+import { MUS_PROFILE, PULLUS_PROFILE } from '../../content/profiles';
+import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
+import type { Game } from '../../core/Game';
 import { Rng } from '../../core/Rng';
+import { LUSIO_CURE } from '../../life/jobs/runtime';
 import { rollLoot } from '../../rpg/loot';
 import { defineQuest, type QuestContext } from '../types';
+import { lendKit, returnKit } from './job-ludus-lusio';
 
 export const QUEST_ID = 'mq-02-tabella';
 const MUS = ['npc-mus', 'npc-mus~foe'];
@@ -46,10 +53,10 @@ function musFate(q: QuestContext, fate: 'killed' | 'spared' | 'fled', speak = tr
   const inv = q.game.player?.inventory;
   if (inv && !inv.count('clavis-cellae-muris')) {
     // Only said when the player chose to spare him in the fight (not when he was left behind).
-    if (fate === 'spared' && speak) say(q.game, 'Mus', 'Enough! The key, take the key! The bag’s in the box in the corner. Just let me go.');
+    if (fate === 'spared' && speak) say(q.game, 'The Mouse', 'Stop! That’s the key, take the key! It’s the box in the corner.');
     if (fate !== 'fled') {
       inv.add('clavis-cellae-muris', 1, { source: 'quest' });
-      if (fate === 'killed') q.notify('You take a key from Mus’ belt.');
+      if (fate === 'killed') q.notify('You take a key from the Mouse’s belt.');
     }
   }
   q.completeObjective('hideout');
@@ -70,67 +77,153 @@ function hasSatchel(q: QuestContext): boolean {
   return !!q.game.player?.inventory?.count('quest-sacculum-festi');
 }
 
+// ------------------------------------------------------------------ timed lines
+
+/** Which telling of a set of timed lines is the live one, per game: a load or a second visit overtakes the first. */
+const tellings = new WeakMap<Game, Map<string, number>>();
+
+/** Say `lines` ([seconds, speaker, text]) while `on()` holds; `then` runs after the last if it still does. */
+function tell(q: QuestContext, key: string, lines: readonly (readonly [number, string, string])[], on: () => boolean, then?: () => void) {
+  if (typeof setTimeout !== 'function') return;
+  const all = tellings.get(q.game) ?? new Map<string, number>();
+  tellings.set(q.game, all);
+  const nth = (all.get(key) ?? 0) + 1;
+  all.set(key, nth);
+  const live = () => all.get(key) === nth && on();
+  for (const [t, who, text] of lines) setTimeout(() => live() && say(q.game, who, text, 3.8), t * 1000);
+  if (then) setTimeout(() => live() && then(), (lines[lines.length - 1][0] + 3) * 1000);
+}
+
+// ------------------------------------------------------------------ the demonstration (Glaucus, Pullus)
+
+/** Pullus shows how Festus was killed, with a wooden sword, on the player. Nobody is hurt much. */
+const DEMO = [
+  [1.5, 'Glaucus', 'Lower, Pullus! He’s in a gateway, he isn’t on a horse!'],
+  [7, 'Glaucus', 'Elbow!'],
+  [13, 'Glaucus', 'Not you. You’re being murdered very well.'],
+  [20, 'Glaucus', 'Elbow!'],
+] as const;
+
+function startDemo(q: QuestContext) {
+  if (q.stage !== 'ludus' || q.vars.demo) return;
+  lendKit(q);
+  const id = fight(q.game, 'npc-pullus', 'murmillo', 'ludus-arena-center', { practice: true, quest: QUEST_ID, tags: [QUEST_ID, 'lusio', 'mq02-demo'], name: 'Pullus', profile: PULLUS_PROFILE }, { z: -4 });
+  if (!id) {
+    // No combat module in this build: it is over at once.
+    returnKit(q);
+    q.setFlag('glaucus-demo', 'lost');
+    return;
+  }
+  q.vars.demo = 1;
+  tell(q, 'demo', DEMO, () => !!q.vars.demo);
+}
+
+function endDemo(q: QuestContext, how: 'won' | 'lost' | 'left') {
+  if (!q.vars.demo) return;
+  q.vars.demo = 0;
+  returnKit(q);
+  // A bruise from a wooden sword is gone in an hour (the life module heals it, as after a lusio).
+  if (how === 'lost') q.game.life?.store.set(LUSIO_CURE, (q.game.time?.totalHours ?? 0) + 1);
+  if (how === 'left') return;
+  q.setFlag('glaucus-demo', how);
+  if (q.stage === 'ludus') say(q.game, 'Glaucus', 'Stop there! Was that how he did it?', 4);
+}
+
+// ------------------------------------------------------------------ the burned shop
+
+/** Three thieves and a shopping list. Stand still for half a minute and you know whose bag they think it is. */
+const ARGUMENT = [
+  [1.5, 'The Mouse', 'Say it again. What it said.'],
+  [5, 'Voice under the floor', 'Nails, forty, long ones.'],
+  [8.5, 'The Mouse', 'Men. That’s forty men.'],
+  [12, 'Voice under the floor', 'What’s the blue thread, then?'],
+  [15.5, 'The Mouse', '…They’ll be wearing it. So they know each other.'],
+  [19.5, 'Another voice', 'What about the husband’s foot?'],
+  [23, 'The Mouse', 'That’s a place. That’s at the foot of something.'],
+  [27, 'Voice under the floor', 'And it said the money was in the sock.'],
+  [30.5, 'The Mouse', 'Well? Was it?'],
+  [33, 'Voice under the floor', 'It was in the sock.'],
+  [36.5, 'Another voice', 'So can we have last week’s?'],
+] as const;
+
+const inShop = (q: QuestContext) => !!q.game.locations?.isInside?.('taberna-collapsa');
+
+function overhear(q: QuestContext) {
+  if (q.stage !== 'mus' || q.flag('mus-fate') || q.flag('mus-overheard') || q.vars.musfoes) return;
+  hint(q.game, 'They haven’t noticed you. You could stand here and listen.');
+  tell(
+    q,
+    'argument',
+    ARGUMENT,
+    () => q.stage === 'mus' && !q.vars.musfoes && !q.game.dialogue?.active && inShop(q),
+    () => q.setFlag('mus-overheard', true),
+  );
+}
+
 export default defineQuest({
   id: QUEST_ID,
   title: 'The Sealed Tablet',
   latin: 'Tabella Signata',
   category: 'main',
   giver: 'npc-festus',
-  summary: 'Carry the dead courier’s sealed tablet to his centurion, Gratus, under the Temple of Castor, and find the man who killed him.',
+  summary: 'I have a dead man’s tablet, and his bag. The man who killed him has mine.',
   stages: {
     start: {
-      journal: 'Festus’ tablet was in my belt. His centurion, Gratus, keeps an office in the strongrooms under the Temple of Castor, in the Forum: up the valley of the Circus, under the palace, then through the Velabrum and along the Vicus Tuscus.',
+      journal: 'I’ve looked in the bag, and it isn’t mine. It has a spare shirt in it, a letter and a jar of wine. Festus had changed them over. Mine had Rufa’s list and nine denarii of Rufa’s money, and the man in the hood has it. I’ve still got the tablet for Gratus, at the strongrooms under the Temple of Castor, in the Forum. That’s up the valley past the Circus, and along the Vicus Tuscus.',
       objectives: [
         { id: 'castor', text: 'Ask for Gratus at the strongrooms under the Temple of Castor, in the Forum', target: { kind: 'npc', id: 'npc-chrysippus' } },
         { id: 'search', text: 'Search Festus’ body', optional: true, target: { kind: 'location', id: 'courier-ambush' } },
       ],
       onEnter: (q) => {
+        // His bag was on the player's shoulder all along.
+        if (!q.flag('letter-given') && !hasItem(q, 'quest-epistula-festi')) giveItem(q, 'quest-epistula-festi');
+        if (!q.flag('jar-given') && !hasItem(q, 'quest-lagoena-falerni')) giveItem(q, 'quest-lagoena-falerni');
         placeExamine(q.game, BODY);
         hint(q.game, 'Follow the gold marker to the Forum. J opens your journal, M the map.');
       },
       next: 'gratus',
     },
     gratus: {
-      journal: 'The keeper of the strongrooms, Chrysippus, keeps his clients’ names to himself. But he knew the couriers’ seal on Festus’ tablet, a horseman with a raised spear, and he went into the back for Gratus.',
-      objectives: [{ id: 'talk', text: 'Tell Gratus how Festus died', target: { kind: 'npc', id: 'npc-gratus' } }],
+      journal: 'The man at the desk isn’t allowed to say whether there is a Gratus. There is. He was standing behind him.',
+      objectives: [{ id: 'talk', text: 'Tell Gratus about Festus', target: { kind: 'npc', id: 'npc-gratus' } }],
       onEnter: (q) => removeExamine(BODY.id),
       next: 'ludus',
     },
     ludus: {
-      journal: 'Gratus is a centurion of the frumentarii, Caesar’s couriers. Only their own camp knew Festus’ road and his hour, so someone in the camp sold him. Gratus would not take the tablet in the Forum by daylight, where anyone might see: I was to keep it until after sunset. Meanwhile he wanted the killer’s name. A curved blade, a stroke up from under: that is how a thraex finishes a man. The Ludus Magnus trains the thraeces, and its chief trainer, Glaucus, knows them all.',
-      objectives: [{ id: 'ask', text: 'Ask Glaucus at the Ludus Magnus who fights with a curved blade', target: { kind: 'npc', id: 'npc-glaucus' } }],
+      journal: 'Gratus won’t take the tablet while it’s light, because nobody knows where he is. The man who washes the steps knew. I’m to come back after sunset. He wants a name for the man with the bent knife, and I want my bag. Coming in low like that is how gladiators do it, he says, and Glaucus at the Ludus Magnus will know whose it is. That’s on the other side of the Amphitheatre.',
+      objectives: [{ id: 'ask', text: 'Ask Glaucus, at the Ludus Magnus, whose stroke it was', target: { kind: 'npc', id: 'npc-glaucus' } }],
       onEnter: (q) => {
         if (q.flag('clue-mus')) q.completeObjective('ask');
       },
       next: 'mus',
     },
     mus: {
-      journal: 'Glaucus knew the stroke at once. Dizas, called the Mouse: a thraex of his until last winter, when he was thrown out for stealing from the infirmary. Now he runs knife-men out of a burned taberna off the Vicus Tuscus.',
-      objectives: [{ id: 'hideout', text: 'Find Mus in the burned taberna off the Vicus Tuscus', target: { kind: 'npc', id: 'npc-mus' } }],
+      journal: 'His name is Dizas, and he calls himself the Mouse. Glaucus knew him by his elbow. He was put out of the school for stealing a cloak from the sick-room with a man still under it. He’s in the burned shop off the Vicus Tuscus. So is my bag, I hope.',
+      objectives: [{ id: 'hideout', text: 'Get your bag back from the Mouse, in the burned shop off the Vicus Tuscus', target: { kind: 'npc', id: 'npc-mus' } }],
       onEnter: (q) => {
         if (q.flag('mus-fate')) q.completeObjective('hideout');
       },
       next: 'satchel',
     },
     satchel: {
-      journal: 'Mus was dealt with. Festus’ satchel would be in his strongbox, in the corner of the burned taberna, and his key would open it.',
-      objectives: [{ id: 'satchel', text: 'Open Mus’ strongbox with his key and take Festus’ satchel', target: { kind: 'location', id: 'taberna-collapsa' } }],
+      journal: 'My bag is in the Mouse’s strongbox, in the corner of the burned shop.',
+      objectives: [{ id: 'satchel', text: 'Get your bag out of the Mouse’s strongbox', target: { kind: 'location', id: 'taberna-collapsa' } }],
       onEnter: (q) => {
         if (hasSatchel(q)) q.completeObjective('satchel');
-        else hint(q.game, 'Mus’ key opens his strongbox. Look for it in the corner of the burned taberna.');
+        else hint(q.game, 'The Mouse’s key opens his strongbox, in the corner of the burned shop.');
       },
       next: 'dusk',
     },
     dusk: {
-      journal: 'I had Festus’ satchel. In it, under a scraped wax tablet, was a silver coin with a bearded king in a tiara: Parthian money. There was a small jar of wine in there too, rolled up in his spare tunic. Gratus had said to come back after sunset, when the Forum was empty.',
-      objectives: [{ id: 'give', text: 'Give Gratus the tablet after sunset, at the strongrooms of Castor', target: { kind: 'npc', id: 'npc-gratus' } }],
+      journal: 'I’ve got my bag. The list has gone, and so has Rufa’s money. There’s one sock, and it’s still warm. There was a silver coin in the box as well, with a king on it I’ve never seen. Gratus wants the tablet after sunset. He’ll want to see the coin.',
+      objectives: [{ id: 'give', text: 'Take Gratus the tablet after sunset, at the strongrooms under the Temple of Castor', target: { kind: 'npc', id: 'npc-gratus' } }],
       onEnter: (q) => {
         if (!isDusk(q.game)) hint(q.game, 'The sun sets a little after 19:00. Press T to wait.');
       },
       next: 'done',
     },
     done: {
-      journal: 'Gratus broke the seal by lamplight and swore softly. The tablet was written in Festus’ own cipher, and only his twin brother, Gemellus, could read it. Gemellus had not been seen since the Ides of April. It was the night of the Lemuria, when the dead walk and families throw black beans to send them away. Festus’ family would be up at midnight, and somebody had to tell his mother.',
+      journal: 'Gratus has kept my bag. It’s evidence. I have a receipt for it. He can’t read the tablet, because Festus wrote it in a code he had with his twin when they were boys. The twin is called Gemellus, he copies books, and nobody has seen him since the Ides of April. Nobody has told the mother and father, either. I’ve said I’ll go.',
       onEnter: (q) => {
         q.setFlag('mq02-delivered', true);
         if (q.flag('mus-fate') === 'spared') q.setFlag('mus-informant', true);
@@ -148,16 +241,24 @@ export default defineQuest({
       if (e.dialogueId === 'npc-chrysippus' && e.nodeId === 'fetch') q.completeObjective('castor');
       if (e.dialogueId === 'npc-gratus' && e.nodeId === 'gratusDay') q.completeObjective('talk');
       if (e.dialogueId === 'npc-gratus' && e.nodeId === 'delivered') q.completeObjective('give');
-      if (e.dialogueId === 'npc-mus' && (e.nodeId === 'surrender' || e.nodeId === 'tellAll')) musFate(q, 'fled');
+      if (e.dialogueId === 'npc-mus' && e.nodeId === 'surrender') musFate(q, 'fled');
+      if (e.dialogueId === 'npc-glaucus' && e.nodeId === 'demo') startDemo(q);
     },
     'flag:changed': (q, e) => {
       if (e.name === 'clue-mus' && e.value === true && q.stage === 'ludus') q.completeObjective('ask');
     },
+    'combat:bout': (q, e) => {
+      if (e.phase === 'end' && q.vars.demo) endDemo(q, e.winner === 'foe' ? 'lost' : 'won');
+    },
+    'location:entered': (q, e) => {
+      if (e.locationId === 'taberna-collapsa') overhear(q);
+    },
     // The fight in the burned taberna: Mus and two knife-men.
     'dialogue:attack': (q, e) => {
       if (e.npcId !== 'npc-mus' || q.flag('mus-fate')) return;
-      addFoe(q, 'musfoes', fight(q.game, 'npc-mus', 'grassator', 'taberna-collapsa', { quest: QUEST_ID, tags: [QUEST_ID, 'mus'], name: 'Mus · the Mouse', yieldAt: 0.2, profile: MUS_PROFILE }));
-      KNIFEMEN.forEach((id, i) => addFoe(q, 'musfoes', spawnEnemy(q.game, 'grassator', 'taberna-collapsa', { id, name: 'Knife-man', tags: [QUEST_ID, 'mus'], quest: QUEST_ID }, { x: i ? 3 : -3, z: 2 })));
+      addFoe(q, 'musfoes', fight(q.game, 'npc-mus', 'grassator', 'taberna-collapsa', { quest: QUEST_ID, tags: [QUEST_ID, 'mus'], name: 'The Mouse', yieldAt: 0.2, profile: MUS_PROFILE }));
+      KNIFEMEN.forEach((id, i) => addFoe(q, 'musfoes', spawnEnemy(q.game, 'grassator', 'taberna-collapsa', { id, name: i ? 'Man from the cellar' : 'Bassus', tags: [QUEST_ID, 'mus'], quest: QUEST_ID }, { x: i ? 3 : -3, z: 2 })));
+      say(q.game, 'Bassus', 'Are we being paid for this?', 4);
     },
     'actor:killed': (q, e) => {
       if (MUS.includes(e.victimId)) musFate(q, 'killed');
@@ -177,6 +278,8 @@ export default defineQuest({
       else musFate(q, 'spared');
     },
     'location:exited': (q, e) => {
+      // Walking off the sand ends the demonstration; Glaucus can be told instead.
+      if (e.locationId === 'ludus-magnus') return endDemo(q, 'left');
       // Leaving his corner, or the taberna, with him yielded and undecided: he is spared. Walking out
       // of the corner into the taberna counts too; the taberna itself counts only once the player is out of it.
       if (e.locationId !== 'taberna-collapsa' && e.locationId !== 'mus-latebra') return;
@@ -187,16 +290,21 @@ export default defineQuest({
       if (e.locationId === 'mus-latebra' || !inTaberna) musFate(q, 'spared', false);
     },
     'item:added': (q, e) => {
-      if (e.itemId === 'quest-sacculum-festi') q.completeObjective('satchel');
+      if (e.itemId !== 'quest-sacculum-festi') return;
+      // Helped yourself, with the lock picked and nobody asked: he will find out.
+      if (q.stage === 'mus') musFate(q, 'fled');
+      q.completeObjective('satchel');
     },
     'content:interact': (q, e) => {
       if (e.id === BODY.id) searchBody(q);
     },
     'time:hour': (q) => {
-      if (q.stage === 'dusk' && isDusk(q.game) && q.game.locations?.isInside?.('castor-loculi')) hint(q.game, 'The lamps are lit. Gratus is waiting among the strongboxes.');
+      if (q.stage === 'dusk' && isDusk(q.game) && q.game.locations?.isInside?.('castor-loculi')) hint(q.game, 'It’s dark. Gratus will take the tablet now.');
     },
     'save:loaded': (q) => {
       if (q.stage === 'start' && !q.isObjectiveDone('search')) placeExamine(q.game, BODY);
+      // A bout is not saved: Pullus has gone back to his post, and the kit goes back with him.
+      endDemo(q, 'left');
     },
   },
   rewards: { skills: [{ id: 'rhetoric', amount: 10 }] },

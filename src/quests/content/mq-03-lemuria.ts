@@ -94,7 +94,7 @@ export default defineQuest({
   summary: 'Festus’ tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
   stages: {
     start: {
-      journal: 'Gratus couldn’t read the tablet. Festus wrote it in a code he had with his twin, Gemellus, and nobody has seen Gemellus since the Ides of April. I still had to tell their mother. The Marii have the lamp shop in the Velabrum, behind the Vicus Tuscus.',
+      journal: 'I have to go and tell Festus’ mother. The lamp shop is in the Velabrum, behind the Vicus Tuscus. Then I have to ask her where her other son is.',
       objectives: [{ id: 'go', text: 'Go to the house of the Marii in the Velabrum', target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => {
         if (q.game.locations?.isInside?.('insula-mariorum')) q.completeObjective('go');

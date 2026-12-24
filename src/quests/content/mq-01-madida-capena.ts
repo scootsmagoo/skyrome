@@ -86,7 +86,7 @@ export default defineQuest({
   autoStart: true,
   stages: {
     start: {
-      journal: 'I came up the Appian Way overnight on a wine cart, with forty jars and one other passenger. We shared his blanket. The cart stopped outside the Capena Gate while it was still dark.',
+      journal: 'I came up the Appian Way overnight on a wine cart, with forty jars and one other passenger. Rufa, who keeps the inn at Aricia, has given me a shopping list. “Nails, forty, long ones. Blue thread. Something for my husband’s foot. Ask what happened to the pig. Do not trust the man with the fish. The money is in the sock.” It’s all in my bag, with the sock.',
       objectives: [{ id: 'talk-festus', text: 'Talk to Festus, the other passenger', target: { kind: 'npc', id: 'npc-festus' } }],
       onEnter: (q) => {
         // The shareable build may start far from the gate: say where the story is.
@@ -174,7 +174,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'Festus died under the arch. The tablet he had in his belt is for his centurion, Gratus, in the strongrooms under the Temple of Castor, in the Forum. It is not to go to the couriers’ camp. His family sell lamps in the Velabrum. Somebody will have to tell them.',
+      journal: 'Festus died under the arch. I have a tablet out of his belt. It’s for his centurion, Gratus, in the strongrooms under the Temple of Castor, in the Forum. It is not to go to the couriers’ camp. His family sell lamps in the Velabrum. Somebody will have to tell them.',
       onEnter: (q) => {
         q.game.standing?.addFame('dist-circus-maximus', 5);
       },

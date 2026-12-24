@@ -45,6 +45,11 @@ const helpisTold: DialogueChoice[] = [
   { text: 'I have to find Gemellus.', goto: 'h5' },
 ];
 
+const noLamp = (c: DialogueContext) => !c.hasItem('lucerna');
+const buyLamp = (c: DialogueContext) => {
+  if (c.pay(1 / 16)) c.giveItem('lucerna');
+};
+
 const helpis = defineDialogue({
   id: 'npc-helpis',
   npcs: ['npc-helpis'],
@@ -67,6 +72,7 @@ const helpis = defineDialogue({
       text: 'Two for an as. Only be quick, I’ve the beans to sort for tonight and the floor to do.',
       choices: [
         { text: 'I’ve come about Festus.', goto: 'early1' },
+        { text: 'I’ll have a lamp. (1 as.)', if: noLamp, enabled: (c) => c.denarii() >= 1 / 16, effects: buyLamp, goto: 'lamp1' },
         { text: 'Nothing. Goodbye.', end: true },
       ],
     },
@@ -77,6 +83,10 @@ const helpis = defineDialogue({
       },
       end: true,
     },
+    // The lamps leak. Everybody knows but the man who makes them.
+    lamp1: { text: 'There. Stand it on a dish.', choices: [{ text: 'Does it leak?', goto: 'lamp2' }, { text: 'Thank you.', goto: 'lampEnd' }] },
+    lamp2: { text: 'Not if you stand it on a dish.', next: 'lampEnd' },
+    lampEnd: { speaker: 'narrator', text: 'She wipes the counter where it was.', end: true },
     early2: { text: 'Later, I said. I’ve got the floor wet.', end: true },
 
     // ---- that night
@@ -150,8 +160,9 @@ const helpis = defineDialogue({
     },
     h7: {
       text: 'Not now. I’ve the lamps to fill, and Fuscus does the beans at midnight. Stop for that, and ask me after.',
-      choices: [{ text: 'I’ll stay.', goto: 'stay' }],
+      choices: [{ text: 'I’ll stay.', goto: 'kiln' }],
     },
+    kiln: { text: 'You’ll have to go by the kiln, then. It’s warm down the one side. Don’t touch the lamps, they’re wet. They’re always wet.', next: 'stay' },
     stay: { speaker: 'narrator', text: 'She goes round lighting the lamps. It is a while yet until midnight.', end: true },
     wait: { text: 'It’s not time yet. Sit down, if you like. Not there, that’s Festus’s.', end: true },
     hush: { text: 'Shh. Not till he’s done.', end: true },
@@ -243,8 +254,36 @@ const fuscus = defineDialogue({
         { text: 'I didn’t look.', if: (c) => !searchedHim(c), goto: 'f5l' },
       ],
     },
-    f5g: { text: 'Six. He’ll have bought something. He never could keep it.', next: 'beans' },
-    f5l: { text: 'Somebody will have had it, then.', next: 'beans' },
+    f5g: { text: 'Six. He’ll have bought something. He never could keep it.', next: 'f6' },
+    f5l: { text: 'Somebody will have had it, then.', next: 'f6' },
+    // What else there is to settle: a debt, and a bag.
+    f6: {
+      text: 'Is there anything else owing?',
+      choices: [
+        { text: 'He still owed me a denarius.', if: (c) => !!c.flag('festus-owes') && !c.memory.owed, goto: 'o1' },
+        { text: 'He wouldn’t let go of my bag.', if: (c) => !!c.flag('mus-held-on') && !c.memory.bag, goto: 'b1' },
+        { text: 'No.', goto: 'beans' },
+      ],
+    },
+    o1: { text: 'What for?', choices: [{ text: 'For walking home with him.', goto: 'o2' }] },
+    o2: {
+      speaker: 'narrator',
+      text: 'He gets the pot down, counts out sixteen asses, and counts them again.',
+      effects: (c) => {
+        if (!c.memory.owed) c.receive(1);
+        c.memory.owed = true;
+      },
+      next: 'o3',
+    },
+    o3: { text: 'There. That’s him straight with you.', next: 'f6' },
+    b1: {
+      text: 'Was it a good bag?',
+      effects: (c) => {
+        c.memory.bag = true;
+      },
+      choices: [{ text: 'No.', goto: 'b2' }],
+    },
+    b2: { text: 'He was minding it for you, then.', next: 'f6' },
     beans: {
       text: 'I’ve these to sort. It’s to be black ones, and she’s put them in with the cooking beans again.',
       effects: (c) => {
@@ -267,7 +306,30 @@ const fuscus = defineDialogue({
     },
     a1: { text: 'No. …I banged a pot at him.', end: true },
     a2: { text: 'I’ll put my shoes on.', end: true },
-    shop: { text: (c) => rotate(c, 'fuscusShop', ['Don’t lean on that, it’s wet.', 'She says you want feeding.', 'Hold this. No, by the edge.']), end: true },
+    shop: {
+      text: (c) => rotate(c, 'fuscusShop', ['Don’t lean on that, it’s wet.', 'She says you want feeding.', 'Hold this. No, by the edge.']),
+      choices: [
+        { text: '(Show him your lamp. There’s oil all down it.)', if: (c) => completed(c, MQ3) && c.hasItem('lucerna') && !c.memory.lamp, goto: 'lamp1' },
+        { text: 'Goodbye.', end: true },
+      ],
+    },
+    lamp1: {
+      speaker: 'narrator',
+      text: 'Behind him, Helpis shakes her head at you.',
+      effects: (c) => {
+        c.memory.lamp = true;
+      },
+      next: 'lamp2',
+    },
+    lamp2: {
+      text: 'That’s one of mine. What about it?',
+      choices: [
+        { text: 'It’s a good lamp.', goto: 'lamp3' },
+        { text: 'Is it meant to be wet?', goto: 'lamp4' },
+      ],
+    },
+    lamp3: { text: 'It’s the clay. I told the other shop where I get it, and they laughed.', end: true },
+    lamp4: { text: 'That’s how you can tell there’s oil in it.', end: true },
   },
 });
 

@@ -4,8 +4,8 @@ Everything on the right is in the game now. The old words are on the left. *Ital
 the new version prints them without a name above them. A line that starts with **You** is something the player can pick.
 Where one answer leads somewhere different, the table says so.
 
-Nothing outside these scenes has been rewritten. The people you meet between them (Gratus, Chrysippus, the Mouse,
-Gemellus) still talk the old way, and the join shows.
+Chapter 2, which comes between scenes 3 and 5, has a script of its own: `story-chapter2-2026-12.md`. Gemellus, and Gratus
+from the morning of the Column on, still talk the old way.
 
 To play it: the first ten minutes of the story are Chapter 1. The lamp shop is in the Velabrum, and is best seen by day
 first and then again that night.
@@ -22,7 +22,13 @@ is ashamed of needing it.*
 | **Festus:** (A man in a travel-stained courier's cloak sits up as the cart jolts.) Awake? Good. The carter swears we'll be through the gate before the cocks start. First time in Rome? | **Festus:** You slept, then. You had my half of the blanket. There's a bit of cheese left. That's the Capena Gate, where the lamps are. Have you been to Rome before? |
 | **You:** First time. | **You:** First time. |
 | **Festus:** Then hold on to your purse and your hat. Rome takes both and says thank you. | **Festus:** You'll want better shoes than those, then. It's all stone, and you'll be walking in whatever they threw out last night. |
-| **Festus:** Festus. I ride for the imperial post: a frumentarius, a soldier who carries Caesar's letters. (He glances back down the dark road, and not for the first time.) | **Festus:** I'm Festus. I'd be home by now, only my horse went lame at Bovillae. So, the wine cart. |
+| **Festus:** Festus. I ride for the imperial post: a frumentarius, a soldier who carries Caesar's letters. (He glances back down the dark road, and not for the first time.) | **Festus:** I'm Festus. You're the one Rufa caught, at the inn, with her shopping list. She tried me first. I told her I wasn't going to Rome. I'd be home by now, only my horse went lame at Bovillae. So, the wine cart. |
+| | **You:** Is that my bag you've got? |
+| | **Festus:** This? No, this one's mine. They're the same bag, yours and mine. I noticed that last night. |
+| | **You:** Mine's got a sock in it. |
+| | **Festus:** So has mine. …It's for my foot. |
+| | **You:** (Open the bag he's left you.) |
+| | **Festus:** Don't open it out here, it's the damp! It gets in them. We'll look when we're indoors. I'll hold this one and you hold that one, and then we've got one each. |
 | **You:** What are you carrying? | **You:** What's in your belt? You keep touching it. |
 | **Festus:** (He touches his belt, not the satchel on his shoulder.) A sealed tablet for my centurion. It came from the East by ship to Brundisium, and I've ridden nine days to have it here before the dedication. What's in it is his business. I'm paid not to know. | **Festus:** Am I? It's a letter for my centurion, that's all. I carry letters for the army. Talk about something else, would you? The driver can hear. |
 | **You:** You keep looking back down the road. | **You:** What do you keep looking at? |
@@ -33,12 +39,16 @@ is ashamed of needing it.*
 | **Festus:** Then do me a favour. Walk through the gate with me. Two are harder to knife than one, and I'd rather not find out alone why those riders are so patient. There's a denarius in it, and a cup of wine after. | **Festus:** Yes. Listen, will you walk in with me? Through the gate and down as far as my street. It's dark, that's all. I'll give you a denarius. |
 | | **You:** A denarius, for that? What's wrong? |
 | | **Festus:** Nothing's wrong. It's the cloak. People see it and think I've got something worth taking. They won't look twice if there's two of us. |
+| | **You:** What if I'm the one who robs you? |
+| | **Festus:** You've had all night to do it. You were asleep. |
+| | **You:** Two denarii. |
+| | **Festus:** Two? I've the driver to pay. …One now, and one when we get to my mother's. She keeps some in a pot. |
 | **You:** I'll walk with you. | **You:** I'll walk with you. |
 | **Festus:** (He climbs down and loosens the knife at his belt.) Good. Keep to the left under the arch. Nobody stands in the drip. | **Festus:** Here, take it now, or I'll forget. And there's room over my father's shop, if you've nowhere to sleep. My brother won't mind. Keep left under the arch, it leaks. |
 
-**What is different.** He lies about the horse. He pays first, because he knows it isn't safe. The room over the shop is
-offered here, and the whole recommended story comes out of it. If the player turns the money down he says "You're sure?"
-and there is no denarius to give back later.
+**What is different.** He lies about the horse, and about the bags: he has changed them over while you slept. He pays
+first, because he knows it isn't safe. If you haggle, he owes you a denarius when he dies, and his father pays it. The
+shopping list and the room over the shop both start here, and most of the story comes out of them.
 
 **The first answer depends on who the player is.**
 
@@ -73,6 +83,8 @@ and there is no denarius to give back later.
 | Man with a cudgel | The tablet's not in the bag! Kill the stranger, then search the soldier! | He said look in the belt! Get that one out of the way and look in his belt! |
 | Festus, if you turn to him | (Festus is down in the road, a hand pressed to his side.) "Behind you!" | Behind you! Look behind you! |
 | Dromo, if you turn to him | (The carter is under his cart with his arms over his head.) I see nothing! I see nothing! | Go away! Don't stand there, they'll see me! |
+| **You:** (Get under the cart.) | | There's no room! It's only the one cart! |
+| **You:** (Get under it anyway.) | | That's my hand! …They can see your legs. They're looking at your legs. |
 | When the two give up | The knife-men run into the dark. | The two men run off into the dark. |
 
 "He said" is new. Somebody told these two where to look, and the player can wonder who.
@@ -91,9 +103,10 @@ view turns to him and he speaks. Otherwise the marker leads back to him.*
 | **Festus:** (He pushes a sealed wax tablet into your hand.) Take it. They knew my road and my hour, and only my own camp knew those. So don't take it to the camp. | **Festus:** I did say keep left. …My belt. Round the back. There's a tablet, and I can't get my arm to it. |
 | **Festus:** Gratus. My centurion. He keeps an office in the strongrooms under the Temple of Castor, in the Forum. Give it to him and to nobody else. Only Gratus. | **Festus:** Take it to Gratus. He's my centurion. The strongrooms under the Temple of Castor, in the Forum. Not the camp. It was only the camp that knew what road I'd be on. |
 | **You:** Who did this to you? | **You:** Who were they? |
-| **Festus:** The hooded one. A curved blade, once, up from under, the way gladiators finish a man. He grabbed my satchel and ran, the fool. There's nothing in it but a spare tunic. | **Festus:** I don't know. The one had his hood up. He had a bent knife, he came in low with it. Have they got my bag? There's a jar in it. |
-| **You:** Why trust me? | **You:** There was nothing wrong with your horse. |
-| **Festus:** Because you stayed. Anyone else in this city would have run. | **Festus:** No. I left him in a field. I thought, on a cart, sitting next to somebody, they wouldn't look twice. I should have told you. |
+| **Festus:** The hooded one. A curved blade, once, up from under, the way gladiators finish a man. He grabbed my satchel and ran, the fool. There's nothing in it but a spare tunic. | **Festus:** I don't know. The one had his hood up. He had a bent knife, he came in low with it. |
+| **You:** Why trust me? | **You:** *(or)* That was my bag he took. |
+| **Festus:** Because you stayed. Anyone else in this city would have run. | **Festus:** It's your bag they got. I changed them over, while you were asleep. I thought, if anybody came, they'd take the bag and leave us be. |
+| | **Festus:** There was nothing wrong with the horse, either. …There's a jar in the one you've got. That's for my mother. |
 | **Festus:** And my mother… The Marii, lamp-makers, in the Velabrum. Tell her it was quick. Lie, if you have to. | **Festus:** Will you go and see my mother? It's the lamp shop, in the Velabrum. The Marii. Tell her it was quick. |
 | **You:** I'll tell her myself. | **You:** I'll go and see her. |
 | | **Festus:** There's room over the shop. I said, didn't I? Tell her I said you could have the… |
@@ -105,8 +118,8 @@ view turns to him and he speaks. Otherwise the marker leads back to him.*
 | | **You:** (Put his denarius in his mouth, for the ferryman.) / (Put an as in his mouth, for the ferryman.) / (Close his eyes and go.) |
 | | *It is getting light. Behind you the carter has come out from under his cart.* |
 
-**What is different.** The coin is a choice now, and that night his father asks about it. The jar he asks for is in the
-Mouse's box in Chapter 2, and his mother asks about that. The game used to tell the player their next step inside the
+**What is different.** The coin is a choice now, and that night his father asks about it. He tells you about the
+bag whether you ask who they were or not, unless you tell him not to talk. The jar has been on your shoulder all along. The game used to tell the player their next step inside the
 death. The tracker does that a second later.
 
 ### Dromo, afterwards
@@ -127,7 +140,7 @@ death. The tracker does that a second later.
 | **Dromo:** (He wipes his hands on his tunic.) That's all I know. All of it. I swear by Mercury and by my mules. | **Dromo:** That's all of it. You never had a ride off me. |
 | **You:** Which way is the Forum? | **You:** Which way is the Forum? |
 | **Dromo:** Up the valley, under the palace, with the Circus on your left. At the far end the Vicus Tuscus takes you straight into the Forum. You can't miss it: it's where all the shouting is. | **Dromo:** Up the valley, with the Circus on your left. At the end go right, up the Vicus Tuscus. If you can smell cows you've gone too far. |
-| *Later that day:* (He's drinking, and telling it for the fourth time.) …and the hooded one walked like a fighter! A fighter, I tell you! | *Later that day:* …so I took the whip, and I said, you leave that man be! Oh. It's you. Well, I was going to. |
+| *Later that day:* (He's drinking, and telling it for the fourth time.) …and the hooded one walked like a fighter! A fighter, I tell you! | *Later that day:* …so there's five of them, and I took the whip, and I said, you leave that man be! Oh. It's you. …It was dark. It might have been five. *If you hid under his cart:* …and this one was with me! You tell them. We both went for them, didn't we? |
 
 ### What the journal and the tracker say in Chapter 1
 
@@ -135,12 +148,12 @@ death. The tracker does that a second later.
 |---|---|---|
 | The chapter in one line | Rome, before dawn on 11 May 113. A courier who was being followed asked me to walk him through the Porta Capena. He was knifed beside me, and his sealed tablet is in my hands. | I came into Rome before dawn on 11 May, on a wine cart. The man next to me asked me to walk him through the gate, and he was killed there. I have the tablet he was carrying. |
 | Tracker | Talk to Festus, the courier | Talk to Festus, the other passenger |
-| Journal | I came to Rome in the last watch of the night, on a wine cart up the Appian Way. A courier called Festus shared the cart and the cold. Ahead of us the aqueduct arches dripped over the Capena Gate. | I came up the Appian Way overnight on a wine cart, with forty jars and one other passenger. We shared his blanket. The cart stopped outside the Capena Gate while it was still dark. |
+| Journal | I came to Rome in the last watch of the night, on a wine cart up the Appian Way. A courier called Festus shared the cart and the cold. Ahead of us the aqueduct arches dripped over the Capena Gate. | I came up the Appian Way overnight on a wine cart, with forty jars and one other passenger. Rufa, who keeps the inn at Aricia, has given me a shopping list. "Nails, forty, long ones. Blue thread. Something for my husband's foot. Ask what happened to the pig. Do not trust the man with the fish. The money is in the sock." It's all in my bag, with the sock. |
 | Journal | Festus carried a sealed tablet for his centurion, and he was sure we had been followed since Bovillae: two riders who never passed the cart and never fell back. He asked me to walk through the gate with him. Two are harder to knife than one, he said. | Festus asked me to walk home with him, through the gate and down to his street. He said his horse had gone lame and that nothing was wrong. He kept one hand on his belt. |
 | Journal | Under the dripping arch three men stepped out of the dark. A hooded man with a curved blade put his knife into Festus, snatched his satchel and ran off up the valley. The other two came for me. Whatever they wanted, it was not in the satchel. | Three men were waiting under the arch. One in a hood stabbed Festus, took his bag and ran off up the valley. The other two came for me. |
 | Tracker | Hear Festus' last words | Go to Festus. He is still alive |
 | Journal | When the last of them was down, Festus was still breathing. He lay in the road under the arch with the water falling on his face. | That was the end of the other two. Festus was lying under the arch, where the water comes through. He was still alive. |
-| Journal | Festus died under the dripping arch as the sky went grey behind me. His tablet was in my belt and his last words in my head. Gratus, his centurion, in the strongrooms under the Temple of Castor, in the Forum. Nobody else. | Festus died under the arch. The tablet he had in his belt is for his centurion, Gratus, in the strongrooms under the Temple of Castor, in the Forum. It is not to go to the couriers' camp. His family sell lamps in the Velabrum. Somebody will have to tell them. |
+| Journal | Festus died under the dripping arch as the sky went grey behind me. His tablet was in my belt and his last words in my head. Gratus, his centurion, in the strongrooms under the Temple of Castor, in the Forum. Nobody else. | Festus died under the arch. I have a tablet out of his belt. It's for his centurion, Gratus, in the strongrooms under the Temple of Castor, in the Forum. It is not to go to the couriers' camp. His family sell lamps in the Velabrum. Somebody will have to tell them. |
 
 ---
 
@@ -155,6 +168,10 @@ killed. She does not want to hear any more.*
 | *(There was nothing you could say to her.)* | **You:** I've come about Festus. |
 | | **Helpis:** He's not due till the Ides. I can't stand here talking. Come back later on, if it's anything. We'll be up till midnight. |
 | | *If you try again:* **Helpis:** Later, I said. I've got the floor wet. |
+| | **You:** *(or)* I'll have a lamp. |
+| | **Helpis:** There. Stand it on a dish. |
+| | **You:** Does it leak? |
+| | **Helpis:** Not if you stand it on a dish. |
 
 ---
 
@@ -189,8 +206,6 @@ killed. She does not want to hear any more.*
 | | **Helpis:** Was there a jar? |
 | | **You:** (Give her the jar.) |
 | | *She puts it on the top shelf, behind the lamps, where Fuscus won't look.* |
-| | **You:** *(or, if you left it in the Mouse's box)* I didn't see one. |
-| | **Helpis:** No. Well. It'd only have got broken. |
 | | **Helpis:** He didn't know about his brother. I'd have had to pay a man to write it, and I kept thinking Gemellus would be back. |
 | *(The 25 denarii Gratus gave you for them could not be handed over.)* | **You:** (Give her the 25 denarii Gratus sent.) |
 | | **Helpis:** What's this for? Put it on the shelf, then. There's the rent in July. |
@@ -201,6 +216,7 @@ killed. She does not want to hear any more.*
 | **Helpis:** Tonight is the Lemuria. At midnight Fuscus will send the dead out of this house, as his father did. Stay, if you will. Keep silent, whatever you see. Then we'll talk about my sons. | **You:** Where would he go? |
 | | **Helpis:** Not now. I've the lamps to fill, and Fuscus does the beans at midnight. Stop for that, and ask me after. |
 | **You:** I'll stay. | **You:** I'll stay. |
+| | **Helpis:** You'll have to go by the kiln, then. It's warm down the one side. Don't touch the lamps, they're wet. They're always wet. |
 | *(Helpis goes in to light the lamps. Midnight is still some hours off: press T to wait.)* | *She goes round lighting the lamps. It is a while yet until midnight.* |
 | | *If you speak to her while you wait:* **Helpis:** It's not time yet. Sit down, if you like. Not there, that's Festus's. |
 
@@ -243,6 +259,16 @@ Then he asks about the pay.
 | **Fuscus** | Six. He'll have bought something. He never could keep it. |
 | **You**, *or* | His purse was empty. (Lie) / I didn't look. |
 | **Fuscus** | Somebody will have had it, then. |
+| **Fuscus** | Is there anything else owing? |
+| **You**, if you haggled | He still owed me a denarius. |
+| **Fuscus** | What for? |
+| **You** | For walking home with him. |
+| | *He gets the pot down, counts out sixteen asses, and counts them again.* |
+| **Fuscus** | There. That's him straight with you. |
+| **You**, if you asked the Mouse why | He wouldn't let go of my bag. |
+| **Fuscus** | Was it a good bag? |
+| **You** | No. |
+| **Fuscus** | He was minding it for you, then. |
 | **Fuscus** | I've these to sort. It's to be black ones, and she's put them in with the cooking beans again. |
 
 What he had bought was the Falernian. If the player gave Helpis the jar, they know that, and he doesn't.
@@ -283,6 +309,16 @@ What he had bought was the Falernian. If the player gave Helpis the jar, they kn
 | Helpis | There's a cypress branch on the door for nine days. Then we light the lamps again. / Thank you for coming yourself. Festus would have liked that. / Gemellus eats now. That's something. | You're thin. Does nobody feed you? / Fuscus is doing the stone himself. He won't have the mason touch it. / That's Festus's stool. No, sit on it. Sit down. / Could you reach me that down? Not that one, the one behind. |
 | Fuscus | Lamps, two for an as. They burn as long as anyone's prayers. / Twenty-five years with the Fifth Macedonian, and now I make lamps. Better lamps than the legion made soldiers. | Don't lean on that, it's wet. / She says you want feeding. / Hold this. No, by the edge. |
 
+Everybody knows about the lamps but the man who makes them.
+
+| If you bought one | |
+|---|---|
+| **You** | (Show him your lamp. There's oil all down it.) |
+| | *Behind him, Helpis shakes her head at you.* |
+| **Fuscus** | That's one of mine. What about it? |
+| **You** | Is it meant to be wet? |
+| **Fuscus** | That's how you can tell there's oil in it. |
+
 ---
 
 ## 7. A shopkeeper: Chreste, at the wine bar
@@ -299,7 +335,11 @@ What he had bought was the Falernian. If the player gave Helpis the jar, they kn
 | **Chreste:** A courier at the gate, before dawn. I heard it from the carter, who heard it from his mule. Dromo's telling it at the Starting Gates by now, with a few more knives. They say it was gladiators. I say it was men who needed a purse. Same thing. | **Chreste:** They're saying it's one of the lamp-maker's boys. Helpis was in for chickpeas this morning and nobody had told her. I didn't like to say. |
 | | *After you have told Helpis:* **Chreste:** It was Helpis's Festus. I sent a pot of lentils round. She sent the pot back washed. |
 | **You:** Hear anything about knife-men in the Velabrum? | **You:** Are there knife-men living round here? |
-| **Chreste:** Knife-men in the burned taberna, so they say. Back along the Vicus Tuscus, the one with the collapsed upper floor. I say nothing. I sell wine. (She lowers her voice.) On ghost night you pay before midnight. After midnight the dead pay, and the dead are terrible at it. | **Chreste:** Who said to ask me? They're in the burned shop, down the street, where the upstairs fell in. They drink here. They pay, so I never said anything. |
+| **Chreste:** Knife-men in the burned taberna, so they say. Back along the Vicus Tuscus, the one with the collapsed upper floor. I say nothing. I sell wine. (She lowers her voice.) On ghost night you pay before midnight. After midnight the dead pay, and the dead are terrible at it. | **Chreste:** Who said to ask me? They're in the burned shop, down the street, where the upstairs fell in. They pay, so I never said anything. One of them was in this morning with a sock on. Just the one. |
+| | **You:** Rufa at Aricia wants to know what happened to the pig. |
+| | **Chreste:** Is she still on about that? …Tell her it got out. |
+| | **You:** Did it get out? |
+| | **Chreste:** It did get out. It got as far as here. Look, she'd have done the same, it was a feast day. |
 | **You:** A cup on the house for a traveller? | **You:** Could you spare a cup of wine? |
 | **Chreste:** (She snorts, fills a cup from the cheap jar and thumps it down.) One. And only because you didn't cry about it. | **Chreste:** One. And drink it out here, where people can see you. |
 | **Chreste:** On the house? The house is a business, traveller, not a charity. | **Chreste:** No. |
@@ -317,6 +357,10 @@ What he had bought was the Falernian. If the player gave Helpis the jar, they kn
 | *To a Dacian:* (…) You're one of theirs. I can tell. We fought your people at Tapae. You were good. Better than the Syrians. An as, for a man who was on the other side of the same hill? | *To a Dacian:* Have you got an as? You're a Dacian. No, you're all right. I'll ask the next one. |
 | **You:** (Give him an as.) | **You:** (Give him an as.) |
 | **Capito:** (He tucks the coin away with a speed that suggests practice.) The gods bless your purse. The gate sees, too. | **Capito:** That's kind. That's today's bread. |
+| | **You:** Have you got an as? |
+| | **Capito:** Me? …Is it as bad as that? Go on, then. That's a lend. *(He gives you one. You can pay it back.)* |
+| | **You:** Did you know him, the man who was killed? |
+| | **Capito:** That was Helpis's boy. He always stopped. He said there was room at theirs, if I was ever stuck. I've been meaning to go round. It'd be eight years. |
 | **You:** What happened at the gate this morning? | **You:** Did you see what happened here this morning? |
 | **Capito:** A man was cut down here, before dawn. I saw the three of them come down the Appian from the tombs with the cart. The hooded one did the knifing. He went off up the Circus road, up on his toes like a cat. Not a Roman walk. A fighter's. | **Capito:** I got in behind the wall and kept my head down. I saw feet. One of them had no shoes on, and he went by me on his toes, off towards the Circus. |
 | **You:** Tell me about Tapae. | **You:** What did the army give you? |

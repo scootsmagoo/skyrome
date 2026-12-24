@@ -71,7 +71,7 @@ const npcs: NpcDef[] = [
       footwear: 'caligae', weapon: 'gladius',
     },
     combat: archetype('miles-urbanus', { kit: 1 }, { name: 'Centurion', armor: 2, armorFamily: 'cloth', shield: undefined, worn: ['tunica', 'paenula', 'caligae'] }),
-    barks: ['Walk on. If you need me you’ll know where.', 'Every seal in Rome tells a story. Most of them lie.', 'Daylight is for honest men and fools.', 'Festus was the best rider in the camp. Remember that, if anyone asks.'],
+    barks: ['I’m not here.', 'Don’t stand there. People will look.', 'Ask at the desk.', 'Did somebody say my name?'],
     tags: ['soldier', 'official', 'frumentarius', 'incorruptible', 'dignitas:civis'],
   },
   {
@@ -93,7 +93,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#e2dac6' }],
       footwear: 'soleae',
     },
-    barks: ['Deposits on the left, withdrawals on the right, complaints to the gods.', 'The temple is shut. The money is not. Money never sleeps.', 'Mind the step. Eleven steps. I counted them in the year of Nerva.'],
+    barks: ['Putting in or taking out?', 'Sign there. No, there.', 'I can’t tell you that.', 'Is that yours? Then don’t lean on it.'],
     tags: ['servus', 'official'],
   },
   {
@@ -128,7 +128,7 @@ const npcs: NpcDef[] = [
   },
   {
     id: 'npc-mus',
-    name: 'Dizas, called Mus',
+    name: 'Dizas, called the Mouse',
     title: 'Leader of the knife-men',
     faction: 'grassatores',
     // Gone to ground after the murder: his corner (mus-latebra, at the burned taberna) exists only
@@ -150,7 +150,7 @@ const npcs: NpcDef[] = [
       footwear: 'barefoot', weapon: 'sica',
     },
     combat: MUS_PROFILE,
-    barks: ['Thirty-one bouts! And they threw me out for a cloak.', 'Up from under, like a thraex finishing a man on his knees.', 'The mice eat what the lions leave.', 'Who sent you? Glaucus? Tell him the Mouse still bites.'],
+    barks: ['Who’s that? Is that you, Bassus?', 'There’s nine of us in here.', 'I had thirty-one fights.', 'You’ll be paid when I’m paid.'],
     tags: ['grassator', 'underworld', 'thraex', 'dun-taberna-collapsa'],
   },
 ];

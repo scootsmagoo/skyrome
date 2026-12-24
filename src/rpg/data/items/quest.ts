@@ -12,9 +12,10 @@ function q(id: string, name: string, latin: string, description: string, extra: 
 
 export const QUEST_ITEMS: ItemDef[] = [
   q('quest-tabella-signata', 'The Courier’s Sealed Tablet', 'tabella signata', 'Two hinged wax tablets bound with linen thread, sealed with a horseman intaglio: Festus’ ring. The seal is unbroken. C. Marius Festus died for it.', { icon: '▭', text: T1_TABELLA, tags: ['tablet', 'sealed'] }),
-  q('quest-epistula-festi', 'Festus’ Letter Home', 'epistula', 'An unsent letter to his mother, folded small and kept in his belt.', { icon: '✉', text: T2_EPISTULA, tags: ['letter'] }),
-  q('quest-lagoena-falerni', 'Small Jar of Falernian', 'lagoena Falerni', 'A small wine jar, stopped with pitch and rolled up in a spare tunic. It was in Festus’ satchel.', { icon: '◫' }),
-  q('quest-sacculum-festi', 'Festus’ Satchel', 'sacculus', 'A courier’s leather satchel with a cut strap. A scraped wax tablet and a strange silver coin are still inside.', { icon: '◫' }),
+  q('quest-epistula-festi', 'Festus’ Letter Home', 'epistula', 'A letter to his mother, never sent. It was in his bag, which he had given you instead of your own.', { icon: '✉', text: T2_EPISTULA, tags: ['letter'] }),
+  q('quest-lagoena-falerni', 'Small Jar of Falernian', 'lagoena Falerni', 'A small wine jar, stopped with pitch and rolled up in a spare tunic. It was in Festus’ bag. It’s for his mother.', { icon: '◫' }),
+  q('quest-sacculum-festi', 'Your Bag', 'sacculus', 'Your own bag, with the strap cut. The shopping list is gone. So are the nine denarii. There is one sock.', { icon: '◫' }),
+  q('quest-chirographum-gratti', 'Receipt for a Bag', 'chirographum', 'What you have instead of your bag.', { icon: '✉', tags: ['note'], text: '“Received from the bearer on the fifth day before the Ides of May: one bag, leather, wet. In it, one sock. Held as evidence. To be given back to the owner on proof that it is theirs.”\n\n*A. Vettulenus Gratus, centurion.*' }),
   q('quest-tabula-rasa', 'Scraped Wax Tablet', 'tabula rasa', 'A tablet scraped in haste. Under the lamp, three names still show in the grooves of the wax: “…NARIVS AVIT…”, “…VHOD…”, “HERMOG…”.', { icon: '▭', tags: ['tablet', 'clue'] }),
   q('quest-drachma-parthica', 'Parthian Drachm', 'drachma Parthica', 'A silver drachm of King Osroes: a bearded profile in a tiara. Not Roman money; not for spending.', { icon: '◉', tags: ['coin-foreign', 'clue'] }),
   q('quest-tessera-peregrina', 'Gratus’ Token', 'tessera', 'A bone token cut with a spear and the letters PEREG. It admits you to the Castra Peregrina, and helps when talking your way past a soldier (+10).', { icon: '◆', tags: ['token'] }),
