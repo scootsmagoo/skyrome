@@ -76,6 +76,8 @@ declare module '../core/Events' {
     'npc:alarm': { x: number; z: number; radius?: number; kind?: 'fight' | 'crime' | 'danger'; aggressorId?: string };
     'npc:talk': { npcId: string; dialogue: boolean };
     'npc:died': { id: string; named: boolean };
+    /** A block's walls came in (CityStreamer, within ~30 m of the player): the nav grid there is sampled again. */
+    'city:solid': { x: number; z: number; r: number };
   }
 }
 
@@ -310,6 +312,7 @@ export class NpcManager implements System {
       fallbackY: 0,
     });
     this.grid = new NavGrid(this.sampler, { radius: opts.navRadius ?? 80 });
+    game.events?.on('city:solid', (e) => this.grid.resampleAround(e.x, e.z, e.r));
     this.nav = new NavService(this.grid, () => this.streets());
     const filter = groups(ALL_LAYERS, Layer.World);
     this.wallProbe = (x, y, z, dx, dz, max) => {

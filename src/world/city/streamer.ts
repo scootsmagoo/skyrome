@@ -435,6 +435,7 @@ export class CityStreamer implements System {
         r.doors = job.doors;
         this.game.doors?.attachGroup(`city:${r.blk.id}`, job.doors.map((d) => cityDoorDef(r.blk.id, d)));
         this.onFull?.(r);
+        if (job.colliders.length) this.game.events.emit('city:solid', { x: r.blk.centroid[0], z: r.blk.centroid[1], r: r.blk.radius });
       }
       this.builds[l]++;
       this.builds[`${l}Ms`] += job.ms + performance.now() - t0;

@@ -29,6 +29,8 @@ export interface GridLike {
   findPath(ax: number, az: number, bx: number, bz: number, maxExpand?: number): { x: number; z: number }[] | null;
   /** Metres to walk to (x, z) from a point near it, Infinity where the search did not get to. */
   walks?(x: number, z: number, maxCells: number): (px: number, pz: number) => number;
+  /** Goes up when a finished chunk is new or came out different (a block's walls came in). */
+  readonly changes?: number;
 }
 
 export interface DoorLink {

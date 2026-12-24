@@ -427,6 +427,35 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(r.stats.plans).toBe(2);
   });
 
+  it('goes round a house whose walls came in after the route was drawn', () => {
+    const { game, player } = fakeGame(gridGraph(10, 10));
+    const w = new FakeWorld();
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(50, 50);
+    grid.buildAll();
+    (game as unknown as { population: unknown }).population = { grid };
+    player.position.x = 50;
+    player.position.z = 30;
+    const r = new QuestRoute(game, () => goalAt(50, 75));
+    run(r, 3);
+    expect(r.stats.plans).toBe(1);
+    expect(r.legs[0].line.n).toBe(2); // straight there, over open ground
+    // The block streams in: until the grid is told, it is open ground still.
+    w.wall(40, 48, 60, 56);
+    run(r, 3);
+    expect(r.stats.plans).toBe(1);
+    grid.resampleAround(50, 52, 12);
+    grid.buildAll();
+    run(r, 1.5);
+    expect(r.stats.linkReplans).toBe(1);
+    const l = r.legs[0].line;
+    // Round the end of the house (x 40..60), not through it.
+    for (let i = 0; i < l.n; i++) if (l.z(i) > 40 && l.z(i) < 60) expect(l.x(i) < 40 || l.x(i) > 60).toBe(true);
+    expect(l.n).toBeGreaterThan(3);
+    run(r, 5);
+    expect(r.stats.linkReplans).toBe(1);
+  });
+
   it('replans when the player pushes for 3 s without gaining, and cuts the link they are stuck on', () => {
     const { game, player } = fakeGame(gridGraph(10, 10));
     (game as unknown as { input: unknown }).input = { moveAxes: () => ({ x: 0, z: -0.7 }) };

@@ -62,6 +62,8 @@ export const ROUTE = {
   cutFor: 60,
   /** The route's links are looked at again this often (s) as the grid builds round them (a blocked one replans). */
   linkCheck: 1,
+  /** …and the line drawn for the next this many metres (a block's walls come in 30 m off, the grid is built to 80). */
+  ahead: 45,
 };
 
 export class QuestRoute implements System {
@@ -100,6 +102,10 @@ export class QuestRoute implements System {
   private readonly stallAt = { x: 0, z: 0 };
   /** The links of legs[0] the grid could judge when it was planned (by index), and when they were last looked at. */
   private judgedAtPlan: boolean[] = [];
+  /** The line ahead was open when it was planned (one that was not is the best there is: no use asking again). */
+  private aheadAtPlan = true;
+  /** `grid.changes` at the last look: the line is tested again only when something came in. */
+  private gridSeen = 0;
   private lastLinkCheck = -Infinity;
   private readonly stallCuts: { a: number; b: number; until: number }[] = [];
   private readonly c = closest();
@@ -223,6 +229,15 @@ export class QuestRoute implements System {
         this.plan(p, place, false);
         return;
       }
+      const seen = this.gridSeen;
+      this.gridSeen = grid.changes ?? 0;
+      if (this.aheadAtPlan && this.gridSeen !== seen && !this.aheadOpen(grid, p)) {
+        // The same for the line drawn on the grid (out of a door, round a corner): it was open ground until the
+        // block's walls stood there.
+        this.stats.linkReplans++;
+        this.plan(p, place, false);
+        return;
+      }
     }
     if (this.stalled(off, p)) {
       // Stuck against something (barely moved): the street link there is walled; else just a better plan from here.
@@ -230,6 +245,23 @@ export class QuestRoute implements System {
       this.stats.stallReplans++;
       this.plan(p, place, false);
     }
+  }
+
+  /** Can the next `ROUTE.ahead` m of the line be walked, as far as the grid knows? */
+  private aheadOpen(grid: GridLike, p: P3): boolean {
+    const line = this.legs[0]?.line;
+    if (!line || this.legs[0].cell !== null) return true;
+    // (cell to cell, as the grid's own path is drawn: a player half a cell to one side grazes every corner)
+    const mid = (v: number) => Math.floor(v) + 0.5;
+    let [x, z, far] = [p.x, p.z, 0];
+    for (let i = this.seg + 1; i < line.n && far < ROUTE.ahead; i++) {
+      const [bx, bz] = [line.x(i), line.z(i)];
+      if (!grid.ready(x, z) || !grid.ready(bx, bz)) return true;
+      if (!grid.lineWalkable(x, z, bx, bz) && !grid.lineWalkable(mid(x), mid(z), mid(bx), mid(bz))) return false;
+      far += Math.hypot(bx - x, bz - z);
+      (x = bx), (z = bz);
+    }
+    return true;
   }
 
   /** A street link of the route the grid could not judge when it was planned, built now and blocked. */
@@ -319,6 +351,8 @@ export class QuestRoute implements System {
     const ns = this.legs[0]?.nodes;
     const r = this.world.router;
     if (grid && r && ns) for (let k = 0; k + 1 < ns.length; k++) this.judgedAtPlan.push(judged(grid, r.x[ns[k]], r.z[ns[k]], r.x[ns[k + 1]], r.z[ns[k + 1]]));
+    this.aheadAtPlan = !!grid && this.aheadOpen(grid, p);
+    this.gridSeen = grid?.changes ?? 0;
     this.lastLinkCheck = this.clock;
     if (status === 'streets' || (!this.full && status === 'direct')) {
       this.failures = 0;

@@ -334,6 +334,28 @@ export class NavGrid {
     this.queue.push(c);
   }
 
+  /**
+   * The world's solids changed here (a block's walls streamed in): sample every built chunk within `r` m of the point
+   * again now, nearest first, not when the background refresh comes round to it (half a minute and more). The city's
+   * walls stand only within 30 m or so of the player, and the grid is built to 80: until then it reads as open ground.
+   */
+  resampleAround(x: number, z: number, r: number) {
+    const cs = this.chunkSize;
+    let any = false;
+    for (let cz = Math.floor((z - r) / cs); cz <= Math.floor((z + r) / cs); cz++) {
+      for (let cx = Math.floor((x - r) / cs); cx <= Math.floor((x + r) / cs); cx++) {
+        const c = this.chunks.get(key(cx, cz));
+        if (!c) continue;
+        // (one half sampled starts again)
+        c.next = 0;
+        c.d2 = ((cx + 0.5) * cs - this.focusX) ** 2 + ((cz + 0.5) * cs - this.focusZ) ** 2;
+        if (!this.queue.includes(c)) this.queue.push(c);
+        any = true;
+      }
+    }
+    if (any) this.queue.sort((a, b) => a.d2 - b.d2);
+  }
+
   /** Build everything queued now (tests, loading screens). */
   buildAll(limit = 1e7) {
     let total = 0;
@@ -347,6 +369,11 @@ export class NavGrid {
     this.queue = [];
     this.hasFocus = false;
     this.version++;
+  }
+
+  /** Goes up when a chunk is finished for the first time, or comes out different when it is sampled again. */
+  get changes() {
+    return this.litSeq;
   }
 
   get pending() {
