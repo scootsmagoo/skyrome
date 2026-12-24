@@ -151,12 +151,13 @@ export function lotMass(p: LotPlan, blk: PlanBlock, H: HeightFn): LotMass {
 export function yardTrees(blk: PlanBlock, lots: readonly Footprint[], walls: readonly FrontWall[], rng: Rng, max: number): Pt[] {
   const out: Pt[] = [];
   const bb = polyBounds(blk.outline);
+  const shapes = lots.map((l) => ({ obb: l.obb, quad: lotPoly(l) as Quad }));
   const inside = (x: number, z: number, r: number) =>
     pointInPoly(x, z, blk.outline) && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => pointInPoly(x + dx, z + dz, blk.outline)) && !blk.holes.some((h) => pointInPoly(x, z, h));
   for (let i = 0; i < 60 && out.length < max; i++) {
     const x = rng.range(bb.minX, bb.maxX), z = rng.range(bb.minZ, bb.maxZ);
     if (!inside(x, z, 3)) continue;
-    if (lots.some((p) => pointInLot([x, z], p, 3.2))) continue;
+    if (shapes.some((p) => pointInLot([x, z], p, 3.2))) continue;
     if (walls.some((w) => distToSegment([x, z], w.a, w.b) < (w.gate ? 4 : 1.6))) continue;
     if (out.some(([ox, oz]) => Math.hypot(ox - x, oz - z) < 6)) continue;
     out.push([x, z]);
@@ -235,12 +236,12 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], walls: readonly FrontW
   }
   free.set(eroded);
   const cut = (o: Footprint, pad: number) => {
-    const q = lotPoly(o).map(uvOf);
+    const quad = lotPoly(o) as Quad, f = { obb: o.obb, quad }, q = quad.map(uvOf);
     const k = pad / cs + 1;
     const i0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[0])) - k)), i1 = Math.min(gu - 1, Math.ceil(Math.max(...q.map((p) => p[0])) + k));
     const j0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[1])) - k)), j1 = Math.min(gv - 1, Math.ceil(Math.max(...q.map((p) => p[1])) + k));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      if (free[j * gu + i] && pointInLot(W(u0 + (i + 0.5) * cs, v0 + (j + 0.5) * cs), o, pad)) free[j * gu + i] = 0;
+      if (free[j * gu + i] && pointInLot(W(u0 + (i + 0.5) * cs, v0 + (j + 0.5) * cs), f, pad)) free[j * gu + i] = 0;
     }
   };
   for (const l of lots) cut(l, LIGHT_WELL);
@@ -346,6 +347,7 @@ function gardenLayout(blk: PlanBlock, H: HeightFn): BlockLayout {
 
 /** Marks the side walls that stand against a neighbour of the same height or higher, along their whole length. */
 function hideParty(lots: readonly LotPlan[], masses: LotMass[]) {
+  const shapes = lots.map((l) => ({ obb: l.obb, quad: lotPoly(l) as Quad })); // (corners worked out once, not per point)
   lots.forEach((p, i) => {
     if (!p.party.left && !p.party.right) return;
     const q = lotPoly(p), m = masses[i];
@@ -354,7 +356,13 @@ function hideParty(lots: readonly LotPlan[], masses: LotMass[]) {
       if (k === 1 ? !p.party.right : !p.party.left) continue;
       const a = q[k], b = q[(k + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const ox = ((b[1] - a[1]) / L) * 0.3, oz = (-(b[0] - a[0]) / L) * 0.3;
-      m.hidden[k] = [0.02, 0.35, 0.7, 0.98].every((t) => lots.some((o, j) => j !== i && masses[j].eave >= m.eave - 0.1 && pointInLot([a[0] + (b[0] - a[0]) * t + ox, a[1] + (b[1] - a[1]) * t + oz], o)));
+const behind = shapes.filter((o, j) => j !== i && masses[j].eave >= m.eave - 0.1 && Math.hypot(o.obb.c[0] - p.obb.c[0], o.obb.c[1] - p.obb.c[1]) < p.obb.hu + p.obb.hv + o.obb.hu + o.obb.hv + 1);
+      const covered = (s: number) => {
+        const t = s / L, x = a[0] + (b[0] - a[0]) * t + ox, z = a[1] + (b[1] - a[1]) * t + oz;
+        return behind.some((o) => pointInLot([x, z], o));
+      };
+      const n = Math.max(2, Math.ceil(L / 0.2));
+      m.hidden[k] = behind.length > 0 && Array.from({ length: n + 1 }, (_, h) => 0.15 + ((L - 0.3) * h) / n).every(covered);
     }
   });
 }

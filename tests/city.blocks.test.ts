@@ -5,6 +5,7 @@
  * 36 % open yard along the streets, 151 loose wall ends, a third of the houses off their street's line, 433 pairs in one another.
  */
 import { describe, expect, it } from 'vitest';
+import { lotPoly, pointInLot } from '../src/arch/fabric/quad';
 import { auditBlocks } from '../src/world/city/blockAudit';
 import { layoutBlock } from '../src/world/city/massing';
 import { signedDistPoly, K } from '../src/world/city/raster';
@@ -44,6 +45,28 @@ describe('the blocks along the streets', () => {
   it('stands no house in another or in a monument', () => {
     expect(a.overlaps).toEqual([]);
     expect(a.inLandmarks).toEqual([]);
+  });
+
+  it('leaves a far house wall out only where a neighbour as high covers all of it', () => {
+    let hidden = 0;
+    const holes: string[] = [];
+    for (const { blk, layout } of blocks) {
+      if (!layout) continue;
+      layout.lots.forEach((lot, i) => {
+        const m = layout.masses[i], q = lotPoly(lot);
+        m.hidden?.forEach((h, e) => {
+          if (!h) return;
+          hidden++;
+          const p0 = q[e], p1 = q[(e + 1) % 4], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          for (let s = 0.3; s < L - 0.3; s += 0.5) {
+            const x = p0[0] + ((p1[0] - p0[0]) * s + (p1[1] - p0[1]) * 0.3) / L, z = p0[1] + ((p1[1] - p0[1]) * s - (p1[0] - p0[0]) * 0.3) / L;
+            if (!layout.lots.some((o, j) => j !== i && layout.masses[j].eave >= m.eave - 0.1 && pointInLot([x, z], o))) return void holes.push(`${blk.id} ${x.toFixed(1)},${z.toFixed(1)}`);
+          }
+        });
+      });
+    }
+    expect(hidden).toBeGreaterThan(2000);
+    expect(holes).toEqual([]);
   });
 
   it('packs the Subura and leaves the Caelian and the Aventine their gardens', () => {

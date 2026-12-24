@@ -47,9 +47,9 @@ export function pointInLot(p: Vec2, l: Footprint, pad = 0): boolean {
   const q = lotPoly(l);
   for (let i = 0; i < 4; i++) {
     const a = q[i], b = q[(i + 1) % 4];
-    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1;
+    const dx = b[0] - a[0], dz = b[1] - a[1];
     // Inside a positive polygon = left of every edge.
-    if ((dx * (p[1] - a[1]) - dz * (p[0] - a[0])) / len < -pad) return false;
+    if (dx * (p[1] - a[1]) - dz * (p[0] - a[0]) < (pad === 0 ? 0 : -pad * (Math.sqrt(dx * dx + dz * dz) || 1))) return false;
   }
   return true;
 }
