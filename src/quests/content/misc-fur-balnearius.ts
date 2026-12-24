@@ -213,8 +213,9 @@ function desk(q: QuestContext, dt: number) {
   turn -= dt;
   if (turn <= 0) {
     busy = !busy;
-    turn = busy ? 7 : 9;
-    n.brain?.scriptStand(busy ? 'work' : 'stand', busy ? d.heading + Math.PI : d.heading);
+    turn = busy ? 6 : 12;
+    const rail = pegsAt(d);
+    n.brain?.scriptStand(busy ? 'work' : 'stand', busy ? Math.atan2(rail.x - n.position.x, rail.z - n.position.z) : d.heading);
   }
   const near = distanceTo(g, d);
   // He minds who stands about while the boy is due, and who comes near peg one; otherwise people come and go.
@@ -224,12 +225,18 @@ function desk(q: QuestContext, dt: number) {
 }
 let deskOut = false;
 
-/** The rail of pegs behind him. His own cloak hangs on peg one. */
+/** The rail stands against the wall, a step or two to one side of him: somebody could get to it while he looks at the street. */
+const pegsAt = (d: { x: number; z: number; heading: number }): Point => ({
+  x: d.x - Math.sin(d.heading) * 1.1 + Math.cos(d.heading) * 2.3,
+  z: d.z - Math.cos(d.heading) * 1.1 - Math.sin(d.heading) * 2.3,
+});
+
+/** The rail of pegs. His own cloak hangs on peg one. */
 function pegs(q: QuestContext, d: { x: number; z: number; heading: number }) {
   const own = !q.vars.pegOne;
   placeThing(q.game, {
     id: 'bath-pegs',
-    at: { x: d.x - Math.sin(d.heading) * 1.3, z: d.z - Math.cos(d.heading) * 1.3 },
+    at: pegsAt(d),
     heading: d.heading,
     object: () => makePegs(own),
     height: 1.35,
