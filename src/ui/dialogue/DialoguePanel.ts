@@ -88,9 +88,10 @@ export class DialoguePanel extends BaseModal {
     const line = v.line;
     const isPlayer = line.speaker === 'player';
     setText(this.nameEl, isPlayer ? 'You' : line.name ?? v.npcName);
-    setText(this.titleEl, isPlayer ? '' : line.name ? '' : v.npcTitle ?? '');
+    setText(this.titleEl, isPlayer || line.name !== undefined ? '' : v.npcTitle ?? '');
     this.el.classList.toggle('speaker-player', isPlayer);
     this.el.classList.toggle('speaker-narrator', line.speaker === 'narrator');
+    this.el.classList.toggle('no-name', line.name === '');
 
     const key = `${line.speaker}|${line.name ?? ''}|${line.text}`;
     if (key !== this.lastLineKey) {

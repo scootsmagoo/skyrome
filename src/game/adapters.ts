@@ -147,6 +147,8 @@ export function dialogueViewFrom(src: DialogueSource, names: { name?: (id: strin
       if (!v) return { speaker: 'npc' as const, text: '' };
       if (v.speaker === 'player') return { speaker: 'player' as const, text: v.text };
       if (v.speaker === 'npc') return { speaker: 'npc' as const, text: v.text };
+      // Nobody says it: what the player sees, without a name over it.
+      if (v.speaker === 'narrator') return { speaker: 'narrator' as const, name: '', text: v.text };
       return { speaker: 'npc' as const, name: v.speakerName, text: v.text };
     },
     get choices(): DialogueChoiceView[] {

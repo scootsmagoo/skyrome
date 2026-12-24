@@ -19,6 +19,7 @@
  * without a fight, so his dialogue has none.
  */
 import { beat, fight, hint, moveActor, say } from '../../content/director';
+import { ringName } from '../../content/ringname';
 import { defineJob } from '../../life/jobs/defineJob';
 import { LUSIO_DRAW, LUSIO_PURSE, lusioFoe } from '../../life/jobs/lusio';
 import { LUSIO_CURE } from '../../life/jobs/runtime';
@@ -29,7 +30,7 @@ export const JOB_ID = 'job-ludus-lusio';
 const LUD = 'lud-01-sacramentum';
 
 /** The guest fights with wood: lend a rudis if they have none, and remember their own arms. */
-function lendKit(q: QuestContext) {
+export function lendKit(q: QuestContext) {
   const inv = q.game.player?.inventory;
   if (!inv) return;
   const main = inv.equipped('mainHand');
@@ -42,7 +43,7 @@ function lendKit(q: QuestContext) {
 }
 
 /** The lent rudis goes back to the armory and the guest's own sword back to hand. */
-function returnKit(q: QuestContext) {
+export function returnKit(q: QuestContext) {
   const inv = q.game.player?.inventory;
   if (!inv) return;
   if (q.vars.lent && inv.count('rudis')) inv.remove('rudis', 1, { reason: 'quest' });
@@ -63,7 +64,7 @@ function startBout(q: QuestContext) {
   const id = fight(g, foe.id, foe.archetype, 'ludus-arena-center', { practice: true, quest: JOB_ID, tags: [JOB_ID, 'lusio'], name: foe.name, profile: foe.profile }, { z: -6 });
   if (!id) {
     // No combat module in this build: the referee calls it on points.
-    q.notify(`Asiaticus watches you spar with ${foe.name} and calls it for you.`);
+    q.notify(`Asiaticus watches you and ${foe.name} go round, and gives it to you.`);
     q.vars.favor = startingFavor(g.factions?.reputation('plebs') ?? 0);
     q.setStage('done');
     return;
@@ -71,8 +72,8 @@ function startBout(q: QuestContext) {
   q.vars.bout = 1;
   q.vars.arena = true;
   beat(g, JOB_ID, 'bout-start', { actors: [foe.id], at: 'ludus-arena-center' });
-  say(g, 'Asiaticus', `${foe.name}! Practice arms! Begin!`);
-  hint(g, 'A practice bout: nobody dies. Win the crowd and the purse grows.');
+  say(g, 'Asiaticus', `${foe.name}, against ${ringName(q.flag('ludus-name'))}! Begin!`);
+  hint(g, 'It’s only wood: nobody dies. The better the benches like it, the more you’re paid.');
 }
 
 export default defineJob(
@@ -80,7 +81,7 @@ export default defineJob(
     id: JOB_ID,
     title: 'A Practice Bout',
     latin: 'Lusio',
-    summary: 'Fight one practice bout a day on the sand of the Ludus Magnus, with wooden arms, for a purse the crowd decides.',
+    summary: 'One bout a day at the Ludus Magnus, with wooden swords. The benches decide what it’s worth.',
     giver: 'npc-asiaticus',
     // After lud-01, in drill hours (the gladiators drill h1–h6 and h8–h10; Asiaticus from h2).
     offer: { questCompleted: LUD, hours: [{ from: 'h2', to: 'h6' }, { from: 'h8', to: 'h10' }] },
@@ -93,7 +94,7 @@ export default defineJob(
         text: 'Tell Asiaticus you are ready',
         target: { kind: 'npc', id: 'npc-asiaticus' },
         done: { talk: 'npc-asiaticus' },
-        journal: 'Asiaticus, the referee of the Ludus Magnus, put me down for a practice bout against one of the school’s regulars: wooden swords, a real crowd and real bruises.',
+        journal: 'I’m down for a bout at the school today. Asiaticus says who it is, and then I’ve got to say I’m ready.',
       },
     ],
     period: 'Practice bouts with wooden arms (arma lusoria) in the gladiatorial schools [A]; the guest’s purse follows lud-01 [G]',
@@ -101,12 +102,12 @@ export default defineJob(
   {
     stages: {
       bout: {
-        journal: 'The horn went, the benches leaned in, and my opponent came across the sand with his wooden sword up.',
-        objectives: [{ id: 'bout', text: 'Win the practice bout', target: { kind: 'location', id: 'ludus-cavea' } }],
+        journal: 'That was the horn. It’s only wood, but he’s coming across the sand with it quite fast.',
+        objectives: [{ id: 'bout', text: 'Win the bout', target: { kind: 'location', id: 'ludus-cavea' } }],
         onEnter: startBout,
       },
       lost: {
-        journal: 'Asiaticus stopped the bout. I woke in the Saniarium with Hermippus clucking over me, and there was no purse for a guest who lost.',
+        journal: 'I woke up on Hermippus’s table. He said I’d been talking. There’s no money in it if you lose.',
         onEnter: (q) => {
           returnKit(q);
           moveActor(q.game, 'player', 'ludus-saniarium');
@@ -144,7 +145,7 @@ export default defineJob(
       const b = g.combat?.core?.bout;
       return g.quests?.state(JOB_ID)?.stage === 'bout' && !!b && !b.over;
     },
-    done: 'Asiaticus raised his staff to the benches and called the bout. The purse was counted into my hand in front of everyone.',
-    failed: 'I never stepped onto the sand, and Asiaticus gave my bout to someone who did.',
+    done: 'I was still up at the end of it. They counted the money into my hand in front of the benches.',
+    failed: 'I didn’t get back in time. Asiaticus shouted for me, I heard, and then he sent somebody else on.',
   },
 );

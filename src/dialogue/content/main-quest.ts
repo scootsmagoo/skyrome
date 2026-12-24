@@ -1,25 +1,28 @@
 /**
  * The main quest's people in Act I (docs/STORY.md): Festus on the cart and dying in the road, the
  * carter Dromo, Chrysippus who keeps the strongrooms of Castor, Gratus (by day, at dusk and through
- * the Lemuria night), Mus in the burned taberna, and the optio Verecundus. Each scene says plainly
- * who wants what, why, and where to go next. Quests react to node ids, not to texts:
+ * the Lemuria night, and at the Column), Mus in the burned taberna, and the optio Verecundus. They
+ * follow the voice guide of docs/design/story-edit-2026-12.md. Quests react to node ids, not to texts:
  *
  *   npc-festus      cartEnd (talk-festus), d1 (the tablet), dyingEnd
  *   npc-dromo       sawIt (ask-dromo)
  *   npc-chrysippus  fetch (Gratus comes out)
  *   npc-gratus      gratusDay (mq-02 talk), delivered (mq-02 give), warnEnd (mq-03 warn),
  *                   postEnd (mq-04 briefing), w0 (mq-04 wounded)
- *   npc-mus         surrender, tellAll, attack
+ *   npc-mus         surrender (the key), attack
  *   npc-verecundus  report
  */
-import { completed, dusk, hourNow, origin, rotate, running, stage } from '../../content/talk';
+import { columnEve, completed, dusk, hourNow, origin, questVar, rotate, running, stage } from '../../content/talk';
 import { defineDialogue, type DialogueChoice, type DialogueContext } from '../types';
+import { DROMO_FUNUS, dromoFunusStart } from './funus';
 import { GRATUS_TABULA, gratusTabulaStart } from './tabula';
 
 const MQ1 = 'mq-01-madida-capena';
 const MQ2 = 'mq-02-tabella';
 const MQ3 = 'mq-03-lemuria';
 const MQ4 = 'mq-04-columna';
+/** One as, in denarii. */
+const AS = 1 / 16;
 
 /** Gratus's questions are asked once each (saved in his memory); the hub choices hide once asked. */
 const asked = (key: string) => (c: DialogueContext) => !c.memory[`q:${key}`];
@@ -29,168 +32,306 @@ const ask = (key: string) => (c: DialogueContext) => {
 
 // ------------------------------------------------------------------ Festus
 
+/**
+ * On the cart he answers four questions, each once. He lies about the horse, the letter, being
+ * frightened, and the bags: he has changed his for the player's while they slept, and the hooded man
+ * takes the wrong one. He owns up in the road (d2b).
+ */
+const cartChoices: DialogueChoice[] = [
+  { text: 'Is that my bag you’ve got?', if: asked('bag'), effects: ask('bag'), goto: 'bag1' },
+  { text: 'What’s in your belt? You keep touching it.', if: asked('belt'), effects: ask('belt'), goto: 'n3' },
+  { text: 'What do you keep looking at?', if: asked('road'), effects: ask('road'), goto: 'n4' },
+  { text: 'Who have you got at home?', if: asked('home'), effects: ask('home'), goto: 'n5' },
+  { text: 'Are you going in?', goto: 'ask' },
+];
+
+const askChoices: DialogueChoice[] = [
+  { text: 'I’ll walk with you.', goto: 'cartEnd' },
+  { text: 'A denarius, for that? What’s wrong?', if: asked('wrong'), effects: ask('wrong'), goto: 'askWhy' },
+  { text: 'What if I’m the one who robs you?', if: asked('rob'), effects: ask('rob'), goto: 'askRob' },
+  { text: 'Two denarii.', if: (c) => !c.flag('festus-owes'), goto: 'askTwo' },
+  {
+    text: 'Keep your money. I’ll walk with you.',
+    goto: 'cartEnd',
+    effects: (c) => {
+      c.setFlag('festus-refused-pay', true);
+      c.changeDisposition(5);
+    },
+  },
+];
+
 const festus = defineDialogue({
   id: 'npc-festus',
   npcs: ['npc-festus'],
   priority: 100,
   start: (c) => {
     const s = stage(c, MQ1);
-    if (s === 'dying') return 'd0';
+    // Broken off while he was dying: go on from there, not from the top.
+    if (s === 'dying') return c.memory.gone ? 'gone' : c.hasItem('quest-tabella-signata') ? 'd1b' : 'd0';
     if (s === 'ambush') return 'fighting';
     if (s === 'start') return c.memory.met ? 'again' : 'n0';
     if (s === 'gate') return 'walking';
     return 'dead';
   },
   nodes: {
-    // ---- on the cart, before dawn
+    // ---- beside the cart, before dawn: they have just got down
     n0: {
-      text: '(A man in a travel-stained courier’s cloak sits up as the cart jolts.) Awake? Good. The carter swears we’ll be through the gate before the cocks start. First time in Rome?',
+      text: 'You slept, then. You had my half of the blanket. There’s a bit of cheese left. That’s the Capena Gate, where the lamps are. Have you been to Rome before?',
       effects: (c) => {
         c.memory.met = true;
       },
       choices: [
         { text: 'First time.', goto: 'n1' },
-        { text: 'I was born in the Subura. I’m coming home.', if: (c) => origin(c) === 'civis-suburanus', goto: 'n1s' },
-        { text: 'The last time I saw it was the triumph. Six years ago.', if: (c) => origin(c) === 'veteranus', goto: 'n1v' },
-        { text: 'The first time, I came in chains.', if: (c) => origin(c) === 'dacus', goto: 'n1d' },
-        { text: 'First time. I carry a letter for a lady from Corduba.', if: (c) => origin(c) === 'hispanus', goto: 'n1h' },
+        { text: 'I was born here. In the Subura.', if: (c) => origin(c) === 'civis-suburanus', goto: 'n1s' },
+        { text: 'I marched in the triumph, six years ago.', if: (c) => origin(c) === 'veteranus', goto: 'n1v' },
+        { text: 'Once. They walked us in on a rope.', if: (c) => origin(c) === 'dacus', goto: 'n1d' },
+        { text: 'First time. I’ve a letter for a lady from Corduba.', if: (c) => origin(c) === 'hispanus', goto: 'n1h' },
       ],
     },
-    n1: { text: 'Then hold on to your purse and your hat. Rome takes both and says thank you.', next: 'n2' },
-    n1s: { text: 'Then you know the rules better than I do. Don’t walk under windows after dark.', next: 'n2' },
-    n1v: { text: 'Then you’ll find it grown. A new forum, new baths, and a column with your whole war carved on it. They dedicate it tomorrow.', next: 'n2' },
-    n1d: { speaker: 'player', text: '(Festus is quiet for a moment.)', next: 'n1d2' },
-    n1d2: { text: 'Then I won’t tell you about the column they dedicate tomorrow. You’ll see it soon enough. I’m sorry.', effects: (c) => c.changeDisposition(5), next: 'n2' },
-    n1h: { text: 'Corduba! The emperor’s own people. They’ll treat you like a cousin, and charge you like one.', next: 'n2' },
-    n2: {
-      text: 'Festus. I ride for the imperial post: a frumentarius, a soldier who carries Caesar’s letters. (He glances back down the dark road, and not for the first time.)',
+    n1: { text: 'You’ll want better shoes than those, then. It’s all stone, and you’ll be walking in whatever they threw out last night.', next: 'n2' },
+    n1s: { text: 'Whereabouts? We’re Velabrum people. We used to go up your way when we were boys and get stones thrown at us.', next: 'n2' },
+    n1v: { text: 'What legion? My father was twenty-five years in the Fifth. He asks everybody that. He asks the man who brings the clay.', next: 'n2' },
+    n1d: { text: 'Oh.', next: 'n1d2' },
+    n1d2: { text: 'I only carried letters, in that war. Have the rest of the cheese.', effects: (c) => c.changeDisposition(5), next: 'n2' },
+    n1h: { text: 'Don’t tell people you’ve got a letter. Somebody always offers to take it the last bit of the way.', next: 'n2' },
+    n2: { text: 'I’m Festus. You’re the one Rufa caught, at the inn, with her shopping list. She tried me first. I told her I wasn’t going to Rome.', next: 'n2b' },
+    n2b: { text: 'I’d be home by now, only my horse went lame at Bovillae. So, the wine cart.', choices: cartChoices },
+    // The bags: a bad liar who has to keep going.
+    bag1: {
+      text: 'This? No, this one’s mine. They’re the same bag, yours and mine. I noticed that last night.',
       choices: [
-        { text: 'What are you carrying?', once: true, goto: 'n3' },
-        { text: 'You keep looking back down the road.', once: true, goto: 'n4' },
-        { text: 'Who’s waiting for you in Rome?', once: true, goto: 'n5' },
-        { text: 'We’re nearly at the gate.', goto: 'ask' },
+        { text: 'Mine’s got a sock in it.', goto: 'bag2' },
+        { text: 'All right.', goto: 'bag4' },
       ],
     },
-    n3: {
-      text: '(He touches his belt, not the satchel on his shoulder.) A sealed tablet for my centurion. It came from the East by ship to Brundisium, and I’ve ridden nine days to have it here before the dedication. What’s in it is his business. I’m paid not to know.',
-      next: 'n2',
+    bag2: {
+      text: 'So has mine. …It’s for my foot.',
+      choices: [
+        { text: '(Open the bag he’s left you.)', goto: 'bag3' },
+        { text: 'All right.', goto: 'bag4' },
+      ],
     },
+    bag3: { text: 'Don’t open it out here, it’s the damp! It gets in them. We’ll look when we’re indoors.', next: 'bag4' },
+    bag4: { text: 'I’ll hold this one and you hold that one, and then we’ve got one each.', choices: cartChoices },
+    n3: { text: 'Am I? It’s a letter for my centurion, that’s all. I carry letters for the army. Talk about something else, would you? The driver can hear.', choices: cartChoices },
     n4: {
-      text: 'Two riders. They joined the road at Bovillae and they’ve kept our pace ever since: never passed us, never fell behind. Men on good horses don’t trot behind a wine cart for twenty miles. Not unless they’re waiting for something.',
+      text: 'There were two men on horses behind us at Bovillae. They stayed back there till the tombs started, and now I can’t see them. They’ll have turned off, I expect.',
       effects: (c) => c.setFlag('festus-followed', true),
-      next: 'n2',
+      choices: cartChoices,
     },
     n5: {
-      text: 'My mother and father, in the Velabrum. And my brother, if he’s ever home. My twin, Gemellus. He copies books, and people mix us up. He hates it.',
+      text: 'My mother. She’ll say I’m thin. My father makes lamps, in the Velabrum. And Gemellus, my brother, we’re twins. He copies books half the night, and he hums.',
       effects: (c) => c.setFlag('festus-mentioned-twin', true),
-      next: 'n2',
+      choices: cartChoices,
     },
-    ask: {
-      text: 'Then do me a favour. Walk through the gate with me. Two are harder to knife than one, and I’d rather not find out alone why those riders are so patient. There’s a denarius in it, and a cup of wine after.',
-      choices: [
-        { text: 'I’ll walk with you.', goto: 'cartEnd' },
-        { text: 'Keep your denarius. I’ll walk with you anyway.', goto: 'cartEnd', effects: (c) => c.changeDisposition(5) },
-      ],
+    ask: { text: 'Yes. Listen, will you walk in with me? Through the gate and down as far as my street. It’s dark, that’s all. I’ll give you a denarius.', choices: askChoices },
+    askWhy: { text: 'Nothing’s wrong. It’s the cloak. People see it and think I’ve got something worth taking. They won’t look twice if there’s two of us.', choices: askChoices },
+    askRob: { text: 'You’ve had all night to do it. You were asleep.', choices: askChoices },
+    askTwo: {
+      text: 'Two? I’ve the driver to pay. …One now, and one when we get to my mother’s. She keeps some in a pot.',
+      effects: (c) => c.setFlag('festus-owes', true),
+      choices: [{ text: 'All right. I’ll walk with you.', goto: 'cartEnd' }],
     },
     again: {
-      text: 'The gate’s just ahead, under the aqueduct. Walk with me? I don’t like the road behind us.',
+      text: 'There’s the gate. Will you walk in with me or not?',
       choices: [
-        { text: 'What are you carrying?', once: true, goto: 'n3' },
+        { text: 'What’s in your belt? You keep touching it.', if: asked('belt'), effects: ask('belt'), goto: 'n3' },
         { text: 'Let’s go.', goto: 'cartEnd' },
       ],
     },
-    cartEnd: { text: '(He climbs down and loosens the knife at his belt.) Good. Keep to the left under the arch. Nobody stands in the drip.', end: true },
-    walking: { text: 'Stay close. Through the arch and we’re in the city, and as safe as anyone is in Rome.', end: true },
+    cartEnd: {
+      text: (c) => `${c.flag('festus-refused-pay') ? 'You’re sure? Well,' : c.flag('festus-owes') ? 'Here, that’s the first one. And' : 'Here, take it now, or I’ll forget. And'} there’s room over my father’s shop, if you’ve nowhere to sleep. My brother won’t mind. Keep left under the arch, it leaks.`,
+      effects: (c) => {
+        c.setFlag('festus-room', true);
+        if (c.flag('festus-refused-pay') || c.flag('festus-paid')) return;
+        c.setFlag('festus-paid', true);
+        c.receive(1);
+      },
+      end: true,
+    },
+    walking: { text: 'It’s not far. Through here, then along by the Circus, and that’s nearly home.', end: true },
 
     // ---- in the road, under the arch (the knife-men are on you)
-    fighting: { speaker: 'player', text: '(Festus is down in the road, a hand pressed to his side.) “Behind you!”', end: true },
+    fighting: { text: 'Behind you! Look behind you!', end: true },
 
     // ---- dying
-    d0: { text: '(Festus lies in the road with water from the arch dripping on his face.) You’re alive. Good. Listen, I haven’t long.', next: 'd1' },
+    d0: {
+      text: 'Is it raining?',
+      choices: [
+        { text: 'It’s the aqueduct. Lie still.', goto: 'd1' },
+        { text: 'Yes.', goto: 'd1' },
+      ],
+    },
     d1: {
-      text: '(He pushes a sealed wax tablet into your hand.) Take it. They knew my road and my hour, and only my own camp knew those. So don’t take it to the camp.',
+      text: (c) => `${c.flag('festus-room') ? 'I did say keep left. ' : ''}…My belt. Round the back. There’s a tablet, and I can’t get my arm to it.`,
       effects: (c) => {
         if (!c.hasItem('quest-tabella-signata')) c.giveItem('quest-tabella-signata');
       },
       next: 'd1b',
     },
     d1b: {
-      text: 'Gratus. My centurion. He keeps an office in the strongrooms under the Temple of Castor, in the Forum. Give it to him and to nobody else. Only Gratus.',
+      text: 'Take it to Gratus. He’s my centurion. The strongrooms under the Temple of Castor, in the Forum. Not the camp. It was only the camp that knew what road I’d be on.',
       choices: [
-        { text: 'Who did this to you?', goto: 'd2' },
-        { text: 'Why trust me?', goto: 'd2b' },
-        { text: 'I’ll take it to Gratus.', goto: 'd3' },
+        { text: 'Who were they?', goto: 'd2' },
+        { text: (c) => (asked('bag')(c) ? 'He got your bag.' : 'That was my bag he took.'), goto: 'd2b' },
+        { text: 'I’ll find him. Don’t talk.', goto: 'd3' },
       ],
     },
     d2: {
-      text: 'The hooded one. A curved blade, once, up from under, the way gladiators finish a man. He grabbed my satchel and ran, the fool. There’s nothing in it but a spare tunic.',
+      text: 'I don’t know. The one had his hood up. He had a bent knife, he came in low with it.',
       effects: (c) => c.setFlag('clue-curved-blade', true),
-      next: 'd3',
+      next: 'd2b',
     },
-    d2b: { text: 'Because you stayed. Anyone else in this city would have run.', next: 'd3' },
+    d2b: {
+      text: 'It’s your bag they got. I changed them over, while you were asleep. I thought, if anybody came, they’d take the bag and leave us be.',
+      effects: (c) => c.setFlag('festus-owned-up', true),
+      next: 'd2c',
+    },
+    d2c: { text: 'There was nothing wrong with the horse, either. …There’s a jar in the one you’ve got. That’s for my mother.', next: 'd3' },
     d3: {
-      text: 'And my mother… The Marii, lamp-makers, in the Velabrum. Tell her it was quick. Lie, if you have to.',
+      text: 'Will you go and see my mother? It’s the lamp shop, in the Velabrum. The Marii. Tell her it was quick.',
       effects: (c) => c.setFlag('festus-family-known', true),
       choices: [
-        { text: 'I’ll tell her myself.', goto: 'dyingEnd', effects: (c) => c.setFlag('promised-festus', true) },
-        { text: 'Rest now.', goto: 'dyingEnd' },
+        { text: 'I’ll go and see her.', goto: 'd4', effects: (c) => c.setFlag('promised-festus', true) },
+        { text: 'I can’t promise you that.', goto: 'd4no' },
+        { text: 'Lie still. I’ll get somebody.', goto: 'd4help' },
       ],
     },
-    dyingEnd: { speaker: 'player', text: '(Festus does not answer. The water from the arch keeps falling on his face. Your next step is the Forum: Gratus, under the Temple of Castor.)', end: true },
+    d4: { text: 'There’s room over the shop. I said, didn’t I? Tell her I said you could have the…', next: 'gone' },
+    d4no: { text: 'No. No, all right. …Don’t go yet, though.', next: 'gone' },
+    d4help: { text: 'No, don’t. Don’t go off. Just till…', next: 'gone' },
+    // The coin for the ferryman. His father asks about it that night (marii.ts, Fuscus).
+    gone: {
+      speaker: 'narrator',
+      text: 'That is all he says. Water from the arch runs down his face, and he doesn’t blink.',
+      effects: (c) => {
+        c.memory.gone = true;
+      },
+      choices: [
+        {
+          text: '(Put his denarius in his mouth, for the ferryman.)',
+          if: (c) => !!c.flag('festus-paid') && c.denarii() >= 1,
+          goto: 'dyingEnd',
+          effects: (c) => {
+            if (c.pay(1)) c.setFlag('festus-coin', 'denarius');
+          },
+        },
+        {
+          text: '(Put an as in his mouth, for the ferryman.)',
+          if: (c) => c.denarii() >= AS,
+          goto: 'dyingEnd',
+          effects: (c) => {
+            if (c.pay(AS)) c.setFlag('festus-coin', 'as');
+          },
+        },
+        { text: '(Close his eyes and go.)', goto: 'dyingEnd' },
+      ],
+    },
+    dyingEnd: { speaker: 'narrator', text: 'It is getting light. Behind you the carter has come out from under his cart.', end: true },
 
     // ---- afterwards
-    dead: { speaker: 'player', text: '(The courier is dead. Someone has put a coin in his mouth for the ferryman.)', end: true },
+    dead: { speaker: 'narrator', text: (c) => (c.flag('festus-coin') ? 'Festus is dead. The coin is where you put it.' : 'Festus is dead. Nobody has given him a coin for the ferryman.'), end: true },
   },
 });
 
 // ------------------------------------------------------------------ Dromo
+
+/** A slave, and the only witness: a slave's evidence is taken under torture, so he saw nothing. */
+const dromoWitness: DialogueChoice[] = [
+  { text: 'I won’t say it came from you.', goto: 'n1b' },
+  { text: (c) => (asked('fare')(c) ? '(Give him two denarii.)' : '(Give him the two denarii Festus owed him.)'), enabled: (c) => c.denarii() >= 2, goto: 'n1paid', effects: (c) => void (c.pay(2) && c.changeDisposition(8)) },
+  { text: 'Forget I asked.', goto: 'n0b' },
+];
+
+const dromoChoices: DialogueChoice[] = [
+  { text: 'Did you see who did it?', if: (c) => !c.flag('clue-hooded-fighter'), goto: 'n1' },
+  { text: 'He’s still breathing. Help me lift him.', if: (c) => stage(c, MQ1) === 'dying' && asked('lift')(c), effects: ask('lift'), goto: 'n3' },
+  { text: 'Which way is the Forum?', if: (c) => stage(c, MQ1) !== 'dying', goto: 'n2' },
+  { text: 'Goodbye.', end: true },
+];
+
+const dromoNight: DialogueChoice[] = [
+  { text: 'What happens at sunup?', if: asked('sunup'), effects: ask('sunup'), goto: 'carts' },
+  { text: 'Do you know him, the other passenger?', if: asked('fare'), effects: ask('fare'), goto: 'fare' },
+  { text: 'Why is it so wet here?', if: asked('wet'), effects: ask('wet'), goto: 'wet' },
+  { text: 'Goodbye.', end: true },
+];
 
 const dromo = defineDialogue({
   id: 'npc-dromo',
   npcs: ['npc-dromo'],
   priority: 80,
   start: (c) => {
+    const f = dromoFunusStart(c);
+    if (f) return f;
     const s = stage(c, MQ1);
     if (s === 'dying') return 'n0';
     if (s === 'ambush') return 'hiding';
     if (s === 'start' || s === 'gate') return 'night';
-    return completed(c, MQ1) ? 'after' : 'greet';
+    if (!completed(c, MQ1)) return 'greet';
+    // The same morning he is still at the cart; later he is telling it in the caupona.
+    return columnEve(c) && hourNow(c) < 8 ? 'atCart' : 'after';
   },
   nodes: {
     night: {
-      text: 'Last cart before dawn, and they give me marble for the Forum of Trajan! My axle sings like a Greek, Mehercle. (He jerks his chin at the courier.) That one rode with me from Bovillae and kept looking back the whole way. I don’t like a passenger who watches the road.',
+      text: 'Have you got your things off the cart? Only that’s forty jars for the Velabrum, and I’ve to be back outside the walls by sunup, and the near one’s got a stone in his foot, and there’s the gate yet.',
+      choices: dromoNight,
+    },
+    nightMore: {
+      text: (c) => (c.memory.bags === 1 ? 'Is that your bag or his?' : 'What else?'),
+      effects: (c) => {
+        c.memory.bags = Number(c.memory.bags ?? 0) + 1;
+      },
+      choices: dromoNight,
+    },
+    carts: { text: 'No wheels in the streets by day, unless it’s stone for Caesar, and this is wine. So they fine my master, and then he sees to me, and I say to him, it’s the gate, it’s always the gate.', next: 'nightMore' },
+    fare: { text: 'Him? No. He said he’d pay me at the gate, two denarii, and that’s the gate, and he’s not said a word about it since the last milestone. You might mention it to him.', next: 'nightMore' },
+    wet: { text: 'It’s the aqueduct, it goes over the top. They were going to mend it the year I was bought. There was a man came and looked at it, with a stick.', next: 'nightMore' },
+    // Hiding is allowed. There is somebody there already.
+    hiding: {
+      text: 'Go away! Don’t stand there, they’ll see me! Go and stand by somebody else!',
       choices: [
-        { text: 'Why is everything so wet?', goto: 'wet', once: true },
-        { text: 'Why do the carts only come at night?', goto: 'carts', once: true },
-        { text: 'Vale.', end: true },
+        { text: '(Get under the cart.)', if: (c) => !c.flag('under-the-cart'), goto: 'under1' },
+        { text: '(Leave him there.)', end: true },
       ],
     },
-    wet: { text: 'The aqueduct, friend. The water runs right over the gate and leaks on everybody, emperor or carter. Madida Capena, the poets call it: the dripping gate. The poets don’t drive under it.', next: 'night' },
-    carts: { text: 'Law. No wheels in the city by day, except for temple carts and builders’ wagons for the emperor’s works. So we come at night and wake the whole city instead. The aediles call that order.', next: 'night' },
-    hiding: { text: '(The carter is under his cart with his arms over his head.) I see nothing! I see nothing!', end: true },
-    n0: {
-      text: 'Gods below, they cut him like a ham. I was under the cart, and I’m not ashamed of it.',
+    under1: {
+      text: 'There’s no room! It’s only the one cart! There’s me, and there’s the bucket!',
       choices: [
-        { text: 'Did you see who did it?', goto: 'n1' },
-        { text: 'Which way is the Forum?', goto: 'n2' },
-        { text: 'Go home, Dromo.', end: true },
+        { text: '(Get under it anyway.)', goto: 'under2' },
+        { text: '(Leave him there.)', end: true },
       ],
     },
-    n1: {
-      text: 'Three of them, waiting under the arch like they knew the hour. The one who did the knifing wore a hood and walked like a fighter, up on his toes. He took the soldier’s bag and ran up the valley, toward the Circus.',
+    under2: { text: 'That’s my hand! …They can see your legs. They’re looking at your legs.', effects: (c) => c.setFlag('under-the-cart', true), end: true },
+    n0: { text: 'Is he dead? I was under the cart. I’m telling you now, I was under the cart the whole time, and I had my eyes shut.', choices: dromoChoices },
+    n0b: { text: 'Was there something else? I’ve got the oxen standing.', choices: dromoChoices },
+    n1: { text: 'No. And if anybody comes asking, I said no. They don’t just ask, when it’s a slave. They use the ropes.', choices: dromoWitness },
+    n1paid: { text: 'That’s what he owed me. He never even told me his name. All right.', next: 'n1b' },
+    n1b: {
+      text: 'Three of them, and they were there already, when we came round the bend. They never asked him who he was. It was the one with the hood did it, up on his toes, like they do in the arena.',
       effects: (c) => c.setFlag('clue-hooded-fighter', true),
       next: 'sawIt',
     },
-    sawIt: { text: '(He wipes his hands on his tunic.) That’s all I know. All of it. I swear by Mercury and by my mules.', next: 'n0' },
-    n2: { text: 'Up the valley, under the palace, with the Circus on your left. At the far end the Vicus Tuscus takes you straight into the Forum. You can’t miss it: it’s where all the shouting is.', next: 'n0' },
-    greet: { text: 'Out of the road, I’m resting. Carts by night, sleep by day. That’s the law.', end: true },
+    sawIt: { text: 'Then off up the valley, with the bag. And that’s all of it, that’s all I saw, and I didn’t see it, and you never had a ride off me.', next: 'n0b' },
+    n2: { text: 'Up the valley, with the Circus on your left, and then at the end it’s left. No, right, it’s right, up the Vicus Tuscus. If you can smell cows you’ve gone too far, that’s my cousin’s.', next: 'n0b' },
+    n3: { text: 'I can’t. If he dies on the cart, it’s my cart he died on.', next: 'n0b' },
+    atCart: { text: 'I’ve forty jars to get in, and it’s light already, and they’ll be looking for somebody to ask, and it’ll be me. Somebody’ll come for him, won’t they?', choices: dromoChoices },
+    greet: { text: 'Not now, I’ve been driving all night, and I’ve to drive all night again tonight.', end: true },
     after: {
-      text: (c) => rotate(c, 'dromoAfter', ['(He’s drinking, and telling it for the fourth time.) …and the hooded one walked like a fighter! A fighter, I tell you!', 'A man died at the gate. Nobody’s mule will stop there now.', 'Wine for the Velabrum, lime for the Pantheon, and corpses for the gods. Busy night.']),
+      text: (c) =>
+        rotate(c, 'dromoAfter', [
+          c.flag('under-the-cart')
+            ? '…so there’s five of them, and I’ve got the whip, no, I’d got the bucket, the whip was after, and this one was with me! You tell them. We both went for them, didn’t we?'
+            : '…so there’s five of them, and I took the whip, and I said, you leave that man be! No, I said that after. I said… Oh. It’s you. …Well, it was dark. It might have been five.',
+          'Has anybody been to ask you anything? Soldiers?',
+          'It’s got into the wood of the cart. I’ve had cold water on it twice.',
+        ]),
       choices: [
-        { text: 'The hooded one. Tell me again.', if: (c) => !c.flag('clue-hooded-fighter'), goto: 'n1' },
-        { text: 'Vale.', end: true },
+        { text: 'The one with the hood. What did you see?', if: (c) => !c.flag('clue-hooded-fighter'), goto: 'n1' },
+        { text: 'Goodbye.', end: true },
       ],
     },
+    ...DROMO_FUNUS,
   },
 });
 
@@ -198,44 +339,100 @@ const dromo = defineDialogue({
 
 const showSeal = (c: DialogueContext) => c.hasItem('quest-tabella-signata');
 
+/**
+ * He has a rule and he keeps it: he cannot say who has a box here. Gratus is standing behind him.
+ * The seal, a check, a "bribe" (he takes it for six months' rent) or a locker of your own all get
+ * you past him, to node 'fetch'. What you put in the locker is the flag 'locker': 'nothing' or
+ * 'cheese' (Gratus sleeps next to it).
+ */
+const lockerChoices: DialogueChoice[] = [
+  { text: '(The cheese from the cart.)', if: (c) => !!c.flag('festus-room'), goto: 'cheese' },
+  { text: 'Nothing.', goto: 'nothing' },
+];
+
+const chrysippusHub: DialogueChoice[] = [
+  { text: '(Show him the seal on the tablet.)', if: showSeal, goto: 'n4' },
+  { text: 'That’s him. He’s standing behind you.', if: asked('behind'), effects: ask('behind'), goto: 'n1c' },
+  { text: 'Who does get to talk to him?', if: asked('who'), effects: ask('who'), goto: 'n5' },
+  { text: 'A man was killed this morning. He sent me here.', check: { skill: 'rhetoric', difficulty: 25, pass: 'n2', fail: 'n3' } },
+  { text: 'For your trouble. (Bribe)', bribe: { amount: 6, goto: 'bribe' } },
+  { text: 'I’ll have a box, then. (1 denarius.)', if: (c) => !!c.memory['q:who'], enabled: (c) => c.denarii() >= 1, effects: (c) => void c.pay(1), goto: 'n6' },
+];
+
 const chrysippus = defineDialogue({
   id: 'npc-chrysippus',
   npcs: ['npc-chrysippus'],
   priority: 70,
-  start: (c) => (stage(c, MQ2) === 'start' ? 'n0' : completed(c, MQ2) || running(c, MQ3) ? 'after' : 'idle'),
+  start: (c) => {
+    const s = stage(c, MQ2);
+    return s === 'start' ? 'n0' : s || completed(c, MQ2) ? 'after' : 'idle';
+  },
   nodes: {
     n0: {
-      text: '(A thin man with a ring of keys at his belt looks up from a ledger.) The strongrooms of Castor. Deposits on the left, withdrawals on the right. Which are you?',
+      text: 'Putting in or taking out?',
       choices: [
-        { text: 'I’m looking for a man called Gratus. A centurion.', goto: 'n1' },
-        { text: '(Show him the seal on Festus’ tablet.)', if: showSeal, goto: 'n4' },
+        { text: 'I’m looking for Gratus. He’s a centurion.', goto: 'n1' },
+        { text: '(Show him the seal on the tablet.)', if: showSeal, goto: 'n4' },
       ],
     },
-    n1: {
-      text: 'Then you’re asking the wrong man. Who keeps a box down here, and who doesn’t, is between them and me. That’s what they pay me for.',
+    n1: { text: 'I can’t tell you who’s got a box here.', choices: [{ text: 'I don’t want a box. I want a man.', goto: 'n1b' }] },
+    n1b: { text: 'I can’t tell you who hasn’t, either.', choices: chrysippusHub },
+    n1c: { text: 'That gentleman is a depositor.', next: 'n1d' },
+    n1d: { speaker: 'npc-gratus', text: 'I’m only putting something in.', next: 'n1e' },
+    n1e: { text: 'He’s been putting something in since March.', choices: chrysippusHub },
+    // The army's seal: he may know the man after all.
+    n4: { speaker: 'narrator', text: 'He looks at the seal for some time, and then he looks at the wall.', next: 'n4b' },
+    n4b: { text: 'That’s army post. That goes to the man I can’t tell you about.', next: 'fetch' },
+    // Passed, and failed.
+    n2: { text: 'Killed? …Was he a depositor?', choices: [{ text: 'No.', goto: 'n2b' }] },
+    n2b: { text: 'Then I’m allowed to say I’m sorry. Go on through. Don’t lean on anything.', next: 'fetch' },
+    n3: { text: 'That’s not putting in or taking out.', next: 'n3b' },
+    n3b: { speaker: 'npc-gratus', text: 'Who’s been killed?', next: 'n3c' },
+    n3c: { text: 'He can’t hear you. He isn’t here.', next: 'fetch' },
+    // A box of your own.
+    n5: { text: 'Depositors. It’s a denarius a month.', choices: chrysippusHub },
+    bribe: { text: 'Six. That’s six months, then, in advance. What are you putting in it?', choices: lockerChoices },
+    n6: { text: 'What are you putting in it?', choices: lockerChoices },
+    nothing: {
+      text: 'One nothing. …Small box or a large one?',
+      effects: (c) => c.setFlag('locker', 'nothing'),
       choices: [
-        { text: '(Show him the seal on Festus’ tablet.)', if: showSeal, goto: 'n4' },
-        { text: 'A courier was killed at the Capena Gate this morning. With his last breath he sent me to Gratus.', check: { skill: 'rhetoric', difficulty: 25, pass: 'n2', fail: 'n3' } },
-        { text: 'For your trouble. (Bribe)', bribe: { amount: 6, goto: 'n2' } },
+        { text: 'Small.', goto: 'nothing2' },
+        { text: 'Large.', goto: 'nothingL' },
       ],
     },
-    n2: { text: '(He looks at you for a long moment.) …Wait here. Touch nothing.', next: 'fetch' },
-    n3: { text: 'People die in Rome every morning, friend. Good day.', next: 'n3b' },
-    n3b: { speaker: 'player', text: '(A door opens behind him. A grey-haired man with a soldier’s belt steps out of the dark.) “Who said courier?”', next: 'fetch' },
-    n4: { speaker: 'player', text: '(Chrysippus looks at the wax: a horseman with a raised spear, the couriers’ seal. He goes pale.) “Wait here.”', next: 'fetch' },
-    fetch: { speaker: 'player', text: '(He hurries into the back, his keys jangling like a goat’s bells. Gratus is coming.)', end: true },
+    nothingL: { text: 'You’ve a lot of it, then.', next: 'nothing2' },
+    nothing2: { text: 'Is it your own? I can’t take it if it’s somebody else’s.', choices: [{ text: 'It’s my own.', goto: 'sign' }] },
+    cheese: {
+      text: 'It’s in for the month. Is it the sort that keeps?',
+      effects: (c) => c.setFlag('locker', 'cheese'),
+      choices: [
+        { text: 'Yes.', goto: 'sign' },
+        { text: 'No.', goto: 'cheese2' },
+      ],
+    },
+    cheese2: { text: 'I only have to write it down. I don’t have to smell it. He does.', next: 'sign' },
+    sign: { text: 'Sign there. Depositors can go through.', next: 'fetch' },
+    fetch: { speaker: 'narrator', text: 'He nods you past the desk and goes back to his list.', end: true },
+
+    // ---- afterwards: his customer
     after: {
-      text: 'Lockers by the month, a denarius a month, paid in advance. The keepers answer for the lockers, not for what’s in them. Mind the step. Eleven steps. I counted them in the year of Nerva.',
+      text: 'Putting in or taking out?',
       choices: [
-        { text: 'What is kept here?', goto: 'what', once: true },
-        { text: 'Vale.', end: true },
+        { text: 'How’s my nothing?', if: (c) => c.flag('locker') === 'nothing' && asked('nothing')(c), effects: ask('nothing'), goto: 'a1' },
+        { text: 'I’d like my nothing back.', if: (c) => c.flag('locker') === 'nothing', goto: 'a2' },
+        { text: 'How’s my cheese?', if: (c) => c.flag('locker') === 'cheese', goto: 'a3' },
+        { text: 'What do people keep here?', if: asked('what'), effects: ask('what'), goto: 'what' },
+        { text: 'Neither. Goodbye.', end: true },
       ],
     },
-    what: { text: 'Bankers’ cash. Widows’ wills. Men’s secrets they don’t want at home. The temple shuts for the Lemuria. The money doesn’t. Money never sleeps.', next: 'after' },
-    idle: {
-      text: 'Deposits on the left, withdrawals on the right, complaints to the gods. (He doesn’t look up from his ledger.) Eleven steps. Mind them.',
-      end: true,
-    },
+    a1: { text: 'Nobody’s touched it.', next: 'after' },
+    a2: { text: 'All of it?', choices: [{ text: 'All of it.', goto: 'a2b' }, { text: 'Leave it where it is.', goto: 'after' }] },
+    a2b: { speaker: 'narrator', text: 'He goes and gets a box, opens it, and holds it out to you.', effects: (c) => c.setFlag('locker', 'withdrawn'), next: 'a2c' },
+    a2c: { text: 'Count it, please. I can’t take complaints afterwards.', end: true },
+    a3: { text: 'There’s been a complaint. I can’t tell you who from.', next: 'after' },
+    what: { text: 'Boxes. I don’t open them.', next: 'after' },
+    idle: { text: 'Putting in or taking out? …Then you’re in the way.', end: true },
   },
 });
 
@@ -243,10 +440,39 @@ const chrysippus = defineDialogue({
 
 /** The mq-04 briefing's questions (each asked once); the last one is the hook to the post. */
 const d12Choices: DialogueChoice[] = [
-  { text: 'What’s the plan?', if: asked('d12plan'), effects: ask('d12plan'), goto: 'd12plan' },
-  { text: 'Who else knows what the message said?', if: asked('d12who'), effects: ask('d12who'), goto: 'd12who' },
-  { text: 'What if the bow isn’t on the Column?', if: asked('d12else'), effects: ask('d12else'), goto: 'd12else' },
-  { text: 'Where do you want me?', goto: 'd12post' },
+  { text: 'What about your men on the roofs?', if: asked('d12plan'), effects: ask('d12plan'), goto: 'd12plan' },
+  { text: 'Did you tell him about the message?', if: asked('d12who'), effects: ask('d12who'), goto: 'd12who' },
+  { text: 'You’re sure there’s nobody up there?', if: asked('d12else'), effects: ask('d12else'), goto: 'd12else' },
+  { text: 'I came to Rome with a shopping list. What am I doing here?', goto: 'd12post' },
+];
+
+/** What he asks, lying in the court with Crito's hands on him. Each once. */
+const a0Choices: DialogueChoice[] = [
+  { text: 'He’s alive. They’ve got him.', if: (c) => c.flag('bitus-fate') === 'spared', once: true, goto: 'a1' },
+  { text: 'He’s dead.', if: (c) => c.flag('bitus-fate') === 'killed', once: true, goto: 'a2' },
+  { text: 'He wasn’t shooting at Caesar. He was shooting at you.', if: (c) => c.flag('bitus-fate') === 'spared' && !!c.flag('mq04-bitus-target'), once: true, goto: 'a3' },
+  { text: 'Lie still.', end: true },
+];
+
+/** What became of the Mouse. */
+const gratusMusChoices: DialogueChoice[] = [
+  { text: 'He’s dead.', if: (c) => c.flag('mus-fate') === 'killed', goto: 'dusk2k' },
+  { text: 'He says Festus wouldn’t let go of the bag.', if: (c) => !!c.flag('mus-held-on'), goto: 'dusk2h' },
+  { text: 'I let him go.', if: (c) => c.flag('mus-fate') !== 'killed', goto: 'dusk2l' },
+];
+const gratusReceipt: DialogueChoice[] = [
+  { text: 'The list’s been sold. The man who bought it went white.', if: (c) => !!c.flag('list-known') && !c.flag('gratus-knows-list'), goto: 'pig1' },
+  { text: 'What does the tablet say?', goto: 'dusk3' },
+];
+/** Leaving him at dusk; he shares the strongroom with your cheese, if you put one there. */
+const gratusBye: DialogueChoice[] = [
+  { text: 'All right.', if: (c) => c.flag('locker') !== 'cheese', goto: 'dusk8' },
+  { text: 'All right.', if: (c) => c.flag('locker') === 'cheese', goto: 'cheese1' },
+];
+const gratusDayChoices: DialogueChoice[] = [
+  { text: 'They took my bag.', if: asked('mybag'), effects: ask('mybag'), goto: 'day4' },
+  { text: 'Why me?', if: asked('whyme'), effects: ask('whyme'), goto: 'day5' },
+  { text: 'All right.', goto: 'day6' },
 ];
 
 const gratus = defineDialogue({
@@ -265,6 +491,7 @@ const gratus = defineDialogue({
     if (t5) return t5;
     if (completed(c, MQ4)) return 'mq4after';
     const s2 = stage(c, MQ2);
+    if (s2 === 'start') return 'notHere';
     if (s2 === 'gratus') return 'day0';
     if (s2 === 'ludus') return 'toLudus';
     if (s2 === 'mus' || s2 === 'satchel') return 'toMus';
@@ -275,235 +502,394 @@ const gratus = defineDialogue({
     return completed(c, MQ3) ? 'after' : 'idle';
   },
   nodes: {
-    // ---- the morning of 12 May (mq-04): the briefing, the post, the wounded centurion
-    d12a: {
-      text: 'You came. Good. Nobody in my camp slept, and I trust half of them.',
-      choices: d12Choices,
-    },
-    d12more: { text: 'Anything else?', choices: d12Choices },
-    d12plan: {
-      text: 'Men on both library roofs and in the gallery. The praetorians round Caesar, thirty paces deep: Similis wouldn’t let me nearer. Apollodorus had the Column’s door sealed with lead at first light, after his men swept the stair. There’s nobody up there but the statue.',
-      next: 'd12more',
-    },
-    d12who: {
-      text: 'You, me, Pudens: he’s my chief, the princeps of the Peregrini. And whoever sold Festus’s road. I told Pudens last night. He said, “Then let them shoot, and we’ll see who hands them the bow.” He has a sense of humour, Pudens.',
-      next: 'd12more',
-    },
-    d12else: {
-      text: 'Then I’m a fool on the wrong roof. The message said a high place. Look up. There’s nothing higher in Rome today.',
-      next: 'd12more',
-    },
-    d12post: {
-      text: 'Stand at the Column’s door. Nobody goes in or out. You know the faces of the Mouse’s kind now. If anything feels wrong, shout, and don’t wait for my leave.',
-      next: 'postEnd',
-    },
-    postEnd: { speaker: 'player', text: '(You take the centurion’s meaning.)', end: true },
+    // ---- the morning of 12 May (mq-04): the briefing, the post, the wounded centurion. The guard
+    // won't have his men near the place, so he has got you in as the door.
+    d12a: { text: 'They’ve sent my men home! All eleven! I’d had them up there since midnight, and along comes Similis, who’s got the guard, and he says it’s the guard’s Column, and would we mind.', choices: d12Choices },
+    d12more: { text: 'What else? Ask me now, I’m not supposed to talk once they come out.', choices: d12Choices },
+    d12plan: { text: 'He’s put his own up there. I said, have they been told what to look for? He said yes, trouble. I said, what sort of trouble? He said, Gratus, go and stand over there.', next: 'd12more' },
+    d12who: { text: 'I said there’d be a man with a bow. He said, who told you that? I said a dead man told me, in a code he made up with his brother. And do you know what he said? He asked if I’d slept!', next: 'd12more' },
+    d12else: { text: 'They went up and looked, and they came down and sealed the door with lead, I watched them do it. So there’s nobody up there. Who’s that? …That’s the statue.', next: 'd12more' },
+    d12post: { text: 'I told him I had somebody to see to the door. He said, what, a doorman? Well, I wasn’t going to argue. It got you in, didn’t it?', next: 'd12post2' },
+    d12post2: { text: 'So you stand in front of it, and nobody goes in, and nobody comes out, I don’t care who they say they are. And if you don’t like the look of something, you shout. Don’t stop to be sure.', next: 'postEnd' },
+    postEnd: { speaker: 'narrator', text: 'He walks you to the door, stands you in front of it, and moves you a foot to the left.', end: true },
     d12cer: {
-      text: (c) => `Caesar comes at the second hour. Your post is the door.${hourNow(c) < 6 ? ' Wait. Watch. It’s early yet.' : ''}`,
+      text: (c) => (questVar(c, MQ4, 'ceremonyStarted') ? 'Not now! Not while he’s reading!' : `Caesar comes at the second hour, and you’re the door. ${hourNow(c) < 6 ? 'You’re early. Have you eaten? Don’t lean on it.' : 'Well, go on, go and stand in front of it!'}`),
       end: true,
     },
     w0: {
-      text: 'On top. He’s on the top. The seal… Go! Alive if you can. I want the hand that paid him.',
+      text: 'On top. He’s on the top. …Go on. I want him able to talk.',
       effects: (c) => {
         c.memory.w0said = true;
       },
       end: true,
     },
-    w0again: {
-      speaker: 'npc-crito',
-      text: '(Crito looks up from his knees without letting go of the pressure.) He can’t talk. Go and do what he told you.',
-      end: true,
-    },
-    a0: {
-      text: 'Did you get him?',
-      choices: [
-        { text: 'He’s alive, and Pudens’s men have him.', if: (c) => c.flag('bitus-fate') === 'spared', once: true, goto: 'a1' },
-        { text: 'He’s dead.', if: (c) => c.flag('bitus-fate') === 'killed', once: true, goto: 'a2' },
-        { text: 'He wasn’t aiming at Caesar. He was aiming at you.', if: (c) => c.flag('bitus-fate') === 'spared' && !!c.flag('mq04-bitus-target'), once: true, goto: 'a3' },
-        { text: 'Rest.', end: true },
-      ],
-    },
-    a1: { text: 'Good. A dead man tells nothing.', end: true },
-    a2: { text: 'Then he can’t tell us who paid. Pity.', end: true },
-    a3: {
-      text: 'At me? … Then someone in my own camp told them which centurion was asking about pepper. Tell Pudens. Tell him exactly that.',
+    w0again: { speaker: 'npc-crito', text: 'He can’t talk to you. He’s told you once. Go.', end: true },
+    a0: { text: 'Did you get him? Is he alive? Nobody’ll tell me anything, and this man won’t let me sit up.', choices: a0Choices },
+    a0more: { text: 'What else? What are they doing out there? I can hear perfectly well lying down.', choices: a0Choices },
+    a1: { text: 'Good! Has he said anything? Who’s got him? Don’t let them hit him till he’s talked. …Is it still going on, out there? Did they finish it?', next: 'a0more' },
+    a2: { text: 'Dead? I said able to talk! I had an arrow in me, and I still said it! Did he say anything first? Nothing at all?', next: 'a0more' },
+    a3: { text: 'At me? What for? There’s Caesar, in front of everybody, in purple, and he goes for me? What have I done?', choices: [{ text: 'You’ve been asking about pepper.', goto: 'a3b' }] },
+    a3b: { text: 'I was a customer! I’ve spent thirty denarii in there!', next: 'a3c' },
+    a3c: {
+      text: '…I never told them what it was for. I only ever talked about it at the camp. Tell Pudens. Only him, don’t tell any of the others.',
+      effects: (c) => c.setFlag('gratus-knows-target', true),
       end: true,
     },
     ...GRATUS_TABULA,
-    mq4after: {
-      text: 'The Column is dedicated, and I am still on my feet. Pudens will send for you when he is ready. Walk on.',
-      end: true,
-    },
+    mq4after: { text: 'I’m meant to be lying down. I’ve been taken ill in the sun, it seems, and if anybody asks me I’m to say so. Are you asking me?', end: true },
 
-    // ---- by day: Festus' news, and what to do about it
-    day0: {
-      text: '(A grey-haired man in a soldier’s belt comes out of the back, wiping ink from his fingers.) Chrysippus says you have something with Festus’ seal on it. Don’t take it out. Where’s Festus?',
-      choices: [{ text: 'Dead. Knifed under the Capena Gate before dawn. He sent me to you with his tablet.', goto: 'day1' }],
-    },
-    day1: {
-      text: '(He is quiet for a moment.) Nine days on the road, and they kill him at the gate. How?',
+    // ---- by day: he is hiding, and everybody says good morning to him. He asks about the tablet
+    // first and about Festus last, because he sent him.
+    notHere: { text: 'I’m not here. Ask at the desk. Who sent you round this side? No, don’t tell me, I’m not here.', end: true },
+    day0: { text: 'Chrysippus says you’ve got something of mine. Don’t take it out! Did anybody see you come in? Nobody knows I’m here, that’s the whole point of being here.', next: 'day0b' },
+    day0b: { speaker: 'npc-philetus', text: 'Morning, Gratus! Mind the step, I’ve just done it! That’s twice I’ve done it, there was a goat!', next: 'day0c' },
+    day0c: {
+      text: '…Where’s the tablet? Is it dry? He lets them get wet. You haven’t opened it? You haven’t let anybody else open it?',
       choices: [
-        { text: 'Three men were waiting under the arch. A hooded one with a curved blade stabbed him once, up from under, and ran off with his satchel.', goto: 'day2' },
-        { text: 'He said two riders had followed his cart since Bovillae.', if: (c) => !!c.flag('festus-followed'), once: true, goto: 'day1b' },
+        { text: 'It’s safe. It’s in my belt.', goto: 'day1' },
+        { text: 'Ask me where Festus is.', goto: 'day1f' },
+        { text: 'I thought you weren’t here.', if: asked('nothere'), effects: ask('nothere'), goto: 'day0d' },
       ],
     },
-    day1b: { text: 'Then they knew he was coming, and from where. That makes it worse, not better. Go on: how did he die?', next: 'day1' },
-    day2: {
-      text: 'Waiting for him. Under the arch. At the very hour he came in. (He says the next part slowly.) Festus’ road and his hour were known in one place only: our camp, on the Caelian. Someone there sold him.',
-      next: 'day3',
+    day0d: { text: 'I’m not! That’s why I’m whispering!', next: 'day0c' },
+    day1: { text: 'Leave it there, then, and keep your cloak shut over it. He was meant to bring it himself, he was meant to be here at sunup. What is it this time, the horse? Where’s he got to?', choices: [{ text: 'He’s dead.', goto: 'day1d' }] },
+    day1f: { text: 'I was coming to that. He’s late, he’s always late, I’ve spoken to him about it. Where is he?', choices: [{ text: 'He’s dead.', goto: 'day1d' }] },
+    day1d: { speaker: 'narrator', text: 'He puts the lid on his ink.', next: 'day1e' },
+    day1e: {
+      text: 'I told him to come in at night. He wrote and asked could he wait for the morning, and I wrote back and said no, come in at night.',
+      choices: [
+        { text: 'There were three of them, under the arch.', goto: 'day2' },
+        { text: 'He said two men had followed him from Bovillae.', if: (c) => !!c.flag('festus-followed'), goto: 'day1b' },
+      ],
     },
+    day1b: { text: 'Two? Then they’d been shown him, they knew his face. And he still came on? Why did he come on? …No. Go on. What happened?', choices: [{ text: 'There were three more, under the arch.', goto: 'day2' }] },
+    day2: { text: 'Waiting for him? Then somebody told them the road, and there’s nobody knew the road but the camp. How was it done? What with? Did he say anything? …Just tell me how it was done.', choices: [{ text: 'One had a bent knife. He came in low with it.', goto: 'day3' }] },
     day3: {
-      text: 'So I can’t take that tablet from you here. Half the informers in Rome drink on these steps. If they see me take it, whoever paid for Festus knows it reached me. Keep it in your belt. Bring it back after sunset, when the Forum is empty and the lamps are lit.',
-      choices: [
-        { text: 'Who are you, exactly?', once: true, goto: 'who' },
-        { text: 'And until sunset?', goto: 'day4' },
-      ],
+      text: 'That’s not a street thief, that’s a gladiator. Go and ask Glaucus. He’s at the Ludus Magnus, past the Amphitheatre, he’ll know who it is. He’ll want to tell you about it, he goes on.',
+      choices: gratusDayChoices,
     },
-    who: { text: 'Aulus Vettulenus Gratus, centurion of the frumentarii. Caesar’s couriers: we carry his letters, and sometimes we read other people’s. Festus was one of mine. The best rider in the camp.', next: 'day3' },
-    day4: {
-      text: 'Until sunset, do something for Festus. A curved blade, up from under: that’s how a thraex finishes a man on his knees. A gladiator’s stroke. The Ludus Magnus, the gladiator school beside the Amphitheatre, trains Caesar’s thraeces. Ask for Glaucus, their chief trainer. He knows every man who ever held a curved sword in this city. Get me a name.',
-      choices: [
-        { text: 'Why me?', goto: 'day5' },
-        { text: 'I’ll go to the Ludus.', goto: 'gratusDay' },
-      ],
-    },
-    day5: { text: 'Because nobody in Rome knows your face yet. Because you stayed with him when anyone else would have run. And because I’ll pay you.', next: 'gratusDay' },
-    gratusDay: { speaker: 'player', text: '(Gratus turns back into the dark of the strongrooms. Next: Glaucus, at the Ludus Magnus beside the Amphitheatre.)', end: true },
+    day3b: { text: 'What else? Quickly, he’ll be round again in a minute to do the pillars.', choices: gratusDayChoices },
+    // The list goes into the inquiry here.
+    day4: { text: 'Who did? The same ones? What was in it? All of it, in order, what was on the top?', choices: [{ text: 'A shopping list.', goto: 'day4b' }, { text: 'A sock.', goto: 'day4s' }] },
+    day4b: { text: 'Whose shopping? What sort of shopping?', choices: [{ text: 'Nails. Forty of them.', goto: 'day4c' }] },
+    day4c: { text: 'What does anybody want with forty nails? What sort? Did it say what sort?', choices: [{ text: 'Long ones.', goto: 'day4d' }] },
+    day4s: { text: 'What, one? What had you done with the other one?', choices: [{ text: 'With money in it.', goto: 'day4d' }] },
+    day4d: { speaker: 'narrator', text: 'He writes that down.', next: 'day4e' },
+    day4e: { text: 'I’ll want to see that bag before anybody else does. You find me the man and you’ll find the bag, and you bring it here, and you don’t let Chrysippus write it down.', next: 'day3b' },
+    day5: { text: 'Because nobody here knows you. They know all of mine. They know what they’re called and where they drink.', next: 'day3b' },
+    day6: { text: 'And bring me the tablet after sunset. I can’t take it off you now, with half the Forum looking in at that door. You’ve got it safe? Show me. No! Don’t show me!', next: 'gratusDay' },
+    gratusDay: { text: 'And when you come back, don’t go asking for me by name!', end: true },
 
     // ---- while you hunt
-    toLudus: { text: 'Not here, not now. The Ludus Magnus, past the Amphitheatre: ask for Glaucus. Come back after sunset.', end: true },
-    toMus: {
-      text: (c) =>
-        c.hasItem('quest-sacculum-festi')
-          ? 'You have his satchel. Good. Keep it, and the tablet, until the lamps are lit.'
-          : 'The Mouse? Then find him before he hears you’re asking. And bring back what he took from Festus. After sunset, here.',
-      end: true,
-    },
-    notYet: { text: 'The lamps aren’t lit. Wait until the Forum empties; I’ll be here. (Press T to wait until after sunset.)', end: true },
-    noTablet: { text: 'Where is the tablet? …You didn’t lose it. Tell me you didn’t lose it.', end: true },
+    toLudus: { text: 'What are you doing here? I’m not here till sunset. Glaucus, I said, at the Ludus Magnus. Didn’t I say? Past the Amphitheatre.', end: true },
+    toMus: { text: (c) => (c.hasItem('quest-sacculum-festi') ? 'Is that it? Is that the bag? Put it away! After sunset, I said! Did anybody follow you?' : 'You’ve got a name? Then what are you doing here? Go and find him, before somebody tells him you’re asking!'), end: true },
+    notYet: { text: 'It’s still light! Look at it! I’m not here, I shan’t be here for hours.', end: true },
+    noTablet: { text: 'Where is it? You had it. You had it in your belt this morning, you kept touching it. Look again. Look round the back.', end: true },
 
-    // ---- at dusk: the tablet
-    dusk0: {
-      text: 'You came back. Most don’t. Give it here.',
-      choices: [{ text: '(Give him the tablet.)', goto: 'dusk1', effects: (c) => void c.takeItem('quest-tabella-signata') }],
-    },
-    dusk1: { speaker: 'player', text: '(He checks the seal against the lamp, breaks it, and reads. His face doesn’t change, which tells you something.)', next: 'dusk2' },
+    // ---- at dusk: the tablet, and the bag, which is evidence
+    dusk0: { text: 'Did anybody see you? Did you come in by the front? Is that door shut?', next: 'dusk0b' },
+    dusk0b: { speaker: 'npc-philetus', text: 'Evening, Gratus! I’ve left you the lamp! It’s a bit low, I’ll bring some oil round in the morning!', next: 'dusk0c' },
+    dusk0c: { text: 'He does that every night. …Well, give it here, then, give it here.', choices: [{ text: '(Give him the tablet.)', goto: 'dusk1', effects: (c) => void c.takeItem('quest-tabella-signata') }] },
+    dusk1: { speaker: 'narrator', text: 'He breaks the seal and reads it. Then he turns it the other way up and reads it again.', next: 'dusk2' },
     dusk2: {
-      text: 'Addressed to our chief, Pudens, and written in Festus’ own cipher: letters that make no words. He didn’t trust the camp’s codes either. He was right not to.',
+      text: 'It’s in code. It isn’t even our code, I know our code, he taught it me. What does he want to write to me in this for? Who’s supposed to read this?',
       choices: [
-        { text: 'I have his satchel. Mus had it, and there’s a coin in it you should see.', if: (c) => c.hasItem('quest-sacculum-festi'), goto: 'dusk2s' },
+        { text: 'I’ve got my bag back. This coin was with it.', if: (c) => c.hasItem('quest-sacculum-festi') && c.hasItem('quest-drachma-parthica'), goto: 'dusk2s' },
+        { text: 'I’ve got my bag back.', if: (c) => c.hasItem('quest-sacculum-festi') && !c.hasItem('quest-drachma-parthica'), goto: 'dusk2n' },
         { text: 'Can you read it?', goto: 'dusk3' },
       ],
     },
     dusk2s: {
-      text: '(He turns the coin over under the lamp.) A drachm of King Osroes. Parthian silver, in a Roman knife-man’s bag. So that’s who paid for Festus. Or who paid the men who paid.',
+      text: 'That’s a Parthian king! What’s a thief in the Velabrum doing with one of those? Who’s paying people in these? …And him? The man who did it? Did you find him?',
       effects: (c) => {
-        c.takeItem('quest-sacculum-festi');
         c.takeItem('quest-drachma-parthica');
-        c.receive(25);
         c.game.standing?.addFame('dist-forum-romanum', 5);
         c.setFlag('gratus-has-drachm', true);
       },
-      next: 'dusk3',
+      choices: gratusMusChoices,
     },
-    dusk3: {
-      text: 'No. Festus had a twin, Gemellus, a copyist. As boys they wrote each other notes in a cipher of their own, and Festus used it for anything he didn’t want the camp to read. Only Gemellus can read this. And Gemellus has been missing since the Ides of April.',
-      next: 'dusk4',
+    dusk2n: { text: 'Well, that’s something. …And him? The man who did it? Did you find him?', choices: gratusMusChoices },
+    dusk2k: { text: 'Good. …No, it isn’t good. I wanted to ask him who paid. It was the one thing I wanted, and now who do I ask?', next: 'dusk2b' },
+    dusk2l: { text: 'You let him go? He’s killed one of mine, and you let him go, and what am I meant to put down for that? …All right. All right, I know where he lives.', next: 'dusk2b' },
+    dusk2h: { text: 'What was in it, that he’d do that?', choices: [{ text: 'Nothing of his. It was my bag.', goto: 'dusk2h2' }] },
+    dusk2h2: { speaker: 'narrator', text: 'He has started to write this down. He stops.', next: 'dusk2b' },
+    dusk2b: {
+      text: 'I’ll have to keep the bag. I’m sorry, but it’s evidence, it has to go in with everything else until there’s a finding.',
+      choices: [
+        { text: 'It’s my bag.', goto: 'dusk2c' },
+        { text: '(Give him the bag.)', goto: 'dusk2r' },
+      ],
     },
+    dusk2c: { text: 'It was taken off a dead man, by the man who killed him, and it’s been shut in a box with Parthian silver! What do you want me to call it?', choices: [{ text: 'There’s only a sock in it.', goto: 'dusk2d' }] },
+    dusk2d: { text: 'What, just the one? …Well, I’ll write you out a receipt for it. You’re entitled to a receipt.', next: 'dusk2r' },
+    dusk2r: {
+      speaker: 'narrator',
+      text: 'He writes out a receipt for one bag and one sock, signs it, and blows on it.',
+      effects: (c) => {
+        c.takeItem('quest-sacculum-festi');
+        c.giveItem('quest-chirographum-gratti');
+        c.setFlag('bag-is-evidence', true);
+        c.receive(25);
+      },
+      next: 'dusk2e',
+    },
+    dusk2e: { text: 'You’ll have it back as soon as there’s a finding. And there’s twenty-five denarii, for the day. That’s out of the camp’s money, so it’s all right, I’ve signed for it.', choices: gratusReceipt },
+    // The shopping list enters the inquiry (it is on Pudens' board by Chapter 5).
+    pig1: { text: 'Went white? What at? What’s in it to go white at? Is it the nails?', choices: [{ text: 'At the pig.', goto: 'pig2' }] },
+    pig2: { text: 'There’s a pig? You never said there was a pig! What pig?', choices: [{ text: 'I was meant to find out.', goto: 'pig3' }] },
+    pig3: { speaker: 'narrator', text: 'He gets his pen out again.', effects: (c) => c.setFlag('gratus-knows-list', true), next: 'pig4' },
+    pig4: { text: 'If anybody else asks you about a pig, anybody, I don’t care who it is, you come and tell me. After sunset!', choices: gratusReceipt },
+    dusk3: { text: 'I can’t read it. They’d a code of their own, him and his brother, when they were boys. He started to tell me about it once, and I told him to get on with his work.', next: 'dusk3b' },
+    dusk3b: { text: 'The brother’s a copyist, he’s called Gemellus, and nobody’s laid eyes on him since the Ides of April. I’ve looked. I’ve had two men looking.', next: 'dusk4' },
     dusk4: {
-      text: 'Tonight is the Lemuria. At midnight every family in Rome throws black beans to send its dead away, and Festus’ family will be up for it: the Marii, lamp-makers, in the Velabrum. Go to them. You promised him you’d tell his mother. And find out where his brother has gone. When you have the key, bring it here. I’ll wait all night.',
-      next: 'dusk5',
+      text: 'There’s a mother and father. They’ve got a lamp shop, in the Velabrum. …Nobody’s told them yet.',
+      choices: [
+        { text: 'I said I’d go.', if: (c) => !!c.flag('promised-festus'), goto: 'dusk6' },
+        { text: 'You haven’t told them?', goto: 'dusk4b' },
+        { text: 'I’ll go.', goto: 'dusk5' },
+      ],
     },
+    dusk4b: { text: 'I was going to send a man. I’d picked him, I’d written it out for him, what he was to say.', next: 'dusk5' },
+    dusk6: { text: 'Did he ask you to?', next: 'dusk5' },
     dusk5: {
-      text: 'Take this: my token. It will get you into our camp on the Caelian when the time comes. And this, for Festus’ family. See that they get some of it.',
+      text: 'That’s for them. It’s twenty-five. Say it’s from the camp. Don’t say I sent it, they’ll want to think the camp sent it.',
       effects: (c) => {
         c.giveItem('quest-tessera-peregrina');
         c.receive(25);
       },
+      next: 'dusk5b',
+    },
+    dusk5b: {
+      text: 'And that’s to get you in at the camp, if I send for you. Don’t lose it! I have to account for those, I had to write a letter about the last one.',
       choices: [
-        { text: 'I promised him I’d tell his mother.', if: (c) => !!c.flag('promised-festus'), goto: 'dusk6' },
-        { text: 'I’ll go to the Marii.', goto: 'delivered' },
+        { text: 'Is the money from the camp?', goto: 'dusk5c' },
+        ...gratusBye,
       ],
     },
-    dusk6: { text: 'Then keep your promise. Tonight of all nights.', next: 'delivered' },
-    delivered: { speaker: 'player', text: '(Gratus locks the tablet in a strongbox and turns the key. Next: the Marii’s house in the Velabrum.)', end: true },
+    dusk5c: { text: 'Say it’s from the camp.', choices: gratusBye },
+    cheese1: {
+      text: 'Before you go. Somebody’s put a cheese in there, this morning, right up against my blankets, and it’s got into everything. Do you know anything about that?',
+      choices: [
+        { text: 'No.', goto: 'cheese2' },
+        { text: 'It’s mine.', goto: 'cheese3' },
+      ],
+    },
+    cheese2: { text: 'I’ve asked at the desk. I asked him straight out, whose is it, and he says he can’t tell me!', next: 'dusk8' },
+    cheese3: { text: 'Yours? What did you want to do that for? I sleep in there!', next: 'dusk8' },
+    dusk8: { speaker: 'narrator', text: 'He locks the tablet in a box, tries the lid, and steps back behind the pillar.', next: 'delivered' },
+    delivered: { speaker: 'npc-philetus', text: 'Night, Gratus! Sleep well!', end: true },
 
-    // ---- the Lemuria night
-    waitKey: { text: 'Have you found the brother? Find Gemellus, find the key. The dedication is at dawn.', end: true },
-    warn0: {
-      text: 'You’re back, and you look like a man who’s read something. Well?',
-      choices: [{ text: '(Show him Festus’ message, read with Gemellus’ key.)', goto: 'warn1' }],
+    // ---- the Lemuria night: he reads the warning and takes it for an address
+    waitKey: { text: 'Have you got the brother? Is he outside? …Then what have you come for? I can’t read it any better than I could before.', end: true },
+    warn0: { text: 'Well? Did you find him? What does he say? Is it a name? Tell me it’s a name.', choices: [{ text: '(Show him Festus’ message.)', goto: 'warn1' }] },
+    warn1: { speaker: 'narrator', text: 'He holds it up close to the lamp. He reads the last line twice.', next: 'warn1b' },
+    warn1b: {
+      text: '“Warn Gratus.” That should go at the top! I’ve told him and told him, you put the name at the top, so that people know who it’s for.',
+      choices: [
+        { text: 'Warn you about what?', goto: 'warn1c' },
+        { text: 'It says a high place. Which one?', goto: 'warn2' },
+      ],
     },
-    warn1: {
-      text: '(He reads it twice under the lamp.) “At the dedication, a bow in the high place.” Tomorrow Caesar dedicates his Column and stands at its foot before all Rome. The high place is the Column itself: there’s a viewing platform at the top, a hundred feet up.',
-      next: 'warn2',
-    },
+    warn1c: { text: 'No, no, not me. He means, tell Gratus. He’d run out of room. He always ran out of room, he’d be going up the side by the end.', choices: [{ text: 'It says a high place. Which one?', goto: 'warn2' }] },
     warn2: {
-      text: (c) =>
-        c.flag('gratus-has-drachm')
-          ? '“Money from the East, through the Pepper Warehouses.” The same Parthian silver that paid your Mouse. Somebody on the Via Sacra is changing it into Roman knives.'
-          : '“Money from the East, through the Pepper Warehouses.” Parthian silver, changed into Roman knives somewhere on the Via Sacra.',
-      next: 'warn3',
+      text: 'It could be anywhere! It’s Rome, it’s all high places, and I’ve got eleven men. Where would you put them?',
+      choices: [
+        { text: 'Where will Caesar be standing?', goto: 'warn2b' },
+        { text: 'The Capitol?', if: asked('capitol'), effects: ask('capitol'), goto: 'warn2c' },
+      ],
     },
+    warn2c: { text: 'You couldn’t hit the Forum from there. I’ve seen it tried, we had snow one year, and there were six of us with snowballs, officers. …Where’s he going to be standing?', next: 'warn2b' },
+    warn2b: { text: 'At the foot of the Column, in front of everybody, for about an hour. I’ve seen the order of it. They haven’t even given him a chair.', choices: [{ text: 'How high is that?', goto: 'warn2d' }] },
+    warn2d: { text: 'It’s a hundred feet. That’s the whole point of it, that’s how much hill they had to dig away, it says so on the…', next: 'warn2e' },
+    warn2e: { speaker: 'narrator', text: 'He puts the message down, and starts looking for his boots.', next: 'warn3' },
     warn3: {
-      text: 'I’ll have men on every roof around Trajan’s Forum, and two on the Column’s stair. And you: be in the Forum of Trajan at dawn. You’ve earned the right to see this through.',
-      next: 'warnEnd',
+      text: 'And the pepper’s right! A month I’ve been round those warehouses, asking, and you can’t stand there and ask for nothing, they think you’re from the tax. I’ve had to buy it!',
+      choices: [
+        { text: 'How much have you got?', goto: 'pep1' },
+        { text: 'What do you want me to do?', goto: 'warnEnd' },
+      ],
     },
-    warnEnd: { speaker: 'player', text: '(Gratus pinches out the lamp. “Tomorrow, the Column.”)', end: true },
+    pep1: {
+      text: 'Four pounds! I don’t even like it. It’s in there with my blankets, I’m sneezing all night. …Do you want some?',
+      choices: [
+        { text: 'All right.', goto: 'pep2', effects: (c) => c.giveItem('piper') },
+        { text: 'No.', goto: 'pep3' },
+      ],
+    },
+    pep2: { text: 'Take it. Go on, take it, you’d be doing me a kindness. Do you know anybody else who’d like some?', next: 'warnEnd' },
+    pep3: { text: 'No. Well, I’ve asked everybody. I asked Chrysippus, and he wanted to know if it was a deposit.', next: 'warnEnd' },
+    warnEnd: { text: 'Be in Trajan’s Forum when it gets light. I’ll have a man on every roof round it, and two on the stair. Now go and lie down somewhere, will you? You look terrible.', end: true },
 
     // ---- around it
     idle: {
-      text: (c) => rotate(c, 'gratusIdle', ['Walk on. If you need me you’ll know where.', 'Every seal in Rome tells a story. Most of them lie.', 'Daylight is for honest men and fools.', 'Festus was the best rider in the camp. Remember that, if anyone asks.']),
+      text: (c) => rotate(c, 'gratusIdle', ['I’m not here! Who told you I was here?', 'Ask at the desk. What do you think the desk’s for?', 'Don’t stand there! People will come and see what you’re looking at!']),
       end: true,
     },
-    after: { text: 'Tomorrow will want everyone’s eyes. Festus was the best rider in the camp. Remember that, if anyone asks.', end: true },
+    after: { text: 'Trajan’s Forum, when it gets light! Have you slept? What are you doing walking about?', end: true },
   },
 });
 
 // ------------------------------------------------------------------ Mus
 
+/** His two men are down in the cellar, and hear everything. */
+const UNDER = 'Voice under the floor';
+
+/** What he wants for the player's own bag. He goes up. */
+const musPrice = (c: DialogueContext) => Number(c.memory.price) || 20;
+const musSells = (c: DialogueContext, price: number) => {
+  if (c.pay(price)) c.memory.paid = price;
+};
+const wrongBag: DialogueChoice = { text: 'It’s my shopping. You robbed the wrong bag.', if: (c) => !!c.flag('mus-overheard'), goto: 'w0' };
+const priceChoices: DialogueChoice[] = [
+  { text: (c) => `(Give him ${musPrice(c) === 25 ? 'twenty-five' : 'twenty'} denarii.)`, enabled: (c) => c.denarii() >= musPrice(c), effects: (c) => musSells(c, musPrice(c)), goto: 'p4' },
+  { text: 'Five.', if: (c) => musPrice(c) === 20, effects: (c) => { c.memory.price = 25; }, goto: 'p2' },
+  { text: 'Thirty.', enabled: (c) => c.denarii() >= 30, effects: (c) => musSells(c, 30), goto: 'p5' },
+  wrongBag,
+  { text: '(Draw your sword.)', goto: 'attack' },
+];
+const musEnd: DialogueChoice[] = [
+  { text: 'Why did you have to kill him?', if: (c) => !c.flag('mus-held-on'), goto: 'held1' },
+  { text: '(Take the key.)', goto: 'surrender' },
+];
+
+const tellList = (c: DialogueContext) => {
+  c.setFlag('list-known', true);
+  c.setFlag('clue-piperataria', true);
+};
+const beatenChoices: DialogueChoice[] = [
+  { text: 'There was a shopping list in that bag.', if: (c) => !c.flag('list-known'), goto: 'b1' },
+  { text: 'Why did you have to kill him?', if: (c) => !c.flag('mus-held-on'), goto: 'b2' },
+  { text: '(Leave him.)', end: true },
+];
+
+/**
+ * He killed Festus for a bag, and it was the wrong bag. He can be paid (up), frightened, told whose
+ * bag it was (if you stood and listened first), shown his elbow (Glaucus), or fought.
+ * Every way that leaves him talking gives 'list-known' and 'clue-piperataria'; 'mus-held-on' is asked for.
+ */
 const mus = defineDialogue({
   id: 'npc-mus',
   npcs: ['npc-mus'],
   priority: 90,
-  start: (c) => (c.memory.beaten || c.flag('mus-fate') ? 'beaten' : 'n0'),
+  start: (c) => (c.memory.beaten || c.flag('mus-fate') ? 'beaten' : c.memory.met ? 'n0c' : 'n0'),
   nodes: {
     n0: {
-      text: '(A wiry man with a torn ear sits on an upturned amphora, a curved sica across his knees.) Who sent you? Glaucus? Tell him the Mouse still bites. Thirty-one bouts, and he threw me out for a cloak.',
+      text: 'Stop there! There’s nine of us, and two round the back, and there’s a man on the roof with a brick!',
+      effects: (c) => {
+        c.memory.met = true;
+      },
+      next: 'n0b',
+    },
+    n0b: { speaker: UNDER, text: 'There’s three. There were four, only he hasn’t been paid since the Kalends either, and he’s gone to stay with his sister.', next: 'n0c' },
+    n0c: {
+      text: '…What do you want? Be quick, I’ve got people coming.',
       choices: [
-        { text: 'You knifed a courier at the Capena Gate this morning. I was there.', goto: 'n1' },
-        { text: 'Hand over the courier’s satchel, and run while you still can.', check: { skill: 'rhetoric', difficulty: 25, kind: 'intimidate', label: 'Intimidate', pass: 'surrender', fail: 'attack' } },
-        { text: 'Somebody paid you for that courier. Who?', check: { skill: 'rhetoric', difficulty: 40, pass: 'tellAll', fail: 'attack' } },
-        { text: '(Draw steel.)', goto: 'attack' },
+        { text: 'You’ve got my bag.', goto: 'bag0' },
+        { text: 'You killed a man this morning. I was next to him.', if: asked('killed'), effects: ask('killed'), goto: 'k0' },
+        { text: 'Glaucus asked after your elbow.', if: (c) => !!c.flag('mus-elbow'), goto: 'e0' },
+        { text: 'Give me the bag, and run while you can.', check: { skill: 'rhetoric', difficulty: 25, kind: 'intimidate', label: 'Intimidate', pass: 'scared', fail: 'attack' } },
+        { text: '(Draw your sword.)', goto: 'attack' },
       ],
     },
-    n1: { text: 'You? (He laughs and stands.) Then you saw how it’s done. The bag’s in my box, and the box is mine. Come and take it.', next: 'attack' },
+    k0: { text: 'Then you’ve seen what I can do! I’ve done dozens. I’ve done… he wasn’t the first, anyway.', next: 'k0b' },
+    k0b: { speaker: UNDER, text: 'He was sick after. I had to hold his hood out of the way.', next: 'n0c' },
+
+    // ---- your own bag, and what he wants for it
+    bag0: {
+      text: 'That’s not yours! I took it off the soldier myself. There was a great big fellow standing next to him, a monster, and I took it anyway!',
+      choices: [
+        { text: 'It’s got a sock in it.', goto: 'bag1' },
+        { text: 'How much?', goto: 'p0' },
+        wrongBag,
+        { text: 'Glaucus asked after your elbow.', if: (c) => !!c.flag('mus-elbow'), goto: 'e0' },
+      ],
+    },
+    bag1: { speaker: UNDER, text: 'Well, no, it hasn’t any more. I’ve got that on.', next: 'bag2' },
+    bag2: { text: 'Shut up, Bassus!', next: 'bag3' },
+    bag3: { speaker: UNDER, text: 'My foot was cold. I said on the Nones that my foot was cold, and I was told there’d be socks.', next: 'p0' },
+    p0: { text: 'Twenty denarii. That’s cheap, for a bag like that, I’ve been offered fifty. I’ve been offered… twenty. I’ll see about the sock.', choices: priceChoices },
+    p2: { text: 'Twenty-five, then.', choices: [{ text: 'That’s more.', goto: 'p3' }] },
+    p3: { text: 'I’ve had thirty-one fights, and I don’t go down! I say a number, and then it goes up. Ask anybody in the Velabrum!', choices: priceChoices },
+    p4: { text: 'There. And nobody had to get hurt, did they? You don’t know how near that was, for you.', next: 't0' },
+    p5: { text: '…Thirty?', next: 'p5b' },
+    p5b: { speaker: UNDER, text: 'Take it! Take the thirty! That’d do last week and most of this week!', next: 'p5c' },
+    p5c: {
+      text: 'Thirty. And you can have this with it. It’s a senator’s, that cloak. It’s… well, it’s off a man who was lying down. It’s hardly been worn.',
+      effects: (c) => {
+        c.giveItem('cucullus');
+        c.setFlag('mus-cloak', true);
+      },
+      next: 't0',
+    },
+    scared: { text: 'All right! All right! It’s not nine. It’s five. …It’s three, and one of them’s got a bad foot.', next: 't0' },
+
+    // ---- the elbow
+    e0: { text: 'There’s nothing wrong with my elbow! That’s a famous elbow, that is! People used to come to see it!', next: 'e1' },
+    e1: { speaker: 'narrator', text: 'He gets up and does the stroke, twice, at nobody.', next: 'e2' },
+    e2: { text: 'Bassus! Put your head out! Does that stick out? No, don’t look at me, look at the elbow!', next: 'e3' },
+    e3: { speaker: UNDER, text: 'It does stick out, a bit. We have all noticed. We didn’t like to bring it up.', next: 'e4' },
+    e4: { text: 'Thirty-one fights! In front of thousands of people! And not one of them said!', choices: [{ text: 'He says he told you for eleven years.', goto: 'e5' }] },
+    e5: { text: 'That was me? I thought he was shouting at Auctus! I used to feel sorry for Auctus!', next: 'e6' },
+    e6: { text: '…Go on. Have your bag. Go on.', next: 't0' },
+
+    // ---- the wrong bag (you listened)
+    w0: { text: 'It can’t be shopping. I’ve had two people read that. I’ve had it read at a baker’s.', next: 'w1' },
+    w1: { speaker: UNDER, text: 'I did say it was nails. I said so at the time.', next: 'w2' },
+    w2: { text: 'He went white. He read it through and he went white, and he said, who else knows about the pig?', effects: tellList, choices: [{ text: 'Who did?', goto: 'w3' }] },
+    w3: { text: 'The man who wanted it. He had rings on, and he smelled of pepper. He gave me forty denarii for that list. …Which bag had the soldier’s things in?', choices: [{ text: 'This one.', goto: 'w4' }] },
+    w4: { text: 'Put it away. I never saw it. You take yours, and it was always the right bag. If he finds out he’s paid forty for somebody’s nails, I’m dead.', next: 't2' },
+
+    // ---- where the list went
+    t0: { text: 'There’s no list in it, mind. I sold that. I got a hundred for it. …I got forty.', choices: [{ text: 'You sold my shopping list?', goto: 't1' }] },
+    t1: { text: 'A man with rings on, and he smelled of pepper. He read it through and he went white, white as that wall, and he said, who else knows about the pig?', effects: tellList, next: 't2' },
+    t2: { speaker: UNDER, text: 'Do I have to give the sock back?', next: 't3' },
+    t3: { text: 'Yes!', choices: musEnd },
+
+    // ---- and this
+    held1: { text: 'I was told, get the bag and look in his belt. That’s all I was told. I had hold of it, and he wouldn’t let go.', next: 'held2' },
+    held2: {
+      text: 'He could have let go.',
+      effects: (c) => c.setFlag('mus-held-on', true),
+      choices: [
+        { text: 'It wasn’t his bag.', goto: 'held3' },
+        { text: '(Say nothing.)', goto: 'back' },
+      ],
+    },
+    held3: { text: 'What was he holding on to it for, then?', next: 'back' },
+    back: { speaker: 'narrator', text: 'He holds the key out to you without looking up.', next: 'surrender' },
+
     surrender: {
-      text: '…All right! All right. (He throws you a key.) For the box in the corner. The bag’s in it. I was never here.',
+      text: 'It’s the box in the corner.',
       effects: (c) => {
         if (!c.hasItem('clavis-cellae-muris')) c.giveItem('clavis-cellae-muris');
         c.memory.beaten = true;
       },
       end: true,
     },
-    tellAll: {
-      text: 'A man paid me in strange silver, at the Pepper Warehouses on the Via Sacra. He wanted the courier dead and his letters burned. He never gave a name; men like that never do. Now take the key and get out of my cellar.',
-      effects: (c) => c.setFlag('clue-piperataria', true),
-      next: 'surrender',
-    },
-    attack: { text: 'Up from under, then.', effects: (c) => c.attack(), end: true },
+    attack: { text: 'Bassus! Both of you! Up here!', effects: (c) => c.attack(), end: true },
+
+    // ---- beaten, or on another day
     beaten: {
-      text: '(Dizas sits against the wall with his hands up.) The mice eat what the lions leave. Go on. The key’s yours, and the box with it.',
+      speaker: 'narrator',
+      text: 'He’s sitting against the wall with his hands where you can see them.',
       effects: (c) => {
-        if (!c.hasItem('clavis-cellae-muris')) c.giveItem('clavis-cellae-muris');
+        if (!c.hasItem('clavis-cellae-muris') && !c.memory.beaten) c.giveItem('clavis-cellae-muris');
+        c.memory.beaten = true;
       },
-      end: true,
+      choices: beatenChoices,
     },
+    beaten2: { text: 'What else?', choices: beatenChoices },
+    b1: { text: 'A man with rings on. He smelled of pepper. He read it through and he went white, and he said, who else knows about the pig?', effects: tellList, next: 'beaten2' },
+    b2: { text: 'I was told, get the bag and look in his belt. That’s all I was told. I had hold of it, and he wouldn’t let go. …He could have let go.', effects: (c) => c.setFlag('mus-held-on', true), next: 'beaten2' },
   },
 });
 
 // ------------------------------------------------------------------ Verecundus
 
+/**
+ * He is proud of his figures, and a murder at a gate is not in them. What he says about the body is
+ * true and matters: Festus' own people came for him before anyone had been sent to tell them.
+ */
 const verecundus = defineDialogue({
   id: 'npc-verecundus',
   npcs: ['npc-verecundus'],
@@ -511,15 +897,22 @@ const verecundus = defineDialogue({
   start: () => 'idle',
   nodes: {
     idle: {
-      text: (c) => rotate(c, 'verecundusIdle', ['Move along. Rome’s big enough for everyone if everyone moves.', 'Dice? On the basilica steps? I see nothing. I see everything.', 'No fighting in the Forum. Fight in the Subura like civilised people.', 'Before the Column, everyone’s a suspect. After it, everyone’s a hero.']),
+      text: (c) => rotate(c, 'verecundusIdle', ['Nineteen purses since breakfast! It’s down on yesterday, I know, but yesterday was market day, and you have to take off a third for market day.', 'You can’t sit there! That’s eleven people I’ve had off those steps since it got light!', 'Have you lost something, or are you about to? If you’re about to, it’ll be over there, by the money-changers. I’ve had four there this morning, one after the other!', 'No wheels till sunset! Not you, him with the barrow! That’s six barrows!']),
       choices: [
-        { text: 'I want to report a murder. A courier, at the Porta Capena.', if: (c) => completed(c, MQ1), goto: 'report', once: true },
-        { text: 'What happens tomorrow?', goto: 'tomorrow', once: true },
-        { text: 'Vale.', end: true },
+        { text: 'I want to report a murder. At the Capena Gate.', if: (c) => completed(c, MQ1) && !c.flag('mq01-reported'), goto: 'report' },
+        { text: 'My bag’s been stolen.', if: (c) => completed(c, MQ1) && asked('bag')(c), effects: ask('bag'), goto: 'bag1' },
+        { text: 'What happens tomorrow?', if: (c) => columnEve(c) && asked('tomorrow')(c), effects: ask('tomorrow'), goto: 'tomorrow' },
+        { text: 'Goodbye.', end: true },
       ],
     },
-    report: { text: '(He writes on a tablet without looking at you.) A courier. A soldier’s courier, they say. Not our business: his own people took the body before the second hour. If you know something, citizen, keep it to yourself. That’s advice.', effects: (c) => c.setFlag('mq01-reported', true), next: 'idle' },
-    tomorrow: { text: 'The Column. The Forum of Trajan closed from dawn, double watches on every street, and every pickpocket in Italy here for the crowd. Watch your purse.', next: 'idle' },
+    report: { text: 'A murder! I hardly get any of those! Was it inside the gate, or outside? Only there’s a column for inside and there’s a column for outside.', choices: [{ text: 'Underneath.', goto: 'report2' }] },
+    report2: { text: 'Underneath? …Well, I can’t put him down in both, he’d add up to two. Was he one of those couriers? Because they’ve had him already.', choices: [{ text: 'Who have?', goto: 'report3' }] },
+    report3: { text: 'His own lot, from the camp! Very quick, I was impressed. They were here for him before we’d sent to tell them. I’d got the boy still looking for his shoes.', effects: (c) => c.setFlag('mq01-reported', true), next: 'report4' },
+    report4: { text: 'So he’s one of theirs, and he doesn’t go in with mine. That takes the murders back to nought, and it was nought yesterday, and I think it was nought the day before.', next: 'idle' },
+    bag1: { text: 'A bag! When was this? Morning or afternoon? I like to do them separately.', choices: [{ text: 'This morning.', goto: 'bag2' }, { text: 'Yesterday.', goto: 'bag2' }] },
+    bag2: { speaker: 'narrator', text: 'He makes a mark on his tablet, and counts along the row.', next: 'bag3' },
+    bag3: { text: 'That’s twenty! Thank you! I’d been stuck on nineteen since the third hour, I’d nearly given up on it.', next: 'idle' },
+    tomorrow: { text: 'The Column! Now, we had fifty-two purses for the last triumph, and that was in the rain. I’ve told the lads I want to see sixty. If it’s dry, I don’t see why it shouldn’t be seventy.', next: 'idle' },
   },
 });
 

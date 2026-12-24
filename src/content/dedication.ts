@@ -4,6 +4,10 @@
  * silence and reads the inscription, Trajan pours the libation, and at the shot Bitus looses from the
  * abacus top at Gratus. Then the court panics.
  *
+ * The rite is slow and a little silly, and the player may already know that the seal has been cut:
+ * nobody will hear it until the reading is over (SEAL_EARLIEST). From the first sound inside the
+ * Column nobody is funny any more, and nothing of the rite is said once the shot is set.
+ *
  * Every position is Column-local (src/world/landmarks/columnFrame.ts) and goes to the world through
  * `columnLocalToWorld` with an explicit y: the court floor is hemmed in by roofs and galleries, so no
  * ground ray is used. Without a placed Column the timeline still runs (subtitles, the shot), but no
@@ -31,7 +35,11 @@ export interface Dedication {
   readonly phase: DedicationPhase;
   /** The party comes out, the herald, the libation. */
   start(): void;
-  /** Gratus starts toward the door; the shot follows 4 s later. Ignored unless the rite runs with no shot set. */
+  /**
+   * The player has seen the cut seal. While the inscription is being read Gratus only shakes his head;
+   * when it is over he starts toward the door, and the shot follows 4 s later. Ignored unless the rite
+   * runs with no shot set.
+   */
   sealSeen(): void;
   /** Clear the figures, restore extras, the crowd boost, the no-go and the holds. */
   stop(): void;
@@ -52,6 +60,8 @@ const BOOST_RADIUS = 120;
 const FORUM = 'forum-trajan';
 /** The shot follows the seal (or the 52 s path) by this long (s). */
 const SHOT_DELAY = 4;
+/** Gratus comes to look at the seal no earlier than this (s): the reading is over, and the wine is being poured. */
+const SEAL_EARLIEST = 42;
 /** The bow is drawn this long before the arrow flies (s). */
 const DRAW_DELAY = 0.6;
 /** The arrow's flight (s). */
@@ -78,10 +88,10 @@ const APOLLODORUS = 'npc-apollodorus';
 const TRAJAN = 'npc-traianus';
 const BITUS = 'bitus-top';
 
-const INSCRIPTION_1 =
-  'SENATVS POPVLVSQVE ROMANVS IMP·CAESARI·DIVI·NERVAE·F·NERVAE TRAIANO AVG·GERM·DACICO PONTIF·MAXIMO TRIB·POT·XVII IMP·VI COS·VI P·P';
-const INSCRIPTION_2 = 'AD DECLARANDVM QVANTAE ALTITVDINIS MONS ET LOCVS TANTIS OPERIBVS SIT EGESTVS';
-const GLOSS = 'The Senate and People of Rome, to Caesar Trajan… to show how high a hill was cut away for works so great.';
+/** The Column's inscription (CIL VI 960), in plain English and in the herald's three breaths. */
+const READING_1 = 'The Senate and People of Rome, to the Emperor Caesar Nerva Trajan Augustus, son of the deified Nerva…';
+const READING_2 = '…conqueror of Germany, conqueror of Dacia, High Priest, seventeen times tribune, six times consul, Father of his Country…';
+const READING_3 = '…to show how high a hill was dug away, to make room for all this.';
 
 // ---------------------------------------------------------------- the cast
 
@@ -265,6 +275,8 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
   let delayed: Sequence[] = [];
   let undo: (() => void)[] = [];
   let shotSet = false;
+  /** The player has seen the seal, and has not been listened to yet. */
+  let sealKnown = false;
 
   /**
    * A Column-local point in the world (null without a placed Column). Court-level points (y < 1.5)
@@ -330,7 +342,7 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
     const pop = s.population;
     const body = bodyOf(s, GRATUS);
     if (pop && body) pop.stage?.(GRATUS, body.position.x, body.position.z, body.heading ?? 0, 'sleep');
-    say(game, 'A woman', '(A scream.)', 3);
+    say(game, '', 'A woman screams.', 3);
     const court = world({ x: axis.x, y: COURT_Y, z: COURT_CENTRE_Z });
     if (court) pop?.alarm?.(court.x, court.z, 30, 'danger');
     later(PANIC_DELAY, () => {
@@ -369,8 +381,10 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
   };
 
   /** Gratus starts for the door; the shot follows in SHOT_DELAY (the seal, or the 52 s path). */
-  const callShot = () => {
+  const callShot = (line: string) => {
+    if (shotSet) return;
     shotSet = true;
+    say(game, 'Gratus', line, 3.5);
     walkGratus();
     later(SHOT_DELAY, shoot);
   };
@@ -472,13 +486,20 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
       out.push([t, () => tb.walk(m.id, to, metres / dur)]);
       out.push([t + dur, () => faceOnArrival(tb, m.id, to, heading(toward(m.at, axis)))]);
     });
-    out.push([0, () => say(game, '', '(The cornicines sound. The crowd falls quiet.)', 4.5)]);
-    out.push([5, () => say(game, 'Herald', 'Favete linguis! (Keep holy silence!)', 4.5)]);
-    out.push([10, () => say(game, 'Herald', INSCRIPTION_1, 6.5)]);
-    out.push([17, () => say(game, 'Herald', INSCRIPTION_2, 5.5)]);
-    out.push([23, () => say(game, '', GLOSS, 5.5)]);
-    out.push([29, () => {
-      say(game, '', '(Trajan steps down to the altar and pours wine on the fire.)', 5);
+    /** A line of the rite: not said once the shot is set. */
+    const line = (t: number, who: string, text: string, seconds: number) => out.push([t, () => !shotSet && say(game, who, text, seconds)]);
+    line(0, '', 'Trumpets, behind the basilica. The talking stops.', 4);
+    line(4.5, 'Herald', 'Silence, please, for the gods.', 3.5);
+    line(8.5, 'Similis', 'You! Who’s that by the door?', 3);
+    line(12, 'Gratus', 'That’s the door.', 3);
+    line(15.5, 'Herald', READING_1, 6);
+    line(22, 'Herald', READING_2, 6);
+    line(28.5, 'Plotina', 'Is there much more of it?', 3);
+    line(32, 'Similis', 'That’s only who he is, lady! They haven’t got to the Column!', 4.5);
+    line(37, 'Herald', READING_3, 4.5);
+    out.push([SEAL_EARLIEST, () => {
+      if (sealKnown) callShot('What is it? What have you found?');
+      else say(game, '', 'Caesar steps down to the altar and pours wine on the fire.', 4.5);
       // Two metres toward the altar, along the line from his place to it.
       const from = PARTY[0].at;
       const dx = COLUMN_LOCAL.altar.x - from.x;
@@ -487,12 +508,9 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
       const to = world({ x: from.x + (dx / len) * 2, y: COURT_Y, z: from.z + (dz / len) * 2 });
       if (to) tb.walk('trajan', to, 1);
     }]);
-    out.push([34, () => say(game, 'Plotina', 'Let the dedication be short, Marcus. The gods are patient; the crowd is not.', 5)]);
-    out.push([40, () => say(game, 'Similis', 'Everyone within thirty paces is mine today. Everyone.', 5)]);
-    out.push([46, () => say(game, 'Phaedimus', 'Watered, Caesar, as you asked. Lightly.', 5)]);
-    out.push([52, () => {
-      if (!shotSet) callShot();
-    }]);
+    // From here nobody is funny.
+    line(47, '', 'Something scrapes on stone. It’s inside the Column, a long way up.', 4.5);
+    out.push([52, () => callShot('Did you hear that?')]);
     return out;
   };
 
@@ -518,6 +536,7 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
       ++token;
       phase = 'rite';
       shotSet = false;
+      sealKnown = false;
 
       // Extras off while the court is staged; the old switch comes back in stop().
       const extras = s.trajanExtras;
@@ -569,8 +588,15 @@ export function createDedication(game: Game, hooks: { onShot(): void }, options:
     },
 
     sealSeen() {
-      if (phase !== 'rite' || shotSet) return;
-      callShot();
+      if (phase !== 'rite' || shotSet || sealKnown) return;
+      const now = timeline?.elapsed ?? 0;
+      if (now >= SEAL_EARLIEST) return callShot('What is it? What have you found?');
+      sealKnown = true;
+      // (seen before the rite began: let the trumpets finish)
+      const t = token;
+      later(Math.max(0, 2 - now), () => {
+        if (t === token && !shotSet) say(game, '', 'You try to catch Gratus’s eye. He shakes his head at you.', 3);
+      });
     },
 
     stop() {

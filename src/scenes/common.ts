@@ -8,6 +8,7 @@ import { CameraRig } from '../player/CameraRig';
 import { ClimbSystem } from '../player/Climb';
 import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
+import { TalkCamera } from '../player/TalkCamera';
 
 /** Adds the actor registry, the player, its controller and camera. */
 export function setupPlayer(
@@ -24,6 +25,7 @@ export function setupPlayer(
   // Clamber up waist-high ledges, mantle with Space (GDD §4.2).
   game.addSystem(new ClimbSystem(game));
   game.addSystem(new CameraRig(game, player));
+  game.addSystem(new TalkCamera(game, player));
   return player;
 }
 

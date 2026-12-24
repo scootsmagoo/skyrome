@@ -1,3 +1,4 @@
+import { EARTH_MATS } from '../src/arch/fabric/streets';
 import { describe, expect, it } from 'vitest';
 import { MATERIAL_RECIPES } from '../src/gfx/textures/catalog';
 import { LEVEL_HYSTERESIS } from '../src/world/city/streamer';
@@ -27,7 +28,9 @@ describe('LOOK: one look per material (phase 4b)', () => {
 
   it('lets earth creep over the edges of the street pavings, and only theirs', () => {
     const edged = Object.entries(MATERIAL_RECIPES).filter(([, r]) => r.edge).map(([id]) => id).sort();
-    expect(edged).toEqual(['cobbles', 'gravel', 'paving_basalt']);
+    expect(edged).toEqual(['cobbles', 'dirt', 'gravel', 'paving_basalt']);
+    // The street builder writes the earth into the normals of exactly these (any other would read it as shelter).
+    expect([...EARTH_MATS].sort()).toEqual(edged);
   });
 
   it('tones the street stains down', () => {

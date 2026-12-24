@@ -159,6 +159,22 @@ export function actorExists(game: Game, id: string): boolean {
   return !!game.actors?.get?.(id);
 }
 
+/**
+ * Turn the player's view to an actor who is about to speak (a man on the ground, behind you after a
+ * fight). False, and nothing turns, when he is further off than `within` metres or not in the world.
+ */
+export function lookToActor(game: Game, id: string, within = 4): boolean {
+  const at = game.actors?.get?.(id)?.position;
+  const p = game.player;
+  if (!at || !p?.position) return false;
+  const dx = at.x - p.position.x;
+  const dz = at.z - p.position.z;
+  if (Math.hypot(dx, dz) > within) return false;
+  if (Math.hypot(dx, dz) > 0.3) p.yaw = Math.atan2(-dx, -dz);
+  p.pitch = -0.35;
+  return true;
+}
+
 /** Move an actor already in the world (an NPC the population module spawned) to a named place. */
 export function moveActor(game: Game, id: string, to: string | Vec3, offset: { x?: number; z?: number } = {}): boolean {
   const actor = game.actors?.get?.(id);
@@ -178,6 +194,7 @@ interface PopulationLike {
   pose?(npc: unknown, loop: string | null, face?: number | null): boolean;
   stage?(id: string, x: number, z: number, heading?: number, loop?: string | null, y?: number): boolean;
   unstage?(id: string): void;
+  hush?(seconds: number): void;
 }
 
 function population(game: Game): PopulationLike | undefined {
@@ -203,6 +220,15 @@ export function holdPose(game: Game, npcId: string, loop: string | null): boolea
   const pop = population(game);
   const npc = pop?.get?.(npcId);
   return !!npc && !!pop?.pose?.(npc, loop, null);
+}
+
+/**
+ * Keep the Talk prompt on for someone held in a pose (a scripted NPC's prompt is off by default): the
+ * man lying in the road can be spoken to, and spoken to again after a conversation is broken off.
+ */
+export function keepTalk(game: Game, npcId: string) {
+  const npc = population(game)?.get?.(npcId) as { dead?: boolean; interactable?: { enabled?(): boolean } } | undefined;
+  if (npc?.interactable) npc.interactable.enabled = () => !npc.dead;
 }
 
 /** Give a scripted NPC back to its own life. */
@@ -368,6 +394,8 @@ function releaseWhenGone(game: Game, id: string, release: () => void) {
 
 /** Show a subtitle line (barks, shouts, the crowd) when a UI is listening. */
 export function say(game: Game, speaker: string, text: string, duration?: number) {
+  // The crowd doesn't talk over it.
+  population(game)?.hush?.(duration ?? 3);
   game.events.emit('ui:subtitle', { speaker, text, duration });
 }
 

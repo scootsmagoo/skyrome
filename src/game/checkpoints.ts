@@ -37,6 +37,7 @@ function give(game: Game, id: string) {
 function afterGate(game: Game) {
   game.quests.flags.set('festus-dead', true);
   game.quests.flags.set('promised-festus', true);
+  for (const f of ['festus-room', 'festus-paid', 'festus-family-known']) game.quests.flags.set(f, true);
   give(game, TABLET);
   scriptedDeath(game, 'npc-festus', 'npc-mus');
   game.quests.setStage(MQ01, 'done');
@@ -55,6 +56,7 @@ function afterDelivery(game: Game) {
   game.quests.flags.set('mus-fate', 'fled');
   game.player?.inventory?.remove(TABLET, 1);
   give(game, 'quest-tessera-peregrina');
+  give(game, 'quest-chirographum-gratti');
   game.quests.setStage(MQ02, 'done');
 }
 
@@ -68,21 +70,42 @@ function afterLemuria(game: Game) {
 
 /**
  * Chapter 4 played: the archer spared (he talks, and Pudens has him), the token and the arrow in the
- * belt, the calendar stepped onto 13 May; mq-04 done starts mq-05 (the camp opens at first light).
+ * belt, the calendar stepped onto 13 May (not for the evening before it: `sameDay`); mq-04 done starts
+ * mq-05 (the camp opens at first light).
  */
-function afterColumn(game: Game) {
+function afterColumn(game: Game, sameDay = false) {
   afterLemuria(game);
   game.quests.flags.set('columna-open', true);
   game.quests.flags.set('bitus-fate', 'spared');
   game.quests.flags.set('mq04-bitus-target', true);
+  game.quests.flags.set('hawk-saw', 'plain');
+  game.quests.flags.set('mardonius-three', true);
+  game.quests.flags.set('bed-festus', true);
   give(game, 'quest-tessera-mucaporis');
   give(game, 'quest-sagitta-dacica');
   // What Mus's chest gave in chapter 2 (the checkpoints skip it): the board pins them.
   give(game, 'quest-tabula-rasa');
   give(game, 'quest-drachma-parthica');
   game.player?.inventory?.remove('quest-nuntius-festi', 1);
-  game.calendar?.stepToAnchor?.();
+  for (const f of ['list-known', 'bag-is-evidence']) game.quests.flags.set(f, true);
+  if (!sameDay) game.calendar?.stepToAnchor?.();
   game.quests.setStage(MQ04, 'done');
+}
+
+/** The night on the lamp shop's stairs behind them, and the knife-man's tablet in the belt (mq-05). */
+function afterStairs(game: Game) {
+  // (first: near the camp the man in the dark cloak would come out for the player as soon as mq-05 starts)
+  for (const [k, v] of [['mq05-sicarius-dead', true], ['mq05-night', 'stairs'], ['mq05-capito', 'quiet'], ['mq05-lodger', 'bed']] as const) game.quests.flags.set(k, v);
+  afterColumn(game);
+  give(game, 'quest-tabula-sicarii');
+}
+
+/** Hired, and the shopping list explained to Pudens as it is (mq-05 done). */
+function afterBoard(game: Game) {
+  afterStairs(game);
+  game.quests.flags.set('pudens-list', 'mine');
+  game.quests.setStage(MQ05, 'board');
+  game.quests.setStage(MQ05, 'done');
 }
 
 /** Put the player on the stair's top landing, through the cell's own entry (fade, then inside). */
@@ -120,7 +143,7 @@ export const CHECKPOINTS: Checkpoint[] = [
   },
   {
     id: 'mouse',
-    label: 'The Mouse: the burned taberna off the Vicus Tuscus, and Festus’ satchel',
+    label: 'The Mouse: the burned shop off the Vicus Tuscus, and your bag',
     at: 'temple-castor-pollux',
     hour: 11,
     place: 'taberna-collapsa',
@@ -205,11 +228,19 @@ export const CHECKPOINTS: Checkpoint[] = [
     },
   },
   {
+    id: 'stairs',
+    label: 'The night after the Column: a bed at the lamp shop, Capito on the stairs, and a man coming up them',
+    at: 'temple-castor-pollux',
+    hour: 20,
+    place: 'insula-mariorum',
+    setup: (game) => afterColumn(game, true),
+  },
+  {
     id: 'camp',
     label: 'The morning after the Column: up the Caelian to the Castra Peregrina (the follower, the gate)',
     at: 'colosseum',
     hour: 7,
-    setup: afterColumn,
+    setup: (game) => afterColumn(game),
   },
   {
     id: 'board',
@@ -218,9 +249,7 @@ export const CHECKPOINTS: Checkpoint[] = [
     hour: 8,
     place: 'peregrina-principia-gate',
     setup: (game) => {
-      afterColumn(game);
-      game.quests.flags.set('mq05-sicarius-dead', true);
-      give(game, 'quest-tabula-sicarii');
+      afterStairs(game);
       game.quests.setStage(MQ05, 'pudens');
     },
   },
@@ -231,11 +260,7 @@ export const CHECKPOINTS: Checkpoint[] = [
     hour: 8,
     place: 'peregrina-principia-gate',
     setup: (game) => {
-      afterColumn(game);
-      game.quests.flags.set('mq05-sicarius-dead', true);
-      give(game, 'quest-tabula-sicarii');
-      game.quests.setStage(MQ05, 'board');
-      game.quests.setStage(MQ05, 'done');
+      afterBoard(game);
     },
   },
   {
@@ -245,11 +270,7 @@ export const CHECKPOINTS: Checkpoint[] = [
     hour: 8,
     place: 'peregrina-principia-gate',
     setup: (game) => {
-      afterColumn(game);
-      game.quests.flags.set('mq05-sicarius-dead', true);
-      give(game, 'quest-tabula-sicarii');
-      game.quests.setStage(MQ05, 'board');
-      game.quests.setStage(MQ05, 'done');
+      afterBoard(game);
     },
   },
   {

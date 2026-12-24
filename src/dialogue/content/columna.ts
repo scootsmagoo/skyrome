@@ -5,13 +5,15 @@
  * who kneels by Gratus on the stair and in the court. Quests react to node ids, not to texts:
  *
  *   npc-bitus    bitusEnd (the archer is taken down)
- *   npc-pudens   summonsEnd (the summons to the Castra Peregrina; the quest completes); mq-05's nodes are in tabula.ts
- *   npc-crito    c0 (climb), c1 (aftermath: gives quest-sagitta-dacica once)
+ *   npc-pudens   summonsEnd (the summons to the Castra Peregrina; then the funeral); mq-05's nodes are in tabula.ts
+ *   npc-crito    c0 (climb), c1gift (aftermath: gives quest-sagitta-dacica once)
+ *
+ * Flag set by Pudens: hawk-saw (plain / east / lamb), what the player is paid to have seen.
  *
  * Gratus's morning and wounded lines are in main-quest.ts (postEnd, w0).
  */
-import { female, hourNow, stage } from '../../content/talk';
-import { defineDialogue, type DialogueContext } from '../types';
+import { female, stage } from '../../content/talk';
+import { defineDialogue, type DialogueChoice, type DialogueContext } from '../types';
 import { PUDENS_SACCULUS, pudensSacculusStart } from './sacculus';
 import { PUDENS_AURUM, pudensAurumStart } from './aurum';
 import { PUDENS_TABULA, pudensTabulaStart } from './tabula';
@@ -36,59 +38,56 @@ const giveOnce = (memoryKey: string, id: string) => (c: DialogueContext) => {
 
 // ------------------------------------------------------------------ Bitus
 
+const bitusChoices: DialogueChoice[] = [
+  { text: 'Who are you?', if: notAsked('bwho'), effects: asking('bwho'), goto: 'bwho' },
+  { text: 'Why?', if: notAsked('bwhy'), effects: asking('bwhy'), goto: 'bwhy' },
+  { text: 'Who paid you?', if: notAsked('bpaid'), effects: asking('bpaid'), goto: 'bpaid' },
+  { text: 'Who were you shooting at?', if: notAsked('btarget'), effects: asking('btarget'), goto: 'btarget' },
+  { text: 'Get up. They’re coming for you.', goto: 'bitusEnd' },
+];
+
+/** He has little Latin and nothing to gain. Nobody jokes in this scene, and he is not eloquent. */
 const bitus = defineDialogue({
   id: 'npc-bitus',
   npcs: ['npc-bitus'],
   priority: 90,
   start: () => 'b0',
   nodes: {
-    b0: {
-      text: 'So. You climbed all of it. One hundred and eighty-five steps; I counted them in the dark.',
-      choices: [
-        { text: 'Who are you?', if: notAsked('bwho'), effects: asking('bwho'), goto: 'bwho' },
-        { text: 'Why?', if: notAsked('bwhy'), effects: asking('bwhy'), goto: 'bwhy' },
-        { text: 'Who paid you?', if: notAsked('bpaid'), effects: asking('bpaid'), goto: 'bpaid' },
-        { text: 'Who were you shooting at?', if: notAsked('btarget'), effects: asking('btarget'), goto: 'btarget' },
-        { text: 'Get up. Pudens’s men are coming.', goto: 'bitusEnd' },
-      ],
-    },
-    bwho: {
-      text: 'Bitus, son of Dida. From the hills above Sarmizegetusa, when there were hills and a Sarmizegetusa. I carried stone for this forum for six years. Nobody looks at a captive with a rope on his shoulder.',
-      next: 'bmore',
-    },
-    bwhy: {
-      text: 'Walk down your Column and count my people. They’re on it a thousand times: burning our own houses, drinking poison, carrying our king’s head to your Caesar on a dish. Your stone says we lost. I wanted it to say one more thing.',
-      next: 'bmore',
-    },
+    b0: { text: 'A hundred eighty-five. The steps. I count them, in the dark.', choices: bitusChoices },
+    bwho: { text: 'Bitus. Six years I carry stone for this. A man with a stone on his back, you open the door for him.', next: 'bmore' },
+    bwhy: { text: 'My house is on it. You go round nine times, and it is there, by the river. …They have put two doors. It had one.', next: 'bmore' },
     bpaid: {
-      text: 'Mucapor gave me the bow: a falx-man at the Ludus Dacicus. The silver was from a man with Syrian rings who smelled of pepper. Take this; Mucapor’s men know it. If you go asking for him, take more friends than you have.',
-      effects: giveOnce('gaveTessera', 'quest-tessera-mucaporis'),
-      next: 'bmore',
+      text: 'Mucapor gives me the bow. He fights, at the Dacian school. The silver is from another man. He has rings, and he smells of pepper.',
+      next: 'bpaid2',
     },
+    bpaid2: { text: 'This is Mucapor’s. I don’t want it on me.', effects: giveOnce('gaveTessera', 'quest-tessera-mucaporis'), next: 'bmore' },
     btarget: {
-      text: 'Not Caesar. They were clear. The centurion in the grey cloak, the one going about asking questions at the pepper house. Caesar, they said, is for later.',
+      text: 'Not Caesar. The grey one, who goes round and asks about pepper. …Caesar is later. They said.',
       effects: (c) => c.setFlag('mq04-bitus-target', true),
       next: 'bmore',
     },
-    bmore: {
-      text: '(He waits, sullen, for you to be done.)',
-      choices: [
-        { text: 'Who are you?', if: notAsked('bwho'), effects: asking('bwho'), goto: 'bwho' },
-        { text: 'Why?', if: notAsked('bwhy'), effects: asking('bwhy'), goto: 'bwhy' },
-        { text: 'Who paid you?', if: notAsked('bpaid'), effects: asking('bpaid'), goto: 'bpaid' },
-        { text: 'Who were you shooting at?', if: notAsked('btarget'), effects: asking('btarget'), goto: 'btarget' },
-        { text: 'Get up. Pudens’s men are coming.', goto: 'bitusEnd' },
-      ],
-    },
-    bitusEnd: {
-      text: 'Do what you like with me. I’ve seen Rome from the top. It’s smaller than they say.',
-      end: true,
-    },
+    bmore: { speaker: 'narrator', text: 'He is leaning out to look down the side of the Column.', choices: bitusChoices },
+    bitusEnd: { text: 'Is there another way down?', end: true },
   },
 });
 
 // ------------------------------------------------------------------ Pudens
 
+/** What you say you saw. The city repeats it, and it grows (the funeral; chapters 5 to 9). */
+const sawHawk = (which: 'plain' | 'east' | 'lamb') => (c: DialogueContext) => c.setFlag('hawk-saw', which);
+
+const pudensChoices: DialogueChoice[] = [
+  { text: 'Will Gratus live?', if: notAsked('pgratus'), effects: asking('pgratus'), goto: 'pgratus' },
+  { text: 'The archer was shooting at Gratus.', if: (c) => !!c.flag('mq04-bitus-target') && notAsked('ptarget')(c), effects: asking('ptarget'), goto: 'ptarget' },
+  { text: 'Did you know what road Festus was on?', if: notAsked('pknew'), effects: asking('pknew'), goto: 'pknew' },
+  { text: 'What happens now?', goto: 'pomen' },
+];
+
+/**
+ * Polite, slow, and eating. He leaves a gap and you fill it. He never answers the question about
+ * Festus' road (he gave it to two men, to see which would sell it: chapter 7), and he pays you to
+ * have seen a bird. Whatever is funny here is funny to nobody in it.
+ */
 const pudens = defineDialogue({
   id: 'npc-pudens',
   npcs: ['npc-pudens'],
@@ -96,70 +95,110 @@ const pudens = defineDialogue({
   start: (c) => {
     const s = stage(c, MQ4);
     if (s === 'aftermath' || s === 'aftermath-killed') return 'p0';
+    if (s === 'funeral') return 'ptonight';
     // mq-06 (Act II, docs/STORY.md chapter 6): the board's groups, the Purse and its report.
     // mq-05 (the Castra Peregrina, docs/STORY.md chapter 5): the offer and the board.
     return pudensAurumStart(c) ?? pudensSacculusStart(c) ?? pudensTabulaStart(c) ?? 'pout';
   },
   nodes: {
     p0: {
-      text: (c) => {
-        const t = term(c);
-        const intro = `So you’re Gratus’s stray. Titus Aufidius Pudens. I keep the couriers, and the couriers keep the secrets. Gratus says you brought Festus’s tablet all the way in from the gate, and then climbed my emperor’s column for him.`;
-        return c.flag('bitus-fate') === 'killed'
-          ? `${intro} …and you left me a dead Dacian. Dead men are poor company and worse witnesses.`
-          : `${intro} …and you brought me a live Dacian. Do you know how rare that is, ${t}? A live one talks.`;
-      },
+      text: 'You’re the one he put on the door.',
       choices: [
-        { text: 'Will Gratus live?', if: notAsked('pgratus'), effects: asking('pgratus'), goto: 'pgratus' },
-        { text: 'The archer wasn’t shooting at Caesar.', if: (c) => !!c.flag('mq04-bitus-target') && notAsked('ptarget')(c), effects: asking('ptarget'), goto: 'ptarget' },
-        { text: 'What happens now?', goto: 'pomen' },
+        { text: 'Yes.', goto: 'p1' },
+        { text: 'Who are you?', goto: 'p0who' },
       ],
     },
-    pmore: {
-      text: (c) => `Anything else, ${term(c)}?`,
+    p0who: { text: 'Pudens. I have the couriers. Would you like a fig?', next: 'p0fig' },
+    p0fig: { speaker: 'narrator', text: 'He holds the bag out, and then he has one himself.', next: 'p1' },
+    p1: {
+      text: 'And the man was behind it.',
       choices: [
-        { text: 'Will Gratus live?', if: notAsked('pgratus'), effects: asking('pgratus'), goto: 'pgratus' },
-        { text: 'The archer wasn’t shooting at Caesar.', if: (c) => !!c.flag('mq04-bitus-target') && notAsked('ptarget')(c), effects: asking('ptarget'), goto: 'ptarget' },
-        { text: 'What happens now?', goto: 'pomen' },
+        { text: 'It was sealed.', goto: 'p1s' },
+        { text: 'The seal had been cut. I tried to tell them.', if: (c) => !!c.flag('mq04-seal-seen'), goto: 'p1c' },
       ],
     },
-    pgratus: {
-      text: 'Crito says so, and Crito is Caesar’s own doctor, so he had better be right. A hand lower and you’d be talking to Gratus’s ghost, and the Lemuria is over.',
-      next: 'pmore',
+    p1s: { text: 'Yes. It would have been sealed.', next: 'p2' },
+    p1c: { text: 'They were reading, I expect. It does go on.', next: 'p2' },
+    p2: {
+      text: (c) => (c.flag('bitus-fate') === 'killed' ? 'And now he’s dead. …Well. Then nobody will have to ask him.' : 'And you’ve brought him down alive. That’s more than I’d have asked for.'),
+      choices: pudensChoices,
     },
-    ptarget: {
-      text: (c) => `No. He wasn’t. Gratus has been telling me for a month that my camp leaks. Today I believe him. Keep that to yourself, ${term(c)}. Especially from my camp.`,
-      next: 'pmore',
-    },
+    pmore: { text: (c) => `Was there something else, ${term(c)}?`, choices: pudensChoices },
+    pgratus: { text: 'Crito says so. He’ll want something to do, lying there. Don’t give him anything.', next: 'pmore' },
+    ptarget: { text: 'Is that what he told you? …Who else have you said that to?', choices: [
+      { text: 'Gratus.', if: (c) => !!c.flag('gratus-knows-target'), goto: 'ptarget3' },
+      { text: 'Nobody.', if: (c) => !c.flag('gratus-knows-target'), goto: 'ptarget2' },
+    ] },
+    ptarget2: { text: 'Then that’s two of us. I should leave it at two.', next: 'pmore' },
+    ptarget3: { text: 'Then that’s three of us. I should leave it at three.', next: 'pmore' },
+    pknew: { speaker: 'narrator', text: 'He looks in the bag. There is one fig left in it.', next: 'pknew2' },
+    pknew2: { text: 'You must be tired. All those steps.', next: 'pmore' },
+    // ---- what you saw
     pomen: {
-      text: 'Now? Now you listen carefully, because this is what happened. There was no arrow. A centurion of mine was taken ill in the sun, and at the same moment a hawk was seen over the Column. The augurs are already calling it a fine omen for the Parthian war. That is what you saw. Say it back to me.',
+      text: 'A centurion was taken ill, in the sun. …And what did you see?',
       choices: [
-        { text: 'A hawk over the Column. A fine omen.', goto: 'psummons' },
-        { text: 'Rome will hear the truth anyway.', goto: 'pwarn' },
+        { text: 'An arrow.', goto: 'pwarn' },
+        { text: 'What should I have seen?', goto: 'pwarn2' },
+        { text: 'A bird?', goto: 'phawk' },
       ],
     },
-    pwarn: {
-      text: 'Rome will hear forty truths by nightfall. Ours will be the one with a temple attached.',
+    pwarn: { text: 'It was bigger than that. It was up by the statue, going round.', choices: [{ text: 'A bird?', goto: 'phawk' }, { text: 'It was an arrow.', goto: 'pwarn3' }] },
+    pwarn2: { text: 'I wasn’t looking. I’d sooner hear it from you. It was up by the statue, going round.', choices: [{ text: 'A bird?', goto: 'phawk' }] },
+    pwarn3: { text: 'There are forty thousand people out there who’d like to go home and say what they saw. They won’t want it to be that.', choices: [{ text: 'A bird, then.', goto: 'phawk' }] },
+    phawk: {
+      text: 'What sort of a bird?',
+      choices: [
+        { text: 'A hawk.', goto: 'pwhich' },
+        { text: 'A pigeon.', goto: 'ppigeon' },
+      ],
+    },
+    ppigeon: { text: 'No, I don’t think so. There’s a war on.', choices: [{ text: 'A hawk.', goto: 'pwhich' }] },
+    pwhich: {
+      text: 'A hawk. That’s very good. Which way was it going?',
+      choices: [
+        { text: 'East.', goto: 'peast', effects: sawHawk('east') },
+        { text: 'It had a lamb.', goto: 'plamb', effects: sawHawk('lamb') },
+        { text: 'I didn’t notice.', goto: 'pplain', effects: sawHawk('plain') },
+      ],
+    },
+    peast: { text: 'East. Yes. It would be. That’s where the war is.', next: 'ppay' },
+    plamb: { text: 'Did it? …Then it was a good big hawk.', next: 'ppay' },
+    pplain: { text: 'No. You were looking after the centurion.', next: 'ppay' },
+    ppay: {
+      speaker: 'narrator',
+      text: 'He counts twenty denarii into your hand. He doesn’t say what they are for.',
+      effects: (c) => {
+        if (!c.memory.hawkPaid) c.receive(20);
+        c.memory.hawkPaid = true;
+      },
       next: 'psummons',
     },
     psummons: {
-      text: 'Come to the Castra Peregrina tomorrow, on the Caelian. Show the guard Gratus’s token. We’ll talk about what you are going to be. And take this; it opens doors that are none of your business.',
+      text: 'Come and see me tomorrow, at the camp, on the Caelian. This gets you in. It gets you in to most places.',
       effects: giveOnce('gaveRing', 'anulus-peregrinorum'),
-      next: 'summonsEnd',
+      next: 'pfuneral',
     },
-    summonsEnd: { speaker: 'player', text: '(Pudens turns back to the litter where Gratus lies.)', end: true },
+    pfuneral: {
+      text: 'They’re burying him this evening. Festus. Outside the Capena Gate. I’m sending a man.',
+      choices: [
+        { text: 'Aren’t you going?', goto: 'pfig' },
+        { text: 'I’ll be there.', goto: 'summonsEnd' },
+      ],
+    },
+    pfig: { speaker: 'narrator', text: 'He folds the empty bag up small, and looks for somewhere to put it.', next: 'summonsEnd' },
+    summonsEnd: { speaker: 'narrator', text: 'He goes back to the litter, and stands where Gratus can’t see him.', end: true },
+    ptonight: { text: 'This evening. The Capena Gate. …They’ll be glad of you.', end: true },
     ...PUDENS_TABULA,
     ...PUDENS_SACCULUS,
     ...PUDENS_AURUM,
     // Outside mq-04 and mq-05.
-    pout: { text: (c) => `Tomorrow, ${term(c)}. The Castra Peregrina.`, end: true },
+    pout: { text: (c) => `Tomorrow, ${term(c)}. At the camp, on the Caelian. The Castra Peregrina.`, end: true },
   },
 });
 
 // ------------------------------------------------------------------ Crito
 
-const C1_TEXT = 'Under the collarbone, through the muscle, missed the great vessel by a finger. He’ll live, if he lies still, which he won’t.';
-
+/** Caesar's doctor. He has the arrow in his hand and has been told that there isn't one. */
 const crito = defineDialogue({
   id: 'npc-crito',
   npcs: ['npc-crito'],
@@ -167,26 +206,30 @@ const crito = defineDialogue({
   start: (c) => {
     const s = stage(c, MQ4);
     if (s === 'climb') return 'c0';
-    if (s === 'aftermath' || s === 'aftermath-killed') return c.memory.gaveArrow ? 'c1again' : 'c1';
+    if (s === 'aftermath' || s === 'aftermath-killed') return c.memory.gaveArrow || c.flag('mq04-arrow-given') ? 'c1again' : 'c1';
     return 'cOut';
   },
   nodes: {
-    c0: {
-      text: 'He can’t talk. Press here… harder. Good. Go and do what he told you.',
-      end: true,
+    c0: { text: 'I’ve got him. Is it you that’s going up? Then go up.', end: true },
+    c1: { text: 'It has gone in under the collar-bone, through the muscle, and out behind, which is what you want. It hasn’t touched the lung, or he would be pink at the mouth, and if you look, he isn’t.', next: 'c1b' },
+    c1b: {
+      text: 'So he will live, if he lies flat for nine days, and has barley water, and no meat, and nobody tells him anything. And I am to write down that he was taken ill in the sun.',
+      choices: [
+        { text: 'What’s that in your hand?', goto: 'c1gift' },
+        { text: 'It isn’t very sunny.', goto: 'c1sun' },
+      ],
     },
-    c1: { text: C1_TEXT, next: 'c1gift' },
+    c1sun: { text: 'No, it isn’t, and I told them so. A man with sunstroke is hot and dry, and this man is cold and wet and has a hole in him. And I was told that the sun would be out later on.', choices: [{ text: 'What’s that in your hand?', goto: 'c1gift' }] },
     c1gift: {
-      speaker: 'player',
-      text: '(Crito puts the arrow in your hand. Barbed. Red bands on the shaft. Dacian.)',
+      text: 'A barbed head, on a cornel shaft, and I had to push it through, because you can’t pull them, people will try to pull them. …I am told there isn’t one. You had better have it.',
       effects: (c) => {
         c.memory.gaveArrow = true;
         if (!c.hasItem('quest-sagitta-dacica')) c.giveItem('quest-sagitta-dacica');
       },
       end: true,
     },
-    c1again: { text: C1_TEXT, end: true },
-    cOut: { text: 'Not now, citizen. Every man in this Forum wants something from me today.', end: true },
+    c1again: { text: 'Flat on his back, and out of the sun, I am to tell people. If he’s hot, send for me. If he’s cold, put another blanket on him, and then send for me. And don’t let him talk, it pulls on the wound.', end: true },
+    cOut: { text: 'Is somebody bleeding? If they are, press on it with something clean, and hold it up higher than the rest of them, and then come for me. If they aren’t, I have forty people waiting.', end: true },
   },
 });
 

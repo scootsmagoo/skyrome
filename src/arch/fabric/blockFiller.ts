@@ -1,7 +1,7 @@
 /**
  * CityBlockFiller: fills a city block (polygon in game coordinates) with lots facing the streets
- * around it — insulae, domus, small shop rows, the odd horrea — leaving interior yards, alleys and
- * small piazzas with fountains and shrines. Works on sloping terrain (each lot gets its own floor
+ * around it, wall to wall (ring.ts) — insulae, domus, small shop rows, the odd horrea — and closes
+ * the court behind them with walls and gates (enclosure.ts). Works on sloping terrain (each lot gets its own floor
  * level at the highest sidewalk point of its frontage, with plinths/stepped foundations below).
  *
  *   const r = new CityBlockFiller().fill(poly, { density: 0.8, wealth: 0.3, seed: 7, heightAt });
@@ -15,21 +15,20 @@ import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { MaterialId } from '../../gfx/materialIds';
-import { placeProp } from '../props';
+import { placeProp } from '../props/props';
 import { Draw } from './draw';
 import { domus } from './domus';
-import { lacus } from './fountain';
 import { horrea } from './horrea';
 import { insula, MAX_BUILDING_HEIGHT } from './insula';
-import {
-  distToSegment, ensurePositive, insetPolygon, nearPolygon, obbCorners, signedArea, obbIntersectsPolygon, obbOverlap, pointInOBB, pointInPolygon, polygonBounds,
-  polygonContainsOBB, rayToPolygon, type OBB,
-} from './polygon';
-import { compitalShrine } from './shrines';
+import { distToSegment, ensurePositive, insetPolygon, nearPolygon, signedArea, pointInPolygon, polygonBounds, type OBB } from './polygon';
+import { bendBuilding, bendOf, bendPoint, pointInLot, type Quad } from './quad';
+import { compoundWall } from './enclosure';
+import { planRing, type FrontWall, type Ring } from './ring';
+import { insulaTop } from './tops';
 import { buildPlaza } from './streets';
-import type { BuildingOutput, Detail, HeightFn, Polygon, Spot, SpotKind, Vec2 } from './types';
+import type { BuildingOutput, Detail, HeightFn, Polygon, Spot, Vec2 } from './types';
 
-export type LotKind = 'insula' | 'domus' | 'horrea' | 'shops' | 'piazza' | 'alley';
+export type LotKind = 'insula' | 'domus' | 'horrea' | 'shops';
 
 export interface FillOptions {
   heightAt: HeightFn;
@@ -44,8 +43,10 @@ export interface FillOptions {
   streetWidth?: number;
   /** Raised sidewalk height in front of each edge (number or per-edge array). Default 0.3. */
   sidewalkHeight?: number | number[];
-  /** Which polygon edges are street frontages (default: all edges ≥ 8 m). */
+  /** Which polygon edges are street frontages (default: all edges ≥ 3 m). */
   frontEdges?: number[];
+  /** Frontages on open ground rather than a street: the houses along the streets come first. */
+  openEdges?: number[];
   maxStoreys?: number;
   allowHorrea?: boolean;
   /** Ground surface for yards (null = none). */
@@ -67,7 +68,10 @@ export interface FillOptions {
 export interface LotPlan {
   id: string;
   kind: LotKind;
+  /** The straight box its building is generated in: the front on the street, the mean depth. */
   obb: OBB;
+  /** The footprint, when it is not the box (quad.ts: the building is bent into it). */
+  quad?: Quad;
   /** Polygon edge this lot fronts. */
   edge: number;
   /** Heading of the inward (depth) axis; `rotationY` for the building (front faces the street). */
@@ -78,7 +82,9 @@ export interface LotPlan {
   /** Sides that touch a neighbour (party walls). */
   party: { left: boolean; right: boolean; back: boolean };
   /** Outline edge a free side faces (a corner on a side street), or −1. */
-  street: { left: number; right: number };
+  street: { left: number; right: number; back: number };
+  /** The house at a street corner. */
+  corner?: boolean;
 }
 
 export interface Lot extends LotPlan {
@@ -96,29 +102,6 @@ export interface FillResult {
   lots: Lot[];
 }
 
-interface TypeDef {
-  kind: LotKind;
-  w: [number, number];
-  d: [number, number];
-}
-
-const TYPES: Record<LotKind, TypeDef> = {
-  insula: { kind: 'insula', w: [12, 21], d: [12, 19] },
-  domus: { kind: 'domus', w: [15, 21], d: [26, 36] },
-  horrea: { kind: 'horrea', w: [28, 38], d: [24, 32] },
-  shops: { kind: 'shops', w: [8, 12], d: [8, 11] },
-  piazza: { kind: 'piazza', w: [9, 14], d: [8, 12] },
-  alley: { kind: 'alley', w: [2.4, 3.2], d: [0, 0] },
-};
-
-function edgeInfo(poly: Polygon, i: number) {
-  const a = poly[i], b = poly[(i + 1) % poly.length];
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const u: Vec2 = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-  const v: Vec2 = [-u[1], u[0]];
-  return { a, b, len, u, v };
-}
-
 /** The usable block outline (positive orientation). */
 export function blockOutline(polygon: Polygon, streetWidth = 0): Polygon {
   return streetWidth > 0 ? insetPolygon(polygon, streetWidth / 2) : ensurePositive(polygon);
@@ -130,105 +113,23 @@ function edgeMapper(polygon: Polygon): (i: number) => number {
   return signedArea(polygon) < 0 ? (i) => (((n - 2 - i) % n) + n) % n : (i) => i;
 }
 
-/** Pure lot layout (no geometry). */
-export function planLots(polygon: Polygon, opts: Omit<FillOptions, 'heightAt'> = {}): LotPlan[] {
+/** Pure layout (no geometry): the ring of houses along the streets and the walls that close it (ring.ts). */
+export function planBlockRing(polygon: Polygon, opts: Omit<FillOptions, 'heightAt'> = {}): Ring {
   const poly = blockOutline(polygon, opts.streetWidth ?? 0);
-  const rng = new Rng(opts.seed ?? 1);
-  const density = opts.density ?? 0.7, wealth = opts.wealth ?? 0.4;
   const mapEdge = edgeMapper(polygon);
-  const edges = (opts.frontEdges?.map(mapEdge) ?? poly.map((_, i) => i).filter((i) => edgeInfo(poly, i).len >= 8)).slice();
-  edges.sort((x, y) => edgeInfo(poly, y).len - edgeInfo(poly, x).len);
-  const placed: LotPlan[] = [];
-  const avoid = opts.avoid ?? [];
-  let lotN = 0;
-  const prefix = opts.id ?? '';
+  const n = poly.length;
+  const lens = poly.map((a, i) => Math.hypot(poly[(i + 1) % n][0] - a[0], poly[(i + 1) % n][1] - a[1]));
+  const front = lens.map((l) => !opts.frontEdges && l >= 3);
+  for (const e of opts.frontEdges ?? []) front[mapEdge(e)] = true;
+  const rank = lens.map(() => 0), onOpen = lens.map(() => false);
+  for (const e of opts.openEdges ?? []) onOpen[mapEdge(e)] = true;
+  if (Array.isArray(opts.sidewalkHeight)) opts.sidewalkHeight.forEach((h, i) => (rank[mapEdge(i)] = h * 10));
+  return planRing(poly, { density: opts.density ?? 0.7, wealth: opts.wealth ?? 0.4, seed: opts.seed ?? 1, front, open: onOpen, rank, allowHorrea: opts.allowHorrea, avoid: opts.avoid, id: opts.id });
+}
 
-  const fits = (o: OBB) =>
-    polygonContainsOBB(poly, o) && !placed.some((p) => p.kind !== 'alley' && obbOverlap(p.obb, o, 0.05)) && !avoid.some((av) => obbIntersectsPolygon(o, av));
-
-  for (const e of edges) {
-    const { a, len, u, v } = edgeInfo(poly, e);
-    // How deep can lots go from this edge? (meet lots from the opposite side roughly halfway)
-    let reach = Infinity;
-    for (const f of [0.15, 0.35, 0.5, 0.65, 0.85]) {
-      const o: Vec2 = [a[0] + u[0] * len * f + v[0] * 0.05, a[1] + u[1] * len * f + v[1] * 0.05];
-      reach = Math.min(reach, rayToPolygon(o, v, poly));
-    }
-    const yardGap = density > 0.8 ? 0 : (1 - density) * 6;
-    const half = Math.max(8, reach / 2 - yardGap / 2);
-    const rotationY = Math.atan2(v[0], v[1]);
-    let s = 0;
-    let guard = 0;
-    while (s < len - 4 && guard++ < 200) {
-      const roll = rng.weighted<LotKind>([
-        ['insula', 3 + density * 3 - wealth],
-        ['domus', wealth > 0.4 ? wealth * 4 : 0],
-        ['shops', (1 - density) * 2 + 0.3],
-        ['piazza', (1 - density) * 0.9],
-        ['alley', 0.25 + density * 0.3],
-        ['horrea', opts.allowHorrea && wealth < 0.6 ? 0.35 : 0],
-      ]);
-      const def = TYPES[roll];
-      let w = rng.range(def.w[0], def.w[1]);
-      if (s + w > len) w = len - s;
-      if (w < def.w[0] * 0.8) {
-        // Too little frontage left: try a narrower building type once, else stop.
-        if (roll !== 'shops' && len - s >= TYPES.shops.w[0]) continue;
-        break;
-      }
-      if (roll === 'alley') {
-        // An alley only makes sense between buildings.
-        if (s > 0) placed.push({ id: `${prefix}lot${lotN++}`, kind: 'alley', obb: { c: [a[0] + u[0] * (s + w / 2) + v[0] * 2, a[1] + u[1] * (s + w / 2) + v[1] * 2], u, v, hu: w / 2, hv: 2 }, edge: e, rotationY, width: w, depth: 4, seed: rng.int(0, 1e9), party: { left: false, right: false, back: false }, street: { left: -1, right: -1 } });
-        s += w;
-        continue;
-      }
-      let d = Math.min(rng.range(def.d[0], def.d[1]), roll === 'piazza' ? reach * 0.45 : half);
-      if (d < def.d[0] * 0.75 && roll !== 'piazza') {
-        if (roll !== 'insula' && roll !== 'shops') continue;
-        d = Math.max(7, d);
-      }
-      let ok = false;
-      let obb: OBB | null = null;
-      for (let attempt = 0; attempt < 4 && !ok; attempt++) {
-        const dd = d * Math.pow(0.85, attempt);
-        if (dd < 6.5 && roll !== 'piazza') break;
-        obb = { c: [a[0] + u[0] * (s + w / 2) + v[0] * (dd / 2), a[1] + u[1] * (s + w / 2) + v[1] * (dd / 2)], u, v, hu: w / 2, hv: dd / 2 };
-        ok = fits(obb);
-        if (ok) d = dd;
-      }
-      if (!ok || !obb) {
-        s += 1;
-        continue;
-      }
-      placed.push({ id: `${prefix}lot${lotN++}`, kind: roll, obb, edge: e, rotationY, width: w, depth: d, seed: rng.int(0, 1e9), party: { left: false, right: false, back: false }, street: { left: -1, right: -1 } });
-      s += w;
-    }
-  }
-  // Party walls: a side is shared when a neighbouring building lot is right against it.
-  const solid = placed.filter((p) => p.kind !== 'alley' && p.kind !== 'piazza');
-  for (const p of solid) {
-    const probe = (lx: number, lz: number) => {
-      const x = p.obb.c[0] + p.obb.u[0] * lx + p.obb.v[0] * lz, z = p.obb.c[1] + p.obb.u[1] * lx + p.obb.v[1] * lz;
-      return solid.some((q) => q !== p && pointInOBB([x, z], q.obb, 0.05));
-    };
-    const hu = p.obb.hu, hv = p.obb.hv;
-    p.party.left = probe(-hu - 0.3, 0) || probe(-hu - 0.3, hv * 0.5) || probe(-hu - 0.3, -hv * 0.5);
-    p.party.right = probe(hu + 0.3, 0) || probe(hu + 0.3, hv * 0.5) || probe(hu + 0.3, -hv * 0.5);
-    p.party.back = probe(0, hv + 0.3) || probe(hu * 0.5, hv + 0.3) || probe(-hu * 0.5, hv + 0.3);
-    // Corner lots: a free side lying on the block outline faces a side street.
-    const sideEdge = (sx: number) => {
-      const c: Vec2 = [p.obb.c[0] + p.obb.u[0] * sx * hu, p.obb.c[1] + p.obb.u[1] * sx * hu];
-      let best = -1, bd = 1.2;
-      for (let i = 0; i < poly.length; i++) {
-        const d = distToSegment(c, poly[i], poly[(i + 1) % poly.length]);
-        if (d < bd) { bd = d; best = i; }
-      }
-      return best;
-    };
-    p.street.left = p.party.left ? -1 : sideEdge(-1);
-    p.street.right = p.party.right ? -1 : sideEdge(1);
-  }
-  return placed;
+/** The lots of `planBlockRing`. */
+export function planLots(polygon: Polygon, opts: Omit<FillOptions, 'heightAt'> = {}): LotPlan[] {
+  return planBlockRing(polygon, opts).lots;
 }
 
 export class CityBlockFiller {
@@ -237,10 +138,101 @@ export class CityBlockFiller {
   }
 }
 
-/** Plan lots and build every building, piazza and yard into one MeshBuilder (world coordinates). */
+/** How a lot's building stands on the ground and the street (the kit's own, or the city's datum). */
+export interface LotGround {
+  heightAt: HeightFn;
+  /** A floor stands this far above the pavement. */
+  lift: number;
+  /** Height over the ground of the pavement in front of an outline edge: as the floors take it, and as it is walked on. */
+  floorSidewalk(edge: number): number;
+  sidewalk(edge: number): number;
+}
+
+export interface LotStyle {
+  wealth: number;
+  density: number;
+  maxStoreys: number;
+  dress: boolean;
+  detail: Detail;
+  /** Roof terraces and timber top storeys (tops.ts). */
+  tops?: boolean;
+}
+
+export interface BuiltLot {
+  out: BuildingOutput;
+  floorY: number;
+  /** From the building's frame to the world. */
+  matrix: THREE.Matrix4;
+}
+
+/** Share of the shops that stand open: with fronts from wall to wall there are half as many shops again as when a third of every street was yard. */
+const OPEN_SHOPS = 0.42;
+
+/** The floor of a lot: the highest pavement along its front. */
+export function lotFloor(p: LotPlan, g: LotGround): number {
+  const { c, u, v, hu, hv } = p.obb;
+  const sw = g.floorSidewalk(p.edge);
+  let y = -Infinity;
+  for (let i = 0; i <= 4; i++) {
+    const lx = -hu + (2 * hu * i) / 4, lz = -hv - 0.4;
+    y = Math.max(y, g.heightAt(c[0] + u[0] * lx + v[0] * lz, c[1] + u[1] * lx + v[1] * lz) + sw + g.lift);
+  }
+  return y;
+}
+
+/** Generate a lot's building, bent into its footprint (quad.ts), in its own frame. */
+export function buildLot(p: LotPlan, g: LotGround, st: LotStyle): BuiltLot {
+  const { obb } = p;
+  const bend = bendOf(p);
+  const H = g.heightAt;
+  const toWorld = (lx: number, lz: number): Vec2 => {
+    const [x, z] = bend ? bendPoint(bend, lx, lz) : [lx, lz];
+    return [obb.c[0] + obb.u[0] * x + obb.v[0] * z, obb.c[1] + obb.u[1] * x + obb.v[1] * z];
+  };
+  const floorY = lotFloor(p, g);
+  // The floor datum (a house on a lane keeps its step up from it), and the street's own surface in front,
+  // where the props in the street stand.
+  const front = (lx: number, lz: number, sw: (e: number) => number) => {
+    const [x, z] = toWorld(lx, lz);
+    const raise = lz < -obb.hv + 0.01 ? sw(p.edge) : lx < -obb.hu + 0.01 && p.street.left >= 0 ? sw(p.street.left) : lx > obb.hu - 0.01 && p.street.right >= 0 ? sw(p.street.right) : 0;
+    return H(x, z) + g.lift + raise - floorY;
+  };
+  const groundAt = (lx: number, lz: number) => front(lx, lz, g.floorSidewalk);
+  const streetAt = (lx: number, lz: number) => front(lx, lz, g.sidewalk);
+  // The bare ground (no sidewalk): the foundations and the dado's foot follow it, since the sidewalk
+  // stops at the lot's width and the corner is open to the terrain.
+  const terrainAt = (lx: number, lz: number) => { const [x, z] = toWorld(lx, lz); return H(x, z) + g.lift - floorY; };
+  const matrix = new THREE.Matrix4().makeTranslation(obb.c[0], floorY, obb.c[1]).multiply(new THREE.Matrix4().makeRotationY(p.rotationY));
+  const sides = { left: !p.party.left, right: !p.party.right, back: !p.party.back };
+  const sideShops = { left: p.street.left >= 0, right: p.street.right >= 0, back: p.street.back >= 0 };
+  const court = { left: p.street.left < 0, right: p.street.right < 0, back: p.street.back < 0 };
+  const lrng = new Rng(p.seed);
+  const { wealth, density, dress, detail } = st;
+  const common = { width: p.width, depth: p.depth, seed: p.seed, groundAt, streetAt, terrainAt, sides, court, openShopChance: OPEN_SHOPS, streetDressing: dress, detail };
+  let out: BuildingOutput;
+  if (p.kind === 'insula') {
+    const storeys = Math.min(st.maxStoreys, Math.round(2.6 + density * 2.2 + (1 - wealth) * 1.2 + lrng.range(-0.6, 0.8)));
+    const lw = Math.min(1, Math.max(0, wealth + lrng.range(-0.15, 0.15)));
+    const courtyard = p.width >= 18 && p.depth >= 17 && lrng.chance(0.55);
+    out = insula({
+      ...common, wealth: lw, top: st.tops ? insulaTop(p.seed, lw, courtyard) : undefined, storeys: Math.max(3, storeys), courtyard, sideShops,
+      portico: wealth > 0.3 && p.depth > 13 && !p.quad && lrng.chance(0.25), maxHeight: MAX_BUILDING_HEIGHT,
+    });
+  } else if (p.kind === 'shops') {
+    out = insula({ ...common, wealth, storeys: 2, sideShops, balcony: lrng.chance(0.4) ? 'full' : 'none', roof: 'gable' });
+  } else if (p.kind === 'domus') {
+    out = domus({ ...common, wealth: Math.max(0.5, wealth) });
+  } else {
+    out = horrea({ width: p.width, depth: p.depth, seed: p.seed, groundAt, terrainAt, detail });
+  }
+  if (bend) bendBuilding(out, bend);
+  return { out, floorY, matrix };
+}
+
+/** Plan the ring and build every building, wall and yard into one MeshBuilder (world coordinates). */
 export function fillBlock(polygon: Polygon, opts: FillOptions): FillResult {
   const poly = blockOutline(polygon, opts.streetWidth ?? 0);
-  const plans = planLots(polygon, opts);
+  const ring = planBlockRing(polygon, opts);
   const b = opts.builder ?? new MeshBuilder();
   const rng = new Rng((opts.seed ?? 1) ^ 0x5bd1e995);
   const wealth = opts.wealth ?? 0.4, density = opts.density ?? 0.7;
@@ -249,105 +241,40 @@ export function fillBlock(polygon: Polygon, opts: FillOptions): FillResult {
   const mapEdge = edgeMapper(polygon);
   const swByEdge = new Map<number, number>();
   if (Array.isArray(opts.sidewalkHeight)) opts.sidewalkHeight.forEach((h, i) => swByEdge.set(mapEdge(i), h));
-  const sidewalkOf = (e: number) => (Array.isArray(opts.sidewalkHeight) ? swByEdge.get(e) ?? 0.3 : opts.sidewalkHeight ?? 0.3);
+  const sidewalk = (e: number) => (Array.isArray(opts.sidewalkHeight) ? swByEdge.get(e) ?? 0.3 : opts.sidewalkHeight ?? 0.3);
   const spots: Spot[] = [];
   const lots: Lot[] = [];
   const detail = opts.detail ?? 'full';
   const low = detail === 'low', full = detail === 'full';
-  const dress = opts.streetDressing ?? true;
   const colliders0 = b.colliders.length;
 
   // Yard surface under everything (buildings stand on top of it), leaving the avoid areas bare.
   const avoid = opts.avoid ?? [];
   if (opts.yard !== null) buildPlaza(b, poly, H, { material: opts.yard ?? 'dirt', lift: 0.03, cell: low ? 6 : 3, skirt: 0.2, collide: false, exclude: avoid });
 
-  for (const p of plans) {
-    if (p.kind === 'alley') continue;
-    const { obb } = p;
-    const toWorld = (lx: number, lz: number): Vec2 => [obb.c[0] + obb.u[0] * lx + obb.v[0] * lz, obb.c[1] + obb.u[1] * lx + obb.v[1] * lz];
-    const sw = sidewalkOf(p.edge);
-    // Floor level: the highest sidewalk point along the frontage.
-    let floorY = -Infinity;
-    for (let i = 0; i <= 4; i++) {
-      const [x, z] = toWorld(-obb.hu + (2 * obb.hu * i) / 4, -obb.hv - 0.4);
-      floorY = Math.max(floorY, H(x, z) + sw + 0.06);
-    }
-    const groundAt = (lx: number, lz: number) => {
-      const [x, z] = toWorld(lx, lz);
-      // Sidewalks in front, and along side streets on corner lots.
-      const raise = lz < -obb.hv + 0.01 ? sw : lx < -obb.hu + 0.01 && p.street.left >= 0 ? sidewalkOf(p.street.left) : lx > obb.hu - 0.01 && p.street.right >= 0 ? sidewalkOf(p.street.right) : 0;
-      return H(x, z) + 0.06 + raise - floorY;
-    };
-    const terrainAt = (lx: number, lz: number) => { const [x, z] = toWorld(lx, lz); return H(x, z) + 0.06 - floorY; }; // bare ground, no sidewalk
-    const m = new THREE.Matrix4().makeTranslation(obb.c[0], floorY, obb.c[1]).multiply(new THREE.Matrix4().makeRotationY(p.rotationY));
-    const sides = { left: !p.party.left, right: !p.party.right, back: !p.party.back };
-    const sideShops = { left: p.street.left >= 0, right: p.street.right >= 0 };
-    const lrng = new Rng(p.seed);
-    let out: BuildingOutput | null = null;
-    if (p.kind === 'insula') {
-      const maxS = opts.maxStoreys ?? 6;
-      const storeys = Math.min(maxS, Math.round(2.6 + density * 2.2 + (1 - wealth) * 1.2 + lrng.range(-0.6, 0.8)));
-      out = insula({
-        width: p.width, depth: p.depth, seed: p.seed, wealth: Math.min(1, Math.max(0, wealth + lrng.range(-0.15, 0.15))),
-        storeys: Math.max(3, storeys), courtyard: p.width >= 18 && p.depth >= 17 && lrng.chance(0.55),
-        portico: wealth > 0.3 && p.depth > 13 && lrng.chance(0.25), groundAt, terrainAt, sides, sideShops, streetDressing: dress, maxHeight: MAX_BUILDING_HEIGHT, detail,
-      });
-    } else if (p.kind === 'shops') {
-      out = insula({ width: p.width, depth: p.depth, seed: p.seed, wealth, storeys: 2, groundAt, terrainAt, sides, sideShops, balcony: lrng.chance(0.4) ? 'full' : 'none', roof: 'gable', streetDressing: dress, detail });
-    } else if (p.kind === 'domus') {
-      out = domus({ width: p.width, depth: p.depth, seed: p.seed, wealth: Math.max(0.5, wealth), groundAt, terrainAt, sides, streetDressing: dress, detail });
-    } else if (p.kind === 'horrea') {
-      out = horrea({ width: p.width, depth: p.depth, seed: p.seed, groundAt, terrainAt, detail });
-    } else if (p.kind === 'piazza') {
-      piazza(b, p, H, lrng, spots, sw, !full);
-    }
-    if (out) {
-      b.append(out.builder, m);
-      for (const s of out.spots) {
-        spots.push({ ...s, id: `${p.id}:${s.id}`, position: s.position.clone().applyMatrix4(m), facing: s.facing + p.rotationY });
-      }
-      lots.push({ ...p, floorY, center: new THREE.Vector3(obb.c[0], floorY, obb.c[1]), height: out.height });
-    } else {
-      lots.push({ ...p, floorY, center: new THREE.Vector3(obb.c[0], floorY, obb.c[1]), height: 0 });
-    }
+  const ground: LotGround = { heightAt: H, lift: 0.06, floorSidewalk: sidewalk, sidewalk };
+  const style: LotStyle = { wealth, density, maxStoreys: opts.maxStoreys ?? 6, dress: opts.streetDressing ?? true, detail };
+  for (const p of ring.lots) {
+    const { out, floorY, matrix } = buildLot(p, ground, style);
+    b.append(out.builder, matrix);
+    for (const s of out.spots) spots.push({ ...s, id: `${p.id}:${s.id}`, position: s.position.clone().applyMatrix4(matrix), facing: s.facing + p.rotationY });
+    lots.push({ ...p, floorY, center: new THREE.Vector3(p.obb.c[0], floorY, p.obb.c[1]), height: out.height });
   }
+  for (const w of ring.walls) compoundWall(new Draw(b), w, H, wealth, !low);
   if (!full) b.colliders.splice(colliders0);
-  else yardDressing(b, poly, plans, avoid, H, rng, spots, opts.id ?? '');
+  else yardDressing(b, poly, ring.lots, ring.walls, avoid, H, rng, spots, opts.id ?? '');
   return { builder: b, spots, lots };
 }
 
-/** Small square in a gap of the frontage: paving, a fountain or a shrine, benches (`full` only), trees. */
-function piazza(b: MeshBuilder, p: LotPlan, H: HeightFn, rng: Rng, spots: Spot[], sw: number, noProps = false) {
-  const corners = obbCorners(p.obb);
-  buildPlaza(b, corners, (x, z) => H(x, z) + sw * 0.5, { material: rng.chance(0.5) ? 'paving_travertine' : 'cobbles', lift: 0.05 });
-  const c = p.obb.c;
-  const y = H(c[0], c[1]) + sw * 0.5 + 0.05;
-  const d = new Draw(b, new THREE.Matrix4().makeTranslation(c[0], y, c[1]).multiply(new THREE.Matrix4().makeRotationY(p.rotationY)));
-  const add = (kind: SpotKind, lx: number, lz: number, facing: number, tag?: string) =>
-    spots.push({ id: `${p.id}:${kind}${spots.length}`, kind, position: d.point(lx, 0, lz), facing: facing + p.rotationY, tag });
-  if (rng.chance(0.55)) {
-    for (const s of lacus(d.at(0, 0, p.obb.hv * 0.25, Math.PI), rng)) add('fountain', -s.x, p.obb.hv * 0.25 - s.z, s.facing + Math.PI);
-  } else {
-    compitalShrine(d.at(0, 0, p.obb.hv * 0.4, Math.PI), rng);
-    add('shrine', 0, p.obb.hv * 0.4 - 1.8, 0, 'compitum');
-  }
-  for (const s of [-1, 1]) {
-    if (!rng.chance(0.7) || noProps) continue;
-    const lx = s * (p.obb.hu - 1.2);
-    placeProp(d, 'bench_masonry', lx, 0, 0, s * Math.PI / 2, { variant: 0 });
-    add('bench', lx - s * 0.5, 0, -s * Math.PI / 2);
-  }
-  for (const s of [-1, 1]) if (rng.chance(0.6)) add('tree', s * (p.obb.hu - 1.5), p.obb.hv - 1.5, 0, rng.pick(['pine', 'plane', 'cypress']));
-  add('stall', 0, -p.obb.hv + 2.0, Math.PI, 'market');
-}
-
-/** Wells, stacked amphorae, carts and trees in the leftover yard space (never inside `avoid`). */
-function yardDressing(b: MeshBuilder, poly: Polygon, plans: LotPlan[], avoid: Polygon[], H: HeightFn, rng: Rng, spots: Spot[], prefix: string) {
+/** Wells, stacked amphorae, carts and trees in the court (never inside `avoid`, nor in the way of a gate). */
+export function yardDressing(b: MeshBuilder, poly: Polygon, lots: readonly LotPlan[], walls: readonly FrontWall[], avoid: Polygon[], H: HeightFn, rng: Rng, spots: Spot[], prefix: string) {
   const { minX, minZ, maxX, maxZ } = polygonBounds(poly);
-  const solid = plans.filter((p) => p.kind !== 'alley');
+  const gates = walls.filter((w) => w.gate).map((w) => [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2] as Vec2);
   const free = (x: number, z: number, r: number) =>
     pointInPolygon([x, z], poly) &&
-    !solid.some((p) => pointInOBB([x, z], p.obb, r)) &&
+    !lots.some((p) => pointInLot([x, z], p, r)) &&
+    !walls.some((w) => distToSegment([x, z], w.a, w.b) < r + 0.3) &&
+    !gates.some((q) => Math.hypot(q[0] - x, q[1] - z) < r + 3) &&
     [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => pointInPolygon([x + dx, z + dz], poly)) &&
     !avoid.some((av) => nearPolygon([x, z], av, r));
   const d = new Draw(b);
@@ -363,8 +290,10 @@ function yardDressing(b: MeshBuilder, poly: Polygon, plans: LotPlan[], avoid: Po
     const y = H(x, z) + 0.03;
     if (k === 'tree') spots.push({ id: `${prefix}yard:tree${n}`, kind: 'tree', position: new THREE.Vector3(x, y, z), facing: 0, tag: rng.pick(['fig', 'olive', 'laurel', 'pine', 'cypress']) });
     else {
-      placeProp(d, k, x, y, z, rng.range(0, Math.PI * 2), { rng });
-      if (k === 'puteal') spots.push({ id: `${prefix}yard:well${n}`, kind: 'well', position: new THREE.Vector3(x + 0.9, y, z), facing: -Math.PI / 2 });
+      // (a prop that would straddle a step in the yard is left out)
+      if (!placeProp(d, k, x, y, z, rng.range(0, Math.PI * 2), { rng, ground: H, maxStep: 0.15 })) continue;
+      // (people come to the well only where the court stands open to the street)
+      if (k === 'puteal' && walls.some((w) => w.open)) spots.push({ id: `${prefix}yard:well${n}`, kind: 'well', position: new THREE.Vector3(x + 0.9, y, z), facing: -Math.PI / 2 });
     }
     n++;
   }

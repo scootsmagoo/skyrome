@@ -126,7 +126,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   bronze: { proc: 'bronze', tile: 1.2, normalize: false },
   iron: { proc: 'metal', tile: 1.0 },
   lead: { proc: 'metal', tile: 1.5 },
-  terracotta: { set: 'plaster', tile: 1.5, normal: 0.5, macro: 0.06, roughness: 0.8 },
+  terracotta: { set: 'plaster', tile: 1.5, normal: 0.5, macro: 0.16, roughness: 0.92 },
   // wood & fabric
   wood: { set: 'wood', tile: 1.8, macro: 0.08, weather: 0.4, detail: 0 },
   wood_dark: { set: 'wood_dark', tile: 2.0, macro: 0.06, weather: 0.3, detail: 0 },
@@ -143,8 +143,8 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // The slabs' polish and wear are drawn per slab, so no streaky shader wear.
   paving_travertine: { set: 'paving_travertine', tile: 7.5, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.25 },
   cobbles: { set: 'cobbles', tile: 2.4, macro: 0.1, wear: 0.5, grain: 0.7, puddle: 0.5, edge: 1 },
-  gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 0.8 },
-  dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3 },
+  gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 1 },
+  dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3, edge: 1 },
   grass: { set: 'grass', tile: 2.4, macro: 0.14, detile: true },
   dry_grass: { set: 'dry_grass', tile: 2.2, macro: 0.12, detile: true },
   sand: { set: 'sand', tile: 1.8, macro: 0.08, detile: true },

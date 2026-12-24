@@ -369,6 +369,17 @@ export class MeshBuilder {
     return this;
   }
 
+  /**
+   * Reshape everything added so far in place: `geometry` for every part (non-indexed, its own copy),
+   * `point` for the props' feet. Instanced objects and colliders are the caller's.
+   */
+  mapGeometry(geometry: (g: THREE.BufferGeometry) => void, point: (p: THREE.Vector3) => void): this {
+    for (const geoms of this.parts.values()) for (const g of geoms) geometry(g);
+    for (const p of new Set([...this.props.map((q) => q.base), ...this.auditProps.map((q) => q.p)])) point(p);
+    this.surfaceVersion++;
+    return this;
+  }
+
   private materialKey(material: MaterialId | THREE.Material): string {
     if (typeof material === 'string') return material;
     const k = `#${material.uuid}`;

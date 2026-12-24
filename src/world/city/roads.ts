@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import { withAuditSource } from '../../dev/audit/geomAudit';
-import { APRON, LANE_APRON, RIM_MIN, RIM_SINK, Sheet, buildConformPlaza, buildStairs, buildStreet, emitSheet, inConv, makeConv, streetFootprint, type Conv, type ConformOpts, type GroundGrid, type SV, type StreetSpec } from '../../arch/fabric/streets';
+import { APRON, END_APRON, LANE_APRON, buildConformPlaza, buildStairs, buildStreet, inConv, makeConv, streetFootprint, type Conv, type ConformOpts, type GroundGrid, type StreetSpec } from '../../arch/fabric/streets';
 import { Draw } from '../../arch/fabric/draw';
 import { compitalShrine } from '../../arch/fabric/shrines';
 import { lacus } from '../../arch/fabric/fountain';
@@ -641,7 +641,6 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   const area = rectsBounds(rects);
   const cells = new Map<string, CellWork>();
   const add = cellAdder(cells, size, inArea);
-  const addCell = cellAdder(cells, size, () => true);
   const spots: StreetSpotDef[] = [];
   const lamps: LampDef[] = [];
   const runs: StreetWork['runs'] = [];
@@ -670,17 +669,6 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     const order = pave.order(id);
     return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop };
   };
-
-  // ---- ground cover: packed earth over every urban scrap of ground the streets and yards leave
-  // (raster margins beside the streets, landmark aprons, corners), so no terrain grass shows in town.
-  for (let x = Math.floor(area.minX / size) * size; x < area.maxX; x += size) {
-    for (let z = Math.floor(area.minZ / size) * size; z < area.maxZ; z += size) {
-      const x0 = x, z0 = z;
-      // Cells that overlap the area at all (the cover itself stops at the area's edge).
-      if (!rects.some((r) => r.minX < x0 + size && r.maxX > x0 && r.minZ < z0 + size && r.maxZ > z0)) continue;
-      addCell(x0 + size / 2, z0 + size / 2, T('ground-cover', (b) => groundCover(b, plan, H, x0, z0, size, inArea, pave, ground, drop)));
-    }
-  }
 
   // ---- junction squares
   const junctions = findJunctions(plan.roads);
@@ -966,7 +954,8 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   for (const pz of plan.piazzas) {
     if (!inArea(pz.center[0], pz.center[1])) continue;
     const rng = new Rng(`piazza:${pz.id}`);
-    const y = H(pz.center[0], pz.center[1]) + LIFT.piazza;
+    const shape = piazzaShape(plan, pz), lift = shape ? LIFT.piazza : 0;
+    const y = H(pz.center[0], pz.center[1]) + lift;
     const rot = pz.facing + Math.PI; // local −z faces the street
     const fwd: Vec2 = [Math.sin(pz.facing), Math.cos(pz.facing)];
     const right: Vec2 = [Math.cos(pz.facing), -Math.sin(pz.facing)];
@@ -981,7 +970,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     let fixLo = Infinity, fixHi = -Infinity;
     for (const [sx, sz] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const lx = sx * 1.4, lz = fixZ + sz * 1.4;
-      const g = H(pz.center[0] + Math.cos(rot) * lx + Math.sin(rot) * lz, pz.center[1] + Math.cos(rot) * lz - Math.sin(rot) * lx) + LIFT.piazza - y;
+      const g = H(pz.center[0] + Math.cos(rot) * lx + Math.sin(rot) * lz, pz.center[1] + Math.cos(rot) * lz - Math.sin(rot) * lx) + lift - y;
       fixLo = Math.min(fixLo, g);
       fixHi = Math.max(fixHi, g);
     }
@@ -1017,23 +1006,21 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     if (bench) spots.push({ id: `${pz.id}:bench`, kind: 'bench', position: at(pz.r - 1.1, -0.5), heading: pz.facing - Math.PI / 2 });
     const stall = rng.chance(0.35) && level(pz.r - 1.6, -0.4, 1.5);
     if (stall) spots.push({ id: `${pz.id}:stall`, kind: 'stall', position: at(-pz.r + 1.6, 0.4), heading: pz.facing, tag: 'market' });
-    const travertine = rng.chance(0.5);
+    rng.chance(0.5); // (the paving was drawn by lot: the furniture below keeps its places)
     const amphorae = rng.chance(0.4) && level(pz.r - 1.4, 2.2);
     const seed = rng.int(0, 1e9);
-    const poly: Polygon = [];
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2;
-      poly.push([pz.center[0] + Math.cos(a) * pz.r, pz.center[1] + Math.sin(a) * pz.r]);
+    if (shape) {
+      const { poly, material } = shape;
+      const pid = reg(pz.center[0], pz.center[1], RANK.piazza, poly, 0);
+      add(pz.center[0], pz.center[1], T(`piazza:${pz.id}`, (b) => {
+        buildConformPlaza(b, poly, H, { material, lift: LIFT.piazza, bevel: 0.6, ...conformOf(pid), paved: (x, z) => pave.any(x, z, pid) });
+      }));
     }
-    const pid = reg(pz.center[0], pz.center[1], RANK.piazza, poly, 0);
-    add(pz.center[0], pz.center[1], T(`piazza:${pz.id}`, (b) => {
-      buildConformPlaza(b, poly, H, { material: travertine ? 'paving_travertine' : 'cobbles', lift: LIFT.piazza, bevel: 0.45, ...conformOf(pid), paved: (x, z) => pave.any(x, z, pid) });
-    }));
     add(pz.center[0], pz.center[1], (b) => {
       const r = new Rng(seed);
       const d = new Draw(b).at(pz.center[0], y, pz.center[1], rot);
       // Props stand on the paving, which follows the terrain (local y of the surface at each spot).
-      const gnd = groundIn(d, (x, z) => H(x, z) + LIFT.piazza);
+      const gnd = groundIn(d, (x, z) => H(x, z) + lift);
       const on = (x: number, z: number) => gnd(x, z);
       if (pz.kind === 'lacus' && fixture) {
         lacus(d.at(0, fixY, 0.2, 0), r);
@@ -1057,11 +1044,11 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     if (P.length < 2) continue;
     const paved = (spec.kind ?? 'paved') === 'paved';
     const hw = (spec.roadWidth ?? (paved ? 5 : 3.2)) / 2, reach = paved ? hw + (spec.sidewalk ?? 1.8) : hw;
-    const A = paved ? APRON : LANE_APRON;
+    const A = END_APRON;
     const open = (p: Vec2, q: Vec2) => {
       const dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1;
       const tx = dx / l, tz = dz / l, nx = -tz, nz = tx;
-      return !pave.any(p[0] + tx * A * 0.15, p[1] + tz * A * 0.15, id) || [0.3, 0.8].every((f) => [-0.6, 0, 0.6].every((o) => !pave.any(p[0] + tx * A * f + nx * reach * o, p[1] + tz * A * f + nz * reach * o, id)));
+      return !pave.any(p[0] + tx * 0.13, p[1] + tz * 0.13, id) || [0.15, 0.4].every((f) => [-0.6, 0, 0.6].every((o) => !pave.any(p[0] + tx * A * f + nx * reach * o, p[1] + tz * A * f + nz * reach * o, id)));
     };
     const start = (spec.capStart ?? true) && open(P[0], P[1]);
     const end = (spec.capEnd ?? true) && open(P[P.length - 1], P[P.length - 2]);
@@ -1224,222 +1211,96 @@ function edgeDist(p: Vec2, poly: readonly Vec2[]): number {
   return d;
 }
 
-/** Landmark categories that pave a ring round themselves (their builders lay the apron out to the pad), and how far (m). */
-const PAVED_ROUND = new Set(['amphitheatre', 'circus', 'theatre', 'odeum', 'stadium', 'baths']);
-const PAVED_RING = 14;
-const COVER = new Set<number>([K.STREET, K.PIAZZA, K.SCRAP, K.FREE, K.AQUEDUCT, K.WALL]);
-/**
- * Paved: landmark margins (the walkable apron round a monument, where the stalls stand) and the
- * edges of the atlas roads' corridors between the sidewalks and the house fronts.
- */
-const PAVED = new Set<number>([K.MARGIN, K.ROAD]);
+/** The paved roads, and the flights of steps, as the terrain should paint them (`Terrain.markRoads`; plan.drop follows the same lines). */
+export function pavedLines(plan: CityPlan): { points: Vec2[]; half: number }[] {
+  // (The carriageway: out of town and across a square the road is laid no wider, and more would show beside it.)
+  return plan.roads.filter((r) => r.style === 'paved' || r.style === 'stairs').map((r) => ({ points: r.points as Vec2[], half: r.carriage / 2 }));
+}
 
-/** Steepest grade (rise / run) at which the ground cover is still laid (cliffs keep their rock). */
+/** Ground the town's feet keep bare. */
+const COVER = new Set<number>([K.STREET, K.PIAZZA, K.SCRAP, K.FREE, K.AQUEDUCT, K.WALL]);
+
+/** Steepest grade (rise / run) the town's mark is full on: a bank too steep to walk keeps some scrub. */
 export const COVER_MAX_GRADE = 0.4;
 
+/** The verge: from the last worn cell the mark falls by VERGE_FALL per metre, over VERGE m (so grass thins out into earth, never stops at a line). */
+export const VERGE = 7, VERGE_FALL = 0.045;
+
 /**
- * How built-up each spot is, for the terrain's splat (`Terrain.markTown`): 1 on the town's own ground
- * (yards, scraps, the strips beside the streets), less in the thin quarters and round the monuments,
- * null where the plan has nothing to say (gardens, the river, open country). The terrain
- * paints trodden earth there. It used to be a mesh of earth laid over the grass on the plan's 2 m
- * raster, and the grass showed round it in hard-edged polygons.
+ * THE rule of what the ground is, everywhere in and round the town (docs/modules/city.md "Who owns the ground"):
+ *
+ *   the terrain owns the ground: trodden earth in the town, grass outside it, gravel or slabs on a monument's own pad;
+ *   a street, a crossing or a square is laid on it (streetWork) and is one material from edge to edge;
+ *   nothing else lays ground: no yard, scrap, margin or alley has a sheet of its own.
+ *
+ * This is the terrain's half: how built-up each spot is (`Terrain.markTown`). 1 on the town's own ground
+ * (yards, scraps, alleys, the strips beside the streets), a little less in the thin quarters and round the
+ * monuments; beyond its edge (gardens, open country) it falls off over VERGE m; null where the plan has
+ * nothing to say.
  */
 export function townGround(plan: CityPlan): (x: number, z: number) => number | null {
   const g = plan.grid;
   const c2 = 2 * g.cell;
+  const n = g.cls.length;
+  const mark = new Float32Array(n);
+  for (let iz = 1; iz < g.nz - 1; iz++) {
+    for (let i = iz * g.nx + 1; i < (iz + 1) * g.nx - 1; i++) {
+      const cls = g.cls[i];
+      if (cls === K.MARGIN || cls === K.PLAZA) mark[i] = 0.94;
+      else if (COVER.has(cls) || cls === K.ROAD) {
+        const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
+        const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
+        if (block && block.kind !== 'built') continue;
+        mark[i] = gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
+      }
+    }
+  }
+  // The verge, outwards: two sweeps of a chamfer.
+  const d1 = VERGE_FALL * g.cell, d2 = d1 * Math.SQRT2, nx = g.nx;
+  const pull = (i: number, a: number, b: number, c: number, d: number) => {
+    const v = Math.max(mark[a] - d1, mark[b] - d1, mark[c] - d2, mark[d] - d2);
+    if (v > mark[i]) mark[i] = v;
+  };
+  for (let iz = 1; iz < g.nz - 1; iz++) for (let i = iz * nx + 1; i < (iz + 1) * nx - 1; i++) pull(i, i - 1, i - nx, i - nx - 1, i - nx + 1);
+  for (let iz = g.nz - 2; iz > 0; iz--) for (let i = (iz + 1) * nx - 2; i > iz * nx; i--) pull(i, i + 1, i + nx, i + nx + 1, i + nx - 1);
+  const low = 1 - VERGE_FALL * VERGE;
   return (x, z) => {
     const i = g.index(x, z);
-    if (i < 0) return null;
-    const cls = g.cls[i];
-    if (cls === K.MARGIN || cls === K.PLAZA) return 0.9;
-    if (!COVER.has(cls) && cls !== K.ROAD) return null;
-    const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
-    // (A bank too steep to walk keeps some scrub; bare of the mark it was a lawn with the raster's edge.)
-    const steep = gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE;
-    const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
-    if (block && block.kind !== 'built') return null;
-    return steep ? 0.9 : block && block.density < 0.5 ? 0.8 : 1;
+    if (i < 0 || g.cls[i] === K.WATER) return null;
+    return mark[i] >= low ? mark[i] : null;
   };
 }
 
 /**
- * Ground cover over the covered raster classes of one cell. The packed earth over the town's scraps
- * is the terrain's own (townGround); laid here: cobbles on the landmark margins and, along the golden path, on the scraps
- * and squares too. Not inside a block's outline (the block lays its own yard), not on slopes
- * steeper than COVER_MAX_GRADE (no paving draped over a cliff) and not outside the detail area.
- * Marching squares on the lattice of cell centres: interior squares merge into runs of up to
- * ~6 m, the boundary squares get the smooth (45°) edge pieces, so the cover never shows the
- * raster's staircase against the grass.
+ * A small square at a crossing: a rectangle along the side of its street, its far corners cut, reaching the
+ * street's own paving, in that street's own stone (it was a disc of cobbles or slabs, by lot, that stood in the
+ * earth beside the street like a mat). A court at a street's dead end is the same shape across the end.
  */
-function groundCover(b: MeshBuilder, plan: CityPlan, H: HeightFn, x0: number, z0: number, size: number, inArea: (x: number, z: number) => boolean = () => true, pave: PavingIndex | null = null, ground: GroundGrid | null = null, drop: ((x: number, z: number) => number) | null = null) {
-  const kinds = coverKinds(plan, x0, z0, size, inArea);
-  coverSet(b, plan, H, x0, z0, size, (i) => kinds.get(i) === 2, 'cobbles', 0.05, pave, ground, drop);
-}
-
-/**
- * What covers each raster cell of a street cell (and its 1-cell rim): 0 nothing, 1 packed earth,
- * 2 cobbles. Exported for tests.
- */
-export function coverKinds(plan: CityPlan, x0: number, z0: number, size: number, inArea: (x: number, z: number) => boolean = () => true): Map<number, number> {
-  const g = plan.grid;
-  const out = new Map<number, number>();
-  // Gravel and dirt roads keep earth edges; paved roads get cobbles up to the house fronts.
-  const pavedRoad = (i: number) => plan.roads[g.owner[i] - 1_000_000]?.style === 'paved';
-  const ix0 = Math.max(1, g.ix(x0) - 2), ix1 = Math.min(g.nx - 2, g.ix(x0 + size) + 2);
-  const iz0 = Math.max(1, g.iz(z0) - 2), iz1 = Math.min(g.nz - 2, g.iz(z0 + size) + 2);
-  const c2 = 2 * g.cell;
-  // The monumental buildings pave a ring round themselves well past their footprint (the Colosseum's pad, the Circus'
-  // plaza): earth laid there stacks on their paving and fights it (the crawl's 'colosseum paving | ground cover').
-  const paved = plan.landmarkPolys.filter((l) => PAVED_ROUND.has(l.category)).map((l) => ({ poly: l.poly, b: polyBounds(l.poly) })).filter(({ b }) => b.maxX + PAVED_RING > x0 && b.minX - PAVED_RING < x0 + size && b.maxZ + PAVED_RING > z0 && b.minZ - PAVED_RING < z0 + size);
-  const nearPaved = (x: number, z: number) => paved.some(({ poly, b }) => x > b.minX - PAVED_RING && x < b.maxX + PAVED_RING && z > b.minZ - PAVED_RING && z < b.maxZ + PAVED_RING && (pointInPoly(x, z, poly) || distToPoly(x, z, poly) < PAVED_RING));
-  for (let iz = iz0; iz <= iz1; iz++) {
-    for (let ix = ix0; ix <= ix1; ix++) {
-      const i = iz * g.nx + ix;
-      const cls = g.cls[i];
-      const x = g.cx(ix), z = g.cz(iz);
-      let k = 0;
-      const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
-      // Only ground nothing else draws on: not a landmark's margin (the terrain paints its apron),
-      // not a piazza, and not the strip a road or street itself paves (overlapping surfaces showed
-      // as cobble patches over basalt and paving, and fought where they met).
-      if (cls === K.MARGIN || cls === K.PIAZZA) continue;
-      if (paved.length && nearPaved(x, z)) continue;
-      if (cls === K.ROAD) {
-        const road = plan.roads[g.owner[i] - 1_000_000];
-        if (road && nearestOnPolyline([x, z], road.points as Vec2[]).d < road.half + 0.4) continue;
-      }
-      if (cls === K.STREET) {
-        const st = plan.streets[g.owner[i]];
-        if (st && nearestOnPolyline([x, z], st.points as Vec2[]).d < st.width / 2 + 0.4) continue;
-      }
-      if (block && pointIn([x, z], block.outline as Vec2[])) k = 0;
-      else if (PAVED.has(cls) && (cls !== K.ROAD || pavedRoad(i))) k = 2;
-      else if (COVER.has(cls) || (cls === K.ROAD && !pavedRoad(i))) k = (cls === K.SCRAP || cls === K.PIAZZA || cls === K.FREE) && plan.corridor(x, z) ? 2 : 1;
-      if (k) {
-        const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
-        if (gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE || !inArea(x, z)) k = 0;
-      }
-      if (k) out.set(i, k);
+export function piazzaShape(plan: CityPlan, pz: PlanPiazza): { poly: Polygon; material: 'cobbles' | 'paving_basalt' } | null {
+  const [cx, cz] = pz.center, r = pz.r;
+  // Toward the street (local +v), and along it (u).
+  const v: Vec2 = [Math.sin(pz.facing), Math.cos(pz.facing)], u: Vec2 = [v[1], -v[0]];
+  let st = null as PlanStreet | null, best = Infinity;
+  for (const s of plan.streets) {
+    if (s.points.length < 2) continue;
+    const n = nearestOnPolyline(pz.junction, s.points as Vec2[]);
+    if (n.d < best) {
+      best = n.d;
+      st = s;
     }
   }
-  // Lone cells (no covered 4-neighbour) read as stray tiles: drop them, and patches (8-connected)
-  // under COVER_MIN_CELLS (slivers under 3 m²) unless they reach the edge of this window.
-  for (const [i, k] of [...out]) {
-    if (![i - 1, i + 1, i - g.nx, i + g.nx].some((o) => out.get(o) === k)) out.delete(i);
-  }
-  const seen = new Set<number>();
-  for (const [i0, k] of [...out]) {
-    if (seen.has(i0)) continue;
-    const comp = [i0];
-    seen.add(i0);
-    let edge = false;
-    for (let q = 0; q < comp.length && comp.length <= COVER_MIN_CELLS; q++) {
-      const i = comp[q];
-      const ix = i % g.nx, iz = (i / g.nx) | 0;
-      if (ix <= ix0 || ix >= ix1 || iz <= iz0 || iz >= iz1) edge = true;
-      // Diagonal neighbours too: the marching squares join them into one strip (along a slanting house front).
-      for (const o of [i - 1, i + 1, i - g.nx, i + g.nx, i - g.nx - 1, i - g.nx + 1, i + g.nx - 1, i + g.nx + 1]) {
-        if (!seen.has(o) && out.get(o) === k) {
-          seen.add(o);
-          comp.push(o);
-        }
-      }
-    }
-    if (comp.length < COVER_MIN_CELLS && !edge) for (const i of comp) out.delete(i);
-  }
-  return out;
-}
-
-/** Ground cover lies a few centimetres over the ground (its rim RIM_MIN): it follows it to 4 mm, or the ground would show through. */
-const COVER_TOL = 0.004;
-
-/**
- * Ground-cover patches of fewer lattice points are slivers and are left out: the raster is 2 m, so
- * the marching squares round one point lay a 2 m² diamond (under 3 m²), round two about 4 m².
- */
-const COVER_MIN_CELLS = 2;
-function coverSet(b: MeshBuilder, plan: CityPlan, H: HeightFn, x0: number, z0: number, size: number, inSet: (i: number) => boolean, material: 'dirt' | 'cobbles', lift: number, pave: PavingIndex | null = null, ground: GroundGrid | null = null, drop: ((x: number, z: number) => number) | null = null) {
-  const g = plan.grid;
-  const c = g.cell;
-  const pos: number[] = [];
-  const iz0 = Math.max(0, g.iz(z0) - 1), iz1 = Math.min(g.nz - 2, g.iz(z0 + size - 1e-6));
-  const ix0 = Math.max(0, g.ix(x0) - 1), ix1 = Math.min(g.nx - 2, g.ix(x0 + size - 1e-6));
-  const on = (ix: number, iz: number) => inSet(iz * g.nx + ix);
-  const X = (fx: number) => g.x0 + (fx + 0.5) * c, Z = (fz: number) => g.z0 + (fz + 0.5) * c;
-  const v = (fx: number, fz: number) => {
-    const x = X(fx), z = Z(fz);
-    return [x, H(x, z) + lift, z];
+  // An alley is trodden earth, and so is a square on one.
+  if (!st || best > 12 || st.kind === 'alley') return null;
+  // How far toward the street each side of the square goes: to the foot of its sidewalk, or just under its lane's edge.
+  const reach = st.width / 2 + (st.kind === 'vicus' ? 0.5 : -0.25), line = st.points as Vec2[];
+  const near = (a: number) => {
+    for (let b = 0; b <= r + 4; b += 0.1) if (nearestOnPolyline([cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b], line).d <= reach) return Math.max(b, r * 0.5);
+    return r * 0.9;
   };
-  // With the city's paving index (phase 4b): a sheet laid on the ground, cut away under every street
-  // surface and block, its rim (wherever it ends) sunk RIM_SINK to meet the ground.
-  const sheet = pave ? new Sheet(H) : null;
-  const verts = new Map<number, SV>();
-  const sv = (fx: number, fz: number): SV => {
-    const k = fx * 2 * 100003 + fz * 2;
-    let p = verts.get(k);
-    if (!p) verts.set(k, (p = sheet!.v(X(fx), Z(fz), lift)));
-    return p;
-  };
-  /** Polygon in lattice coords (fx, fz) listed a → d → c → b (+z south): an up-facing fan. */
-  const poly = (pts: [number, number][]) => {
-    if (sheet) {
-      const p0 = sv(pts[0][0], pts[0][1]);
-      for (let k = 1; k + 1 < pts.length; k++) sheet.tri(p0, sv(pts[k][0], pts[k][1]), sv(pts[k + 1][0], pts[k + 1][1]), material, false);
-      return;
-    }
-    const p0 = v(pts[0][0], pts[0][1]);
-    for (let k = 1; k + 1 < pts.length; k++) pos.push(...p0, ...v(pts[k][0], pts[k][1]), ...v(pts[k + 1][0], pts[k + 1][1]));
-  };
-  // One lattice square per quad: longer runs were draped only at their ends, and the ground bulged
-  // through them in between.
-  const maxRun = 1;
-  // Only squares whose top-left lattice point lies in this cell (each square is emitted once).
-  const sx0 = Math.max(ix0, g.ix(x0 + c / 2)), sz0 = Math.max(iz0, g.iz(z0 + c / 2));
-  const sx1 = Math.min(ix1, g.ix(x0 + size + c / 2) - 1), sz1 = Math.min(iz1, g.iz(z0 + size + c / 2) - 1);
-  for (let iz = sz0; iz <= sz1; iz++) {
-    let ix = sx0;
-    while (ix <= sx1) {
-      const a = on(ix, iz), bb = on(ix + 1, iz), cc = on(ix + 1, iz + 1), d = on(ix, iz + 1);
-      const code = (a ? 1 : 0) | (bb ? 2 : 0) | (cc ? 4 : 0) | (d ? 8 : 0);
-      if (code === 15) {
-        let jx = ix;
-        while (jx + 1 <= sx1 && jx + 1 - ix < maxRun && on(jx + 2, iz) && on(jx + 2, iz + 1)) jx++;
-        poly([[ix, iz], [ix, iz + 1], [jx + 1, iz + 1], [jx + 1, iz]]);
-        ix = jx + 1;
-        continue;
-      }
-      if (code) {
-        // Corners a (ix, iz), b (ix+1, iz), c (ix+1, iz+1), d (ix, iz+1) and edge midpoints.
-        const A: [number, number] = [ix, iz], B: [number, number] = [ix + 1, iz], C: [number, number] = [ix + 1, iz + 1], D: [number, number] = [ix, iz + 1];
-        const ab: [number, number] = [ix + 0.5, iz], bc: [number, number] = [ix + 1, iz + 0.5], cd: [number, number] = [ix + 0.5, iz + 1], da: [number, number] = [ix, iz + 0.5];
-        // Walk the square's boundary a → d → c → b (up-facing order) keeping covered corners and the crossings.
-        const ring: [number, number][] = [];
-        const corners: [[number, number], boolean, [number, number]][] = [[A, a, da], [D, d, cd], [C, cc, bc], [B, bb, ab]];
-        for (let k = 0; k < 4; k++) {
-          const [pt, inside, edgeToNext] = corners[k];
-          const nextInside = corners[(k + 1) % 4][1];
-          if (inside) ring.push(pt);
-          if (inside !== nextInside) ring.push(edgeToNext);
-        }
-        // Saddles (a & c or b & d only) come out as one hexagon, which is fine for ground.
-        if (ring.length >= 3) poly(ring);
-      }
-      ix++;
-    }
-  }
-  if (sheet) {
-    // The window's own border is a seam: the cover goes on in the next cell.
-    const xa = X(sx0), xb = X(sx1 + 1), za = Z(sz0), zb = Z(sz1 + 1);
-    const onB = (p: SV, q: SV) => (Math.abs(p.x - q.x) < 1e-6 && (Math.abs(p.x - xa) < 1e-6 || Math.abs(p.x - xb) < 1e-6)) || (Math.abs(p.z - q.z) < 1e-6 && (Math.abs(p.z - za) < 1e-6 || Math.abs(p.z - zb) < 1e-6));
-    const order = RANK.alley * 1e6 - 1;
-    if (sheet.tris.length) emitSheet(b, sheet, { cut: (a, c, d, e) => pave!.convs(a, c, d, e, order), ground, tol: COVER_TOL, rim: Math.max(lift - RIM_SINK, RIM_MIN), drop, skirts: false, seam: onB, collide: false });
-    return;
-  }
-  if (!pos.length) return;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.computeVertexNormals();
-  b.add(geo, material, undefined, { castShadow: false });
+  const w = r * 0.94, far = -r * 0.92, cut = r * 0.34;
+  const local: Vec2[] = [[-w, near(-w)], [-w, far + cut], [-w + cut, far], [w - cut, far], [w, far + cut], [w, near(w)]];
+  const material = st.kind === 'lane' && st.wealth > 0.45 ? 'paving_basalt' : 'cobbles';
+  return { poly: local.map(([a, b]) => [cx + u[0] * a + v[0] * b, cz + u[1] * a + v[1] * b] as Vec2), material };
 }
 
 /**
@@ -1501,11 +1362,10 @@ function roadPieceSpec(road: PlanRoad, ctx: string, pts: Vec2[], capStart: boole
     Object.assign(spec, { kind: 'paved', roadWidth: road.carriage, sidewalk: road.sidewalk, curb: KERB, dips });
   } else if (road.style === 'paved' && ctx === 'open') {
     // Where an open road crosses a square's paving its edge is a travertine course, not a basalt
-    // bevel; across open ground it meets the grass in a dirt shoulder.
-    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage + road.sidewalk, roadMaterial: 'paving_basalt', apronMaterial: onSquare ? 'travertine' : 'dirt' });
+    // bevel; across open ground the basalt sinks under the earth (EARTH_K).
+    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage + road.sidewalk, roadMaterial: 'paving_basalt', apronMaterial: onSquare ? 'travertine' : undefined });
   } else if (road.style === 'paved') {
-    // Out of town the basalt meets the grass in a dirt shoulder.
-    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: 'paving_basalt', apronMaterial: 'dirt' });
+    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: 'paving_basalt' });
   } else {
     Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: road.style === 'gravel' ? 'gravel' : 'dirt' });
   }
@@ -1519,7 +1379,8 @@ function minorPieceSpec(st: PlanStreet, pts: Vec2[], capStart: boolean, capEnd: 
     return { points: pts, kind: 'paved', roadWidth: st.width - 2 * sw, sidewalk: sw, curb: KERB, lift: LIFT.vicus, capStart, capEnd, steppingStones: [], seed: st.index, conform };
   }
   if (st.kind === 'lane') return { points: pts, kind: 'lane', roadWidth: st.width, roadMaterial: st.wealth > 0.45 ? 'paving_basalt' : 'cobbles', lift: LIFT.lane, capStart, capEnd, seed: st.index, conform };
-  return { points: pts, kind: 'lane', roadWidth: st.width, roadMaterial: st.density > 0.85 ? 'dirt' : 'gravel', lift: LIFT.alley, capStart, capEnd, seed: st.index, conform };
+  // (An alley is never paved: a strip of gravel through a yard of earth had an edge and no reason.)
+  return { points: pts, kind: 'lane', roadWidth: st.width, roadMaterial: 'dirt', lift: LIFT.alley, capStart, capEnd, seed: st.index, conform };
 }
 
 // ---------------------------------------------------------------- stairs (scalae, gradus)

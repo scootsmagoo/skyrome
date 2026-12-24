@@ -108,7 +108,7 @@ export function splatWeights(p: SplatInput, out = new Float32Array(LAYER_COUNT))
   let dirt = smoothstep(0.22, 0.78, clamp01(verge + apron + town + bare + eroded) + (n4 - 0.5) * 0.3 * fine);
   // The town's own ground (Terrain.markTown): feet and carts keep it bare. Weeds hold on in small
   // ragged stands, trodden grit and rubbish-dark damp lie in patches.
-  const trod = smoothstep(0.8, 0.96, p.urban + (n3 - 0.5) * 0.14 + (n4 - 0.5) * 0.08 * fine) * (1 - p.lush);
+  const trod = smoothstep(0.8, 0.96, p.urban + (n3 - 0.5) * 0.14 + (n4 - 0.5) * 0.1 * fine) * (1 - p.lush * (1 - smoothstep(0.84, 0.95, p.urban)));
   const weeds = smoothstep(0.6, 0.74, n2 * 0.4 + n3 * 0.35 + (0.5 + (n4 - 0.5) * fine) * 0.25) * 0.55;
   dirt = Math.max(dirt, trod * (1 - weeds));
   overlay(out, dirt, L.dirt);
@@ -122,14 +122,15 @@ export function splatWeights(p: SplatInput, out = new Float32Array(LAYER_COUNT))
   const slopeDeg = (Math.acos(Math.min(1, Math.max(-1, p.ny))) * 180) / Math.PI;
   overlay(out, smoothstep(31, 41, slopeDeg + (n3 - 0.5) * 9), L.rock);
   // Building pads: travertine (fora, monuments), gravel or trodden earth.
-  const pad = 1 - smoothstep(-0.15, 0.15, p.padSd + (n4 - 0.5) * 0.25 * fine);
+  // (Earth trodden over their rim, stone by stone over a metre: a cut line of cream slabs in the dirt had no reason.)
+  const pad = 1 - smoothstep(-1.0, 0.1, p.padSd + ((n3 - 0.5) * 0.4 + (n4 - 0.5) * 0.45) * fine);
   const trav = smoothstep(0.7, 0.9, p.padKind);
   const grav = (1 - trav) * smoothstep(0.2, 0.4, p.padKind);
   overlay(out, pad * trav, L.travertine);
   overlay(out, pad * grav, L.gravel);
   overlay(out, pad * (1 - trav - grav), L.dirt);
   // Basalt roads.
-  overlay(out, 1 - smoothstep(-0.12, 0.12, p.roadSd), L.basalt);
+  overlay(out, 1 - smoothstep(-0.55, 0.15, p.roadSd + (n4 - 0.5) * 0.5 * fine), L.basalt);
   return out;
 }
 
@@ -171,7 +172,7 @@ void splatWeights( vec2 p, float ny, float nz, float hw, float roadSd, float pad
   float bare = smoothstep( 0.7, 0.86, n.y * 0.55 + n.z * 0.45 ) * 0.35 * ( 1.0 - lush );
   float eroded = smoothstep( 0.16, 0.3, steep ) * 0.35;
   float dirt = smoothstep( 0.22, 0.78, clamp( verge + apron + town + bare + eroded, 0.0, 1.0 ) + ( n.w - 0.5 ) * 0.3 * fine );
-  float trod = smoothstep( 0.8, 0.96, urban + ( n.z - 0.5 ) * 0.14 + ( n.w - 0.5 ) * 0.08 * fine ) * ( 1.0 - lush );
+  float trod = smoothstep( 0.8, 0.96, urban + ( n.z - 0.5 ) * 0.14 + ( n.w - 0.5 ) * 0.1 * fine ) * ( 1.0 - lush * ( 1.0 - smoothstep( 0.84, 0.95, urban ) ) );
   float weeds = smoothstep( 0.6, 0.74, n.y * 0.4 + n.z * 0.35 + ( 0.5 + ( n.w - 0.5 ) * fine ) * 0.25 ) * 0.55;
   dirt = max( dirt, trod * ( 1.0 - weeds ) );
   tOverlay( w, dirt, 2 );
@@ -182,12 +183,12 @@ void splatWeights( vec2 p, float ny, float nz, float hw, float roadSd, float pad
   tOverlay( w, 1.0 - smoothstep( -0.05, 0.22, hw + ( n.z - 0.5 ) * 0.25 ), 5 );
   float slopeDeg = degrees( acos( clamp( ny, -1.0, 1.0 ) ) );
   tOverlay( w, smoothstep( 31.0, 41.0, slopeDeg + ( n.z - 0.5 ) * 9.0 ), 3 );
-  float pad = 1.0 - smoothstep( -0.15, 0.15, padSd + ( n.w - 0.5 ) * 0.25 * fine );
+  float pad = 1.0 - smoothstep( -1.0, 0.1, padSd + ( ( n.z - 0.5 ) * 0.4 + ( n.w - 0.5 ) * 0.45 ) * fine );
   float trav = smoothstep( 0.7, 0.9, padKind );
   float grav = ( 1.0 - trav ) * smoothstep( 0.2, 0.4, padKind );
   tOverlay( w, pad * trav, 8 );
   tOverlay( w, pad * grav, 6 );
   tOverlay( w, pad * ( 1.0 - trav - grav ), 2 );
-  tOverlay( w, 1.0 - smoothstep( -0.12, 0.12, roadSd ), 7 );
+  tOverlay( w, 1.0 - smoothstep( -0.55, 0.15, roadSd + ( n.w - 0.5 ) * 0.5 * fine ), 7 );
 }
 `;

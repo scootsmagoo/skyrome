@@ -912,6 +912,14 @@ export class RealBody {
     this.shells.visible = true;
   }
 
+  /**
+   * Cast shadows, or stop, with the body. The skin under the clothes is cut away, so a body that casts
+   * without them throws the shadow of a hollow shell (a ring, for someone in a cloak).
+   */
+  setCastShadow(on: boolean) {
+    if (this.shells) this.shells.castShadow = on;
+  }
+
   /** Pick the LOD for a distance (m) from the viewer, at least `minLod`. Returns true if the LOD changed. */
   updateLod(d: number, minLod = 0): boolean {
     if (this.disposed || !this.avatar) return false;

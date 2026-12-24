@@ -75,7 +75,7 @@ const npcs: NpcDef[] = [
       armor: { helmet: { kind: 'vigiles-cap' } },
       footwear: 'caligae', weapon: 'fustis',
     },
-    barks: ['Fire in the Subura, thieves in the Velabrum. Tell me what’s new.', 'A bucket, a hook and a very short temper. That’s the vigiles.'],
+    barks: ['Whose lamp is that? Who’s got a lamp lit up there?', 'If it’s a complaint, there’s a bench.'],
     tags: ['vigiles', 'dignitas:libertus'],
   },
   // ---------------------------------------------------------------- misc-fur-balnearius
@@ -97,13 +97,13 @@ const npcs: NpcDef[] = [
       footwear: 'soleae',
     },
     combat: archetype('ebrius-rixator', { kit: 0 }, { name: 'Nicanor' }),
-    barks: ['Cloaks, tunics, sandals, an as for the peg!', 'I watch your things as I watch my own. Better, in fact.', 'Tip the man at the door, citizen. It’s only an as.'],
+    barks: ['Name, garment, peg.', 'Thirty-one’s free. Twenty-two’s free. Nine’s free.', 'If you lose the ticket I can’t help you. If you lose the cloak I can’t help you either.'],
     tags: ['plebs', 'balnea'],
   },
   {
     // Staged by the quest at the cloakroom door with a bundle; never scheduled.
     id: 'npc-servus-balnei',
-    name: 'The cloakroom slave',
+    name: 'The bath boy',
     title: 'Slave of the baths',
     disposition: 'neutral',
     appearance: {
@@ -112,8 +112,8 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-short', color: '#a89878' }],
       footwear: 'barefoot',
     },
-    dialogue: 'npc-servus-balnei',
-    barks: ['Out of the way, please. Out of the way.'],
+    dialogue: 'dlg-bath-boy',
+    barks: ['It’s only washing.', 'He’ll have counted how long I’ve been.'],
     tags: ['plebs'],
   },
 ];

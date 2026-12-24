@@ -330,7 +330,7 @@ export class NpcManager implements System {
     this.loads = new LooseLoads(game, () => this.rng.next());
     // No subtitles over the title, the creation screen or a loading fade.
     this.barks = new BarkDirector((text, speaker) => {
-      if (!this.quiet()) game.events.emit('ui:subtitle', { text, speaker });
+      if (!this.quiet() && this.clock >= this.hushed) game.events.emit('ui:subtitle', { text, speaker });
     });
     this.sun = sunTimes(game.time.date());
     this.budget = crowdBudget(game.time.hour, this.sun, 1, this.density);
@@ -847,7 +847,8 @@ export class NpcManager implements System {
     this.dialogueOpened = false;
     if (dlg && typeof dlg.start === 'function') {
       try {
-        started = !!dlg.start(npc.id, { name: npc.name, dialogueId: npc.def?.dialogue });
+        // Someone with a conversation of their own: theirs, or a quest's at a higher priority; never the crowd's.
+        started = !!dlg.start(npc.id, { name: npc.name, own: !!npc.def?.dialogue });
       } catch (err) {
         console.error('[npc] dialogue failed to start', err);
       }
@@ -1150,6 +1151,8 @@ export class NpcManager implements System {
   }
 
   bark(npc: Npc, kind: BarkKind, urgent = false): boolean {
+    // Somebody in a scene has their own lines (and may be asleep).
+    if (kind === 'shoved' && npc.scripted) return false;
     const ctx = { kind, table: npc.barkTable, district: this.district.id, phase: this.phase, own: kind === 'greet' || kind === 'ambient' ? npc.def?.barks : undefined, lemuria: this.isLemuria() };
     return !!this.barks.bark(this.rng, npc.id, npc.name, ctx, urgent);
   }
@@ -1192,6 +1195,13 @@ export class NpcManager implements System {
   isFree(x: number, y: number, z: number): boolean {
     const hit = this.game.physics.world.intersectionWithShape({ x, y: y + 0.85, z }, { x: 0, y: 0, z: 0, w: 1 }, this.freeShape, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(ALL_LAYERS, Layer.World));
     return !hit;
+  }
+
+  private hushed = 0;
+
+  /** Somebody in a scene has something to say: the crowd's small talk waits this long (s). */
+  hush(seconds: number) {
+    this.hushed = Math.max(this.hushed, this.clock + seconds);
   }
 
   /** The game flow is somewhere other than play (title, creation, spawning): no barks or scenes. */
@@ -1643,12 +1653,13 @@ export class NpcManager implements System {
       }
       if (n.heldByCombat()) {
         // The combat module owns fighters' movement (and the yielded, cowering and knocked out:
-        // walked on by their schedule they slid along on their knees); keep them solid. Those it
+        // walked on by their schedule they slid along on their knees); fighters are solid. Those it
         // doesn't drive stay at rest (a stale speed kept their legs walking under the kneel).
-        n.setSolid(true);
+        n.settleSolid(true);
         if (!n.isFighting() && n.sim === 'full') n.locomote(ZERO, dt);
         continue;
       }
+      if (n.isSolid) n.settleSolid(false); // its fight is over
       const brain = n.brain!;
       // Sprawled on the ground, then dazed for a moment: the brain, the mover and its stuck ladder
       // wait (nobody is "stuck" lying down), and the person stays put.
@@ -2187,6 +2198,7 @@ export class NpcManager implements System {
           for (const f of [...n.followers]) this.despawn(f);
           recycle = true;
         }
+        if (!recycle && !graced && !n.leader && !n.followers.length && n.unseenFor > 1 && this.shutIn(n)) recycle = true;
         if (d > DESPAWN_ALWAYS || (d > DESPAWN_UNSEEN && n.unseenFor > 1) || recycle) this.despawn(n);
       } else if (d > NAMED_DESPAWN && n.unseenFor > 1 && !n.isFighting()) {
         this.despawn(n);
@@ -2355,6 +2367,17 @@ export class NpcManager implements System {
       if (d > 22 && !this.isSeen(x, y, z)) return { x, z };
     }
     return null;
+  }
+
+  /**
+   * Behind walls that went up round them (a closed court of a block built after they were placed): no way out on the
+   * grid, while a street near by can be walked to. (Not when the player is the one shut in: then no street can.)
+   */
+  private shutIn(n: Npc): boolean {
+    const g = this.grid;
+    const { x, z } = n.position;
+    if (!g.settled(x, z, 8) || [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => g.reachable(x + dx, z + dz))) return false;
+    return !!this.streets()?.nearest(x, z, 40, (s) => g.ready(s.x, s.z) && g.reachable(s.x, s.z));
   }
 
   /** A street spawn point (see crowd/spawnRules.ts), or null after a dozen tries. */

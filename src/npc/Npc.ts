@@ -163,6 +163,7 @@ export class Npc extends Actor implements Positioned {
     const head = new THREE.Vector3();
     this.interactable = {
       id: `npc:${this.id}`,
+      common: this.ambient,
       reach: 2.6,
       position: () => head.copy(this.root.position).setY(this.root.position.y + (this.humanoid.eyeHeight ?? 1.55) - 0.1),
       verb: () => 'Talk',
@@ -186,10 +187,22 @@ export class Npc extends Actor implements Positioned {
 
   /** Solid NPCs block the player (hostiles, fighters); crowd NPCs are soft. */
   setSolid(on: boolean) {
-    if (on === this.solid || this.disposed) return;
+    if (this.disposed) return;
+    const collider = this.body.collider;
+    const now = collider.collisionGroups();
+    // Knocked out: combat has taken the body out of everybody's way, and puts it back itself.
+    if ((now >>> 16) & Layer.Debris) return;
     this.solid = on;
-    const filter = on ? Layer.World | Layer.Player | Layer.Npc : Layer.World;
-    this.body.collider.setCollisionGroups(groups(Layer.Npc, filter));
+    const want = groups(Layer.Npc, on ? Layer.World | Layer.Player | Layer.Npc : Layer.World);
+    if (now >>> 0 !== want >>> 0) collider.setCollisionGroups(want);
+  }
+
+  /**
+   * Solid only while there is a fight in it: an enemy, or anyone fighting. Somebody on their knees, or whose fight
+   * is over, is walked past like the rest of the street (a solid body stops the player dead, even off centre).
+   */
+  settleSolid(held: boolean) {
+    this.setSolid(held ? this.isFighting() : this.hostile);
   }
 
   get isSolid() {
