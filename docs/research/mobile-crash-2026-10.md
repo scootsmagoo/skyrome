@@ -130,12 +130,19 @@ snapshot for the owners):
 **What was done**
 - `collect` (`src/gfx/collect.ts`): a collection is made due at every step of the loading. A page cannot ask for one, but an
   `ArrayBuffer` nobody writes to counts in full and takes no memory (a WebAssembly memory does not work for this).
+  That alone gave 140 MB: emptied blocks go back only while the page is idle. So `clearUp` also rests 200 to 400 ms after the
+  heavy steps (plan, far houses, street graph, landmark uploads, every half second of the first streets). **Not known:** whether iOS
+  too gives such a buffer no real memory. Address 3 of `phone-check-2026-12.md` is there to tell.
+- The city's plan makes a third less garbage (index loops for `map` and `slice` in the inner loops; the same plan to the last bit).
 - `sound`: the sounds are made after the loading, not at its peak, and their worker goes when it is done.
 - What waits for a first draw (levels of detail and far stand-ins of places never visited: 50 MB of arrays) goes to the GPU
   at the end of the loading; the upload draws with a plain stand-in material, which saved compiling 40 programs twice.
 - Body maps at 1024 px and on the GPU at once; at most 20 body shapes kept (17 MB of maps, some of shapes).
 - Built scripts in plain ASCII, the physics engine as a `.wasm` file (`vite.config.ts`).
 - Building houses while walking makes a third less garbage (`bendGeometry`, `timberBox`, `MeshBuilder.append`).
+
+**Ten minutes** (`--route long --minutes 10`, 5.4 km: the tour twice and out to the Aventine): the middle of each minute was
+906, 909, 928, 895, 894, 903, 896, 900, 903, 892 MB, and 886 at the end. It does not climb.
 
 **Not worth doing**
 - Pooling the scratch arrays of a body build (item 1 of the play-time list below): bodies are now 45 MB of the 12 GB a minute of
