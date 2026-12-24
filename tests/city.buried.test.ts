@@ -11,7 +11,7 @@ import { Rng } from '../src/core/Rng';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { bearingToRotationY } from '../src/core/math';
 import { toGame, WORLD_SCALE } from '../src/world/coords';
-import { pointInOBB, type OBB } from '../src/arch/fabric/polygon';
+import { pointInLot, type Footprint } from '../src/arch/fabric/quad';
 import { DISTRICT_LANDMARKS, MARKER_GROUND } from '../src/world/city/data';
 import { layoutBlock } from '../src/world/city/massing';
 import { lifeWork } from '../src/world/city/life';
@@ -24,9 +24,9 @@ const { hm, plan } = gameFixture();
 const H = (x: number, z: number) => hm.heightAt(x, z);
 const lots = plan.blocks.filter((b) => b.kind === 'built').map((b) => {
   const l = layoutBlock(b, H);
-  return { b, obbs: [...l.lots.filter((p) => p.kind !== 'alley' && p.kind !== 'piazza').map((p) => p.obb), ...l.back.map((p) => p.obb)] as OBB[] };
+  return { b, obbs: [...l.lots, ...l.back] as Footprint[] };
 });
-const houseAt = (x: number, z: number) => lots.find(({ b, obbs }) => Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius + 1 && obbs.some((o) => pointInOBB([x, z], o, -0.3)))?.b.id;
+const houseAt = (x: number, z: number) => lots.find(({ b, obbs }) => Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius + 1 && obbs.some((o) => pointInLot([x, z], o, -0.3)))?.b.id;
 
 /** A game that answers anything a builder asks of it while it builds. */
 const GAME: any = new Proxy(function () {}, { get: (_t, k) => (k === 'heightmap' ? hm : k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : GAME), apply: () => GAME, set: () => true });

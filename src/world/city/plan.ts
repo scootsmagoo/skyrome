@@ -24,6 +24,7 @@ import { chain, footOn, resolveQuays, type ChainedLine, type ResolvedQuay } from
 import { CORRIDORS, DISTRICT_LANDMARKS, EXTRA_ROADS, MARKER_GROUND, OPEN_SPACES, PINNED_OPEN, QUARTERS, SIGHTLINE_LANDMARKS, SIGHTLINE_RADIUS, SKIPPED_AQUEDUCTS, WILD_LANDMARKS, type Quarter } from './data';
 import { segmentsIntersect } from '../../arch/fabric/polygon';
 import { SIDEWALK } from './datum';
+import { vectorOutline, type Feature } from './outline';
 import { auditRoadEnds, probeEnd } from './audit';
 import { closeRoadEnds, closeStubs } from './stubs';
 import { BLOCKING, CUT_MIN, blockerGap, detourRoad, repairJoints, revertSplitting, roadJoints, type Detour } from './detour';
@@ -32,8 +33,6 @@ import { Grid, K, cleanRing, components, distToPoly, pointInPoly, polyBounds, po
 const S = WORLD_SCALE;
 /** Raster margin on each side of a minor street's surface (the block outline never reaches the street). */
 const STREET_MARGIN = 0.9;
-/** Douglas–Peucker tolerance of block outlines (< STREET_MARGIN + half a cell, so they stay clear of the streets). */
-const OUTLINE_TOL = 1.5;
 
 export type PlanAtlas = Pick<typeof Atlas, 'ROADS' | 'WALLS' | 'GATES' | 'AQUEDUCTS' | 'REGIONS' | 'LANDMARKS' | 'RIVERS' | 'ISLANDS' | 'CORE_BOUNDS' | 'CITY_BOUNDS'> & Partial<Pick<typeof Atlas, 'BRIDGES' | 'DETAIL_REGIONS'>>;
 
@@ -581,6 +580,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     return { reg, density, wealth, q: w > 0.5 ? q : null, corridor: cor.w > 0.5 };
   };
 
+  const lmByIndex = new Map(lmPolys.map((l) => [l.index, l]));
   const streets: PlanStreet[] = [];
   // Scratch grids for the street extraction below. `let`, because the plan's returned closures share
   // this function's V8 context: left alone, these 4 x 8.6 MB would live as long as the plan does.
@@ -890,8 +890,48 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
     stats.courts = courts;
   }
   stats.piazzas = piazzas.length;
+  // The houses stand round a piazza on straight lines: what is left of its square beyond the disc (and the nib between
+  // it and the crossing street) stays open.
+  const squares = piazzas.map((q) => {
+    const f: Pt = [Math.sin(q.facing), Math.cos(q.facing)], t: Pt = [-f[1], f[0]];
+    const at = (a: number, b: number): Pt => [q.center[0] + t[0] * a + f[0] * b, q.center[1] + t[1] * a + f[1] * b];
+    const h = q.r + 0.3;
+    const j = (q.junction[0] - q.center[0]) * t[0] + (q.junction[1] - q.center[1]) * t[1];
+    const [a0, a1] = Math.abs(j) > h && Math.abs(j) < h + 5 ? [Math.min(-h, j), Math.max(h, j)] : [-h, h];
+    return [at(a0, -h), at(a1, -h), at(a1, h), at(a0, h)] as Pt[];
+  });
+  const squareOf = new Map<number, number>();
+  squares.forEach((sq, k) => g.scanPolygon(sq, (i) => {
+    if (cls[i] === K.FREE) cls[i] = K.SCRAP;
+    if (cls[i] === K.SCRAP || cls[i] === K.PIAZZA) squareOf.set(i, k);
+  }));
 
   // 10. Blocks.
+  const features = new Map<string, Feature>();
+  const feature = (key: string, line: readonly Pt[], closed: boolean, off: number): Feature => {
+    let f = features.get(key);
+    if (!f) features.set(key, (f = { key, line, closed, off }));
+    return f;
+  };
+  /** What a block's boundary runs along at a cell outside it (outline.ts). */
+  const featureAt = (i: number, x: number, z: number): Feature | null => {
+    if (i < 0) return null;
+    const o = g.owner[i];
+    const sq = squareOf.get(i);
+    if (sq !== undefined) return feature(`pz${sq}`, squares[sq], true, 0);
+    switch (cls[i]) {
+      case K.STREET: return streets[o] ? feature(`st${o}`, streets[o].points, false, streets[o].width / 2 + STREET_MARGIN) : null;
+      case K.ROAD: { const r = roads[o - 1_000_000]; return r ? feature(`rd${r.index}`, r.points, false, r.half + 0.7) : null; }
+      case K.MARGIN: { const l = lmByIndex.get(o); return l ? feature(`lm${o}`, l.poly, true, MARGIN) : null; }
+      case K.PLAZA: { const l = lmByIndex.get(o); return l ? feature(`pl${o}`, l.poly, true, 0) : null; }
+      case K.AQUEDUCT: {
+        let best: PlanAqueduct | null = null, bd = 6;
+        for (const a of aqueducts) for (let k = 0; k + 1 < a.points.length; k++) { const d = distSeg([x, z], a.points[k], a.points[k + 1]); if (d < bd) { bd = d; best = a; } }
+        return best ? feature(`aq${best.id}`, best.points, false, 3.2) : null;
+      }
+      default: return null;
+    }
+  };
   const blocks: PlanBlock[] = [];
   const streetByIndex = new Map(streets.map((st) => [st.index, st]));
   const majors = atlas.LANDMARKS.filter((l) => SIGHTLINE_LANDMARKS.has(l.id) || (l.priority === 1 && l.height >= 20 && l.siting !== 'open'));
@@ -910,7 +950,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
       for (const i of cells) mark[i] = 0;
       const outers = loops.filter((l) => signedArea(l) > 0).sort((a, b) => signedArea(b) - signedArea(a));
       if (!outers.length) continue;
-      const outline = cleanRing(simplifyRing(outers[0], OUTLINE_TOL), 0.3);
+      const outline = vectorOutline(g, outers[0], featureAt);
       const holes = loops.filter((l) => signedArea(l) < 0 && Math.abs(signedArea(l)) > 12).map((h) => cleanRing(simplifyRing(h.slice().reverse(), 0.8), 0.3)).filter((h) => h.length >= 3);
       const oa = signedArea(outline);
       if (outline.length < 3 || oa < 120) {
@@ -938,8 +978,14 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         const ox = (b[1] - a[1]) / (L || 1), oz = -(b[0] - a[0]) / (L || 1);
         let road = 0, street = 0, vicus = 0, open = 0;
         for (const t of [0.2, 0.5, 0.8]) {
-          const x = a[0] + (b[0] - a[0]) * t + ox * 1.6, z = a[1] + (b[1] - a[1]) * t + oz * 1.6;
-          const c = g.at(x, z);
+          let x = a[0] + (b[0] - a[0]) * t + ox * 1.6, z = a[1] + (b[1] - a[1]) * t + oz * 1.6;
+          let c = g.at(x, z);
+          // (over the open scrap of a corner cut square, or of a square's rim, to the street beyond)
+          for (let far = 3.2; far < 9 && (c === K.SCRAP || (c === K.FREE && g.ownerAt(x, z) < 2_000_000)); far += 1.6) {
+            x = a[0] + (b[0] - a[0]) * t + ox * far;
+            z = a[1] + (b[1] - a[1]) * t + oz * far;
+            c = g.at(x, z);
+          }
           if (c === K.ROAD) road++;
           else if (c === K.STREET) {
             street++;
@@ -950,7 +996,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         // lanes and alleys are flush), else flush with the paving.
         const sw = road >= 2 ? SIDEWALK.road : street >= 2 ? (vicus * 2 >= street ? SIDEWALK.street : SIDEWALK.lane) : SIDEWALK.other;
         sidewalk.push(sw);
-        if (L >= 6 && road + street + open >= 2) frontEdges.push(k);
+        if (L >= 3 && road + street + open >= 2) frontEdges.push(k);
       }
       // Slope under the block.
       const bb = polyBounds(outline);

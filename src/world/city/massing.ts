@@ -7,17 +7,18 @@
  */
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
-import { planLots, type FillOptions, type LotPlan } from '../../arch/fabric/blockFiller';
+import { lotFloor, planBlockRing, type FillOptions, type LotPlan } from '../../arch/fabric/blockFiller';
 import { MAX_BUILDING_HEIGHT } from '../../arch/fabric/insula';
 import { insulaTop } from '../../arch/fabric/tops';
-import { obbCorners, pointInOBB, polygonContainsOBB, type OBB } from '../../arch/fabric/polygon';
+import { distToSegment, obbCorners, polygonContainsOBB, type OBB } from '../../arch/fabric/polygon';
+import { bendOf, bendPoint, lotPoly, pointInLot, type Footprint, type Quad } from '../../arch/fabric/quad';
+import type { FrontWall } from '../../arch/fabric/ring';
 import type { Polygon } from '../../arch/fabric/types';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
 import { FLOOR_LIFT, floorSidewalk, SIDEWALK } from './datum';
 import type { PlanBlock } from './plan';
 import { pointInPoly, polyBounds, type Pt } from './raster';
 import { blockTorches, type Torch } from './life';
-import { corridorFrontage, type FrontWall } from './frontage';
 
 export type HeightFn = (x: number, z: number) => number;
 
@@ -43,6 +44,8 @@ export function blockFillOptions(blk: PlanBlock, heightAt: HeightFn, trees: Pt[]
 
 export interface LotMass {
   obb: OBB;
+  /** The footprint, when it is not the box (arch/fabric/quad.ts). */
+  quad?: Quad;
   /** Walls with the window pattern: front, right, back, left. */
   windows: [boolean, boolean, boolean, boolean];
   floorY: number;
@@ -78,29 +81,24 @@ export function coat(seed: number, material: string): THREE.Color {
 const storeyH = (k: number) => 3.05 - 0.08 * Math.max(0, k - 2);
 
 /**
- * The terrain along the four edges of an oriented box, sampled every `step` m on the edge and
+ * The terrain along the four edges of a footprint, sampled every `step` m on the edge and
  * `out` m outside it (the structures audit walks the edges every 0.5 m): lowest and highest.
  */
-export function edgeGround(obb: OBB, H: HeightFn, step = 0.5, out = 0.35): { min: number; max: number } {
-  const { c, u, v, hu, hv } = obb;
+export function edgeGround(f: OBB | Footprint, H: HeightFn, step = 0.5, out = 0.35): { min: number; max: number } {
+  const q = 'obb' in f ? lotPoly(f) : obbCorners(f);
   let min = Infinity, max = -Infinity;
-  const take = (lx: number, lz: number) => {
-    const h = H(c[0] + u[0] * lx + v[0] * lz, c[1] + u[1] * lx + v[1] * lz);
-    if (h < min) min = h;
-    if (h > max) max = h;
-  };
-  for (const g of [0, out]) {
-    const a = hu + g, b = hv + g;
-    const nu = Math.max(1, Math.ceil((2 * a) / step)), nv = Math.max(1, Math.ceil((2 * b) / step));
-    for (let i = 0; i <= nu; i++) {
-      const lx = -a + (2 * a * i) / nu;
-      take(lx, -b);
-      take(lx, b);
-    }
-    for (let i = 1; i < nv; i++) {
-      const lz = -b + (2 * b * i) / nv;
-      take(-a, lz);
-      take(a, lz);
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    const ux = dx / L, uz = dz / L;
+    for (const g of [0, out]) {
+      const n = Math.max(1, Math.ceil((L + 2 * g) / step));
+      for (let k = 0; k <= n; k++) {
+        const s = -g + ((L + 2 * g) * k) / n;
+        const h = H(a[0] + ux * s + uz * g, a[1] + uz * s - ux * g);
+        if (h < min) min = h;
+        if (h > max) max = h;
+      }
     }
   }
   return { min, max };
@@ -116,17 +114,9 @@ export function massBase(g: { min: number; max: number }): number {
 }
 
 /** Replays the filler's / generators' seeded choices for a lot's height and wall finish. */
-export function lotMass(p: LotPlan, blk: PlanBlock, H: HeightFn): LotMass | null {
-  if (p.kind === 'alley' || p.kind === 'piazza') return null;
-  const { obb } = p;
-  const at = (lx: number, lz: number): Pt => [obb.c[0] + obb.u[0] * lx + obb.v[0] * lz, obb.c[1] + obb.u[1] * lx + obb.v[1] * lz];
-  const sw = floorSidewalk(blk.sidewalk[p.edge] ?? SIDEWALK.street);
-  let floorY = -Infinity;
-  for (let i = 0; i <= 4; i++) {
-    const [x, z] = at(-obb.hu + (2 * obb.hu * i) / 4, -obb.hv - 0.4);
-    floorY = Math.max(floorY, H(x, z) + sw + FLOOR_LIFT);
-  }
-  const base = Math.min(floorY, massBase(edgeGround(obb, H)));
+export function lotMass(p: LotPlan, blk: PlanBlock, H: HeightFn): LotMass {
+  const floorY = lotFloor(p, { heightAt: H, lift: FLOOR_LIFT, sidewalk: () => 0, floorSidewalk: (e) => floorSidewalk(blk.sidewalk[e] ?? SIDEWALK.street) });
+  const base = Math.min(floorY, massBase(edgeGround(p, H)));
   const lrng = new Rng(p.seed);
   if (p.kind === 'insula' || p.kind === 'shops') {
     let storeys = 2, wealth = blk.wealth, flat = false;
@@ -145,26 +135,26 @@ export function lotMass(p: LotPlan, blk: PlanBlock, H: HeightFn): LotMass | null
     while (n > 2 && floorAt(n) + 0.3 > MAX_BUILDING_HEIGHT) n--;
     const brick = rng.chance(0.6 - 0.25 * wealth);
     const wall: MaterialId = brick ? 'brick' : rng.weighted<MaterialId>([['plaster_cream', 3], ['plaster_ochre', 2], ['plaster_white', 1.5 + wealth], ['plaster_red', 0.4]]);
-    return { obb: p.obb, windows: [true, !p.party.right, !p.party.back, !p.party.left], floorY, base, eave: floorY + floorAt(n), roof: p.kind === 'shops' ? 'gable' : flat ? 'flat' : 'hip', wall, seed: p.seed };
+    return { obb: p.obb, quad: p.quad, windows: [true, !p.party.right, !p.party.back, !p.party.left], floorY, base, eave: floorY + floorAt(n), roof: p.kind === 'shops' ? 'gable' : flat ? 'flat' : 'hip', wall, seed: p.seed };
   }
   if (p.kind === 'domus') {
     const r = new Rng(p.seed ^ 0x9e37);
-    return { obb: p.obb, windows: [false, false, false, false], floorY, base, eave: floorY + (r.chance(0.5) ? 7.2 : 4.7), roof: 'hip', wall: r.chance(0.7) ? 'plaster_white' : 'plaster_cream', seed: p.seed };
+    return { obb: p.obb, quad: p.quad, windows: [false, false, false, false], floorY, base, eave: floorY + (r.chance(0.5) ? 7.2 : 4.7), roof: 'hip', wall: r.chance(0.7) ? 'plaster_white' : 'plaster_cream', seed: p.seed };
   }
-  return { obb: p.obb, windows: [false, false, false, false], floorY, base, eave: floorY + 8.8, roof: 'hip', wall: 'brick', seed: p.seed };
+  return { obb: p.obb, quad: p.quad, windows: [false, false, false, false], floorY, base, eave: floorY + 8.8, roof: 'hip', wall: 'brick', seed: p.seed };
 }
 
 /** Yard trees: points inside the block, clear of every lot (and of each other). */
-export function yardTrees(blk: PlanBlock, lots: LotPlan[], rng: Rng, max: number): Pt[] {
+export function yardTrees(blk: PlanBlock, lots: readonly Footprint[], walls: readonly FrontWall[], rng: Rng, max: number): Pt[] {
   const out: Pt[] = [];
   const bb = polyBounds(blk.outline);
-  const solid = lots.filter((p) => p.kind !== 'alley');
   const inside = (x: number, z: number, r: number) =>
     pointInPoly(x, z, blk.outline) && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => pointInPoly(x + dx, z + dz, blk.outline)) && !blk.holes.some((h) => pointInPoly(x, z, h));
   for (let i = 0; i < 60 && out.length < max; i++) {
     const x = rng.range(bb.minX, bb.maxX), z = rng.range(bb.minZ, bb.maxZ);
     if (!inside(x, z, 3)) continue;
-    if (solid.some((p) => pointInOBB([x, z], p.obb as OBB, 3.2))) continue;
+    if (lots.some((p) => pointInLot([x, z], p, 3.2))) continue;
+    if (walls.some((w) => distToSegment([x, z], w.a, w.b) < (w.gate ? 4 : 1.6))) continue;
     if (out.some(([ox, oz]) => Math.hypot(ox - x, oz - z) < 6)) continue;
     out.push([x, z]);
   }
@@ -185,22 +175,25 @@ export interface BackLot {
   mass: LotMass;
 }
 
+/** Open ground between the houses round a court and the building in it (m). */
+const LIGHT_WELL = 2.6;
+
 /**
  * Fill the yard space the filler leaves behind the frontage lots with back insulae (Rome's blocks
- * were built up almost solid): oriented rectangles inside the outline, ≥ 2.5 m clear of every lot
- * (alleys and light wells stay open) and of each other.
+ * were built up almost solid): oriented rectangles square to the block's main front, a light well's
+ * width clear of every house and wall round the court and of each other.
  */
-export function backLots(blk: PlanBlock, lots: LotPlan[], H: HeightFn): BackLot[] {
+export function backLots(blk: PlanBlock, lots: LotPlan[], walls: readonly FrontWall[], H: HeightFn): BackLot[] {
   const out: BackLot[] = [];
   // Rome's blocks were built up almost solid: the denser the quarter, the more back buildings.
   const max = Math.floor(blk.area / (blk.density > 0.8 ? 190 : 300));
   if (max < 1 || blk.density < 0.45) return out;
-  // Frame along the longest outline edge.
+  // Square to the longest front.
   let best = 0, bl = 0;
   for (let k = 0; k < blk.outline.length; k++) {
     const a = blk.outline[k], b = blk.outline[(k + 1) % blk.outline.length];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (l > bl) { bl = l; best = k; }
+    if (l > bl && (!blk.frontEdges.length || blk.frontEdges.includes(k))) { bl = l; best = k; }
   }
   const a = blk.outline[best], b = blk.outline[(best + 1) % blk.outline.length];
   const u: Pt = [(b[0] - a[0]) / bl, (b[1] - a[1]) / bl], v: Pt = [-u[1], u[0]];
@@ -238,16 +231,20 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], H: HeightFn): BackLot[
     if (i === 0 || j === 0 || i === gu - 1 || j === gv - 1 || !free[k - 1] || !free[k + 1] || !free[k - gu] || !free[k + gu]) eroded[k] = 0;
   }
   free.set(eroded);
-  const cutOBB = (o: OBB, pad: number) => {
-    const r = Math.hypot(o.hu, o.hv) + pad;
-    const [ci, cj] = uvOf(o.c);
-    for (let j = Math.max(0, Math.floor(cj - r / cs)); j <= Math.min(gv - 1, Math.ceil(cj + r / cs)); j++)
-      for (let i = Math.max(0, Math.floor(ci - r / cs)); i <= Math.min(gu - 1, Math.ceil(ci + r / cs)); i++) {
-        if (!free[j * gu + i]) continue;
-        if (pointInOBB(W(u0 + (i + 0.5) * cs, v0 + (j + 0.5) * cs), o, pad)) free[j * gu + i] = 0;
-      }
+  const cut = (o: Footprint, pad: number) => {
+    const q = lotPoly(o).map(uvOf);
+    const k = pad / cs + 1;
+    const i0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[0])) - k)), i1 = Math.min(gu - 1, Math.ceil(Math.max(...q.map((p) => p[0])) + k));
+    const j0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[1])) - k)), j1 = Math.min(gv - 1, Math.ceil(Math.max(...q.map((p) => p[1])) + k));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (free[j * gu + i] && pointInLot(W(u0 + (i + 0.5) * cs, v0 + (j + 0.5) * cs), o, pad)) free[j * gu + i] = 0;
+    }
   };
-  for (const l of lots) cutOBB(l.obb, l.kind === 'alley' ? 0.5 : 1.6);
+  for (const l of lots) cut(l, LIGHT_WELL);
+  for (const w of walls) {
+    const [ax, az] = w.a, [bx, bz] = w.b, L = Math.hypot(bx - ax, bz - az) || 1, nx = (-(bz - az) / L) * 0.2, nz = ((bx - ax) / L) * 0.2;
+    cut({ obb: null as never, quad: [[ax - nx, az - nz], [bx - nx, bz - nz], [bx + nx, bz + nz], [ax + nx, az + nz]] }, w.gate ? 4.5 : 1.8);
+  }
   for (const h of blk.holes) {
     const bb = polyBounds(h);
     const pad = 1;
@@ -308,9 +305,9 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], H: HeightFn): BackLot[
 
 export interface BlockLayout {
   opts: FillOptions;
-  /** Front lots: the filler's plan, with the corridor infill on the golden path (frontage.ts). */
+  /** The houses round the block, wall to wall (arch/fabric/ring.ts). */
   lots: LotPlan[];
-  /** Compound walls closing what the lots leave open of a corridor block's frontage. */
+  /** The walls and gates that close what the houses leave open of the outline. */
   walls: FrontWall[];
   back: BackLot[];
   masses: LotMass[];
@@ -321,21 +318,12 @@ export interface BlockLayout {
 
 /** Lot plan, back buildings, massing and yard trees of a built block. */
 export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
-  const base = blockFillOptions(blk, H);
-  let lots = planLots(blk.outline as Polygon, base);
-  let walls: FrontWall[] = [];
-  // The golden path keeps a closed street wall: piazzas become shops, gaps get shop rows or walls.
-  if (blk.corridor) ({ lots, walls } = corridorFrontage(blk, lots, blk.seed ^ 0xf00d));
-  const masses: LotMass[] = [];
-  for (const p of lots) {
-    const m = lotMass(p, blk, H);
-    if (m) masses.push(m);
-  }
-  const back = backLots(blk, lots, H);
+  const { lots, walls } = planBlockRing(blk.outline as Polygon, blockFillOptions(blk, H));
+  const masses: LotMass[] = lots.map((p) => lotMass(p, blk, H));
+  const back = backLots(blk, lots, walls, H);
   for (const bl of back) masses.push(bl.mass);
   const rng = new Rng(blk.seed ^ 0x7ee5);
-  const occupied: LotPlan[] = [...lots, ...back.map((bl) => ({ ...lots[0], kind: 'insula' as const, obb: bl.obb }))];
-  const trees = yardTrees(blk, occupied, rng, Math.min(5, Math.floor(blk.area / 900)));
+  const trees = yardTrees(blk, [...lots, ...back], walls, rng, Math.min(5, Math.floor(blk.area / 900)));
   // The filler keeps its yard surface and yard props off the back buildings and the tree pits.
   const opts = blockFillOptions(blk, H, trees);
   for (const bl of back) opts.avoid!.push(obbCorners({ ...bl.obb, hu: bl.obb.hu + 0.3, hv: bl.obb.hv + 0.3 }) as Polygon);
@@ -407,7 +395,11 @@ export class FlatSoup {
 /** Box walls + roof for one lot. */
 export function massLot(s: FlatSoup, m: LotMass, rng: Rng) {
   const { obb } = m;
-  const P = (lx: number, lz: number, y: number) => [obb.c[0] + obb.u[0] * lx + obb.v[0] * lz, y, obb.c[1] + obb.u[1] * lx + obb.v[1] * lz];
+  const bend = bendOf(m);
+  const P = (x: number, z: number, y: number) => {
+    const [lx, lz] = bend ? bendPoint(bend, x, z) : [x, z];
+    return [obb.c[0] + obb.u[0] * lx + obb.v[0] * lz, y, obb.c[1] + obb.u[1] * lx + obb.v[1] * lz];
+  };
   const a = obb.hu, b = obb.hv;
   const corners = [P(-a, -b, 0), P(a, -b, 0), P(a, b, 0), P(-a, b, 0)];
   rng.range(0, 1); // (kept, so that the yards' and ribbons' colours stay as they were)
