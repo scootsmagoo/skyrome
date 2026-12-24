@@ -97,12 +97,12 @@ export function hourNow(c: DialogueContext): number {
  */
 export function rumors(c: DialogueContext): string[] {
   const out: string[] = [];
-  if (notStarted(c, 'misc-lemuria-fabae') && lemuriaWindow(c)) out.push('Florus the cooper, in the Velabrum, throws his beans for the dead every Lemuria, and by cockcrow they’re gone. He thinks it’s the dead. He’s started worrying that they’re hungry.');
-  if (notStarted(c, 'misc-insula-nutans')) out.push('You know the house by the Vicus Tuscus, where the widow Prima lives? There’s a crack in it from the cellar to the roof. The landlord’s man put a beam against it. He’s been back twice to look at the beam.');
+  if (notStarted(c, 'misc-lemuria-fabae') && lemuriaWindow(c)) out.push('You know Florus, the cooper, in the Velabrum? He throws his beans for the dead every Lemuria, like anybody, only in the morning his are gone. Every bean. He’s quite frightened about it.');
+  if (notStarted(c, 'misc-insula-nutans')) out.push('You know the house by the Vicus Tuscus, where the widow Prima lives? There’s a crack in it from the cellar to the roof. The landlord’s man has put a beam against it and told them all it’s safe.');
   if (notStarted(c, 'misc-venus-cloacina')) out.push('Ianuarius, who sees to the drains, says somebody’s been lifting the grate at the little shrine of Venus Cloacina, in the Forum. He’s told everybody. He told my wife, and she was only buying string.');
   if (notStarted(c, 'misc-meta-sudans-rixa') && completed(c, 'lud-01-sacramentum')) out.push('Bassulus the butcher and Anicetus the tanner are at it again by the Meta Sudans, over whether you want a big shield or a small one. They’ve each brought one now.');
   if (stage(c, 'mq-02-tabella') === 'start' || completed(c, 'mq-01-madida-capena')) out.push('There was a courier killed at the Capena Gate, before it was light. A soldier’s courier. The man next door went to look, and he says he wishes he hadn’t.');
-  if (completed(c, 'lud-01-sacramentum')) out.push('They had a guest at the school who put Nereus on his knees. It was only the wooden swords. But Nereus! They say he was very nice about it.');
+  if (completed(c, 'lud-01-sacramentum')) out.push('They had a guest at the school who put Nereus on his knees! With the wooden swords, but still, Nereus! He was very nice about it, apparently.');
   // Phase 2's rumour pool (src/life): one of today's talk rumours for the district you stand in.
   const life = c.game.life;
   const pooled = life?.rumours({ district: life.districtHere() ?? undefined, kind: 'talk' }, 1)[0];
@@ -112,14 +112,14 @@ export function rumors(c: DialogueContext): string[] {
       ? 'Tomorrow the emperor dedicates his Column. They’re shutting the Forum to carts from the fourth hour, so if you’ve anything to move, move it tonight.'
       : 'Have you been to see the Column? My wife wanted to find her brother on it. He was only ever with the baggage, but she’s found somebody with a mule.',
     'The doors of Janus are open, so it’s Parthia. There was a mule in the market at a hundred and thirty denarii. The man went off to ask his wife, and when he came back it was two hundred.',
-    'Hadrian’s still in Athens, with his beard. My barber’s very worried about it. He’s had three ask him how long one takes.',
-    'Tacitus is on his way back from Asia, and he’s writing another history. You should see them in the Basilica, holding the door for each other.',
-    'Nobody’s heard from Pliny since the winter. The gentleman on our first floor used to get a letter a month, and he said they were too long. Now he goes down to the door himself.',
-    'Lusius Quietus has got his Moors camped on the Campus. They ride without a bridle, you know. My boy went and tried it. He’s in bed.',
-    'There’ll be games for the Column. Eighteen days, I heard. The man at the bread stall says eight. I’ve already told my foreman eighteen.',
-    'The emperor came through the Forum yesterday on his own feet, and my cousin touched his cloak. She won’t wash the hand. She guts fish.',
+    'Hadrian’s still in Athens, and he’s kept the beard. My barber’s worried sick, he’s had three of them ask him this month how long it takes to grow one.',
+    'Tacitus is on his way home from Asia, they say, and he’s writing another history.',
+    'Nobody’s heard from Pliny since the winter. The gentleman on our first floor used to get a letter from him every month, and he used to complain how long they were. He goes down to the door himself now, to ask.',
+    'Lusius Quietus has got his Moors camped out on the Campus, and they ride without a bridle, just with a stick. My boy went home and tried it on the baker’s mule. He’s in bed.',
+    'There’ll be games for the Column. Eighteen days, I heard, but the man at the bread stall says eight.',
+    'The emperor came through the Forum yesterday on his own feet, and my cousin touched his cloak! She did! She won’t wash the hand, and she guts fish!',
     'He’s nearly sixty, and there’s no son. They were taking bets on it in the wine shop, till a man came in and sat at the back and didn’t order anything.',
-    'They’ve still got the boards up round the Pantheon, from when the lightning had it. Three years. There’s a family moved in behind. They’ve got washing out.',
+    'They’ve still got the boards up round the Pantheon, from when the lightning had it. That’s three years. There’s a family living in behind.',
   );
   return out;
 }
