@@ -13,7 +13,8 @@
  *   4. the people's programs are compiled: everything now in the scene, plus probes for the variants
  *      the crowd will need (the unpainted skin of the far LODs, the eyes) cast from the player's own
  *      body, compiled in the real scene's light set (renderer.compile);
- *   5. every texture of every material in the scene is uploaded (renderer.initTexture).
+ *   5. every texture of every material in the scene is uploaded (renderer.initTexture);
+ *   6. the other three quarters of the view are drawn once (lookRound; a new game does this too).
  *
  *   await prewarmArrival(game);   // boot.ts, once, before the loading screen fades
  *
@@ -117,10 +118,39 @@ export async function prewarmArrival(game: Game, opts: { maxMs?: number } = {}):
       }
     }
   });
+
+  // 6. What stands behind the camera and beside it.
+  await lookRound(game).catch((err) => console.warn('[prewarm] look round failed', err));
   report.programs = renderer.info.programs?.length ?? 0;
   report.programsAdded = report.programs - programs0;
   report.ms = Math.round(performance.now() - t0);
   return report;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Draw the other three quarters of the view once, behind the loading screen. three.js sends a mesh's vertices,
+ * its textures and its program's uniform table to the GPU the first time the mesh is in view: the player's first
+ * look over the shoulder in the Forum cost a frame of 60 ms, and half of that again at each next quarter.
+ */
+export async function lookRound(game: Game): Promise<void> {
+  if (!game.renderer) return;
+  const cam = game.camera;
+  const was = new THREE.Quaternion();
+  const turn = new THREE.Quaternion();
+  for (let k = 1; k < 4; k++) {
+    await frames(1);
+    was.copy(cam.quaternion); // the frame's own view, put back at once
+    cam.quaternion.premultiply(turn.setFromAxisAngle(UP, (k * Math.PI) / 2));
+    cam.updateMatrixWorld(true);
+    try {
+      game.renderFrame();
+    } finally {
+      cam.quaternion.copy(was);
+      cam.updateMatrixWorld(true);
+    }
+  }
 }
 
 /**
