@@ -42,9 +42,9 @@ export default defineLife({
       kind: 'notice',
       boards: ['board-forum', 'board-subura'],
       hook: 'misc-urna-aenea',
-      latin: 'VRNA · AENEA · PEREIT · DE · TABERNA',
+      latin: 'VRNA · AENIA · PEREIT · DE · TABERNA',
       text: 'A bronze pot has gone from this shop, in the Vicus Tuscus. Whoever brings it back gets 65 sesterces; whoever hands over the thief, 20 more. Ask for Primus the coppersmith.',
-      period: 'A real Pompeian notice, “Urna aenea pereit de taberna”, CIL IV 64 [A, Pompeii]; the shop and the name [G]',
+      period: 'A real Pompeian notice, “Urna aenia pereit de taberna”, CIL IV 64 [A, Pompeii]; the shop and the name [G]',
     },
     {
       id: 'rum.quests-f.pot-talk',

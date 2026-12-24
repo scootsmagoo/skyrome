@@ -23,7 +23,7 @@ export default defineLife({
       kind: 'notice',
       boards: ['board-subura'],
       hook: 'misc-tesserae-falsae',
-      latin: 'TESSERAE · FALSAE · FRANGENTUR',
+      latin: 'TESSERAE · FALSAE · FRANGENTVR',
       text: 'False grain tokens are about. They can be told from the real ones. Do not ask how. Whoever knows who is selling them, speak to the curator of the dole at the Porticus Minucia, mornings, and do not shout.',
       period: 'Painted notices (programmata, edicta) on Pompeii’s walls [A, Pompeii]',
     },

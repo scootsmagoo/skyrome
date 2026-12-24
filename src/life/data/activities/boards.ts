@@ -47,7 +47,7 @@ export default defineLife({
       gate: AFTER_OPENING,
       intro: 'The aediles’ board, on the wall of the Temple of Ceres. Markets, weights, grain, streets.',
       board: 'board-ceres',
-      period: 'The aediles of the plebs kept their archive at the Temple of Ceres (Livy 3.55.7) [A]; the album [G]',
+      period: 'The aediles of the plebs kept their archive at the Temple of Ceres (Livy 3.55.13) [A]; the album [G]',
     },
     {
       id: 'act.meta.board',

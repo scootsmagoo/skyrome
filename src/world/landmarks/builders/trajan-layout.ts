@@ -189,7 +189,7 @@ export const TRAJAN_INSCRIPTIONS: Record<string, { latin: string[]; english: str
   'markets-sign-wine': {
     latin: ['VINA·FALERNA·SETINA', 'ASSE·BIBIS·DVPONDIO·MELIVS'],
     english: '"Falernian and Setine wines. For one as you drink; for two, better." (A tavern sign in the style of the Pompeian dipinti.)',
-    source: 'Painted sign in the manner of CIL IV 1679 (Herculaneum/Pompeii price notices); the text is the game\'s',
+    source: 'Painted sign in the manner of CIL IV 1679 (Pompeii, a tavern’s prices); the text is the game\'s',
   },
   'markets-mensa-ponderaria': {
     latin: ['PONDERA·ET·MENSVRAE·EXAEQVATA', 'CVRA·AEDILIVM'],
