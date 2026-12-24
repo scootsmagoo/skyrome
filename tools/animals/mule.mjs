@@ -32,7 +32,7 @@ const HD = V.norm([0, -0.82, 0.57]);
 const HU = V.norm([0, 0.57, 0.82]);
 const H = (s, u, x = 0) => [x, POLL[1] + HD[1] * s + HU[1] * u, POLL[2] + HD[2] * s + HU[2] * u];
 const hr = [Math.atan2(-HD[1], HD[2]), 0, 0];
-const EYE = H(0.175, 0.012, 0.081);
+const EYE = H(0.175, 0.0, 0.071);
 const F = [0, 0, 1];
 
 export const shapes = [
@@ -99,10 +99,10 @@ export const shapes = [
     ],
     bones: ['head'],
   }),
-  ball({ at: H(0.155, 0.012, 0.066), r: [0.028, 0.02, 0.05], rot: hr, bone: 'head', k: 0.035, hair: V.mul(HD, -1) }),
+  ball({ at: H(0.15, 0.004, 0.06), r: [0.026, 0.018, 0.06], rot: hr, bone: 'head', k: 0.035, hair: V.mul(HD, -1) }),
   ball({ at: H(0.17, -0.105, 0.05), r: [0.03, 0.072, 0.095], rot: hr, bone: 'head', k: 0.045, hair: V.mul(HD, -1) }),
   tube({
-    name: 'jaw', k: 0.012, flow: -1, up: HU,
+    name: 'jaw', k: 0.028, flow: -1, up: HU,
     st: [
       { p: H(0.09, -0.15), r: [0.045, 0.045, 0.045] },
       { p: H(0.19, -0.155), r: [0.05, 0.045, 0.045] },
@@ -116,7 +116,7 @@ export const shapes = [
   ball({ at: H(0.27, -0.035, 0.066), r: [0.012, 0.014, 0.07], rot: hr, bone: 'head', k: 0.03, hair: V.mul(HD, -1) }),
   ball({ at: V.add(EYE, [0.01, 0, 0]), r: [0.028, 0.018, 0.026], rot: hr, cut: true, k: 0.01 }),
   ball({ at: H(0.532, -0.035, 0.052), r: [0.013, 0.012, 0.026], rot: [hr[0] - 0.25, 0.25, 0], cut: true, k: 0.012 }),
-  tube({ name: 'mouth', cut: true, k: 0.007, up: HU, sub: 3, st: [{ p: H(0.44, -0.095, 0.056), r: [0.016, 0.003, 0.003] }, { p: H(0.51, -0.1, 0.058), r: [0.02, 0.004, 0.004] }, { p: H(0.58, -0.103, 0.036), r: [0.02, 0.004, 0.004] }, { p: H(0.605, -0.104, 0), r: [0.016, 0.004, 0.004] }] }),
+  tube({ name: 'mouth', cut: true, k: 0.012, up: HU, sub: 3, st: [{ p: H(0.47, -0.1, 0.058), r: [0.01, 0.006, 0.006] }, { p: H(0.53, -0.102, 0.063), r: [0.015, 0.007, 0.007] }, { p: H(0.585, -0.104, 0.045), r: [0.016, 0.007, 0.007] }, { p: H(0.612, -0.104, 0), r: [0.016, 0.007, 0.007] }] }),
   ball({ at: V.add(EYE, V.add(V.mul(HU, 0.019), [-0.004, 0, 0])), r: [0.022, 0.007, 0.03], rot: hr, bone: 'head', k: 0.011, hair: V.mul(HD, -1) }),
   ball({ at: V.add(EYE, V.add(V.mul(HU, -0.02), [-0.006, 0, 0])), r: [0.022, 0.007, 0.028], rot: hr, bone: 'head', k: 0.011, hair: V.mul(HD, -1) }),
   // The ears: as long as a hand and a half, a scoop open to the front and side.
@@ -195,11 +195,12 @@ export function paint(p, n) {
   let dark = 0, light = 0, pal = -1, rough = 0.76, hair = 1;
   if (onHead) {
     // Mealy muzzle and rings round the eyes, a dark tip to the nose.
-    light = smooth(0.4, 0.5, s) * 0.95;
+    light = smooth(0.38, 0.52, s) * 0.8;
     dark = smooth(0.555, 0.6, s) * 0.85;
     if (dark > 0.3) ((light *= 0.4), (rough = 0.5), (hair = 0.4));
+    dark = Math.max(dark, (1 - smooth(0.004, 0.012, Math.abs(u + 0.103))) * smooth(0.46, 0.5, s));
     const e = V.len(V.sub([Math.abs(x), y, z], EYE));
-    light = Math.max(light, (1 - smooth(0.035, 0.06, e)) * 0.7);
+    light = Math.max(light, (1 - smooth(0.03, 0.062, e)) * 0.3);
     dark = Math.max(dark, (1 - smooth(0.02, 0.034, e)) * 0.95);
   }
   const ear = y > 1.74 && Math.abs(x) > 0.028;
@@ -216,7 +217,7 @@ export function paint(p, n) {
 }
 
 export function extras(kit) {
-  kit.eye({ at: V.add(EYE, [-0.005, 0, 0]), r: 0.024, axis: HD, up: HU });
+  kit.eye({ at: V.add(EYE, [-0.005, 0, 0]), r: 0.024, axis: HD, up: HU, out: V.norm(V.add([1, 0, 0], V.mul(HD, 0.22))) });
 }
 
 /** Roman draught harness: breast strap, girth, a pad on the withers, breeching, and a halter. */
@@ -246,23 +247,25 @@ export function harness(kit) {
   };
   kit.strap({ name: 'breast', n: 22, width: 0.07, thick: 0.012, path: round(1.02, 0.24, Math.PI / 2, 0.06), reach: 0.9 });
   // Far off the broad straps are enough.
-  if (kit.seg >= 5) kit.strap({ name: 'collar', n: 14, width: 0.03, path: (u) => {
-    const a = (u - 0.5) * 2.3;
+  if (kit.seg >= 5) kit.strap({ name: 'collar', n: 22, width: 0.03, path: (u) => {
+    const a = (u - 0.5) * 3.75;
     const d = V.norm([Math.sin(a), Math.cos(a), 0.15]);
     return { from: V.add([0, 1.12, 0.5 - Math.abs(u - 0.5) * 0.02], V.mul(d, 0.8)), dir: V.mul(d, -1) };
   } });
   // Breeching round the quarters and the strap that carries it.
-  kit.strap({ name: 'breech', n: 22, width: 0.045, path: (u) => {
+  kit.strap({ name: 'breech', n: 22, width: 0.045, thick: 0.013, path: (u) => {
     const a = (u - 0.5) * Math.PI;
     const d = [Math.sin(a), 0, -Math.cos(a)];
     return { from: V.add([0, 1.0, -0.25], V.mul(d, 0.9)), dir: V.mul(d, -1) };
   }, reach: 0.9 });
   if (kit.seg < 5) return;
-  kit.strap({ name: 'hip', n: 14, width: 0.03, path: (u) => {
-    const a = (u - 0.5) * 2.9;
+  kit.strap({ name: 'hip', n: 20, width: 0.03, path: (u) => {
+    const a = (u - 0.5) * 3.7;
     const d = [Math.sin(a), Math.cos(a), 0];
     return { from: V.add([0, 1.08, -0.4], V.mul(d, 0.8)), dir: V.mul(d, -1) };
   } });
+  // The trace along the side, from the pad to the breeching.
+  for (const sx of [1, -1]) kit.strap({ name: 'trace', n: 10, width: 0.03, flip: sx < 0, path: (u) => ({ from: [sx * 0.8, 1.08 - u * 0.08, 0.24 - u * 0.52], dir: [-sx, 0, 0] }) });
   // Halter: noseband, cheek and brow.
   const band = (s, c, w, name) => kit.strap({ name, n: 16, width: w, loop: true, thick: 0.004, bone: 'head', path: (u) => {
     const a = u * Math.PI * 2;
@@ -271,8 +274,12 @@ export function harness(kit) {
   } });
   band(0.36, -0.075, 0.026, 'noseband');
   for (const sx of [1, -1]) kit.strap({ name: 'cheek', n: 6, width: 0.02, thick: 0.004, bone: 'head', flip: sx < 0, path: (u) => {
-    const o = H(0.02 + u * 0.34, -0.03 - u * 0.03);
+    const o = H(-0.035 + u * 0.395, -0.055 - u * 0.01);
     return { from: [sx * 0.3, o[1], o[2]], dir: [-sx, 0, 0] };
+  } });
+  kit.strap({ name: 'crown', n: 8, width: 0.022, thick: 0.004, bone: 'head', path: (u) => {
+    const a = (u - 0.5) * 2.9, d = V.add([Math.sin(a), 0, 0], V.mul(HU, Math.cos(a)));
+    return { from: V.add(H(-0.035, -0.055), V.mul(d, 0.3)), dir: V.mul(d, -1) };
   } });
   // The rings on the noseband.
   for (const sx of [1, -1]) {

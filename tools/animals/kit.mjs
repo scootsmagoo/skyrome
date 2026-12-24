@@ -27,7 +27,7 @@ class Soup {
   }
 }
 
-export async function assemble(A, { voxel, tris, seg, strapSeg, ear }) {
+export async function assemble(A, { voxel, tris, seg, strapSeg }) {
   await MeshoptSimplifier.ready;
   const S = new Sculpt(A.shapes);
   const { ix } = rigOf(A);
@@ -85,7 +85,7 @@ export async function assemble(A, { voxel, tris, seg, strapSeg, ear }) {
     info.skin ??= S.skin(...p);
     info.ao ??= occlusion(S, p, info.n);
     const m = info.paint;
-    const id = soup.put({ p, n: info.n, uv: uvOf(p, c), w: top4(info.skin.w), dark: m.dark, light: m.light, patch: A.patch ? A.patch(p) : 0.5, ao: info.ao, pal: m.pal, rough: m.rough, hair: m.hair });
+    const id = soup.put({ p, n: info.n, uv: uvOf(p, c).map((q) => q * (A.fine ?? 1)), w: top4(info.skin.w), dark: m.dark, light: m.light, patch: patches(p, A.fine ?? 1), ao: info.ao, pal: m.pal, rough: m.rough, hair: m.hair });
     made.set(K, id);
     return id;
   };
@@ -151,13 +151,14 @@ export async function assemble(A, { voxel, tris, seg, strapSeg, ear }) {
         const m = (e) => [e[0] * sx, e[1], e[2]];
         const rows = seg >= 8 ? 8 : 4, cols = seg >= 8 ? 12 : 6;
         const c = o.at;
-        const X = [1, 0, 0], A2 = o.axis, U = o.up;
+        // Which way it looks: straight out to the side, or a little forward.
+        const X = o.out ?? [1, 0, 0], U = o.up, A2 = V.norm(V.sub(o.axis, V.mul(X, V.dot(o.axis, X))));
         const at = (th, ph, r) => V.add(V.mul(X, Math.cos(th) * r), V.add(V.mul(A2, Math.sin(th) * Math.cos(ph) * r), V.mul(U, Math.sin(th) * Math.sin(ph) * r)));
         kit.grid(rows, cols, (u, v) => {
           const e = at(u * 1.75, v * Math.PI * 2, 1);
           // The dark, level bar of the pupil in a brown iris; the white shows only at the corners.
           const along = V.dot(e, A2), high = V.dot(e, U);
-          const pupil = 1 - smooth(0.85, 1.1, Math.hypot(along / 0.5, high / 0.26));
+          const pupil = 1 - smooth(0.8, 1.25, Math.hypot(along / 0.62, high / 0.42));
           return { p: m(V.add(c, V.mul(e, o.r))), n: m(e), uv: [0, 0], w: top4({ head: 1 }), dark: pupil, light: smooth(0.72, 0.95, Math.abs(along)), patch: 0, ao: 0.9, pal: PAL.eye, rough: 0.06, hair: 0 };
         }, sx > 0);
         if (seg < 8) return;
@@ -221,4 +222,11 @@ function occlusion(S, p, n) {
   }
   const ground = smooth(0.6, 0, p[1]) * 0.12 + smooth(-0.2, -1, n[1]) * 0.12;
   return clamp(1 - (o / m) * 0.95 - ground, 0.15, 1);
+}
+
+/** A slow field over the body, about even in 0–1: where a pied coat has its patches (coat.ts draws the line). */
+function patches([x, y, z], k) {
+  const a = x * k, b = y * k, c = z * k;
+  const f = Math.sin(a * 5.1 + b * 2.3 + 1.1) + Math.sin(c * 6.3 - b * 3.1 + 0.4) + 0.7 * Math.sin(b * 7.7 + c * 3.7 + a * 4.1 + 2.2);
+  return clamp(0.5 + f * 0.24);
 }

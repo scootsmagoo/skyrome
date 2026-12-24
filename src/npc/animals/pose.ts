@@ -34,8 +34,8 @@ export interface Traits {
   glide: number;
   /** Resting turn of neck1, neck2, head (radians, nose down positive), and the same with the head down to feed. */
   carry: [number, number, number];
-  /** Where the mouth feeds, in front on the ground (y, z). */
-  feed: [number, number];
+  /** Where the mouth feeds, in front on the ground (y, z), the turn of the face there, and how far the chest bows to it (radians). */
+  feed: [number, number, number, number];
   /** Radians of swing at the tail's root while bored; how often it swishes (s). */
   tail: number;
   swish: number;
@@ -49,6 +49,8 @@ export interface Traits {
   toe: number;
   /** The tail is carried up and wags. */
   wag?: number;
+  /** Lying down: how far the body sinks and leans, the turns of the four joints of a fore and a hind leg and their splay, the neck's. */
+  lie: { drop: number; lean: number; fore: [number, number, number, number]; hind: [number, number, number, number]; splay: [number, number]; neck: [number, number, number]; tail: [number, number]; curl: number; asleep?: boolean };
 }
 
 /** The first two matrices are the coat's (coat.ts). */
@@ -103,6 +105,8 @@ export class AnimalPose {
   speed = 0;
   /** 0–1: head down, feeding from the ground. */
   feeding = false;
+  /** Lies on its belly with its legs folded (from the start: nobody sees it get up). */
+  lying = false;
   private feedW = 0;
   /** What the mouth reaches for (world), or null. */
   private goal: [number, number, number] | null = null;
@@ -251,6 +255,7 @@ export class AnimalPose {
     };
     this.time += dt;
     const tr = this.traits;
+    const lie = this.lying ? tr.lie : null;
 
     // ---- how fast it goes: from where it is, not from what it is told
     const moved = this.last ? Math.hypot(m[12] - this.last[0], m[14] - this.last[1]) : Infinity;
@@ -264,7 +269,7 @@ export class AnimalPose {
       this.speed = 0;
     } else if (dt > 0) this.speed += (moved / Math.max(real, dt) - this.speed) * Math.min(1, dt * 9);
     const v = this.speed / scale;
-    const walking = v > 0.12;
+    const walking = v > 0.12 && !lie;
     if (walking) {
       let g = tr.gaits[0];
       for (const q of tr.gaits) if (v >= (q === this.gait ? q.from * 0.85 : q.from)) g = q;
@@ -337,7 +342,7 @@ export class AnimalPose {
     });
 
     // ---- idle: one hind leg eased on to its toe
-    if (tr.slack && !walking && !this.goal) {
+    if (tr.slack && !walking && !this.goal && !lie) {
       this.slackIn -= dt;
       if (this.slackIn < 0) {
         this.slackLeg = this.slackLeg >= 0 ? -1 : this.rnd() < 0.5 ? 0 : 1;
@@ -395,17 +400,22 @@ export class AnimalPose {
       this.feedW = clamp(this.feedW + (this.feeding && !walking ? dt : -dt) / 1.6);
       this.goalW = clamp(this.goalW + (this.goal ? dt : -dt) / 1.5);
     }
+    if (lie) {
+      set('root', 0, 0, lie.lean);
+      set('pelvis', 0, -lie.curl, lie.lean * 0.6);
+      set('chest', 0, lie.curl, -lie.lean * 0.5);
+    }
     const nod = tr.nod * go * s2x;
-    const [n1, n2, h0] = tr.carry;
-    const idle = 1 - Math.max(this.feedW, this.goalW);
+    const [n1, n2, h0] = lie ? lie.neck : tr.carry;
+    const idle = lie?.asleep ? 0 : 1 - Math.max(this.feedW, this.goalW);
     const yaw = this.look[0] * idle;
     let a1 = n1 + nod + this.look[1] * 0.5 + breath * 0.006, a2 = n2 + nod * 0.4, a3 = h0 - nod * 0.7 + this.look[1] * 0.5;
-    let turn = yaw * 0.5;
+    let turn = yaw * 0.5 + (lie?.curl ?? 0) * 0.8;
     if (this.feedW > 0) {
       const f = ease(this.feedW);
       const crop = Math.sin(this.time * 1.1) * 0.02;
-      const q = this.neckTo(tr.feed[0] + crop, tr.feed[1] + Math.sin(this.time * 0.37) * 0.05, 1.05);
-      set('chest', 0.07 * f);
+      const q = this.neckTo(tr.feed[0] + crop, tr.feed[1] * (1 + Math.sin(this.time * 0.37) * 0.04), tr.feed[2]);
+      set('chest', tr.feed[3] * f);
       a1 = lerp(a1, q[0], f);
       a2 = lerp(a2, q[1], f);
       a3 = lerp(a3, q[2], f);
@@ -417,7 +427,7 @@ export class AnimalPose {
       const [gx, gy, gz] = this.goalLocal;
       const N = this.rig.bones[this.ix.neck1].at;
       const side = Math.atan2(gx, gz - N[2]);
-      const q = this.neckTo(gy, N[2] + Math.hypot(gx, gz - N[2]), 0.55);
+      const q = this.neckTo(gy, N[2] + Math.hypot(gx, gz - N[2]), gy < N[1] * 0.5 ? 0.4 : -0.2);
       a1 = lerp(a1, q[0], f);
       a2 = lerp(a2, q[1], f);
       a3 = lerp(a3, q[2], f);
@@ -426,7 +436,8 @@ export class AnimalPose {
     set('neck1', a1, turn, 0);
     set('neck2', a2, turn * 0.6, 0);
     set('head', a3, turn * 0.4 + yaw * 0.2, yaw * 0.12);
-    set('dewlap', Math.sin(this.time * 2.1 + 1) * 0.02 - nod * 0.8, 0, (0.09 * go * c1) + Math.sin(this.time * 1.3) * 0.02);
+    // The dewlap hangs on between the neck and the brisket, whatever the neck does.
+    set('dewlap', Math.sin(this.time * 2.1 + 1) * 0.02 - nod * 0.8 - (a1 - n1) * 0.55, 0, (0.09 * go * c1) + Math.sin(this.time * 1.3) * 0.02);
 
     // Jaw: the sideways grind of the cud, in spells; or a mouthful.
     this.chewT = Math.max(0, this.chewT - dt);
@@ -441,7 +452,8 @@ export class AnimalPose {
     // Lids, ears, tail.
     this.blink -= dt;
     if (this.blink < -0.28) this.blink = 2 + this.rnd() * 5;
-    set('lid', this.blink < 0 ? 1.25 * Math.sin((-this.blink / 0.28) * Math.PI) : 0.12 + 0.1 * this.feedW);
+    if (lie?.asleep) set('lid', 1.2);
+    else set('lid', this.blink < 0 ? 1.25 * Math.sin((-this.blink / 0.28) * Math.PI) : 0.12 + 0.1 * this.feedW);
     for (const k of [0, 1]) {
       this.ear[k] -= dt;
       this.earT[k] += dt;
@@ -462,12 +474,28 @@ export class AnimalPose {
     }
     const sw = this.swishT < 2.4 ? Math.sin((this.swishT / 2.4) * Math.PI) : 0;
     ['tail1', 'tail2', 'tail3', 'tail4'].forEach((b, i) => {
-      const q = this.time * (tr.wag ? 13 : 1.1) - i * 0.7;
-      const slow = Math.sin(q) * (tr.wag ?? 0.03) + s1 * go * 0.07;
+      const wag = lie ? 0 : (tr.wag ?? 0);
+      const q = this.time * (wag ? 13 : 1.1) - i * 0.7;
+      const slow = Math.sin(q) * (wag || 0.03) + s1 * go * 0.07;
       set(b, sw * 0.06 * Math.sin(this.swishT * 2.6 - i) - (i === 0 ? v * 0.04 : 0), 0, slow + sw * tr.tail * (0.5 + i * 0.28) * Math.sin(this.swishT * 5.2 - i * 0.75));
     });
 
     // ---- as low as the longest leg asks, then the legs
+    if (lie) {
+      // The tail on the ground, the legs folded by the table.
+      set('tail1', lie.tail[0], 0, lie.lean);
+      for (const b of ['tail2', 'tail3']) set(b, lie.tail[1] / 2);
+      this.body(-lie.drop, 0);
+      for (const l of this.legs) {
+        const [a, b, c, d] = l.fore ? lie.fore : lie.hind;
+        this.turn(l.bones[0], a, 0, l.side * lie.splay[l.fore ? 0 : 1] - (l.fore ? 0.5 : 1.6) * lie.lean, 0, 0, true);
+        this.turn(l.bones[1], b, 0, 0);
+        this.turn(l.bones[2], c, 0, 0);
+        this.turn(l.bones[3], d, 0, 0);
+      }
+      this.write(breath);
+      return;
+    }
     let y = this.lift + (g.lift * 0.12 * s2x - 0.004) * go;
     let z = 0;
     if (this.goalW > 0) z = ease(this.goalW) * clamp((this.goalLocal[2] - this.rig.mouth[2]) * 0.35, 0, 0.12);
@@ -484,7 +512,7 @@ export class AnimalPose {
     this.write(breath);
   }
 
-  /** Neck and head turns that bring the mouth to (y, z) with the face at `face` radians below its rest. */
+  /** Neck and head turns that bring the mouth to (y, z) with the face turned `face` radians from its rest (down positive). */
   private neckTo(y: number, z: number, face: number): [number, number, number] {
     const b = this.rig.bones;
     const A = b[this.ix.neck1].at, B = b[this.ix.neck2].at, C = b[this.ix.head].at, M = this.rig.mouth;
@@ -497,7 +525,7 @@ export class AnimalPose {
       };
       turn(B[1] - A[1], B[2] - A[2], a1);
       turn(C[1] - B[1], C[2] - B[2], a1 + a2);
-      turn(M[1] - C[1], M[2] - C[2], face * (y < A[1] * 0.5 ? 1 : -0.35));
+      turn(M[1] - C[1], M[2] - C[2], face);
       return [yy - y, zz - z];
     };
     for (let i = 0; i < 14; i++) {
@@ -513,7 +541,7 @@ export class AnimalPose {
       p = clamp(p - (m22 * g1 - m12 * g2) / det, -0.7, 1.35);
       q = clamp(q - (m11 * g2 - m12 * g1) / det, -0.8, 0.9);
     }
-    return [p, q, face * (y < A[1] * 0.5 ? 1 : -0.35) - p - q];
+    return [p, q, face - p - q];
   }
 
   /** Everything but the legs, with the body moved by (y, z). */

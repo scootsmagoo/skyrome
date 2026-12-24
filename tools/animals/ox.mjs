@@ -47,8 +47,8 @@ export const shapes = [
       { p: [0, 1.06, 0.79], r: [0.1, 0.16, 0.24] },
       { p: [0, 1.05, 0.66], r: [0.185, 0.3, 0.39] },
       { p: [0, 1.04, 0.45], r: [0.235, 0.355, 0.43] },
-      { p: [0, 1.01, 0.18], r: [0.295, 0.33, 0.42] },
-      { p: [0, 1.0, -0.12], r: [0.325, 0.325, 0.42] },
+      { p: [0, 1.01, 0.18], r: [0.295, 0.345, 0.41] },
+      { p: [0, 1.0, -0.12], r: [0.325, 0.345, 0.405] },
       { p: [0, 1.04, -0.38], r: [0.285, 0.31, 0.36] },
       { p: [0, 1.1, -0.6], r: [0.23, 0.26, 0.3] },
       { p: [0, 1.14, -0.8], r: [0.12, 0.17, 0.2] },
@@ -56,7 +56,7 @@ export const shapes = [
     bones: ['chest', 'chest', 'chest', 'root', 'root', 'pelvis', 'pelvis'], mix: 0.5,
   }),
   // Withers and crest of the neck: the hump the yoke lies in front of.
-  ball({ at: [0, 1.31, 0.44], r: [0.1, 0.16, 0.3], bone: 'chest', k: 0.12, hair: [0, 0, -1] }),
+  ball({ at: [0, 1.31, 0.4], r: [0.1, 0.135, 0.34], bone: 'chest', k: 0.14, hair: [0, 0, -1] }),
   // Hook bones, loin, pin bones, the hollow of the flank and the one in front of the tail.
   ball({ at: [0.17, 1.265, -0.42], r: [0.09, 0.06, 0.11], bone: 'pelvis', k: 0.13, hair: [0, 0, -1] }),
   ball({ at: [0.08, 1.2, -0.79], r: [0.05, 0.06, 0.05], bone: 'pelvis', k: 0.1, hair: [0, -0.5, -1] }),
@@ -65,7 +65,7 @@ export const shapes = [
   // Shoulder blade, point of the shoulder, brisket.
   tube({ name: 'blade', k: 0.13, st: [{ p: [0.13, 1.3, 0.42], r: [0.07, 0.09, 0.1] }, { p: [0.19, 1.12, 0.5], r: [0.075, 0.12, 0.12] }, { p: [0.2, 0.97, 0.57], r: [0.075, 0.09, 0.11] }], bones: ['chest', 'fUp#'], up: F, flow: 1 }),
   ball({ at: [0.2, 0.93, 0.4], r: [0.08, 0.15, 0.13], rot: [0.4, 0, 0], bones: { 'fUp#': 0.7, chest: 0.3 }, k: 0.12, hair: [0, -1, -0.3] }),
-  tube({ name: 'brisket', k: 0.09, st: [{ p: [0, 0.78, 0.72], r: [0.09, 0.09, 0.1] }, { p: [0, 0.66, 0.6], r: [0.11, 0.09, 0.08] }, { p: [0, 0.62, 0.42], r: [0.1, 0.06, 0.05] }], bones: ['chest'], flow: 1 }),
+  tube({ name: 'brisket', k: 0.09, st: [{ p: [0, 0.78, 0.72], r: [0.09, 0.09, 0.1] }, { p: [0, 0.685, 0.6], r: [0.11, 0.09, 0.08] }, { p: [0, 0.65, 0.42], r: [0.1, 0.06, 0.05] }], bones: ['chest'], flow: 1 }),
   // Neck: thick, carried a little above the back; its lower edge runs into the dewlap.
   tube({
     name: 'neck', k: 0.09, flow: -1, soft: 0.025,
@@ -87,8 +87,8 @@ export const shapes = [
       { p: H(0.07, -0.03), r: [0.112, 0.09, 0.095] },
       { p: H(0.16, -0.025), r: [0.113, 0.082, 0.1] },
       { p: H(0.27, -0.025), r: [0.088, 0.075, 0.075] },
-      { p: H(0.37, -0.025), r: [0.075, 0.068, 0.055] },
-      { p: H(0.46, -0.028), r: [0.086, 0.064, 0.05] },
+      { p: H(0.37, -0.025), r: [0.078, 0.07, 0.062] },
+      { p: H(0.46, -0.028), r: [0.09, 0.066, 0.056] },
       { p: H(0.52, -0.034), r: [0.07, 0.052, 0.042] },
     ],
     bones: ['head'],
@@ -100,13 +100,13 @@ export const shapes = [
   ball({ at: H(-0.012, 0.03, 0), r: [0.095, 0.04, 0.05], rot: hr, bone: 'head', k: 0.05, hair: HD }),
   // Lower jaw: deep at the angle, thin at the chin.
   tube({
-    name: 'jaw', k: 0.012, flow: -1, up: HU,
+    name: 'jaw', k: 0.03, flow: -1, up: HU,
     st: [
       { p: H(0.09, -0.125), r: [0.072, 0.055, 0.06] },
       { p: H(0.2, -0.125), r: [0.075, 0.055, 0.052] },
-      { p: H(0.32, -0.098), r: [0.058, 0.045, 0.036] },
-      { p: H(0.42, -0.086), r: [0.056, 0.036, 0.032] },
-      { p: H(0.488, -0.082), r: [0.05, 0.026, 0.027] },
+      { p: H(0.32, -0.1), r: [0.062, 0.045, 0.044] },
+      { p: H(0.42, -0.092), r: [0.062, 0.036, 0.038] },
+      { p: H(0.488, -0.088), r: [0.055, 0.03, 0.03] },
     ],
     bones: ['jaw'],
   }),
@@ -114,7 +114,7 @@ export const shapes = [
   ball({ at: V.add(EYE, [0.012, 0, 0]), r: [0.032, 0.021, 0.031], rot: hr, cut: true, k: 0.012 }),
   ball({ at: H(0.512, 0.006, 0.055), r: [0.015, 0.014, 0.024], rot: [hr[0] + 0.5, 0.55, 0], cut: true, k: 0.01 }),
   ball({ at: H(0.3, 0.005, 0.125), r: [0.03, 0.035, 0.08], rot: hr, cut: true, k: 0.06 }),
-  tube({ name: 'mouth', cut: true, k: 0.007, up: HU, sub: 3, st: [{ p: H(0.36, -0.066, 0.085), r: [0.02, 0.003, 0.003] }, { p: H(0.44, -0.07, 0.085), r: [0.026, 0.0045, 0.0045] }, { p: H(0.52, -0.069, 0.055), r: [0.026, 0.0045, 0.0045] }, { p: H(0.545, -0.069, 0), r: [0.02, 0.0045, 0.0045] }] }),
+  tube({ name: 'mouth', cut: true, k: 0.01, up: HU, sub: 3, st: [{ p: H(0.38, -0.07, 0.09), r: [0.012, 0.006, 0.006] }, { p: H(0.46, -0.072, 0.096), r: [0.019, 0.009, 0.009] }, { p: H(0.52, -0.071, 0.074), r: [0.018, 0.008, 0.008] }, { p: H(0.558, -0.071, 0), r: [0.018, 0.008, 0.008] }] }),
   // Lids round the eye.
   ball({ at: V.add(EYE, V.add(V.mul(HU, 0.021), [-0.004, 0, 0])), r: [0.026, 0.008, 0.034], rot: hr, bone: 'head', k: 0.012, hair: V.mul(HD, -1) }),
   ball({ at: V.add(EYE, V.add(V.mul(HU, -0.022), [-0.008, 0, 0])), r: [0.026, 0.008, 0.032], rot: hr, bone: 'head', k: 0.012, hair: V.mul(HD, -1) }),
@@ -209,9 +209,10 @@ export function paint(p, n) {
   let dark = 0, light = 0, bare = 0, rough = 0.78, hair = 1, pal = -1, tuft = 0;
   if (onHead) {
     // Black pad of the nose inside a white ring; dark round the eyes and on the brow.
-    const nose = smooth(0.48, 0.495, s + Math.max(0, u - 0.01) * 0.7 - Math.abs(x) * 0.12) * smooth(-0.066, -0.05, u);
+    const nose = smooth(0.485, 0.5, s + Math.max(0, u - 0.01) * 0.7 - Math.max(0, Math.abs(x) - 0.045) * 0.9) * smooth(-0.066, -0.05, u);
     light = Math.max(light, smooth(0.36, 0.44, s) * 0.9);
     dark = Math.max(dark, (1 - smooth(0.02, 0.06, V.len(V.sub([Math.abs(x), y, z], EYE)))) * 0.95, smooth(0.36, 0.2, s) * smooth(-0.02, 0.05, u) * 0.4, smooth(0.14, 0.22, Math.abs(x)) * 0.3);
+    dark = Math.max(dark, (1 - smooth(0.004, 0.013, Math.abs(u + 0.071))) * smooth(0.37, 0.42, s));
     if (nose > 0.5) ((pal = 3), (bare = 1), (rough = 0.3), (hair = 0));
   }
   // Smoky neck, shoulder and dewlap; the lower legs and the tuft of the tail dark; a pale line under the belly.
@@ -233,7 +234,7 @@ export function extras(kit) {
       { p: h(0.0, 0.0, 0.055), r: 0.036 }, { p: h(-0.01, 0.005, 0.11), r: 0.034 }, { p: h(-0.02, 0.02, 0.19), r: 0.031 },
       { p: h(-0.06, 0.05, 0.27), r: 0.026 }, { p: h(-0.13, 0.08, 0.315), r: 0.019 }, { p: h(-0.2, 0.1, 0.325), r: 0.011 }, { p: h(-0.255, 0.105, 0.315), r: 0.003 },
     ] });
-  kit.eye({ at: V.add(EYE, [-0.006, 0, 0]), r: 0.0265, axis: HD, up: HU });
+  kit.eye({ at: V.add(EYE, [-0.006, 0, 0]), r: 0.0265, axis: HD, up: HU, out: V.norm(V.add([1, 0, 0], V.mul(HD, 0.2))) });
 }
 export const eye = EYE;
 export const hair = { axes: { body: [0, 0, 1], leg: [0, 1, 0], neck: V.norm([0, 0.42, 0.9]), head: HD } };

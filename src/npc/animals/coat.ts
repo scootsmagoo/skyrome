@@ -49,7 +49,7 @@ export const COATS: Record<string, Coat[]> = {
 const PALETTE: [number, number][] = [
   [0xcdbf9f, 0x1d1815], // horn
   [0x3b332d, 0x1c1714], // hoof
-  [0x2c170b, 0x050403], // eye
+  [0x24130a, 0x040303], // eye
   [0x2b2626, 0x161313], // bare nose
   [0x5e3a22, 0x2c1a10], // leather
   [0x6b4a2e, 0x3b2616], // wood
