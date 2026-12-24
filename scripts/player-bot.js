@@ -406,6 +406,12 @@
     if (!pc.drawn && now() - swingT > 900) return (swingT = now()), tap('KeyR');
     if (d < 2.5 && now() - swingT > 430) (swingT = now()), tap('KeyF');
     if (pc.entangled?.(core.now)) tap('KeyE');
+    // Half a minute and still at it: say how it stands.
+    if (at() - (fight.told ?? fight.t) > 30) {
+      fight.told = at();
+      unclear('long fight', '');
+      log('still fighting', list.map((c) => `${c.id} ${flat(c.position).toFixed(1)} m hp ${hp(c)} ${c.action?.kind ?? c.state ?? ''}`).join('; '), `me hp ${hp(pc)} st ${Math.round(pc.vitals.stamina?.current ?? -1)} drawn ${pc.drawn} keys ${[...keys]} fingers ${[...fingers.keys()]}`);
+    }
   }
   function fightOver() {
     const pc = game.combat.playerC;
@@ -603,9 +609,8 @@
     L.chapters[e.questId] = { at: at(), words: L.words };
   });
   ev.on('combat:rescued', () => {
-    L.deaths.push({ t: at(), step: L.step, pos: pos() });
-    log('DEATH', L.step);
-    L.shots.push('death');
+    if (!L.dead) L.deaths.push({ t: at(), step: L.step, pos: pos() });
+    log('rescued', L.step);
   });
   ev.on('ui:subtitle', (e) => (log('sub', e.speaker ?? '', e.text), (L.heard = (L.heard ?? 0) + String(e.text).split(/\s+/).length)));
   ev.on('rpg:notify', (e) => log('note', e.text));
@@ -629,7 +634,21 @@
       const pc = game.combat?.playerC;
       // (the controls go away in a fade or a menu, and the thumbs come off them)
       if (O.touch && fingers.size && !document.documentElement.classList.contains('touch-on')) fingers.clear(), keys.clear();
-      if (pc && !pc.active) return;
+      if (pc && !pc.active) {
+        // Dead: the game offers the last save, and a player takes it.
+        if (!pc.vitals.dead) return;
+        if (!L.dead) {
+          L.dead = true;
+          L.deaths.push({ t: at(), step: L.step, pos: pos() });
+          log('DEATH', L.step, fight ? [...fight.foes].join(',') : '');
+          L.shots.push('death');
+          fight = null;
+        }
+        const load = [...document.querySelectorAll('button')].find((b) => /Load$/.test(b.textContent.trim()) && b.getClientRects().length);
+        if (load && now() - (L.menuT ?? 0) > 2000) (L.menuT = now()), log('load', 'the last save'), press(load, 'Load');
+        return;
+      }
+      L.dead = false;
       if (game.dialogue?.active) {
         if (fight) fightOver();
         still();
