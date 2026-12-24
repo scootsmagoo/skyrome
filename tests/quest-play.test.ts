@@ -253,6 +253,28 @@ describe('following somebody', () => {
     expect(run(false)).toContain('noticed');
   });
 
+  it('by night as well: at a dozen metres it is no use to walk on when he looks round', () => {
+    const run = (stops: boolean) => {
+      const w = flat();
+      w.game.time.advanceHours((22 - w.game.time.hour + 24) % 24);
+      let wonders = 0;
+      let noticed = false;
+      new Tail(w.game, { npcId: 'man', legs: [{ x: 0, z: 70 }], speed: 2, glance: [4, 6], onWonders: () => wonders++, onNoticed: () => (noticed = true), onLost: () => {}, onArrived: () => {} });
+      let d = 12;
+      w.run(110, () => {
+        const moving = w.man.mover.active;
+        if (moving) d = 12;
+        else if (!stops) d = Math.max(3, d - 2 * 0.05);
+        w.player.position.set(0, 0, w.man.position.z - d);
+        w.player.velocity.set(0, 0, moving || !stops ? 2 : 0);
+      });
+      return { wonders, noticed };
+    };
+    expect(run(true)).toEqual({ wonders: 0, noticed: false });
+    const on = run(false);
+    expect(on.wonders).toBeGreaterThan(0);
+  });
+
   it('he comes back once some of the way he came, then goes on to where he was going', () => {
     const w = flat();
     const calls: string[] = [];

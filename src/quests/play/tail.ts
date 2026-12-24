@@ -101,6 +101,7 @@ export class Tail implements Ticked {
       stealthOf(game).watch({
         npcId: spec.npcId,
         street: true,
+        keen: () => this.wonder > 0 || !!this.back || (this.wait >= 0 && !!spec.legs[this.leg].look),
         scale: () => (spec.scale ?? 1) * (this.back && this.wonder <= 0 ? BACK_SCALE : this.passing() ? (spec.passing ?? 0.08) : 1),
         onSuspicious: () => {
           if (this.wait >= 0) return;
