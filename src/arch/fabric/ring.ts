@@ -30,6 +30,8 @@ export interface FrontWall {
   /** The gate stands open (the way into the court). */
   open?: boolean;
   seed: number;
+  /** Seed of the whole run: walls that meet at a corner of the outline are one wall, of one make. */
+  run: number;
 }
 
 export interface RingOptions {
@@ -452,6 +454,8 @@ export function openStretches(poly: Polygon, edge: number, lots: readonly LotPla
 /** Walls along everything the houses leave open, each from house to house (or round a corner of the outline into the next wall). */
 function closeRing(poly: Polygon, o: RingOptions, lots: LotPlan[], walls: FrontWall[]) {
   let gates = 0;
+  const first = walls.length;
+  const meet = (w: FrontWall, next: FrontWall) => Math.hypot(next.a[0] - w.b[0], next.a[1] - w.b[1]) < 0.8;
   const seed = () => (o.seed ^ Math.imul(walls.length + 31, 0x85ebca6b)) >>> 0;
   for (let e = 0; e < poly.length; e++) {
     const a = poly[e], b = poly[(e + 1) % poly.length];
@@ -464,12 +468,20 @@ function closeRing(poly: Polygon, o: RingOptions, lots: LotPlan[], walls: FrontW
       const e0 = s0 > 0.05 ? 0.1 : hollow(e) ? 0.22 : 0, e1 = s1 < len - 0.05 ? 0.1 : hollow((e + 1) % poly.length) ? 0.22 : 0;
       const at = (s: number): Vec2 => [a[0] + u[0] * s + v[0] * INSET, a[1] + u[1] * s + v[1] * INSET];
       const passage = o.front[e] && Math.abs(s1 - s0 - PASSAGE) < 0.05;
-      const w: FrontWall = { a: at(s0 - e0), b: at(s1 + e1), gate: passage || (o.front[e] && s1 - s0 >= 5.5 && gates < 2), seed: seed() };
+      const w: FrontWall = { a: at(s0 - e0), b: at(s1 + e1), gate: passage || (o.front[e] && s1 - s0 >= 5.5 && gates < 2), seed: seed(), run: 0 };
       if (passage) w.open = o.wealth < 0.6;
       if (w.gate) gates++;
       if (avoidHit(w, o.avoid ?? [])) continue;
+      const before = walls[walls.length - 1];
+      w.run = walls.length > first && meet(before, w) ? before.run : w.seed;
       walls.push(w);
     }
+  }
+  // Round the first corner: the last wall takes up the first one's run.
+  const last = walls.length - 1;
+  if (last > first && meet(walls[last], walls[first])) {
+    const from = walls[last].run, to = walls[first].run;
+    for (let k = first; k < walls.length; k++) if (walls[k].run === from) walls[k].run = to;
   }
 }
 

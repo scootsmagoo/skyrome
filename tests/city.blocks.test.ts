@@ -47,6 +47,17 @@ describe('the blocks along the streets', () => {
     expect(a.inLandmarks).toEqual([]);
   });
 
+  it('makes walls that meet at a corner of one make', () => {
+    let joined = 0;
+    for (const { blk, layout } of blocks)
+      for (const w of layout?.walls ?? []) for (const o of layout!.walls) {
+        if (o === w || Math.hypot(o.a[0] - w.b[0], o.a[1] - w.b[1]) > 0.6) continue;
+        joined++;
+        expect(o.run, blk.id).toBe(w.run);
+      }
+    expect(joined).toBeGreaterThan(300);
+  });
+
   it('leaves a far house wall out only where a neighbour as high covers all of it', () => {
     let hidden = 0;
     const holes: string[] = [];

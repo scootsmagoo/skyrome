@@ -12,7 +12,7 @@ import type { HeightFn } from './types';
  * slope in ≤ 3 m panels, with a timber gate in the middle of the longer stretches.
  */
 export function compoundWall(d: Draw, w: FrontWall, H: HeightFn, wealth: number, detail: boolean) {
-  const rng = new Rng(w.seed);
+  const rng = new Rng(w.run);
   const mat: MaterialId = rng.chance(0.45 - 0.2 * wealth) ? 'brick' : rng.pick(['plaster_cream', 'plaster_ochre', 'plaster_white'] as const);
   const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1];
   const len = Math.hypot(dx, dz);
