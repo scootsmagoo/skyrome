@@ -541,6 +541,8 @@ describe('mq-06-sacculus: The Purse', () => {
       say(w, 'npc-avitus', ...FACE, 'No.');
       expect(w.spawned.map((s) => s.opts.id)).toEqual(KNIVES);
       expect(w.spawned.every((s) => s.archetype === 'grassator' && s.opts.quest === Q)).toBe(true);
+      // One begins, the other lets him.
+      expect(w.spawned.map((s) => s.opts.opener)).toEqual([undefined, 'delayed-power']);
       expect(stageOf(w)).toBe('avitus');
       // While they fight, he waits; and he is not asked twice for the fight.
       expect(opening(w, 'npc-avitus')).toContain('I’ve paid');
@@ -1095,6 +1097,29 @@ function bodies(w: World) {
   };
   return { all, player, walls, run, person };
 }
+
+describe('a save at Avitus’s door', () => {
+  it('is asked for once, when the player comes there', () => {
+    const w = namesWorld();
+    euhodusByArrow(w);
+    hermogenesByDrachm(w);
+    baysByPorter(w);
+    const b = bodies(w);
+    const asked: string[] = [];
+    w.events.on('save:request', (e) => asked.push(e.reason));
+    const door = w.game.locations.get('agrippiana-office')!.position;
+    b.player.position.set(door.x + 60, 0, door.z);
+    b.run(1);
+    expect(asked).toEqual([]);
+    b.player.position.set(door.x + 10, 0, door.z);
+    b.run(1);
+    b.player.position.set(door.x + 60, 0, door.z);
+    b.run(1);
+    b.player.position.set(door.x + 10, 0, door.z);
+    b.run(1);
+    expect(asked).toEqual(['fight']);
+  });
+});
 
 describe('the other porter', () => {
   const leg = (w: World) => Number(w.rpg.quests.state(Q)!.vars.otherLeg);

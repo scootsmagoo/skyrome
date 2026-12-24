@@ -30,6 +30,7 @@ import { giveItem, hasItem } from '../../content/questkit';
 import { LAMP_SHOP_TARGET, lampShop, nearLampShop, sceneOver, type ShopScene } from '../../content/lampShop';
 import { CaveRite, RITE_PLACE, currentRite, ritePlace } from '../../content/caveRite';
 import { Sequence, stageTicker } from '../../content/sequence';
+import { saveBefore } from '../play';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 import { holdCast } from '../../world/interiors/named/cast';
 
@@ -203,6 +204,7 @@ function ensurePoll(q: QuestContext) {
         stageNow(q);
         comeHome(q);
         if (q.stage === 'feast') mayDie(g);
+        if (q.stage === 'feast' && !q.flag('mq07-mardonius-fate') && feastHours(hourOf(g))) saveBefore(q, CAVE);
       },
     }),
   );
@@ -290,7 +292,7 @@ function feastArrive(q: QuestContext) {
     KNIVES.forEach((id, i) => {
       const s = spotOf(g, CAVE, `stair-${i + 1}`);
       if (!s) return;
-      spawnEnemyAt(g, 'grassator', s.position, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'mardonius-knife'], aggro: 25 });
+      spawnEnemyAt(g, 'grassator', s.position, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'mardonius-knife'], aggro: 25, opener: i ? 'delayed-power' : undefined });
     });
     q.vars.knivesSpawned = true;
     say(g, 'Cassius Ursus', 'There’s two on my stair with knives. They haven’t been asked either.', 5);

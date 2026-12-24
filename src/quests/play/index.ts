@@ -2,6 +2,7 @@
 export { Chase, type ChaseSpec } from './chase';
 export { carry, type CarrySpec } from './carry';
 export { conspicuous, CONSPICUOUS, givesAway, plain } from './dress';
+export { saveBefore } from './save';
 export { clearBetween, stealthOf, type WatcherSpec } from './stealth';
 export { Tail, type TailLeg, type TailSpec } from './tail';
 export { placeThing, remarks, removeThing, thingPlaced, type ThingSpec } from './things';

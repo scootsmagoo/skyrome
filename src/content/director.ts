@@ -60,6 +60,8 @@ export interface SpawnOptions {
   aggro?: number;
   /** Call-for-help group (allies of a group join each other's fights). */
   group?: string;
+  /** A scripted first exchange: 'chain', or 'delayed-power' (he hangs back 3 s, then winds up where it can be seen). */
+  opener?: 'chain' | 'delayed-power';
   /**
    * The stat block the content wants (src/content/profiles.ts: the mq-01 tutorial pair, Mus, the
    * named gladiators); combat may use it instead of the archetype's default tier.

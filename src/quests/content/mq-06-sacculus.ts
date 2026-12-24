@@ -33,7 +33,7 @@ import { LAMP_SHOP_TARGET, lampShop, sceneOver } from '../../content/lampShop';
 import { giveItem, hasItem } from '../../content/questkit';
 import { currentPorterDay, FALLEN, PILE, PorterDay, PUT_DOWN, SACK_ITEM } from '../../content/porterDay';
 import { Sequence, stageTicker } from '../../content/sequence';
-import { body, placeThing, removeThing, roomRound, stealthOf, walkable } from '../play';
+import { body, placeThing, removeThing, roomRound, saveBefore, stealthOf, walkable } from '../play';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 
 export const QUEST_ID = 'mq-06-sacculus';
@@ -254,6 +254,7 @@ function ensurePoll(q: QuestContext) {
         countHeads(q);
         otherOne(q);
         orderBook(q);
+        if (q.stage === 'avitus' && !q.flag('mq06-avitus-fate')) saveBefore(q, OFFICE);
       },
     }),
   );
@@ -304,7 +305,7 @@ function warn(q: QuestContext) {
   if (q.flag('mq05-told-mardonius') === true) later(q, 6.2, () => say(q.game, who, 'And there was a man from the Caelian here yesterday, a very nice man, he made me laugh. He wanted to know what you look like.', 5));
 }
 
-/** The two knife-men come out of the back room, either side of the counting-room. */
+/** The two knife-men come out of the back room, either side of the counting-room; the second lets the first begin. */
 function spawnKnives(q: QuestContext) {
   const g = q.game;
   if (q.vars.knivesSpawned || q.flag('mq06-knives-dead')) return;
@@ -317,7 +318,7 @@ function spawnKnives(q: QuestContext) {
     const side = i === 0 ? 1 : -1;
     const free = room?.[i] ?? room?.[0];
     const at = free ? { x: free.x, y: p.y, z: free.z } : { x: p.x + Math.cos(h) * side * 2.2 - Math.sin(h) * 1.5, y: p.y, z: p.z - Math.sin(h) * side * 2.2 - Math.cos(h) * 1.5 };
-    spawnEnemyAt(g, KNIFE_KIND, at, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'avitus-knife'], aggro: 30 });
+    spawnEnemyAt(g, KNIFE_KIND, at, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'avitus-knife'], aggro: 30, opener: i ? 'delayed-power' : undefined });
   });
   q.vars.knivesSpawned = true;
 }
