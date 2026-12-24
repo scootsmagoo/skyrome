@@ -1252,7 +1252,7 @@ export const COVER_MAX_GRADE = 0.4;
 /** The verge: from the last worn cell the mark falls by VERGE_FALL per metre, over VERGE m (so grass thins out into earth, never stops at a line). */
 export const VERGE = 7, VERGE_FALL = 0.045;
 /** Beside a garden wall and out in the country few feet leave the road: the grass comes in this many times as fast, unevenly. */
-export const GREEN_FALL = 2.6;
+export const GREEN_FALL = 3;
 
 /**
  * THE rule of what the ground is, everywhere in and round the town (docs/modules/city.md "Who owns the ground"):
@@ -1272,25 +1272,28 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   const c2 = 2 * g.cell;
   const n = g.cls.length;
   const mark = new Float32Array(n);
-  for (let iz = 1; iz < g.nz - 1; iz++) {
-    for (let i = iz * g.nx + 1; i < (iz + 1) * g.nx - 1; i++) {
+  for (let iz = 2; iz < g.nz - 2; iz++) {
+    for (let i = iz * g.nx + 2; i < (iz + 1) * g.nx - 2; i++) {
       const cls = g.cls[i];
       if (cls === K.MARGIN || cls === K.PLAZA) mark[i] = 0.94;
       else if (COVER.has(cls) || cls === K.ROAD) {
         const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
         const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
         if (block && block.kind !== 'built') continue;
-        mark[i] = gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
+        // Behind the houses: trodden where people go, weeds where they do not.
+        const back = block && ![1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx].some((k) => g.cls[i + k] !== K.FREE);
+        mark[i] = back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
       }
     }
   }
   // The verge, outwards: two sweeps of a chamfer.
   const nx = g.nx;
+  const green = (i: number) => g.cls[i] === K.GARDEN || g.cls[i] === K.OUTSIDE;
   const pull = (i: number, a: number, b: number, c: number, d: number) => {
-    const green = g.cls[i] === K.GARDEN || g.cls[i] === K.OUTSIDE;
     // (the first step off the road is trodden like any other)
-    const d1 = VERGE_FALL * g.cell * (green && Math.max(mark[a], mark[b], mark[c], mark[d]) < 0.87 ? GREEN_FALL * (0.55 + 0.9 * fbm2((i % nx) * 0.21, Math.floor(i / nx) * 0.21, 44)) : 1), d2 = d1 * Math.SQRT2;
-    const v = Math.max(mark[a] - d1, mark[b] - d1, mark[c] - d2, mark[d] - d2);
+    const fast = green(i) ? GREEN_FALL * (0.55 + 0.9 * fbm2((i % nx) * 0.21, Math.floor(i / nx) * 0.21, 44)) : 1, d1 = VERGE_FALL * g.cell;
+    const at = (n: number, step: number) => mark[n] - d1 * step * (green(n) ? fast : 1);
+    const v = Math.max(at(a, 1), at(b, 1), at(c, Math.SQRT2), at(d, Math.SQRT2));
     if (v > mark[i]) mark[i] = v;
   };
   for (let iz = 1; iz < g.nz - 1; iz++) for (let i = iz * nx + 1; i < (iz + 1) * nx - 1; i++) pull(i, i - 1, i - nx, i - nx - 1, i - nx + 1);

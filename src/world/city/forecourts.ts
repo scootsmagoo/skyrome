@@ -83,7 +83,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     }
     if (wide.size * A >= YARD_AREA) for (const i of wide.size > cells.length * 0.55 ? cells : wide) yard[i] = 1;
   }
-  for (const cells of components(g, (i) => (far[i] < Infinity || (ground(i) && !!plan.kept?.has(i))) && !yard[i]).comps) {
+  for (const cells of components(g, (i) => (far[i] < Infinity || (ground(i) && kept(i))) && !yard[i]).comps) {
     if (cells.length * A < MIN) continue;
     let x = 0, z = 0, k = 0, margin = 0, way = 0;
     for (const i of cells) {
@@ -92,7 +92,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
       if (g.cls[i] === K.MARGIN) margin++;
       if (N4.some((s) => WAY.has(g.cls[i + s]))) way++;
     }
-    if (!way) continue;
+    if (!way && margin < cells.length * 0.5) continue;
     x /= cells.length; z /= cells.length;
     // Out where the houses thin out nobody paid for stone: gravel. A square in town: the road's own basalt; the rest runs on from the sidewalk.
     const thin = densityAt(plan, x, z) < 0.45;
