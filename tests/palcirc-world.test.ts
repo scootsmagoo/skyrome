@@ -22,6 +22,7 @@ import { buildHeightmap, type Heightmap } from '../src/world/terrain/heightmap';
 import { landmarkPads } from '../src/world/rome/buildRome';
 import type { LandmarkBuild, LandmarkBuilder, LandmarkContext, LandmarkData, Spot } from '../src/world/landmarks/types';
 import { builders as circusBuilders } from '../src/world/landmarks/builders/palcirc-circus';
+import { FUNUS_BIER, FUNUS_PLACES, FUNUS_PLAYER, FUNUS_STONE, gatePoint } from '../src/content/funus';
 import { builders as capenaBuilders } from '../src/world/landmarks/builders/palcirc-capena';
 import { builders as palaceBuilders, AUG } from '../src/world/landmarks/builders/palcirc-palace';
 import { builders as germalusBuilders } from '../src/world/landmarks/builders/palcirc-germalus';
@@ -318,6 +319,29 @@ describe('walking the palcirc landmarks on the real terrain', () => {
     const l = local('porta-capena', s.position);
     const r = walkLocal('porta-capena', [l.x, l.y + 0.2, l.z], [[-0.8, 0], [-0.8, 9]], 12);
     expect(r.end.z).toBeGreaterThan(8);
+  });
+
+  it('Festus’ funeral: everybody, the bier and the stone stand on clear ground, and there is room to pass on the left', () => {
+    const lm = { position: at('porta-capena', 0, 0, 0), rotationY: bearingToRotationY(built.get('porta-capena')!.lm.rotation) };
+    const game = { landmarks: { get: () => lm }, physics: world.physics } as unknown as Game;
+    const bad: string[] = [];
+    const check = (name: string, x: number, z: number) => {
+      const p = gatePoint(game, x, z)!;
+      const l = local('porta-capena', p);
+      if (Math.hypot(l.x - x, l.z - z) > 0.01) bad.push(`${name}: not where it was put`);
+      const hits = [0.6, 1.5].reduce((n, h) => n + world.physics.overlapSphere({ x: p.x, y: p.y + h, z: p.z }, 0.28).length, 0);
+      const ground = world.physics.groundHeight(p.x, p.z, p.y + 0.6, 5);
+      if (hits || ground === null || Math.abs(ground - p.y) > 0.1) bad.push(`${name} hits=${hits} y=${l.y.toFixed(2)}`);
+    };
+    for (const [part, who] of Object.entries(FUNUS_PLACES)) for (const [id, pl] of Object.entries(who)) check(`${part}/${id}`, pl.x, pl.z);
+    for (const [part, b] of Object.entries(FUNUS_BIER)) check(`${part}/bier`, b.x, b.z);
+    for (const [part, b] of Object.entries(FUNUS_STONE)) check(`${part}/stone`, b.x, b.z);
+    for (const [part, b] of Object.entries(FUNUS_PLAYER)) check(`${part}/player`, b.x, b.z);
+    expect(bad).toEqual([]);
+    // Out through the gate past the oxen, keeping left (the cart is on the right).
+    const start = local('porta-capena', gatePoint(game, -1.0, 4)!);
+    const r = walkLocal('porta-capena', [start.x, start.y + 0.1, start.z], [[-1.2, -2], [-1.6, -8], [-1.6, -15]], 9);
+    expect(r.end.z).toBeLessThan(-14);
   });
 
   it('Lupercal: from the inscription into the cave niche to the shrine', () => {

@@ -4,15 +4,17 @@
  * back room in his dead brother's cloak. Node ids the quest reacts to:
  *
  *   npc-helpis    stay (tell), tryphon (a clue: where Gemellus works)
- *   npc-gemellus  keyEnd (the key is given in g3 / g4)
+ *   npc-gemellus  keyEnd (the key is given in g3)
  *
  * Helpis and Fuscus remember what the player did in the road and afterwards. Flags read: festus-room,
  * festus-coin, festus-family-known; flags set for later chapters: helpis-told (quick / truth / asked),
- * letter-given, jar-given, marii-paid, festus-coin-lie, festus-purse (returned / lied), fuscus-told.
+ * letter-given, jar-given, marii-paid, festus-coin-lie, festus-purse (returned / lied), fuscus-told,
+ * gemellus-confessed, gemellus-home, gemellus-revealed, gemellus-saw-forger.
  */
 import { completed, objectiveDone, questVar, rotate, stage } from '../../content/talk';
 import { defineDialogue, type DialogueChoice, type DialogueContext } from '../types';
 import { GEMELLUS_AURUM, gemellusAurumStart } from './aurum';
+import { FUSCUS_FUNUS, GEMELLUS_FUNUS, HELPIS_FUNUS, fuscusFunusStart, gemellusFunusStart, helpisFunusStart } from './funus';
 
 const MQ2 = 'mq-02-tabella';
 const MQ3 = 'mq-03-lemuria';
@@ -55,6 +57,8 @@ const helpis = defineDialogue({
   npcs: ['npc-helpis'],
   priority: 90,
   start: (c) => {
+    const f = helpisFunusStart(c);
+    if (f) return f;
     const s = stage(c, MQ3);
     if (s === 'start' || s === 'family') return c.flag('helpis-told') ? 'h4' : 'h0';
     if (s === 'rite') return questVar(c, MQ3, 'riteStarted') ? 'hush' : 'wait';
@@ -184,12 +188,13 @@ const helpis = defineDialogue({
       text: (c) =>
         rotate(c, 'helpisAfter', [
           'You’re thin. Does nobody feed you?',
-          'Fuscus is doing the stone himself. He won’t have the mason touch it.',
+          'Fuscus says the stone’s straight. I said, from where?',
           'That’s Festus’s stool. No, sit on it. Sit down.',
           'Could you reach me that down? Not that one, the one behind.',
         ]),
       end: true,
     },
+    ...HELPIS_FUNUS,
   },
 });
 
@@ -201,6 +206,8 @@ const fuscus = defineDialogue({
   npcs: ['npc-marius-fuscus'],
   priority: 90,
   start: (c) => {
+    const f = fuscusFunusStart(c);
+    if (f) return f;
     const s = stage(c, MQ3);
     if (s === 'rite') return questVar(c, MQ3, 'riteStarted') ? 'rite' : c.memory.asked ? 'beans' : 'f0';
     if (s === 'clues' || s === 'gemellus' || s === 'warn') return c.memory.went ? 'shop' : 'a0';
@@ -304,7 +311,7 @@ const fuscus = defineDialogue({
         { text: 'I saw.', goto: 'a2' },
       ],
     },
-    a1: { text: 'No. …I banged a pot at him.', end: true },
+    a1: { text: (c) => (c.flag('pot-banged') ? 'No. …You were banging a pot at him.' : 'No. …We banged a pot at him.'), end: true },
     a2: { text: 'I’ll put my shoes on.', end: true },
     shop: {
       text: (c) => rotate(c, 'fuscusShop', ['Don’t lean on that, it’s wet.', 'She says you want feeding.', 'Hold this. No, by the edge.']),
@@ -330,67 +337,158 @@ const fuscus = defineDialogue({
     },
     lamp3: { text: 'It’s the clay. I told the other shop where I get it, and they laughed.', end: true },
     lamp4: { text: 'That’s how you can tell there’s oil in it.', end: true },
+    ...FUSCUS_FUNUS,
   },
 });
 
 // ------------------------------------------------------------------ Gemellus
 
+/** He comes home in the morning (he is at the funeral in mq-04, and in the shop's lines after that). */
+const goingHome = (c: DialogueContext) => {
+  c.setFlag('gemellus-revealed', true);
+  c.setFlag('gemellus-home', true);
+};
+
+/** What he will talk about once you have the key. His mother is the way out. */
+const gemellusHub: DialogueChoice[] = [
+  { text: 'What are you hiding from?', if: (c) => !c.memory.letter, goto: 'g5' },
+  { text: 'Who was the man?', if: (c) => !!c.memory.letter && !c.flag('gemellus-saw-forger'), goto: 'g5b' },
+  { text: 'Did you copy it?', if: (c) => !!c.memory.letter && !c.memory.copied, goto: 'g5c' },
+  { text: 'Did you pick the beans up?', if: (c) => !!questVar(c, MQ3, 'clue-beans') && !c.memory.beans, goto: 'g5d' },
+  { text: 'Your mother’s made your bed up.', goto: 'g6' },
+];
+
+/**
+ * He is a pedant and he is frightened. The scene turns on something the player can catch him in: he
+ * writes the message out without having been shown it, because Festus sent him one as well. It is the
+ * one plain, true thing in the chapter, so nothing in the second half is a joke.
+ */
 const gemellus = defineDialogue({
   id: 'npc-gemellus',
   npcs: ['npc-gemellus'],
   priority: 95,
-  start: (c) => gemellusAurumStart(c) ?? (c.hasItem('quest-clavis-cifrae') || completed(c, MQ3) ? 'later' : 'g0'),
+  start: (c) => {
+    const a = gemellusAurumStart(c) ?? gemellusFunusStart(c);
+    if (a) return a;
+    // (broken off after the key and before the message: he goes on from there)
+    if (stage(c, MQ3) === 'warn' && !c.flag('gemellus-confessed')) return c.memory.wrote ? 'gt1' : 'g3b';
+    return c.hasItem('quest-clavis-cifrae') || completed(c, MQ3) ? 'later' : 'g0';
+  },
   nodes: {
-    g0: {
-      text: '(A young man in a brown courier’s cloak too big for him backs against a shelf of scrolls. He has Festus’ face.) Don’t. If you’re one of the knife-men, do it quietly. If you’re from the camp, I’m not him. I’m the other one.',
+    g0: { text: (c) => (c.flag('pot-banged') ? 'You’re the one with the pot.' : 'You were at the door. When they were doing the pot.'), next: 'g0b' },
+    g0b: {
+      text: 'He never let us touch that pot. We asked every year.',
       choices: [
-        { text: 'Your brother is dead. I was with him when it happened.', goto: 'g1' },
-        { text: 'He wrote to your mother: “four is still the number.”', if: (c) => !!c.flag('letter-given') || c.hasItem('quest-epistula-festi'), goto: 'g3' },
-        { text: 'Festus gave me his tablet before he died. It’s in your cipher. Help me finish what he started.', check: { skill: 'rhetoric', difficulty: 25, pass: 'g3', fail: 'g2' } },
-        { text: 'Give me the key, or I tell the whole Velabrum where you sleep.', check: { skill: 'rhetoric', difficulty: 25, kind: 'intimidate', label: 'Intimidate', pass: 'g4', fail: 'g2' } },
+        { text: 'He thought you were Festus.', goto: 'g0c' },
+        { text: 'You look just like him.', goto: 'g0d' },
+        { text: 'Festus is dead.', goto: 'g0e' },
       ],
     },
-    g1: { text: 'I know. The whole Velabrum knew by noon. (He pulls the brown cloak tighter.) I went to watch the house tonight. I wanted to see her. I didn’t dare come nearer than the end of the street.', next: 'g2' },
-    g2: {
-      text: 'Why should I trust you? Festus trusted people. Look where it got him.',
+    g0c: { text: 'I know. I heard what he shouted.', next: 'g1' },
+    g0d: { text: 'I’m older. It’s an hour. He always said it was less.', next: 'g1' },
+    g0e: { text: 'The water man told Tryphon. By noon, that was. Tryphon told me to sit down, and then he gave me something to copy.', next: 'g1' },
+    g1: {
+      text: 'What is it you want? Only I’ve this page to do by the morning.',
       choices: [
-        { text: 'Because the man who paid for his death is still out there, and tomorrow is the dedication.', goto: 'g3' },
-        { text: 'Because I’m all you’ve got.', goto: 'g3' },
+        { text: 'He wrote to your mother. “Four is still the number.”', if: (c) => !!c.flag('letter-given') || c.hasItem(LETTER), goto: 'g3' },
+        { text: 'He left a message, and nobody can read it.', goto: 'g2' },
+        { text: 'Give me the key to your code, or I’ll tell the street where you sleep.', check: { skill: 'rhetoric', difficulty: 25, kind: 'intimidate', label: 'Intimidate', pass: 'g4', fail: 'g2t' } },
       ],
     },
+    g2: { text: 'No. Well, they wouldn’t. They’ll have started at the wrong end.', next: 'g3' },
+    g2t: { text: 'They know. They bring me soup.', next: 'g3' },
+    g4: { text: 'It isn’t a secret. It’s a game. …You only had to ask.', effects: (c) => c.changeDisposition(-10), next: 'g3' },
     g3: {
-      text: 'Four. Every letter moved four along; X wraps round to D. We did it as boys so Mother couldn’t read our notes. (He takes a child’s wax tablet out of the cloak.) Festus sent me a copy of the dispatch too, in case. Here. I’ve read it. I wish I hadn’t.',
+      text: 'It’s four. You move every letter four along. We did it so our mother couldn’t read our notes.',
       effects: giveKey,
-      next: 'g5',
+      choices: [
+        { text: 'She can’t read.', goto: 'g3a' },
+        { text: 'I haven’t got the message with me. It’s locked in a box.', goto: 'gw' },
+      ],
     },
-    g4: {
-      text: '…Four along. Four. (He throws you a child’s wax tablet.) Take it and go.',
+    g3a: { text: 'What do you mean, she can’t? She used to hold them up to the light. She used to say, very nice.', next: 'g3b' },
+    g3b: { text: '…That’s the key. Mind the X, it goes round to D.', choices: [{ text: 'I haven’t got the message with me. It’s locked in a box.', goto: 'gw' }] },
+    gw: {
+      speaker: 'narrator',
+      text: 'He turns over the page he is copying, writes three lines on the back of it, and gives it to you.',
       effects: (c) => {
-        giveKey(c);
-        c.changeDisposition(-10);
+        c.memory.wrote = true;
       },
-      next: 'g5',
+      next: 'gw2',
     },
+    gw2: {
+      text: '“In the high place.” He doesn’t say which high place. He always left something out.',
+      choices: [
+        { text: 'I never showed it to you.', goto: 'gt' },
+        { text: 'Thank you.', goto: 'gtDoor' },
+      ],
+    },
+    // ---- the turn. Straight from here to the end.
+    gtDoor: { speaker: 'narrator', text: 'You have got as far as the door.', next: 'gt1' },
+    gt: { speaker: 'narrator', text: 'He puts the pen down, and moves it until it is straight.', next: 'gt1' },
+    gt1: { text: 'He sent me the same one. It came two days ago.', choices: [{ text: 'Who did you tell?', goto: 'gt2' }] },
+    gt2: { text: 'Nobody. …It said, come and meet me. At the gate, before it’s light. He didn’t usually ask.', choices: [{ text: 'Did you go?', goto: 'gt3' }] },
+    gt3: {
+      text: 'I got as far as the Circus. There was a man behind me, so I went back.',
+      effects: (c) => c.setFlag('gemellus-confessed', true),
+      choices: [{ text: 'Who was he?', goto: 'gt4' }],
+    },
+    gt4: {
+      text: 'He was a baker. He had his tray.',
+      choices: [
+        { text: 'There were three of them at the gate. They’d have killed you too.', goto: 'gt5' },
+        { text: '(Say nothing.)', goto: 'gt6' },
+      ],
+    },
+    gt5: { text: 'There’d have been two of us.', next: 'gt6' },
+    gt6: { speaker: 'narrator', text: 'Up the street somebody is still banging a pot.', choices: gemellusHub },
+    // ---- the letter in April. He does not answer whether he copied it (chapter 6 does).
     g5: {
-      text: 'Do you want to know why I hid? In April a man brought me a letter to copy, from the palace. It was in Caesar’s style but not in his hand, and it named the wrong man. He paid too much. Then I saw him watching our door. So I ran.',
+      text: 'A man brought me a letter to copy, in April. It was from Caesar, only it wasn’t.',
+      effects: (c) => {
+        c.memory.letter = true;
+      },
+      choices: [{ text: 'How could you tell?', goto: 'g5a' }],
+    },
+    g5a: { text: 'Caesar never says “furthermore”. And it had the wrong name in it. I told him so. I thought he’d want to know.', next: 'g5e' },
+    g5e: { text: 'He paid me double. Then he stood across the road from our door for two days.', choices: gemellusHub },
+    g5b: { text: 'I don’t know. I’d know his ink. There was cedar in it. That’s for books, it keeps the worms off. You don’t put it in a letter.', effects: (c) => c.setFlag('gemellus-saw-forger', true), choices: gemellusHub },
+    g5c: {
+      text: 'It had the wrong name in it. I said.',
+      effects: (c) => {
+        c.memory.copied = true;
+      },
+      choices: gemellusHub,
+    },
+    g5d: {
+      text: 'What beans? I never got past the corner. …Was the door open? I couldn’t see if the door was open.',
+      effects: (c) => {
+        c.memory.beans = true;
+      },
+      choices: gemellusHub,
+    },
+    g6: { text: 'She’ll have done his as well.', next: 'g6b' },
+    g6b: {
+      text: 'What are you going to tell her?',
       choices: [
-        { text: 'Who was the man?', goto: 'g5b', once: true },
-        { text: 'What should I tell your mother?', goto: 'g6' },
+        { text: 'That you’re all right.', goto: 'g7', effects: goingHome },
+        { text: 'That you had the message.', goto: 'g7m', effects: goingHome },
+        { text: 'Nothing.', goto: 'g8', effects: (c) => c.setFlag('gemellus-revealed', false) },
       ],
     },
-    g5b: { text: 'A freedman, by his ring. Ink on his fingers like mine, but expensive ink. I don’t know his name. I’d know his face.', effects: (c) => c.setFlag('gemellus-saw-forger', true), next: 'g5' },
-    g6: {
-      text: 'What will you tell her?',
-      choices: [
-        { text: 'That you’re alive. She deserves that.', goto: 'g7', effects: (c) => c.setFlag('gemellus-revealed', true) },
-        { text: 'Nothing, if you don’t want me to.', goto: 'g8', effects: (c) => c.setFlag('gemellus-revealed', false) },
-      ],
+    g7: { text: 'Tell her I’ll come when it’s light. I’ve this page to finish.', next: 'keyEnd' },
+    g7m: { text: 'No. …No. I’ll come home, and I’ll tell her.', next: 'keyEnd' },
+    g8: { text: 'No. All right.', next: 'keyEnd' },
+    keyEnd: { speaker: 'narrator', text: 'He turns the lamp down. It is one of his father’s. He has stood it on a dish.', end: true },
+    later: {
+      text: (c) =>
+        c.flag('gemellus-home')
+          ? rotate(c, 'gemellusHome', ['I’m only here for the page. I’m sleeping at home.', 'She keeps giving me his dinner as well.', 'Don’t lean on that. …No, it’s all right. This one’s Tryphon’s.'])
+          : rotate(c, 'gemellusLater', ['Is there somebody with you?', 'I’m working.', 'Did you see if she was all right?']),
+      end: true,
     },
-    g7: { text: 'Then I’ll go home. Before she finds me herself.', next: 'keyEnd' },
-    g8: { text: 'Thank you. When it’s over, I’ll go home. When it’s over.', next: 'keyEnd' },
-    keyEnd: { speaker: 'player', text: '(With the key, Festus’ message reads in three lines. Next: warn Gratus at the strongrooms of Castor.)', end: true },
-    later: { text: 'Four is still the number. Go on, before someone sees you with me.', end: true },
     ...GEMELLUS_AURUM,
+    ...GEMELLUS_FUNUS,
   },
 });
 
