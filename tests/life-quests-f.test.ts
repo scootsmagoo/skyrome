@@ -404,6 +404,35 @@ describe('The Bath Thief', () => {
     expect(w.rpg.quests.tracked).toBe('mq-03-lemuria');
   });
 
+  it('the day after a report the boy is at the pegs for whoever comes by, and Nicanor is not', async () => {
+    const w = await world(20);
+    const staged = new Set<string>();
+    const held = new Set<string>();
+    w.game.population = {
+      get: () => undefined,
+      stage: (id: string) => !!staged.add(id),
+      unstage: (id: string) => void staged.delete(id),
+      holdNamed: (id: string) => (held.add(id), () => void held.delete(id)),
+    } as unknown as Game['population'];
+    (w.game.player!.position as Vector3).set(-60, 0, 180);
+    w.rpg.quests.start(BATH);
+    w.rpg.quests.setStage(BATH, 'done-report');
+    w.step(90);
+    expect(staged.has(BOY)).toBe(false);
+    waitUntil(w, 14.5);
+    w.step(90);
+    expect(staged.has(BOY)).toBe(false);
+    // Coming up the street, some way short of the door.
+    const d = w.rpg.locations.get('baths-titus:front')!.position;
+    (w.game.player!.position as Vector3).set(d.x - 30, 0, d.z - 40);
+    w.step(90);
+    expect(staged.has(BOY)).toBe(true);
+    expect(held.has(NICANOR)).toBe(true);
+    waitUntil(w, 19);
+    w.step(90);
+    expect(staged.has(BOY)).toBe(false);
+  });
+
   it('(a) or a fistfight: yielding returns the cloak, a killing fails it', async () => {
     const w = await world(14);
     await known(w);

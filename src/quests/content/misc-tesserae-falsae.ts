@@ -587,7 +587,8 @@ export default defineQuest({
     },
     follow: {
       journal: 'Pothinus is on the move and I’m behind him. He keeps the moulds somewhere at the top of the Argiletum.',
-      objectives: [{ id: 'follow', text: 'Stay behind Pothinus', target: { kind: 'npc', id: LUCRIO } }],
+      // No marker on him: he is the one with the torch.
+      objectives: [{ id: 'follow', text: 'Stay behind Pothinus and his torch' }],
       onEnter: (q) => {
         attend(q);
         if (q.vars.ran) return;

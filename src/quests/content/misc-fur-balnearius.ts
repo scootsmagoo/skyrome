@@ -524,15 +524,41 @@ function dress(q: QuestContext) {
   wears(q, NICANOR, q.vars.pegOne === 'worn' ? (own) => [...own, { kind: 'paenula', color: '#7c3a2c' }] : null);
 }
 
-/** The boy keeps the pegs now (after Nicanor has been taken off them). */
+let boyOff: (() => void) | null = null;
+let boyGame: Game | null = null;
+
+/** The boy keeps the pegs now (after Nicanor has been taken off them): looked after once a second, whatever way the player comes. */
 function boyAtDesk(q: QuestContext) {
   const g = q.game;
-  if (!q.flag('bath-boy-desk')) return;
-  g.population?.holdNamed?.(NICANOR);
-  const d = deskPoint(g);
-  if (!d) return;
-  if (atDesk(g) && distanceTo(g, d) < 120) stage(g, BOY, { x: d.x, z: d.z }, d.heading, 'stand');
-  else unstage(g, BOY);
+  if (!q.flag('bath-boy-desk') || (boyOff && boyGame === g)) return;
+  boyOff?.();
+  boyGame = g;
+  let t = 1;
+  let out = false;
+  let release: (() => void) | undefined;
+  const off = stageTicker(g).add({
+    update(dt) {
+      t += dt;
+      if (t < 1 || g.paused || g.dialogue?.active) return;
+      t = 0;
+      // An older save, or another game: he is a boy who carries things again.
+      if (!q.flag('bath-boy-desk')) return boyOff?.();
+      release ??= g.population?.holdNamed?.(NICANOR);
+      const d = deskPoint(g);
+      const on = !!d && atDesk(g) && distanceTo(g, d) < 90;
+      if (on && (!out || !body(g, BOY))) out = stage(g, BOY, { x: d.x, z: d.z }, d.heading, 'stand');
+      else if (!on && out) {
+        out = false;
+        unstage(g, BOY);
+      }
+    },
+  });
+  boyOff = () => {
+    off();
+    release?.();
+    boyOff = null;
+    if (out) unstage(g, BOY);
+  };
 }
 
 /** The day after: once the baths are open again the boy is at the pegs. */
@@ -578,7 +604,8 @@ export default defineQuest({
     },
     follow: {
       journal: 'A boy came out with a bundle on his shoulder and set off up the street. I went after him.',
-      objectives: [{ id: 'bundle', text: 'See where the boy takes the bundle, without being seen', target: { kind: 'npc', id: BOY } }],
+      // No marker on him: he is a boy with a sack on his shoulder, and the player has eyes.
+      objectives: [{ id: 'bundle', text: 'See where the boy takes the bundle, without being seen' }],
       onEnter: (q) => {
         attend(q);
         q.vars.leg = 0;
@@ -594,9 +621,9 @@ export default defineQuest({
       next: 'choose',
     },
     choose: {
-      journal: 'Nicanor takes a cloak or two off the pegs every day and the boy carries them to a woman called Crispina, in a doorway off the Argiletum. She sells them. I could have it out with him, or tell the watch, or have a curse written. Or he could lose a cloak himself. His own hangs on peg one.',
+      journal: 'Nicanor takes a cloak off the pegs every day and the boy carries it to a woman called Crispina, in a doorway off the Argiletum. She sells it on. I could have it out with him, or tell the watch, or have a curse written. Or he could lose a cloak himself. His own hangs on peg one.',
       objectives: [
-        { id: 'deal', text: 'Deal with Nicanor: face him, tell the watch (at night, in the Velabrum), curse him, or see how he likes losing a cloak', target: { kind: 'npc', id: NICANOR } },
+        { id: 'deal', text: 'Settle it with Nicanor, or tell the watch (at night, in the Velabrum)', target: { kind: 'npc', id: NICANOR } },
         { id: 'who', text: 'Ask Crispina who bought the last one', optional: true, target: { kind: 'npc', id: CRISPINA } },
       ],
       onEnter: (q) => {
@@ -697,13 +724,10 @@ export default defineQuest({
       q.setFlag('bath-stolen-cloak', stolen);
       q.start();
     },
-    'time:hour': (q) => boyAtDesk(q),
-    'location:entered': (q, e) => {
-      if (e.locationId === DOOR || e.locationId === 'baths-titus') boyAtDesk(q);
-    },
     'game:started': (q) => dress(q),
     'save:loaded': (q) => {
       dress(q);
+      boyOff?.();
       boyAtDesk(q);
     },
   },
@@ -775,7 +799,8 @@ export default defineQuest({
         dress(q);
       }
       if (q.stage === 'choose') placePipe(q);
-      if (q.stage === 'own' && q.flag('bath-boy-desk')) boyAtDesk(q);
+      boyOff?.();
+      boyAtDesk(q);
       if (q.stage !== 'follow') return;
       if (num(q.vars.bx) !== undefined) dropBundle(q);
       else if (hasItem(q, BUNDLE) || q.vars.caught || q.vars.heard) q.setStage('choose');
