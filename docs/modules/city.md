@@ -233,7 +233,8 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
 - **Aprons.** The edge of a paved street's sidewalk, of a lane, and of every plaza / junction /
   ground-cover surface runs out to the ground in a *walkable* slope (0.9 m, 0.6 m, and the plaza's
   0.3-0.4 m bevel, now in the collider): the crawl's 3–12 cm ledges at paving edges were a collider
-  step against the terrain.
+  step against the terrain. An edge that is all earth ends `EARTH_LIP` (6 mm) over the drawn ground, its skirt as earthy
+  as itself: a 2 cm lip with a bare-stone face was a black line along the street.
 - **Reachability.** `tests/city.roads.test.ts`: from the Forum node 99.6 % of the street graph
   (98.3 % before), the leftovers are two lanes between courts; the Ludus Magnus, Colosseum,
   Porta Capena, Trajan's Forum and the Porta Carmentalis are on the main network. (In game 67 landmark door nodes

@@ -75,6 +75,8 @@ export const APRON = 0.9;
 export const LANE_APRON = 0.6;
 /** An apron ends this far (m) above the ground, not under it or flush: ground within 2 cm of the paving is a flaw the crawl counts (a lip of 2 cm rides over). */
 export const APRON_FLUSH = 0.022;
+/** Where the edge is all earth it lies this much over the drawn ground instead: a 2 cm lip of earth on earth, its face in shade, was a black line along the street. */
+export const EARTH_LIP = 0.006;
 /** An end in the open runs out further than a side (m): a street that stops leads somewhere, so it thins out under the earth. */
 export const END_APRON = 1.8;
 
@@ -1206,7 +1208,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     for (const v of [e.u, e.v]) {
       if (edgeOff.has(v)) continue;
       if (rim !== null) edgeOff.set(v, rim - (drop ? drop(v.x, v.z) : 0));
-      else if (drop && v.off <= APRON_FLUSH + 1e-4) edgeOff.set(v, v.off - drop(v.x, v.z));
+      else if (drop && v.off <= APRON_FLUSH + 1e-4) edgeOff.set(v, (v.e > 0.9 ? Math.min(v.off, EARTH_LIP) : v.off) - drop(v.x, v.z));
     }
   }
   const Y = (v: SV) => v.h + (edgeOff.get(v) ?? v.off);
@@ -1264,7 +1266,9 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       const g = Math.min(hu, hv, hm) - SKIRT_DEPTH;
       if (yu <= g && yv <= g) continue;
       quadFacing(arr(e.mat), u.x, u.z, v.x, v.z, g, g, yu, yv, e.nx, e.nz);
-      earth(e.mat).push(0, 0, 0, 0, 0, 0);
+      // As earthy as the edge it hangs from: in bare paving the lip of an earth edge was a black line along the street.
+      const k = (u.e + v.e) / 2;
+      earth(e.mat).push(k, k, k, k, k, k);
       skirts += 2;
     }
   }
