@@ -230,6 +230,26 @@ describe('a street that has emptied', () => {
     expect(most).toBe(1);
     expect(was).toBeGreaterThan(full * 0.4);
   }, 60000);
+
+  it('and a great man brings his people out behind him one by one, not all in his frame', async () => {
+    const weights = { senator: 3, citizen: 1 };
+    const h = await npcHarness({ hour: 10, opts: { lanes: lanes(), district: { ...STREET, id: 'test-train', density: 1, weights }, density: 1 } });
+    h.face(Math.PI / 2);
+    h.run(1);
+    for (const n of [...h.pop.list]) h.pop.despawn(n);
+    let was = 0, most = 0;
+    h.run(6, () => {
+      most = Math.max(most, h.pop.list.length - was);
+      was = h.pop.list.length;
+    });
+    expect(most).toBe(1);
+    const lead = h.pop.list.find((n) => n.followers.length > 0);
+    expect(lead).toBeDefined();
+    for (const f of lead!.followers) {
+      expect(f.leader).toBe(lead);
+      expect(f.position.distanceTo(lead!.position)).toBeLessThan(12);
+    }
+  }, 60000);
 });
 
 describe('named NPCs at buildings', () => {
