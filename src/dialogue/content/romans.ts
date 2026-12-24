@@ -1,6 +1,6 @@
 /**
  * The colourful Romans of the v0.1 core (docs/CONTENT.md §2.B and §2.E): Juvenal (a Rhetoric check
- * to make him say one good thing about Rome), Apollodorus at the Forum of Trajan, the Vestalis
+ * catches him saying one good thing about Rome), Apollodorus at the Forum of Trajan, the Vestalis
  * Maxima, the senator Vettius (a check for a patron, the seed of the Clientela line), the dice
  * idler, the pearl-seller and his climbing son, the cattle dealer and the Tiber diver, and the
  * night vigil Primigenius. Trajan himself has no dialogue (§2.B: he is only ever overheard).
@@ -34,7 +34,7 @@ const juvenal = person({
     { text: 'Somebody was murdered at the gate.', if: (c) => !!c.flag('festus-dead'), once: true, goto: 'murder' },
     { text: 'There’s a cow on the sixth floor, up the road.', if: (c) => !!c.flag('cow-known'), once: true, goto: 'cow' },
     { text: 'The crier says you keep putting him right.', once: true, goto: 'crier' },
-    { text: 'Say one good thing about Rome.', if: (c) => !c.memory.good, check: { skill: 'rhetoric', difficulty: 40, pass: 'good', fail: 'bad' } },
+    { text: 'What did you have for breakfast?', if: (c) => !c.memory.good, check: { skill: 'rhetoric', difficulty: 40, pass: 'good', fail: 'bad' } },
   ],
   nodes: {
     trod: { text: 'What was it? Was it a rich man’s? …You could say it was. Who’s going to check?' },
@@ -43,14 +43,14 @@ const juvenal = person({
     cow: { text: 'I’m on the fifth. She goes from the bed to the window, all night, and then she goes back. I’ve had to leave it out. Nobody’d believe the rest.' },
     crier: { text: 'He said there were “less Dacians”. To four hundred people! They all went home saying it.' },
     good: {
-      text: '…The figs. The figs are good. Oh, now I’ve cheered up. Here, you’d better have this one, I’ll never finish it.',
+      text: 'Figs. They were very good. She does them by the Circus, twelve for two… Oh, now look. Here, you’d better have this one. I’ll never finish it now.',
       effects: (c) => {
         c.memory.good = true;
         if (!c.hasItem('schedae-iuvenalis')) c.giveItem('schedae-iuvenalis');
         c.changeDisposition(10);
       },
     },
-    bad: { text: 'I nearly had one. It was somebody’s bread, and the sun was on the wall. …No. He’s stood on my foot. It’s gone.' },
+    bad: { text: 'Bread. It was yesterday’s. …No, that’s no good to me, everybody has that. You’re wasting my morning.' },
   },
   bye: 'Goodbye.',
 });
