@@ -60,7 +60,7 @@ export const shapes = [
   // Hook bones, loin, pin bones, the hollow of the flank and the one in front of the tail.
   ball({ at: [0.17, 1.265, -0.42], r: [0.09, 0.06, 0.11], bone: 'pelvis', k: 0.13, hair: [0, 0, -1] }),
   ball({ at: [0.08, 1.2, -0.79], r: [0.05, 0.06, 0.05], bone: 'pelvis', k: 0.1, hair: [0, -0.5, -1] }),
-  ball({ at: [0.37, 1.2, -0.27], r: [0.09, 0.09, 0.13], cut: true, k: 0.12 }),
+  ball({ at: [0.392, 1.19, -0.25], r: [0.09, 0.1, 0.15], cut: true, k: 0.13 }),
   ball({ at: [0.33, 0.9, 0.3], r: [0.05, 0.22, 0.05], cut: true, k: 0.09 }),
   // Shoulder blade, point of the shoulder, brisket.
   tube({ name: 'blade', k: 0.13, st: [{ p: [0.13, 1.3, 0.42], r: [0.07, 0.09, 0.1] }, { p: [0.19, 1.12, 0.5], r: [0.075, 0.12, 0.12] }, { p: [0.2, 0.97, 0.57], r: [0.075, 0.09, 0.11] }], bones: ['chest', 'fUp#'], up: F, flow: 1 }),
