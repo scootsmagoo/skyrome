@@ -256,7 +256,7 @@ function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolea
     const away = (k: Use) => out.plots.reduce((m, p) => (p.use === k ? Math.min(m, Math.hypot(p.x - cx, p.z - cz)) : m), Infinity);
     const could = fit(side).map((k) => ({ k, far: away(k), p: FIT[k].poor + (FIT[k].rich - FIT[k].poor) * rich }));
     const fresh = could.filter((c) => c.far > APART);
-    const use = fresh.length ? rng.weighted(fresh.map((c) => [c.k, c.p] as const)) : could.sort((a, b) => b.far - a.far)[0].k;
+    const use = fresh.length ? rng.weighted(fresh.map((c) => [c.k, c.p / (1 + 3 * out.plots.filter((p) => p.use === c.k).length)] as const)) : could.sort((a, b) => b.far - a.far)[0].k;
     const F = FIT[use], pw = Math.min(side.w, F.w[1]), pd = Math.min(side.d, F.d[1]);
     const plot: Plot = { use, x: side.m[0], z: side.m[1], rot: Math.atan2(side.n[0], side.n[1]), w: pw, d: pd, seed: rng.int(0, 1e9) };
     out.plots.push(plot);

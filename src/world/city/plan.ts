@@ -1333,8 +1333,21 @@ export const STREET_MAX_GROUND_DEG = 35;
 const STREET_MIN_PIECE = 6;
 /** The steepest flight of steps in a street (a riser of 17 cm on a tread of 27), and the longest (m). */
 const FLIGHT_MAX_GRADE = 0.64, FLIGHT_MAX_LENGTH = 32;
-/** How much the ground may lean across one: more, and the steps go under the bank on one side. */
-const FLIGHT_MAX_CROSS = 0.15;
+/** How much the ground may lean across one, and from where on it is built narrow (the steps stand clear of the higher side). */
+const FLIGHT_MAX_CROSS = 0.36, FLIGHT_LEAN = 0.12;
+
+/**
+ * The heights (over `H`'s zero) a flight's nodes stand at: its ends on the street, those between on the higher of its two
+ * sides, so that no bank lies over the steps. (roads.ts builds to these.)
+ */
+export function flightHeights(p: readonly Pt[], width: number, H: (x: number, z: number) => number): number[] {
+  return p.map(([x, z], i) => {
+    const y = H(x, z);
+    if (i === 0 || i === p.length - 1) return y;
+    const dx = p[i + 1][0] - p[i - 1][0], dz = p[i + 1][1] - p[i - 1][1], l = Math.hypot(dx, dz) || 1, ox = (-dz / l) * (width / 2), oz = (dx / l) * (width / 2);
+    return Math.max(y, Math.min(y + 0.5, Math.max(H(x + ox, z + oz), H(x - ox, z - oz))));
+  });
+}
 
 /**
  * Cuts every minor street where it would climb too steeply: wherever its grade over 4 m (sampled
@@ -1436,15 +1449,20 @@ export function trimSteepStreets(streets: PlanStreet[], H: (x: number, z: number
     const flight = (s0: number, s1: number): void => {
       if (s1 - s0 > FLIGHT_MAX_LENGTH || s1 - s0 < 1.5) return;
       const m = Math.max(1, Math.round((s1 - s0) / 3)), p = Array.from({ length: m + 1 }, (_, i) => { const q = slice(s0 + ((s1 - s0) * i) / m, acc); return q[0]; });
+      let lean = 0;
       for (let i = 0; i < m; i++) {
         const [ax, az] = p[i], [bx, bz] = p[i + 1], L = Math.hypot(bx - ax, bz - az);
         if (L < 0.5 || Math.abs(H(bx, bz) - H(ax, az)) / L > FLIGHT_MAX_GRADE) return;
         const mx = (ax + bx) / 2, mz = (az + bz) / 2, nx = (-(bz - az) / L) * 1.5, nz = ((bx - ax) / L) * 1.5;
-        if (Math.abs(H(mx + nx, mz + nz) - H(mx - nx, mz - nz)) / 3 > FLIGHT_MAX_CROSS) return;
+        lean = Math.max(lean, Math.abs(H(mx + nx, mz + nz) - H(mx - nx, mz - nz)) / 3);
+        if (lean > FLIGHT_MAX_CROSS) return;
         // (the ground may not stand out of the middle of a flight, nor fall away under it)
         if (Math.abs(H(mx, mz) - (H(ax, az) + H(bx, bz)) / 2) > 0.45) return;
       }
-      stairs.push({ ...st, width: Math.min(st.kind === 'vicus' ? st.width - 1.7 : st.width, 4), points: p, steps: p.slice(1).map(() => true) });
+      const width = lean > FLIGHT_LEAN ? 2.6 : Math.max(2.6, Math.min(st.kind === 'vicus' ? st.width - 1.7 : st.width, 4)), ys = flightHeights(p, width, H);
+      if (ys.some((y, i) => i && Math.abs(y - ys[i - 1]) / Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) > FLIGHT_MAX_GRADE + 0.04)) return;
+      // (roads.ts builds them 0.4 m narrower than the street)
+      stairs.push({ ...st, width: width + 0.4, points: p, steps: p.slice(1).map(() => true) });
     };
     keep.forEach(([s0, s1], k) => {
       const p = slice(s0, s1);

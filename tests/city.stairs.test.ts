@@ -104,7 +104,7 @@ describe('flights in the steep vici', () => {
   const flights = plan.streets.slice(-(plan.stats.streetFlights as number)).filter((f) => f.points.every(([x, z]) => x > core.minX && x < core.maxX && z > core.minZ && z < core.maxZ));
   it('are walked by the Actor from the street below to the street above and back', () => {
     expect(flights.length).toBeGreaterThan(3);
-    for (const f of flights.slice(0, 6)) {
+    for (const f of flights.slice(0, 16)) {
       const path = f.points as [number, number][], n = path.length;
       const d0 = dir(path[1], path[0]), d1 = dir(path[n - 2], path[n - 1]);
       const a: [number, number] = [path[0][0] + d0[0] * 2.5, path[0][1] + d0[1] * 2.5], b: [number, number] = [path[n - 1][0] + d1[0] * 2.5, path[n - 1][1] + d1[1] * 2.5];

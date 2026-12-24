@@ -88,7 +88,7 @@ class Ground {
     this.d.tris('mud', pos);
   }
   /** An open shed: four posts and a lean-to roof of tiles or straw, high at the front. */
-  shed(x: number, z: number, w: number, l: number, rot: number, roof: 'tile' | 'straw' = 'tile') {
+  shed(x: number, z: number, w: number, l: number, rot: number, roof: 'tile' | 'boards' = 'tile') {
     const y = Math.max(...[[0, 0], [w / 2, l / 2], [-w / 2, l / 2], [w / 2, -l / 2], [-w / 2, -l / 2]].map(([a, b]) => this.g(x + a, z + b)));
     const f = this.d.at(x, y, z, rot), hf = 2.5, hb = 1.95;
     for (const s of [-1, 1]) {
@@ -98,9 +98,11 @@ class Ground {
     f.box('wood_dark', 0, hf, -l / 2 + 0.08, w + 0.3, 0.14, 0.12);
     f.box('wood_dark', 0, hb, l / 2 - 0.08, w + 0.3, 0.14, 0.12);
     const rx = Math.atan2(hf - hb, l - 0.16), sl = Math.hypot(hf - hb, l) + 0.5;
-    if (roof === 'straw') {
-      f.box('dry_grass', 0, (hf + hb) / 2 + 0.2, 0, w + 0.5, 0.2, sl, { rx });
-      f.box('dry_grass', 0, (hf + hb) / 2 + 0.33, 0.1, w + 0.3, 0.12, sl - 0.5, { rx });
+    if (roof === 'boards') {
+      const c = f.sub(new THREE.Matrix4().makeTranslation(0, (hf + hb) / 2 + 0.12, 0).multiply(new THREE.Matrix4().makeRotationX(rx)));
+      const n = Math.max(6, Math.round((w + 0.4) / 0.3)), b = (w + 0.4) / n;
+      for (let i = 0; i < n; i++) c.box(i % 5 === 3 ? 'wood_dark' : 'wood', -(w + 0.4) / 2 + (i + 0.5) * b, (i % 2) * 0.03, ((i * 7) % 5) * 0.03 - 0.06, b + 0.03, 0.035, sl);
+      for (const z1 of [-0.3, 0.32]) c.box('wood_dark', 0, 0.07, z1 * sl, w + 0.3, 0.06, 0.09);
     } else {
       f.box('roof_tile', 0, (hf + hb) / 2 + 0.13, 0, w + 0.45, 0.07, sl, { rx });
       const c = f.sub(new THREE.Matrix4().makeTranslation(0, (hf + hb) / 2 + 0.18, 0).multiply(new THREE.Matrix4().makeRotationX(rx)));
@@ -249,7 +251,7 @@ const DRAW: Record<Use, Drawing> = {
   pen(G) {
     const { hw, depth: D } = G;
     G.round('bars', 1.1, 1.4, hw * 0.4);
-    G.shed(-hw + 1.7, D - 1.35, 2.9, 2.1, Math.PI, 'straw');
+    G.shed(-hw + 1.7, D - 1.35, 2.9, 2.1, Math.PI, 'boards');
     G.heap('dry_grass', -hw + 1.7, D - 1.1, 0.85, 0.75);
     G.prop('trough', hw - 1.1, D - 0.9, 0);
     G.heap('mud', hw - 1.2, D * 0.4, 0.8, 0.3);
@@ -327,7 +329,7 @@ const DRAW: Record<Use, Drawing> = {
     const wall = (x: number, z: number, len: number, rot: number, top: [number, number][]) => {
       let y = Infinity;
       for (let s = 0; s <= len; s += 0.5) y = Math.min(y, G.g(x + Math.cos(rot) * s, z - Math.sin(rot) * s));
-      brokenWall(d.at(x, y, z, rot), len, top, 'plaster_ochre', [9, 9], r);
+      brokenWall(d.at(x, y, z, rot), len, top, 'plaster_ochre', [false, false], r);
     };
     wall(-hw + 0.3, D - 0.4, G.w - 0.6, 0, [[0, 2.8], [G.w * 0.3, 2.1], [G.w * 0.6, 0.9], [G.w, 0.6]]);
     wall(-hw + 0.3, 0.6, D - 1.2, -Math.PI / 2, [[0, 0.5], [D * 0.4, 1.0], [D, 2.7]]);
@@ -353,7 +355,7 @@ const DRAW: Record<Use, Drawing> = {
   /** Firewood and charcoal for the baths and the bakers: split logs in stacks under a straw roof, sacks, the block and the axe. */
   fuel(G) {
     const { hw, depth: D, r, d } = G;
-    G.shed(0, D - 1.2, Math.min(G.w - 0.6, 4), 2, Math.PI, 'straw');
+    G.shed(0, D - 1.2, Math.min(G.w - 0.6, 4), 2, Math.PI, 'boards');
     const stack = (x0: number, x1: number, z: number, h: number) => {
       const y = Math.min(G.g(x0, z), G.g(x1, z));
       // (ends of split logs: a wall of them drawn as courses of short boxes)

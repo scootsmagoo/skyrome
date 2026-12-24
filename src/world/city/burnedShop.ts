@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import { Draw } from '../../arch/fabric/draw';
-import { sootRun } from '../../arch/fabric/stains';
+import { sootRun, weatherWall } from '../../arch/fabric/stains';
 import { groundIn, placeProp } from '../../arch/props/props';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { MaterialId } from '../../gfx/materialIds';
@@ -39,11 +39,11 @@ const along = (p: Profile, s: number) => {
 };
 
 /**
- * A wall the fire has left, along +x of `f` from 0 to `len`, its faces at z = ±TH/2: the top broken off in steps of a few
- * courses, bare brick where the plaster went with it, plaster below and black above the line the smoke stood at (`soot`, a
- * height for the face at −z and one for the other), with the soot thinning out in runs below it.
+ * A wall the fire has left, along +x of `f` from 0 to `len`, its faces at z = ±TH/2, each `burnt` (black from the floor to
+ * where the heat threw the plaster off the bricks) or not (its paint, with soot run down from the broken top). The top is
+ * broken off in steps of a few courses.
  */
-export function brokenWall(f: Draw, len: number, top: Profile, plaster: MaterialId, soot: readonly [number, number], rng: Rng) {
+export function brokenWall(f: Draw, len: number, top: Profile, plaster: MaterialId, burnt: readonly [boolean, boolean], rng: Rng) {
   const n = Math.max(2, Math.round(len / 0.42)), w = len / n;
   const h: number[] = [];
   for (let i = 0; i < n; i++) h.push(Math.max(0.35, Math.round((along(top, (i + 0.5) * w) + rng.range(-0.22, 0.22)) / 0.17) * 0.17));
@@ -54,32 +54,27 @@ export function brokenWall(f: Draw, len: number, top: Profile, plaster: Material
     f.tris(mat, [p[0], p[1], z, p[2], p[3], z, p[4], p[5], z, p[0], p[1], z, p[4], p[5], z, p[6], p[7], z]);
   };
   for (const side of [0, 1]) {
-    const z = side ? TH / 2 : -TH / 2;
-    // The line of the smoke, and the ragged edge the plaster ends at.
-    const line: number[] = [], edge: number[] = [];
+    const z = side ? TH / 2 : -TH / 2, black = burnt[side], F = side ? f.at(len, 0, TH / 2, Math.PI) : f.at(0, 0, -TH / 2);
+    // The ragged edge the plaster ends at: just under the break outside, anywhere down to the knees where it burnt.
+    const edge: number[] = [], ph = rng.range(0, 6);
     for (let i = 0; i <= n; i++) {
       const t = Math.min(h[Math.max(0, i - 1)], h[Math.min(n - 1, i)]);
-      line.push(soot[side] + 0.16 * Math.sin(i * 0.55 + side * 2) + 0.1 * Math.sin(i * 1.31 + 1) + rng.range(-0.04, 0.04));
-      edge.push(Math.max(0.2, t - 0.2 - 0.14 * Math.sin(i * 0.8 + side) - rng.range(0, 0.12)));
+      const gone = black ? 0.35 + (0.5 + 0.5 * Math.sin(i * 0.47 + ph)) * (0.25 + t * 0.32) + 0.16 * Math.sin(i * 1.7 + ph) : 0.2 + 0.14 * Math.sin(i * 0.8 + side);
+      edge.push(Math.max(0.25, t - gone - rng.range(0, 0.14)));
     }
     for (let i = 0; i < n; i++) {
-      const xa = i * w, xb = xa + w, a = Math.min(line[i], edge[i]), b = Math.min(line[i + 1], edge[i + 1]);
-      // Black for certain only in the upper half of the smoke: what the coats below have made dark already hides where it starts.
-      const ma = a + (edge[i] - a) * 0.5, mb = b + (edge[i + 1] - b) * 0.5;
-      quad(plaster, z, xa, xb, FOOT, FOOT, ma, mb);
-      quad('plaster_dark', z, xa, xb, ma, mb, edge[i], edge[i + 1]);
-      // The soot: coats from the broken edge down, each longer and further on along the sheet, so it thins out over a metre and a half.
-      if (edge[i] - a > 0.02 || edge[i + 1] - b > 0.02) {
-        const F = side ? f.at(len, 0, TH / 2, Math.PI) : f.at(0, 0, -TH / 2);
-        const [x0, x1, y0, y1] = side ? [len - xb, len - xa, edge[i + 1], edge[i]] : [xa, xb, edge[i], edge[i + 1]];
-        const deep = soot[side], full = along(top, len / 2) - deep;
-        [[0.65, 0.1], [0.75, 0.2], [0.85, 0.3], [1, 0.3], [1, 0.5], [1, 0.8], [1, 1.2], [1, 1.6]].forEach(([k, l], c) => {
-          const h = Math.min(Math.max(0.3, full * k) + l, Math.min(y0, y1) - 0.02);
-          if (h > 0.1) sootRun(F, x0, x1, y0, y1, h, c * 1.37, -0.01 - c * 0.002);
-        });
-      }
+      const xa = i * w, xb = xa + w;
+      quad(black ? 'plaster_dark' : plaster, z, xa, xb, FOOT, FOOT, edge[i], edge[i + 1]);
       quad('brick', z * 0.94, xa, xb, edge[i] - 0.05, edge[i + 1] - 0.05, h[i], h[i]);
+      // Soot from the break down, each coat longer and further on along the sheet.
+      const [x0, x1] = side ? [len - xb, len - xa] : [xa, xb];
+      (black ? [0.7, 1.2, 1.9, 2.6] : [0.6, 1.1, 1.8]).forEach((l, c) => {
+        const d = Math.min(l, h[i] - 0.02);
+        if (d > 0.1) sootRun(F, x0, x1, h[i], h[i], d, c * 1.37, -0.01 - c * 0.002);
+      });
     }
+    // What came off lower down.
+    weatherWall(F, { x0: 0.1, x1: len - 0.1, top: Math.min(...h) + 0.3, openings: [], sills: [], courses: [], ground: () => 0, plaster: true, corners: [null, null], seed: rng.int(0, 1e6), wealth: 0 });
   }
   // The tops, and the steps between them.
   const t2 = (TH / 2) * 0.94;
@@ -135,16 +130,16 @@ export function drawBurnedShop(b: MeshBuilder, H: HeightFn) {
   const wall: MaterialId = 'plaster_ochre';
   const side = -Math.PI / 2; // (a wall in from the street: its −z face looks to +x)
 
-  // ---- the shell. Smoke stood lower inside than out; the corner by the neighbour's wall kept a piece of the upper floor.
-  brokenWall(d.at(-w + TH / 2, 0, 0, side), D, [[0, 3.7], [2.2, 3.3], [4.2, 3.0], [5.6, 4.5], [7, 5.3], [D, 5.5]], wall, [1.25, 9], rng);
-  brokenWall(d.at(w - TH / 2, 0, 0, side), D, [[0, 3.3], [1.6, 2.7], [3, 1.5], [4.6, 0.95], [5.6, 1.7], [7, 2.6], [D, 2.9]], wall, [2.5, 1.15], rng);
+  // ---- the shell. Black inside, its paint outside; the corner by the neighbour's wall kept a piece of the upper floor.
+  brokenWall(d.at(-w + TH / 2, 0, 0, side), D, [[0, 3.7], [2.2, 3.3], [4.2, 3.0], [5.6, 4.5], [7, 5.3], [D, 5.5]], wall, [true, false], rng);
+  brokenWall(d.at(w - TH / 2, 0, 0, side), D, [[0, 3.3], [1.6, 2.7], [3, 1.5], [4.6, 0.95], [5.6, 1.7], [7, 2.6], [D, 2.9]], wall, [false, true], rng);
   const back = d.at(0, 0, D - TH / 2);
-  brokenWall(back.at(-w + TH, 0, 0), 5.6, [[0, 5.4], [1, 4.9], [2, 3.6], [3.4, 2.9], [5.6, 2.45]], wall, [1.05, 2.0], rng);
-  brokenWall(back.at(3.2, 0, 0), w - 3.2, [[0, 2.3], [w - 3.2, 2.9]], wall, [1.1, 1.7], rng);
+  brokenWall(back.at(-w + TH, 0, 0), 5.6, [[0, 5.4], [1, 4.9], [2, 3.6], [3.4, 2.9], [5.6, 2.45]], wall, [true, false], rng);
+  brokenWall(back.at(3.2, 0, 0), w - 3.2, [[0, 2.3], [w - 3.2, 2.9]], wall, [true, false], rng);
   const front = d.at(0, 0, TH / 2);
-  brokenWall(front.at(-w, 0, 0), 0.95, [[0, 3.7], [0.95, 3.4]], 'plaster_red', [2.1, 1.2], rng);
-  brokenWall(front.at(0.6, 0, 0), 0.85, [[0, 3.0], [0.85, 3.1]], 'plaster_red', [1.9, 1.1], rng);
-  brokenWall(front.at(3.5, 0, 0), w - 3.5, [[0, 3.1], [w - 3.5, 3.4]], 'plaster_red', [2.3, 1.2], rng);
+  brokenWall(front.at(-w, 0, 0), 0.95, [[0, 3.7], [0.95, 3.4]], 'plaster_red', [false, true], rng);
+  brokenWall(front.at(0.6, 0, 0), 0.85, [[0, 3.0], [0.85, 3.1]], 'plaster_red', [false, true], rng);
+  brokenWall(front.at(3.5, 0, 0), w - 3.5, [[0, 3.1], [w - 3.5, 3.4]], 'plaster_red', [false, true], rng);
   // The small window's counter, faced with odd bits of marble, one jar still in it.
   front.box('plaster_red', 2.48, 0.42, 0, 2.06, 1.0, 0.62, { collide: true });
   front.box('marble', 2.2, 0.95, 0, 1.3, 0.06, 0.72, { ry: 0.02 });
