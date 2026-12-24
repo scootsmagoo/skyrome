@@ -35,6 +35,7 @@ export function blockFillOptions(blk: PlanBlock, heightAt: HeightFn, trees: Pt[]
     id: `${blk.id}:`,
     sidewalkHeight: blk.sidewalk,
     frontEdges: blk.frontEdges,
+    openEdges: blk.openEdges,
     maxStoreys: blk.maxStoreys,
     allowHorrea: blk.allowHorrea,
     yard: blk.yard,

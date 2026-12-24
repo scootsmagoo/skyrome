@@ -31,6 +31,10 @@ import { loadNpcContent } from '../src/npc/registry';
 import { loadQuestContent } from '../src/quests/QuestSystem';
 import { installRpg } from '../src/rpg/install';
 import { MemoryStorage } from '../src/save/storage';
+import { pointInLot } from '../src/arch/fabric/quad';
+import { layoutBlock } from '../src/world/city/massing';
+import { signedDistPoly } from '../src/world/city/raster';
+import { gameFixture } from './city.fixture';
 import { makeWorld, type TestWorld } from './arch.walker';
 import { fakeGame } from './rpg-fakes';
 
@@ -124,6 +128,18 @@ function focusFrom(x: number, z: number, target: Interactable): boolean {
 }
 
 describe('content in the built world', () => {
+  // The city's houses are not in this physics world (in the game most stand up only when the player comes near, after the content
+  // was placed): the plan keeps the ground of every place clear (city/data.ts STORY_GROUND).
+  it("stands nothing in a house of the city, and no place of the story in a block's yard", () => {
+    const { hm: h, plan } = gameFixture();
+    const built = plan.blocks.filter((b) => b.kind === 'built').map((b) => ({ b, l: layoutBlock(b, (x, z) => h.heightAt(x, z)) }));
+    const at = (x: number, z: number) => built.filter(({ b }) => Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius);
+    const inHouse = (x: number, z: number) => at(x, z).some(({ l }) => [...l.lots, ...l.back].some((f) => pointInLot([x, z], f, -0.3)));
+    expect(items.length).toBeGreaterThan(100);
+    expect(items.filter((it) => inHouse(it.position().x, it.position().z)).map((it) => it.id)).toEqual([]);
+    expect(CONTENT_LOCATIONS.filter((l) => at(l.position.x, l.position.z).some(({ b }) => signedDistPoly(l.position.x, l.position.z, b.outline) < -0.3)).map((l) => l.id)).toEqual([]);
+  });
+
   it('places everything and gives it something to see', () => {
     // The world is really there: the landmarks of the area with their colliders.
     expect(game.landmarks.size).toBeGreaterThan(80);

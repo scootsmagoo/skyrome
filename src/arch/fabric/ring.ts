@@ -38,6 +38,8 @@ export interface RingOptions {
   seed: number;
   /** Edges with a street in front. */
   front: readonly boolean[];
+  /** Front edges on open ground, not a street: filled last. */
+  open?: readonly boolean[];
   /** Per edge: how good the street is (a corner house looks at the better one). */
   rank?: readonly number[];
   allowHorrea?: boolean;
@@ -189,7 +191,7 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
     const P = edges[c.p], Q = edges[c.q];
     const freeP = P.hi - P.lo, freeQ = Q.hi - Q.lo;
     // Who takes the corner: a front over a blank edge, then the better street, then the longer one.
-    const score = (e: number, free: number) => (o.front[e] ? 100 : 0) + (o.rank?.[e] ?? 0) * 10 + Math.min(free, 40) / 10;
+    const score = (e: number, free: number) => (o.front[e] ? 100 : 0) - (o.open?.[e] ? 60 : 0) + (o.rank?.[e] ?? 0) * 10 + Math.min(free, 40) / 10;
     let done = false;
     const order = score(c.p, freeP) >= score(c.q, freeQ) ? [true, false] : [false, true];
     for (const pOwns of order) {
@@ -232,7 +234,7 @@ export function planRing(poly: Polygon, o: RingOptions): Ring {
   }
 
   // ---- the houses between the corners, the longest front first
-  const order = edges.map((_, i) => i).filter((i) => o.front[i] && edges[i].hi - edges[i].lo > 0.3).sort((x, y) => edges[y].hi - edges[y].lo - (edges[x].hi - edges[x].lo));
+  const order = edges.map((_, i) => i).filter((i) => o.front[i] && edges[i].hi - edges[i].lo > 0.3).sort((x, y) => Number(o.open?.[x] ?? false) - Number(o.open?.[y] ?? false) || edges[y].hi - edges[y].lo - (edges[x].hi - edges[x].lo));
   const area = Math.abs(shoelace(poly));
   /** Openings that are meant (edge, from, to): the way into the court, a garden wall. */
   const meant: [number, number, number][] = [];

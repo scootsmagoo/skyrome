@@ -23,7 +23,7 @@ import { WORLD_SCALE } from '../coords';
 import { footprintPolygon, segDist2, signedDistance, type P2, type TerrainQuay, type TerrainRiver } from '../terrain/heightmap';
 import { chain, footOn, resolveQuays, type ChainedLine, type ResolvedQuay } from '../terrain/riverbanks';
 import { OUTWORKS } from './outworks';
-import { CORRIDORS, DISTRICT_LANDMARKS, EXTRA_ROADS, MARKER_GROUND, OPEN_SPACES, PINNED_OPEN, QUARTERS, SIGHTLINE_LANDMARKS, SIGHTLINE_RADIUS, SKIPPED_AQUEDUCTS, WILD_LANDMARKS, type Quarter } from './data';
+import { CORRIDORS, DISTRICT_LANDMARKS, EXTRA_ROADS, MARKER_GROUND, OPEN_SPACES, PINNED_OPEN, QUARTERS, SIGHTLINE_LANDMARKS, SIGHTLINE_RADIUS, SKIPPED_AQUEDUCTS, STORY_GROUND, WILD_LANDMARKS, type Quarter } from './data';
 import { segmentsIntersect } from '../../arch/fabric/polygon';
 import { SIDEWALK } from './datum';
 import { vectorOutline, type Feature } from './outline';
@@ -150,6 +150,8 @@ export interface PlanBlock {
   allowHorrea: boolean;
   yard: 'dirt' | 'cobbles' | 'gravel';
   frontEdges: number[];
+  /** Those of `frontEdges` that look on open ground (a square, a monument's margin), not a street: built last. */
+  openEdges: number[];
   /** Raised sidewalk height in front of each outline edge. */
   sidewalk: number[];
   /** Inside the detail area (full / mid detail is built near the player). */
@@ -970,6 +972,30 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
       }
     }
   }
+  // The story's places: a square from the place out to the nearest street.
+  for (const pin of [...PINNED_OPEN, ...STORY_GROUND]) {
+    const c = g2(pin.at);
+    let to = null as Pt | null, bd = 30;
+    const near = (pts: readonly Pt[], half: number) => {
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dz = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        const q: Pt = [a[0] + dx * t, a[1] + dz * t], d = Math.hypot(q[0] - c[0], q[1] - c[1]) - half;
+        if (d < bd) { bd = d; to = q; }
+      }
+    };
+    for (const s of streets) near(s.points, s.width / 2);
+    for (const r of roads) if (r.style !== 'stairs') near(r.points, r.half);
+    if (!to) continue;
+    const L = Math.hypot(to[0] - c[0], to[1] - c[1]) || 1, u: Pt = [(to[0] - c[0]) / L, (to[1] - c[1]) / L], v: Pt = [-u[1], u[0]];
+    const at = (a: number, b: number): Pt => [c[0] + u[0] * a + v[0] * b, c[1] + u[1] * a + v[1] * b];
+    const poly = [at(-pin.r, -pin.r), at(L, -pin.r), at(L, pin.r), at(-pin.r, pin.r)];
+    const k = outworks.push(poly) - 1;
+    g.scanPolygon(poly, (i) => {
+      if (cls[i] === K.FREE) cls[i] = K.SCRAP;
+      if (cls[i] === K.SCRAP && !squareOf.has(i)) outworkOf.set(i, k);
+    });
+  }
   /** A marker's ground, carried out to the nearest street or square on one side. */
   function toStreet(r: [number, number, number, number], at: (x: number, z: number) => Pt): [number, number, number, number] {
     const mx = (r[0] + r[2]) / 2, mz = (r[1] + r[3]) / 2;
@@ -1051,7 +1077,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
       for (const p of outline) radius = Math.max(radius, Math.hypot(p[0] - centroid[0], p[1] - centroid[1]));
       const ch = character(centroid[0], centroid[1]);
       // Frontages and sidewalk heights from what lies outside each edge.
-      const frontEdges: number[] = [], sidewalk: number[] = [];
+      const frontEdges: number[] = [], openEdges: number[] = [], sidewalk: number[] = [];
       for (let k = 0; k < outline.length; k++) {
         const a = outline[k], b = outline[(k + 1) % outline.length];
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -1059,7 +1085,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         let road = 0, street = 0, vicus = 0, open = 0;
         for (const t of [0.2, 0.5, 0.8]) {
           let x = a[0] + (b[0] - a[0]) * t + ox * 1.6, z = a[1] + (b[1] - a[1]) * t + oz * 1.6;
-          let c = g.at(x, z);
+          let c = outworkOf.has(g.index(x, z)) ? K.PIAZZA : g.at(x, z);
           // (over the open scrap of a corner cut square, or of a square's rim, to the street beyond)
           for (let far = 3.2; far < 9 && (c === K.SCRAP || (c === K.FREE && g.ownerAt(x, z) < 2_000_000)); far += 1.6) {
             x = a[0] + (b[0] - a[0]) * t + ox * far;
@@ -1076,7 +1102,10 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         // lanes and alleys are flush), else flush with the paving.
         const sw = road >= 2 ? SIDEWALK.road : street >= 2 ? (vicus * 2 >= street ? SIDEWALK.street : SIDEWALK.lane) : SIDEWALK.other;
         sidewalk.push(sw);
-        if (L >= 3 && road + street + open >= 2) frontEdges.push(k);
+        if (L >= 3 && road + street + open >= 2) {
+          frontEdges.push(k);
+          if (road + street < 2) openEdges.push(k);
+        }
       }
       // Slope under the block.
       const bb = polyBounds(outline);
@@ -1108,7 +1137,7 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
         density: ch.density, wealth: ch.wealth, maxStoreys, allowHorrea,
         // The golden path's yards are paved (no bare earth on the first walk of the game).
         yard: ch.corridor ? 'cobbles' : ch.q?.yard ?? (ch.wealth > 0.65 ? 'gravel' : ch.density > 0.8 ? 'dirt' : 'cobbles'),
-        frontEdges, sidewalk, detailed,
+        frontEdges, openEdges, sidewalk, detailed,
         cell: `${Math.floor(centroid[0] / mergeCell)},${Math.floor(centroid[1] / mergeCell)}`,
         seed: bseed, slope: sl, corridor: ch.corridor,
       };
@@ -1121,7 +1150,13 @@ export function planCity(atlas: PlanAtlas, hm: HeightSource, opts: PlanOptions =
           }
           return false;
         });
-        blk.walled = !steep;
+        // (nor where it runs on into a grove or a park: a wall there would cut across the grass)
+        let open = 0;
+        outline.forEach((a, k) => {
+          const b = outline[(k + 1) % outline.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          for (let s = 1; s < L; s += 2) if (g.at(a[0] + ((b[0] - a[0]) * s + (b[1] - a[1]) * 2.4) / L, a[1] + ((b[1] - a[1]) * s - (b[0] - a[0]) * 2.4) / L) === K.GARDEN) open += 2;
+        });
+        blk.walled = !steep && open < perim * 0.12;
       }
       blocks.push(blk);
       for (const i of cells) {

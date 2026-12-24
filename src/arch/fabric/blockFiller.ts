@@ -43,8 +43,10 @@ export interface FillOptions {
   streetWidth?: number;
   /** Raised sidewalk height in front of each edge (number or per-edge array). Default 0.3. */
   sidewalkHeight?: number | number[];
-  /** Which polygon edges are street frontages (default: all edges ≥ 8 m). */
+  /** Which polygon edges are street frontages (default: all edges ≥ 3 m). */
   frontEdges?: number[];
+  /** Frontages on open ground rather than a street: the houses along the streets come first. */
+  openEdges?: number[];
   maxStoreys?: number;
   allowHorrea?: boolean;
   /** Ground surface for yards (null = none). */
@@ -119,9 +121,10 @@ export function planBlockRing(polygon: Polygon, opts: Omit<FillOptions, 'heightA
   const lens = poly.map((a, i) => Math.hypot(poly[(i + 1) % n][0] - a[0], poly[(i + 1) % n][1] - a[1]));
   const front = lens.map((l) => !opts.frontEdges && l >= 3);
   for (const e of opts.frontEdges ?? []) front[mapEdge(e)] = true;
-  const rank = lens.map(() => 0);
+  const rank = lens.map(() => 0), onOpen = lens.map(() => false);
+  for (const e of opts.openEdges ?? []) onOpen[mapEdge(e)] = true;
   if (Array.isArray(opts.sidewalkHeight)) opts.sidewalkHeight.forEach((h, i) => (rank[mapEdge(i)] = h * 10));
-  return planRing(poly, { density: opts.density ?? 0.7, wealth: opts.wealth ?? 0.4, seed: opts.seed ?? 1, front, rank, allowHorrea: opts.allowHorrea, avoid: opts.avoid, id: opts.id });
+  return planRing(poly, { density: opts.density ?? 0.7, wealth: opts.wealth ?? 0.4, seed: opts.seed ?? 1, front, open: onOpen, rank, allowHorrea: opts.allowHorrea, avoid: opts.avoid, id: opts.id });
 }
 
 /** The lots of `planBlockRing`. */

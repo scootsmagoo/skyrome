@@ -65,8 +65,8 @@ export interface InsulaSpec {
   streetDressing?: boolean;
   /** Level of detail (see `Detail`); every level has the same massing. */
   detail?: Detail;
-  /** Corner lots: shops along a side that faces a side street. */
-  sideShops?: { left?: boolean; right?: boolean };
+  /** Sides on a street: a corner house's shops and shutters along it, the shuttered back of a house between two streets. */
+  sideShops?: { left?: boolean; right?: boolean; back?: boolean };
 }
 
 interface Bay {
@@ -379,23 +379,27 @@ export function insula(spec: InsulaSpec): BuildingOutput {
   const sideShopDepth = T + 1.7;
   const sideNotches: { side: -1 | 1; z: number; y0: number; y1: number; depth: number }[] = [];
   for (const [frame, len, open, side] of [[L, sideLen, sides.left, -1], [R, sideLen, sides.right, 1], [Bk, W, sides.back, 0]] as const) {
-    // Corner lots: shallow shops along the side street, behind the front shop rooms.
+    // A side on a street has openings all along it: shallow shops behind the front shop rooms, and shutters
+    // that stay closed where a front shop's room (or, at the back, an apartment's) lies behind.
     const shops: { o: Opening; yb: number; lx: number; z: number; open: boolean }[] = [];
-    const withShops = side !== 0 && open && (side < 0 ? spec.sideShops?.left : spec.sideShops?.right);
+    const withShops = open && (side < 0 ? spec.sideShops?.left : side > 0 ? spec.sideShops?.right : spec.sideShops?.back);
+    const niche = withShops && side !== 0 && rng.fork(`niche${side}`).chance(0.3);
     const gW = frame.ground(ground);
     if (withShops) {
-      const z0 = zf + T + sd + 0.8, z1 = zb - T - 0.5;
-      const nS = Math.floor((z1 - z0) / 4.0);
+      const rooms = side === 0 ? Infinity : zf + T + sd + 0.8;
+      const z0 = side === 0 ? -W / 2 + 0.6 : zf + T + (niche ? 2.6 : 0.4), z1 = side === 0 ? W / 2 - 0.6 : zb - T - 0.5;
+      const nS = Math.floor((z1 - z0) / 3.8);
       for (let i = 0; i < nS; i++) {
         const z = z0 + (z1 - z0) * ((i + 0.5) / nS);
-        const lx = side < 0 ? zc - z : z - zc; // L: local +x points to the front; R: to the back
+        const lx = side < 0 ? zc - z : side > 0 ? z - zc : z; // L: local +x points to the front; R: to the back
         // Floor at the highest of the side street at both jambs and the ground under the room;
         // where that leaves more than a step, or the hill is in the room, the shutters stay closed.
         const bf = bayFloor(gW, lx - 1.3, lx + 1.3, 0, sideShopDepth, yMin + 0.4, G - 3.6);
-        const yb = bf.open ? bf.y : bayFloor(gW, lx - 1.3, lx + 1.3, 0, T * 0.3, yMin + 0.4, G - 3.6).y;
+        const deep = bf.open && z - 1.3 >= rooms;
+        const yb = deep ? bf.y : bayFloor(gW, lx - 1.3, lx + 1.3, 0, T * 0.3, yMin + 0.4, G - 3.6).y;
         const oh2 = Math.min(2.9, G - yb - 0.7);
         if (oh2 < 2.2) continue;
-        shops.push({ o: { x0: lx - 1.3, x1: lx + 1.3, y0: yb, y1: yb + oh2, fill: low ? 'wood' : undefined }, yb, lx, z, open: bf.open });
+        shops.push({ o: { x0: lx - 1.3, x1: lx + 1.3, y0: yb, y1: yb + oh2, fill: low ? 'wood' : undefined }, yb, lx, z, open: deep });
       }
     }
     const wins = [...sideWins(len, open, !spec.courtyard && !withShops), ...shops.map((s) => s.o)];
@@ -419,7 +423,7 @@ export function insula(spec: InsulaSpec): BuildingOutput {
     // A blind party wall: what a neighbour that stood (or still stands, lower) left on it.
     if (!open && !low) partyWall(frame, -len / 2 - (len === W ? 0 : T), len / 2 + (len === W ? 0 : T), yMin, eave, n, floorY, finish === 'brick', drng.fork(`party${side}`));
     // A street-corner aedicula (shrine niche) on the side wall near the front corner.
-    if (withShops && !low && drng.chance(0.35)) {
+    if (niche && !low) {
       const lx = side < 0 ? len / 2 - 1.3 : -len / 2 + 1.3;
       const z = side < 0 ? zc - lx : zc + lx;
       // (on the lowest ground under its whole footprint, so neither side of the plinth hangs)
@@ -450,13 +454,13 @@ export function insula(spec: InsulaSpec): BuildingOutput {
           S.solid(-1.6, -0.4, T * 0.2, 1.6, 0, sideShopDepth); // shop floor
         } else S.span('interior', -1.3, 0, T * 0.6, 1.3, h, T * 0.6 + 0.02, { shadow: false });
         const p = S.point(0, 0, -0.6);
-        spots.push({ id: `shopDoor${spots.length}`, kind: 'shopDoor', position: p, facing: side < 0 ? -Math.PI / 2 : Math.PI / 2, tag: kind });
+        spots.push({ id: `shopDoor${spots.length}`, kind: 'shopDoor', position: p, facing: side < 0 ? -Math.PI / 2 : Math.PI / 2, tag: kind }); // (never at the back)
       } else {
         plankShutters(S, lo, T, drng);
         S.span('black', -1.3, 0, T * 0.3 + 0.08, 1.3, h, T * 0.3 + 0.1, { shadow: false });
       }
       // How deep the lot's collider is notched here (a walkable shop, or just the shutters' reveal).
-      sideNotches.push({ side: side as -1 | 1, z: s.z, y0: s.yb, y1: s.o.y1, depth: openShop && full ? sideShopDepth : T * 0.3 - 0.01 });
+      if (side !== 0) sideNotches.push({ side: side as -1 | 1, z: s.z, y0: s.yb, y1: s.o.y1, depth: openShop && full ? sideShopDepth : T * 0.3 - 0.01 });
     }
   }
 

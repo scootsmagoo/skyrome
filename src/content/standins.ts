@@ -275,24 +275,6 @@ export class StandIns {
     cell.count++;
   }
 
-  /**
-   * A free-standing stretch of plastered wall `len` metres long (a shopfront's side wall, a garden
-   * wall) for notices and graffiti where the street has no building to write on. Its writable face
-   * is local −z, 0.2 m in front of the origin, from 0.35 to 2.3 m up.
-   */
-  addWall(x: number, y: number, z: number, rotY: number, len: number) {
-    const d = this.frame(x, y, z, rotY);
-    const h = len / 2;
-    d.span('tufa', -h, 0, -0.24, h, 0.35, 0.24);
-    d.span('plaster_cream', -h + 0.18, 0.35, -0.2, h - 0.18, 2.3, 0.2);
-    // A brick pilaster at each end.
-    for (const sx of [-1, 1]) d.span('brick', sx > 0 ? h - 0.18 : -h, 0.35, -0.23, sx > 0 ? h : -h + 0.18, 2.3, 0.23);
-    d.span('travertine', -h - 0.05, 2.3, -0.26, h + 0.05, 2.42, 0.26);
-    d.span('roof_tile', -h - 0.05, 2.42, -0.2, h + 0.05, 2.5, 0.2);
-    d.solid(-h, 0, -0.24, h, 2.5, 0.24);
-    this.bump(x, z);
-  }
-
   /** Register every cell with the world (meshes, culling, colliders). Returns the world ids. */
   build(game: Game, cullDistance = 230): string[] {
     if (!game.scene || !game.physics) return [];

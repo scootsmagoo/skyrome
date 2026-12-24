@@ -70,6 +70,32 @@ export const PINNED_OPEN: { id: string; at: P2; r: number }[] = [
 ];
 
 /**
+ * Places of the story set back from their street (a shrine, a bakery's door, a bench of litter-bearers): each has a
+ * small square of its own, open to the nearest street, cut out of the block (plan.ts). Without it a house stands on the
+ * place (tests/content-world.test.ts holds everything the content places against the houses). Real m; half the width in game m.
+ */
+export const STORY_GROUND: { id: string; at: P2; r: number }[] = [
+  { id: 'compitum-circi', at: [304, 755], r: 4 },
+  { id: 'compitum-velabri', at: [-125, 355], r: 4.5 },
+  { id: 'compitum-acili', at: [455, 125], r: 3.5 },
+  { id: 'excubitorium-velabri', at: [-110, 300], r: 5 },
+  { id: 'pistrinum-velabri', at: [-95, 395], r: 5 },
+  { id: 'fullonica-velabri', at: [-150, 320], r: 5 },
+  { id: 'fullonica-suburana', at: [620, -250], r: 5 },
+  { id: 'caupona-carcerum', at: [-175, 520], r: 5 },
+  { id: 'taberna-armorum', at: [478, 268], r: 4 },
+  { id: 'lectica-statio-metae', at: [540, 300], r: 4 },
+  { id: 'domus-vettii', at: [545, -30], r: 4 },
+  { id: 'via-augur', at: [-25, 511], r: 3.5 },
+  { id: 'temple-mercury', at: [232, 978], r: 6 },
+  { id: 'forum-boarium', at: [-272.4, 310], r: 3 },
+  { id: 'portus-tiberinus', at: [-460, 259], r: 3 },
+  { id: 'forum-holitorium', at: [-285.6, 126.2], r: 3.5 },
+  { id: 'ctn-moneta-metae', at: [533, 260.3], r: 2.5 },
+  { id: 'ctn-moneta-velabri', at: [-140.3, 379], r: 2.5 },
+];
+
+/**
  * Open spaces with no insulae (polygons in REAL m): the Forum basin and the open ground of the
  * imperial fora. Landmarks stand inside them; the rest is paving for the landmark crews.
  */

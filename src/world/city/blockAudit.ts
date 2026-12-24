@@ -40,7 +40,7 @@ export interface BlockAudit {
   openings: { x: number; z: number; w: number; block: string }[];
   walls: number;
   looseEnds: { x: number; z: number; block: string }[];
-  /** Front lots, and those more than 8° off the street before them. */
+  /** Front lots with a street before them, and those no face of which runs along it (within 8°). */
   fronts: number;
   askew: { id: string; deg: number }[];
   overlaps: [string, string][];
@@ -62,12 +62,8 @@ export function auditBlocks(plan: CityPlan, blocks: readonly BlockIn[], inArea: 
     ...plan.streets.map((s) => ({ points: s.points, half: s.width / 2 })),
     ...plan.roads.filter((r) => r.style !== 'path' && r.style !== 'stairs').map((r) => ({ points: r.points, half: r.half })),
   ];
-  const nearLine = (x: number, z: number, self: (typeof lines)[number]) => {
-    // (at a crossing the other street, not a block, lies beside this one)
-    const c = g.at(x, z);
-    void self;
-    return c === K.STREET || c === K.ROAD;
-  };
+  // (at a crossing the other street, not a block, lies beside this one)
+  const crossing = (p: Vec2) => { const c = g.at(p[0], p[1]); return c === K.STREET || c === K.ROAD; };
   for (const ln of lines) {
     for (const side of [1, -1]) {
       let run = 0, runAt: Vec2 = [0, 0], runBlock = '';
@@ -86,7 +82,7 @@ export function auditBlocks(plan: CityPlan, blocks: readonly BlockIn[], inArea: 
           const c = g.index(p[0], p[1]);
           const own = c >= 0 ? g.owner[c] - 2_000_000 : -1;
           const block = c >= 0 && (g.cls[c] === K.FREE || g.cls[c] === K.GARDEN) && own >= 0 ? byIndex.get(own) : undefined;
-          if (!block || !inArea(p[0], p[1]) || nearLine(...at(ln.half + 1.7), ln)) { flush(); continue; }
+          if (!block || !inArea(p[0], p[1]) || crossing(at(ln.half + 1.7))) { flush(); continue; }
           let hit: 'house' | 'wall' | 'open' = 'open';
           const sol = solids(block).filter((f) => pointNear(p, f));
           for (let d = ln.half; d < ln.half + 4.6 && hit === 'open'; d += 0.35) {
@@ -122,12 +118,19 @@ export function auditBlocks(plan: CityPlan, blocks: readonly BlockIn[], inArea: 
       }
     }
     for (const l of b.layout.lots) {
-      const { c, u, v, hv } = l.obb;
-      const f: Vec2 = [c[0] - v[0] * hv, c[1] - v[1] * hv];
-      const dir = streetDir(plan, f);
-      if (!dir) continue;
+      // Along its street: one of the faces that look at the street before the door runs with it (a corner house may show it its side).
+      const q = lotPoly(l);
+      const mid = (k: number): Vec2 => [(q[k][0] + q[(k + 1) % 4][0]) / 2, (q[k][1] + q[(k + 1) % 4][1]) / 2];
+      const seg = streetAt(plan, mid(0));
+      if (!seg) continue;
       out.fronts++;
-      const deg = (Math.acos(Math.min(1, Math.abs(dir[0] * u[0] + dir[1] * u[1]))) * 180) / Math.PI;
+      let deg = 90;
+      for (const k of [0, 1, 3]) {
+        if (k && distToSegment(mid(k), seg.a, seg.b) - seg.half > 3.5) continue;
+        const r = q[(k + 1) % 4], L = Math.hypot(r[0] - q[k][0], r[1] - q[k][1]) || 1, M = Math.hypot(seg.b[0] - seg.a[0], seg.b[1] - seg.a[1]) || 1;
+        const cos = Math.abs((r[0] - q[k][0]) * (seg.b[0] - seg.a[0]) + (r[1] - q[k][1]) * (seg.b[1] - seg.a[1])) / L / M;
+        deg = Math.min(deg, (Math.acos(Math.min(1, cos)) * 180) / Math.PI);
+      }
       if (deg > 8) out.askew.push({ id: l.id, deg: Math.round(deg) });
     }
     const polys = sol.map((f) => lotPoly(f) as Polygon);
@@ -149,17 +152,16 @@ function near(p: Vec2, poly: readonly (readonly number[])[], r: number): boolean
   return false;
 }
 
-/** Direction of the street in front of a house (its axis within 3.5 m of the carriageway's edge), or null when none is there. */
-function streetDir(plan: CityPlan, p: Vec2): Vec2 | null {
-  let best: Vec2 | null = null, bd = 3.5;
+/** The street in front of a house (its axis within 3.5 m of the carriageway's edge), or null when none is there. */
+function streetAt(plan: CityPlan, p: Vec2): { a: Vec2; b: Vec2; half: number } | null {
+  let best: { a: Vec2; b: Vec2; half: number } | null = null, bd = 3.5;
   const take = (pts: readonly (readonly number[])[], half: number) => {
     for (let i = 0; i + 1 < pts.length; i++) {
-      const a = pts[i], b = pts[i + 1];
+      const a = pts[i] as Vec2, b = pts[i + 1] as Vec2;
       if (Math.min(a[0], b[0]) - half - 4 > p[0] || Math.max(a[0], b[0]) + half + 4 < p[0] || Math.min(a[1], b[1]) - half - 4 > p[1] || Math.max(a[1], b[1]) + half + 4 < p[1]) continue;
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (L < 1) continue;
-      const d = distToSegment(p, a as Vec2, b as Vec2) - half;
-      if (d < bd) { bd = d; best = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; }
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1) continue;
+      const d = distToSegment(p, a, b) - half;
+      if (d < bd) { bd = d; best = { a, b, half }; }
     }
   };
   for (const s of plan.streets) take(s.points, s.width / 2);
