@@ -32,7 +32,7 @@ const hit = (boxes: Box[], a: P3, d: P3, max: number) => {
   return best;
 };
 const rays = (boxes: Box[], side = 0.62): ShotRays => ({
-  shoulder: (yaw, up) => Math.sign(side) * Math.min(Math.abs(side) * shoulderOut(up - 0.2), Math.max(0, hit(boxes, { x: 0, y: 1.55, z: 0 }, { x: Math.cos(yaw) * Math.sign(side), y: 0, z: -Math.sin(yaw) * Math.sign(side) }, 0.84) - 0.22)),
+  shoulder: (yaw, up, k) => k * Math.min(Math.abs(side) * shoulderOut(up - 0.2), Math.max(0, hit(boxes, { x: 0, y: 1.55, z: 0 }, { x: Math.cos(yaw) * k, y: 0, z: -Math.sin(yaw) * k }, 0.84) - 0.22)),
   free: (a, d, max) => Math.min(max, hit(boxes, a, d, max + 0.22) - 0.22),
   clear: (a, b) => {
     const l = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -77,7 +77,7 @@ describe('the fight camera', () => {
   for (const [name, boxes] of Object.entries(places))
     it(`sees both with ${name}`, () => {
       const got = chooseShot(scene(), rays(boxes), 0.35, null);
-      const l = lookFrom(scene(), rays(boxes), got?.off ?? 0.35, got?.up ?? SHOT.up);
+      const l = lookFrom(scene(), rays(boxes), got?.off ?? 0.35, got?.up ?? SHOT.up, got?.side);
       expect(l.foe).toBeGreaterThanOrEqual(0.75);
       expect(l.me).toBeGreaterThan(name === 'a low room' ? 0.5 : 0.8);
     });
@@ -85,13 +85,14 @@ describe('the fight camera', () => {
   it('steps round to the open side when there is one', () => {
     // A pier behind the right shoulder only.
     const got = chooseShot(scene(), rays([[0.3, 2.5, 0, high, 0.6, 2]]), 0.35, null)!;
-    expect([got.off < 0, got.dist > 1.5]).toEqual([true, true]);
+    expect([got.off < 0, got.side, got.dist > 1.5, got.up <= 0.6]).toEqual([true, -1, true, true]);
   });
 
   it('stays with the shot it has found while that one is good, and comes back when there is room to spare', () => {
     const wall = (z: number): Box[] => [[-20, 20, 0, high, z, z + 1]];
     const got = chooseShot(scene(), rays(wall(0.6)), 0.35, null)!;
-    expect(got.up).toBeGreaterThan(SHOT.up);
+    // Along the wall, not down from the sky.
+    expect([Math.abs(got.off) > 0.7, got.up <= 0.6]).toEqual([true, true]);
     const still = chooseShot(scene(), rays(wall(0.7)), 0.35, got)!;
     expect([still.off, still.up]).toEqual([got.off, got.up]);
     expect(chooseShot(scene(), rays(wall(6)), 0.35, got)).toBeNull();

@@ -99,7 +99,8 @@
     const g = c.getContext('2d');
     lab.cells.forEach((k, i) => g.drawImage(k, (i % cols) * w, Math.floor(i / cols) * h));
     lab.cells.length = 0;
-    return c.toDataURL('image/jpeg', 0.88);
+    // PNG: Chrome tags a canvas's JPEG with the display's colour profile, and the sheet comes out yellow-green elsewhere.
+    return c.toDataURL('image/png');
   };
   /** Film `n` frames, a picture every `every`. */
   lab.film = (n, every = 2, o = {}) => {

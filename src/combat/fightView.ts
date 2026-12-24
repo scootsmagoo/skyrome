@@ -2,7 +2,8 @@
  * Where the fight camera should stand. Streets are narrow and foes stand close: from straight behind him the
  * player hides the man he is fighting, and with a wall at his back the camera ends up in his hair. Out of a few
  * angles beside the line to the foe and a few heights, this picks the one from which player and foe are both seen;
- * in the open that is the ordinary view a little to one side, against a wall one that looks down over the player.
+ * in the open that is the ordinary view a little to one side; against a wall it is one from the open side, over the
+ * shoulder on that side, and only where there is no open side one that looks down over the player.
  * Pure: the walls are asked for through `ShotRays` (FightCamera.ts does the raycasts).
  *
  * Angles: `off` turns the view off the line to the foe (rad, + = to the left, which puts the foe to the right of the
@@ -14,10 +15,10 @@ export const SHOT = {
   up: 0.3,
   /** On an upright phone there is no room beside the player: the foe stands above him in the picture. */
   upPortrait: 0.62,
-  /** Heights worth trying above that. */
-  ups: [0.55, 0.8, 1.05, 1.3],
+  /** Heights worth trying above that: a little; and, boxed in on every side, steeply. */
+  ups: [0.45, 0.6, 0.8, 1.05],
   /** Angles off the line worth trying, either side. */
-  offs: [0.12, 0.3, 0.55, 0.8],
+  offs: [0.12, 0.3, 0.55, 0.8, 1.05],
   /** Closer than this behind the player the picture is his back (m). */
   near: 1.7,
   /** The foe is kept this far inside the picture's sides (1 = the edge). */
@@ -25,8 +26,8 @@ export const SHOT = {
   /** Half the width of a person, for who stands in front of whom (m). */
   girth: 0.25,
   /** What a turn (per rad), height (per rad above the ordinary one) and a change of height (per rad) cost. */
-  perTurn: 0.22,
-  perUp: 0.18,
+  perTurn: 0.2,
+  perUp: 0.5,
   perClimb: 0.1,
   /** A new angle must be this much better than the one held. */
   gain: 0.18,
@@ -55,17 +56,22 @@ export interface ShotScene {
 }
 
 export interface ShotRays {
-  /** How far out to the side the pivot can stand at this yaw and height (m, signed like `side`). */
-  shoulder(yaw: number, up: number): number;
+  /** How far out to that side (1 = right, -1 = left) the pivot can stand at this yaw and height (m, signed like `side`). */
+  shoulder(yaw: number, up: number, side: 1 | -1): number;
   /** Metres free from `from` along the unit direction, no more than `max`. */
   free(from: P3, dir: P3, max: number): number;
   /** Nothing solid between two points. */
   clear(a: P3, b: P3): boolean;
 }
 
-export interface Shot {
+/** A view held: its angle, its height, the shoulder it looks over. */
+export interface Held {
   off: number;
   up: number;
+  side: 1 | -1;
+}
+
+export interface Shot extends Held {
   score: number;
   /** Shares of the foe and of the player that can be seen (0..1). */
   foe: number;
@@ -116,11 +122,11 @@ const from: P3 = { x: 0, y: 0, z: 0 };
 const at: P3 = { x: 0, y: 0, z: 0 };
 
 /** What the camera would see from `off`, `up`. */
-export function lookFrom(s: ShotScene, rays: ShotRays, off: number, up: number): Omit<Shot, 'score'> {
+export function lookFrom(s: ShotScene, rays: ShotRays, off: number, up: number, side: 1 | -1 = s.side < 0 ? -1 : 1): Omit<Shot, 'score'> {
   const yaw = lineTo(s.player, s.foe) + off;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
-  const by = rays.shoulder(yaw, up);
+  const by = rays.shoulder(yaw, up, side);
   from.x = s.player.x + cos * by;
   from.y = s.player.y + s.pivot;
   from.z = s.player.z - sin * by;
@@ -148,9 +154,9 @@ export function lookFrom(s: ShotScene, rays: ShotRays, off: number, up: number):
   let foe = shown(s.foe, 1.4, down, SHOT.edge) ? pastPlayer(cam, s.player, s.foe) : 0;
   if (foe > 0) {
     // Both his shoulders: a man half behind the corner of a wall is half seen.
-    const side = SHOT.girth * 0.8;
+    const half = SHOT.girth * 0.8;
     let hid = 0;
-    for (const k of [-side, side]) {
+    for (const k of [-half, half]) {
       at.x = s.foe.x + cos * k;
       at.y = s.foe.y + 1.4;
       at.z = s.foe.z - sin * k;
@@ -164,18 +170,19 @@ export function lookFrom(s: ShotScene, rays: ShotRays, off: number, up: number):
   at.z = s.player.z;
   if (!rays.clear(cam, at)) me *= 0.3;
   if (dist < SHOT.near) me *= 0.1 + 0.9 * Math.max(0, (dist - 0.5) / (SHOT.near - 0.5));
-  return { off, up, foe, me, dist };
+  return { off, up, side, foe, me, dist };
 }
 
 /**
  * The shot to take. `now`: the angle the view has (or wants, when locked); `held`: the shot taken last time, null
  * while the ordinary one did. Null = the ordinary one will do.
  */
-export function chooseShot(s: ShotScene, rays: ShotRays, now: number, held: { off: number; up: number } | null): Shot | null {
+export function chooseShot(s: ShotScene, rays: ShotRays, now: number, held: Held | null): Shot | null {
   const cost = (off: number, up: number) =>
     Math.abs(off - (held?.off ?? now)) * SHOT.perTurn + Math.max(0, up - s.up) * SHOT.perUp + Math.abs(up - (held?.up ?? s.up)) * SHOT.perClimb;
-  const rate = (off: number, up: number): Shot => {
-    const l = lookFrom(s, rays, off, up);
+  const own = s.side < 0 ? -1 : 1;
+  const rate = (off: number, up: number, side: 1 | -1 = own): Shot => {
+    const l = lookFrom(s, rays, off, up, side);
     return { ...l, score: l.foe + l.me - cost(off, up) };
   };
   const plain = rate(now, s.up);
@@ -184,20 +191,20 @@ export function chooseShot(s: ShotScene, rays: ShotRays, now: number, held: { of
   let best = plain;
   let bar = plain.score + SHOT.gain;
   if (held) {
-    const h = rate(held.off, held.up);
+    const h = rate(held.off, held.up, held.side);
     if (h.foe >= 0.75 && h.me >= 0.9) return h;
     if (h.score + SHOT.gain > bar) {
       best = h;
       bar = h.score + SHOT.gain;
     }
   }
-  const side = Math.sign(s.side) || 1;
   for (const up of [s.up, ...SHOT.ups]) {
     if (up < s.up) continue;
     for (const o of [now, ...SHOT.offs, ...SHOT.offs.map((v) => -v)]) {
-      const off = o === now ? now : o * side;
+      const off = o === now ? now : o * own;
       if (2 - cost(off, up) <= bar) continue;
-      const r = rate(off, up);
+      // Round to one side, over the shoulder on that side: the foe stands beside the player, not behind him.
+      const r = rate(off, up, o === now ? own : off < 0 ? -1 : 1);
       if (r.score > bar) {
         best = r;
         bar = r.score;
