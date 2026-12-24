@@ -188,7 +188,7 @@ export function helpisFunusStart(c: DialogueContext): string | null {
 export const HELPIS_FUNUS: Record<string, DialogueNode> = {
   hgDay: { text: 'It’s this evening, at the Capena. Have you got something dark to put on? …No. Come as you are.', end: true },
   hgWait: { text: 'Mind the basket. That’s the eggs. They’re for after.', end: true },
-  hgHush: { text: 'I said go before sunset. There’s no carts before sunset.', end: true },
+  hgHush: { text: 'I said go by the other gate. There’s never anything in the other gate.', end: true },
   hg0: {
     text: 'Have you eaten?',
     choices: [
