@@ -35,6 +35,9 @@ interface HeadBoneAvatar {
   rig?: { headH: number; s: number };
 }
 
+/** Looking down from higher up, the camera comes in from the shoulder: `lift` as in CameraRig, 1 = all the way out. */
+export const shoulderOut = (lift: number) => 1 - 0.65 * clamp((lift - 0.15) / 0.8, 0, 1);
+
 const pivot = new THREE.Vector3();
 const offset = new THREE.Vector3();
 const desired = new THREE.Vector3();
@@ -62,6 +65,10 @@ export class CameraRig implements System {
   shoulderSide: 1 | -1 = 1;
   /** Extra sideways offset of the over-the-shoulder camera (m): a gun in hand wants the body out of the way. */
   shoulderExtra = 0;
+  /** In a fight (combat/FightCamera.ts): the camera stands this much higher round the shoulder than the view's own
+   * pitch puts it, and looks this much further down (rad). */
+  lift = 0;
+  tilt = 0;
   private shoulderBlend = 1;
   /** How far out the shoulder may stand now (m), eased: less with a wall beside it. */
   private shoulderRoom = CAMERA.shoulder;
@@ -130,7 +137,7 @@ export class CameraRig implements System {
     } else {
       // Pivot over the shoulder, blended from the eye so the switch is continuous.
       pivot.set(feet.x, feet.y + CAMERA.pivotHeight, feet.z);
-      const out = (CAMERA.shoulder + this.shoulderExtra) * this.shoulderBlend;
+      const out = (CAMERA.shoulder + this.shoulderExtra) * this.shoulderBlend * shoulderOut(this.lift);
       offset.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).multiplyScalar(Math.sign(out) || 1);
       // A wall beside the shoulder: the pivot stays on this side of it, or the camera looks out from inside.
       const beside = Math.abs(out) > 0.05 ? physics.raycast(pivot, offset, Math.abs(out) + CAMERA.collisionPadding, Layer.World | Layer.CameraBlock) : null;
@@ -138,7 +145,10 @@ export class CameraRig implements System {
       this.shoulderRoom += (room - this.shoulderRoom) * damp(room < this.shoulderRoom ? 18 : 5, dt);
       offset.multiplyScalar(Math.min(this.shoulderRoom, Math.abs(out)));
       pivot.add(offset).lerp(eye, 1 - this.blend);
-      dir.set(0, 0, 1).applyEuler(camera.rotation); // backwards from the camera's view
+      // Backwards from the camera's view, or higher; it then looks down to match.
+      if (this.lift) camera.rotation.x = clamp(p.pitch - this.lift, -1.45, 1.4);
+      dir.set(0, 0, 1).applyEuler(camera.rotation);
+      if (this.lift || this.tilt) camera.rotation.x = clamp(p.pitch - this.tilt * this.blend, -1.5, 1.5);
       const wantDist = Math.max(p.zoom, this.framingDistance) * this.blend;
       // Collision: pull in if geometry is between pivot and camera.
       const hit = physics.raycast(pivot, dir, wantDist + CAMERA.collisionPadding, Layer.World | Layer.CameraBlock);
@@ -152,7 +162,7 @@ export class CameraRig implements System {
     camera.position.add(this.shake);
     // Kicks turn the view after it has been placed, so the orbit itself doesn't swing.
     const k = this.kick;
-    if (k.pitch || k.yaw || k.roll) camera.rotation.set(p.pitch + k.pitch, p.yaw + k.yaw, k.roll, 'YXZ');
+    if (k.pitch || k.yaw || k.roll) camera.rotation.set(camera.rotation.x + k.pitch, p.yaw + k.yaw, k.roll, 'YXZ');
 
     const fovTarget = settings.data.fov + (p.sprinting ? CAMERA.fovSprintBoost : 0);
     if (!Number.isFinite(this.fovBase)) this.fovBase = camera.fov;
