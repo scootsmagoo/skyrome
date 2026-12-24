@@ -32,7 +32,7 @@ const CLUES = [
 
 const CLUE_TEXT: Record<string, string> = {
   'clue-beans': 'The beans Fuscus threw are gone from the step. Somebody has picked them up, every one.',
-  'clue-cloak': 'An empty peg. Festus’s old brown cloak used to hang here. Gemellus went out in it on the Ides of April.',
+  'clue-cloak': 'Two pegs by the door, with a name scratched over each. Nothing hangs on the one marked Festus.',
   'clue-ink': 'Ink on the doorpost at shoulder height, years of it. Somebody with inky hands leans here to take his shoes off.',
 };
 
@@ -91,7 +91,7 @@ export default defineQuest({
   latin: 'Fabae Lemurum',
   category: 'main',
   giver: 'npc-gratus',
-  summary: 'Festus’s tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
+  summary: 'Festus’ tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
   stages: {
     start: {
       journal: 'Gratus couldn’t read the tablet. Festus wrote it in a code he had with his twin, Gemellus, and nobody has seen Gemellus since the Ides of April. I still had to tell their mother. The Marii have the lamp shop in the Velabrum, behind the Vicus Tuscus.',
@@ -103,7 +103,7 @@ export default defineQuest({
     },
     family: {
       journal: 'They were still up. His mother, Helpis, was doing the floor.',
-      objectives: [{ id: 'tell', text: 'Tell Festus’s mother', target: { kind: 'npc', id: 'npc-helpis' } }],
+      objectives: [{ id: 'tell', text: 'Tell Festus’ mother', target: { kind: 'npc', id: 'npc-helpis' } }],
       next: 'rite',
     },
     rite: {
@@ -132,7 +132,7 @@ export default defineQuest({
       next: 'warn',
     },
     warn: {
-      journal: 'Gemellus gave me the key: every letter is moved four places along. It was a game they had as boys. Festus’s message was three lines. IN DEDICATIONE ARCVS IN LOCO ALTO. EX ORIENTE PECVNIA PER HORREA PIPERATARIA. MONE GRATVM. “At the dedication, a bow in the high place. Money from the East, through the Pepper Warehouses. Warn Gratus.” The dedication was tomorrow.',
+      journal: 'Gemellus gave me the key: every letter is moved four places along. It was a game they had as boys. Festus’ message was three lines. IN DEDICATIONE ARCVS IN LOCO ALTO. EX ORIENTE PECVNIA PER HORREA PIPERATARIA. MONE GRATVM. “At the dedication, a bow in the high place. Money from the East, through the Pepper Warehouses. Warn Gratus.” The dedication was tomorrow.',
       objectives: [{ id: 'warn', text: 'Warn Gratus at the strongrooms of Castor', target: { kind: 'npc', id: 'npc-gratus' } }],
       onEnter: (q) => {
         if (!hasItem(q, 'quest-nuntius-festi')) giveItem(q, 'quest-nuntius-festi');

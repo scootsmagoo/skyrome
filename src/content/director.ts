@@ -159,6 +159,22 @@ export function actorExists(game: Game, id: string): boolean {
   return !!game.actors?.get?.(id);
 }
 
+/**
+ * Turn the player's view to an actor who is about to speak (a man on the ground, behind you after a
+ * fight). False, and nothing turns, when he is further off than `within` metres or not in the world.
+ */
+export function lookToActor(game: Game, id: string, within = 6): boolean {
+  const at = game.actors?.get?.(id)?.position;
+  const p = game.player;
+  if (!at || !p?.position) return false;
+  const dx = at.x - p.position.x;
+  const dz = at.z - p.position.z;
+  if (Math.hypot(dx, dz) > within) return false;
+  if (Math.hypot(dx, dz) > 0.3) p.yaw = Math.atan2(-dx, -dz);
+  p.pitch = -0.35;
+  return true;
+}
+
 /** Move an actor already in the world (an NPC the population module spawned) to a named place. */
 export function moveActor(game: Game, id: string, to: string | Vec3, offset: { x?: number; z?: number } = {}): boolean {
   const actor = game.actors?.get?.(id);

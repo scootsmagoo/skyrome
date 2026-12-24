@@ -93,7 +93,7 @@ const chreste = defineDialogue({
     more: { text: 'Anything else?', choices: chresteChoices },
     news: { text: chresteNews, next: 'more' },
     pallet: { text: 'That’s thirty days. It’s out behind the oven, so it’s warm. This is the key to the chest and there isn’t another. If the aedile’s man asks, you’re my cousin.', next: 'more' },
-    palletHeld: { text: (c) => { const n = Math.max(0, Number(c.flag('pallet-until') ?? 0) - c.game.time.dayIndex); return `You’re paid ${n > 1 ? `for another ${n} days` : n === 1 ? 'till tomorrow' : 'till tonight'}. Keep the door shut, the cat gets at the bread.`; }, next: 'more' },
+    palletHeld: { text: (c) => { const n = Math.max(0, Number(c.flag('pallet-until') ?? 0) - c.game.time.dayIndex); return `${n > 1 ? `You’ve ${n} days left` : n === 1 ? 'You’re paid till tomorrow' : 'You’re paid till tonight'}. Keep the door shut, the cat gets at the bread.`; }, next: 'more' },
     // She knows the family. By day on the 11th she has not dared to tell them.
     courier: {
       text: (c) =>

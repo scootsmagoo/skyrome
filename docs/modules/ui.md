@@ -36,7 +36,7 @@ The UI only reads through these small read models, defined in `src/ui/types.ts`.
 | Engine | What it provides | Adapter |
 | --- | --- | --- |
 | `src/rpg` (`CharacterSheet`, `Inventory`) | `CharacterView`, `InventoryView` | `characterViewFrom()`, `inventoryViewFrom()`: Equip lets `Inventory.equip()` pick the slot and unequips from whichever slot holds the item; Read goes through `Inventory.use()` so skill books train and are marked read (text from the `book` option, else the item's own `text`) |
-| `src/dialogue` | implements `DialogueView` (`npcName`, `line`, `choices`, `choose()`, `advance()`, `end()`, `onChange()`) and calls `game.ui.openDialogue(view)` | `skillCheckTag()` gives `[Rhetoric 40]` with success odds per the `SkillCheck` rule; `bribeTag()` gives `[25 denarii]` |
+| `src/dialogue` | implements `DialogueView` (`npcName`, `line`, `choices`, `choose()`, `advance()`, `end()`, `onChange()`) and calls `game.ui.openDialogue(view)`; an empty `npcName` (narration) hides the name row | `skillCheckTag()` gives `[Rhetoric 40]` with success odds per the `SkillCheck` rule; `bribeTag()` gives `[25 denarii]` |
 | `src/quests` | `QuestLogView` (quests with journal entries and objectives, `setTracked`, notes) | `questMarkersFrom(log, resolve)` for the map |
 | `src/save` | `SaveSlotsView` (`list` / `save` / `load` / `remove`) | none needed |
 | atlas and terrain | `MapDataSource` (bounds, `heightAt`, rivers, roads, walls, aqueducts, bridges, landmark footprints, labels, `locations()`, `player()`, `questMarkers()`, and optionally `fabric()` (the city's blocks and streets) and `route()` (the quest route)), all in **game meters** | none yet: map atlas landmark `rotation` straight to `MapShape.rot` (the same compass-bearing convention) |

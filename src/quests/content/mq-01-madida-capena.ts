@@ -18,7 +18,7 @@
  * 'location:entered' (the arch). Without combat or NPCs (dev scenes, tests) every step still
  * completes from events alone.
  */
-import { actorExists, beat, hint, holdPose, moveActor, runner, say, scriptedDeath, spawnEnemy, walkTo } from '../../content/director';
+import { actorExists, beat, hint, holdPose, lookToActor, moveActor, runner, say, scriptedDeath, spawnEnemy, walkTo } from '../../content/director';
 import { mq01GrassatorProfile } from '../../content/profiles';
 import { addFoe, beatFoe, giveItem, hasItem, isPlayer } from '../../content/questkit';
 import { defineQuest, type QuestContext } from '../types';
@@ -130,7 +130,14 @@ export default defineQuest({
         const spawned = spawnGrassatores(q);
         if (spawned) {
           setTimeout?.(() => q.stage === 'ambush' && say(q.game, 'Man with a cudgel', 'He said look in the belt! Get that one out of the way and look in his belt!'), 2200);
-          hint(q.game, 'R readies your weapon, F attacks (hold for a power attack), Q blocks (tap it just before a blow lands to parry), X locks on to a foe.');
+          hint(
+            q.game,
+            byDevice(q.game, {
+              keyboard: 'R readies your weapon, F attacks (hold for a power attack), Q blocks (tap it just before a blow lands to parry), X locks on to a foe.',
+              gamepad: `${promptLabel(q.game, 'attack')} attacks (hold for a power attack), ${promptLabel(q.game, 'block')} blocks (just before a blow lands, it parries).`,
+              touch: 'Tap Draw, then Attack (hold for a power attack). Tap Block just before a blow lands to parry. Lock keeps you on one man.',
+            }),
+          );
         } else {
           // No combat module in this build: the knife-men run when the player shouts.
           say(q.game, 'You', 'Vigiles! Vigiles!');
@@ -157,9 +164,10 @@ export default defineQuest({
           q.completeObjective('talk-dying');
           return;
         }
-        // He calls you over himself, a moment after the fight.
+        // He speaks first, a moment after the fight, if you are near enough to hear him: the view turns
+        // to him. From further off the marker leads back to him.
         setTimeout?.(() => {
-          if (q.stage === 'dying' && !q.game.dialogue?.active && !q.isObjectiveDone('talk-dying')) q.game.dialogue?.start('npc-festus');
+          if (q.stage === 'dying' && !q.game.dialogue?.active && !q.isObjectiveDone('talk-dying') && lookToActor(q.game, 'npc-festus')) q.game.dialogue?.start('npc-festus');
         }, 1800);
       },
       next: 'done',

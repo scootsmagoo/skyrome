@@ -171,6 +171,12 @@ registered with `placeAndRegister`, colliders included; ~210 things, about ten d
 | People | on `game:started`: a New Game brings back the named NPCs the last game killed (Festus) and sends the opening's courier back to the cart; a load takes away whoever its world deltas say is dead (`syncNamedDeaths`); Mus's corner follows the story (`syncMusHideout`) |
 | Services | `services.ts` answers `'dialogue:service'`: **barter** (a BarterView over `game.barter`: stock, purses, §7.4 prices, stolen goods refused unless the merchant fences, whole-deal validation), **train** (§5.1 cost and caps), **repair**, **heal**, **rent** |
 
+**Narration and flags (Dec 2026, the first rewritten scenes; `docs/design/story-edit-2026-12.md`).** What the player sees happen is a node of its own
+with `speaker: 'narrator'`: the panel prints it in italics with no name. `lookToActor(game, id, within)` (`director.ts`) turns the view to someone who
+is about to speak, and does nothing when they are too far off. Flags Chapter 1 sets and Chapter 3 reads: `festus-room`, `festus-paid`, `festus-coin`
+(`'denarius'`/`'as'`), `festus-family-known`. Set for later chapters: `festus-owned-up`, `helpis-told` (`'quick'`/`'truth'`/`'asked'`), `letter-given`,
+`jar-given`, `marii-paid`, `festus-coin-lie`, `festus-purse` (`'returned'`/`'lied'`), `fuscus-told`.
+
 New events (declared in `director.ts` and `install.ts`): `content:interact` (an examine point was used),
 `content:beat` (a staged beat other modules may act on), `content:missio`, `content:read`, `content:opened`.
 

@@ -40,7 +40,7 @@ const cartChoices: DialogueChoice[] = [
   { text: 'What’s in your belt? You keep touching it.', if: asked('belt'), effects: ask('belt'), goto: 'n3' },
   { text: 'What do you keep looking at?', if: asked('road'), effects: ask('road'), goto: 'n4' },
   { text: 'Who have you got at home?', if: asked('home'), effects: ask('home'), goto: 'n5' },
-  { text: 'Is this where we get down?', goto: 'ask' },
+  { text: 'Are you going in?', goto: 'ask' },
 ];
 
 const askChoices: DialogueChoice[] = [
@@ -70,9 +70,9 @@ const festus = defineDialogue({
     return 'dead';
   },
   nodes: {
-    // ---- on the cart, before dawn
+    // ---- beside the cart, before dawn: they have just got down
     n0: {
-      text: 'You’re awake. Good, I’ll have my half of the blanket back. There’s a bit of cheese left. That’s the Capena Gate, where the lamps are. Have you been to Rome before?',
+      text: 'You slept, then. You had my half of the blanket. There’s a bit of cheese left. That’s the Capena Gate, where the lamps are. Have you been to Rome before?',
       effects: (c) => {
         c.memory.met = true;
       },
@@ -89,7 +89,7 @@ const festus = defineDialogue({
     n1v: { text: 'What legion? My father was twenty-five years in the Fifth. He asks everybody that. He asks the man who brings the clay.', next: 'n2' },
     n1d: { text: 'Oh.', next: 'n1d2' },
     n1d2: { text: 'I only carried letters, in that war. Have the rest of the cheese.', effects: (c) => c.changeDisposition(5), next: 'n2' },
-    n1h: { text: 'Don’t tell people you’ve got a letter. Somebody always offers to take it the last bit for you.', next: 'n2' },
+    n1h: { text: 'Don’t tell people you’ve got a letter. Somebody always offers to take it the last bit of the way.', next: 'n2' },
     n2: { text: 'I’m Festus. I’d be home by now, only my horse went lame at Bovillae. So, the wine cart.', choices: cartChoices },
     n3: { text: 'Am I? It’s a letter for my centurion, that’s all. I carry letters for the army. Talk about something else, would you? The driver can hear.', choices: cartChoices },
     n4: {
@@ -103,7 +103,7 @@ const festus = defineDialogue({
       choices: cartChoices,
     },
     ask: { text: 'Yes. Listen, will you walk in with me? Through the gate and down as far as my street. It’s dark, that’s all. I’ll give you a denarius.', choices: askChoices },
-    askWhy: { text: 'Nothing’s wrong. It’s the cloak. People see it and think I’ve got something worth taking. They won’t look twice if there’s two of us, that’s all.', choices: askChoices },
+    askWhy: { text: 'Nothing’s wrong. It’s the cloak. People see it and think I’ve got something worth taking. They won’t look twice if there’s two of us.', choices: askChoices },
     again: {
       text: 'There’s the gate. Will you walk in with me or not?',
       choices: [
@@ -150,7 +150,7 @@ const festus = defineDialogue({
       ],
     },
     d2: {
-      text: 'I don’t know. The one had his hood up. He had a bent knife, he came in low with it, and I never even… It’s cold. Is it cold?',
+      text: 'I don’t know. The one had his hood up. He had a bent knife, he came in low with it. Have they got my bag? There’s a jar in it.',
       effects: (c) => c.setFlag('clue-curved-blade', true),
       next: 'd3',
     },
@@ -217,7 +217,7 @@ const dromoWitness: DialogueChoice[] = [
 const dromoChoices: DialogueChoice[] = [
   { text: 'Did you see who did it?', if: (c) => !c.flag('clue-hooded-fighter'), goto: 'n1' },
   { text: 'He’s still breathing. Help me lift him.', if: (c) => stage(c, MQ1) === 'dying' && asked('lift')(c), effects: ask('lift'), goto: 'n3' },
-  { text: 'Which way is the Forum?', goto: 'n2' },
+  { text: 'Which way is the Forum?', if: (c) => stage(c, MQ1) !== 'dying', goto: 'n2' },
   { text: 'Goodbye.', end: true },
 ];
 
@@ -243,16 +243,16 @@ const dromo = defineDialogue({
   },
   nodes: {
     night: {
-      text: 'If you’re getting down, get down. That’s forty jars for the Velabrum, and I’ve to be back outside the walls by sunup.',
+      text: 'Have you got your things off the cart? That’s forty jars for the Velabrum, and I’ve to be back outside the walls by sunup.',
       choices: dromoNight,
     },
-    nightMore: { text: 'Are you getting down or not?', choices: dromoNight },
+    nightMore: { text: 'Is that your bag or his?', choices: dromoNight },
     carts: { text: 'No wheels in the streets by day, unless it’s stone for Caesar. This is wine. They fine my master, and then he sees to me.', next: 'nightMore' },
     fare: { text: 'He said he’d pay me at the gate. Two denarii. We’re at the gate.', next: 'nightMore' },
     wet: { text: 'It’s the aqueduct. They were going to mend it the year I was bought.', next: 'nightMore' },
     hiding: { text: 'Go away! Don’t stand there, they’ll see me!', end: true },
     n0: { text: 'Is he dead? I was under the cart. I’m telling you now, I was under the cart the whole time.', choices: dromoChoices },
-    n0b: { text: 'Was there something else? I’ve got mules standing.', choices: dromoChoices },
+    n0b: { text: 'Was there something else? I’ve got the oxen standing.', choices: dromoChoices },
     n1: { text: 'No. And if anybody comes asking, I said no. They don’t just ask, when it’s a slave. They use the ropes.', choices: dromoWitness },
     n1paid: { text: 'That’s what he owed me. He never even told me his name. All right.', next: 'n1b' },
     n1b: {

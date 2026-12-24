@@ -149,7 +149,7 @@ const helpis = defineDialogue({
       choices: [{ text: 'Where would he go?', goto: 'h7' }],
     },
     h7: {
-      text: 'Not now. I can’t think about the two of them at once. Fuscus does the beans at midnight. Stop for that, and ask me after.',
+      text: 'Not now. I’ve the lamps to fill, and Fuscus does the beans at midnight. Stop for that, and ask me after.',
       choices: [{ text: 'I’ll stay.', goto: 'stay' }],
     },
     stay: { speaker: 'narrator', text: 'She goes round lighting the lamps. It is a while yet until midnight.', end: true },
@@ -208,7 +208,7 @@ const fuscus = defineDialogue({
         { text: 'I put one there. The denarius he’d paid me.', if: (c) => c.flag('festus-coin') === 'denarius', goto: 'f2d' },
         { text: 'I put one there. An as.', if: (c) => c.flag('festus-coin') === 'as', goto: 'f2a' },
         { text: 'No. He hadn’t.', if: (c) => !c.flag('festus-coin'), goto: 'f2n' },
-        { text: 'Yes. I put one there. (Lie)', if: (c) => !c.flag('festus-coin'), goto: 'f2a', effects: (c) => c.setFlag('festus-coin-lie', true) },
+        { text: 'I put one there. An as. (Lie)', if: (c) => !c.flag('festus-coin'), goto: 'f2a', effects: (c) => c.setFlag('festus-coin-lie', true) },
       ],
     },
     f2d: { text: 'A denarius? It’s an as. It’s only ever been an as.', next: 'f3d' },
@@ -231,7 +231,7 @@ const fuscus = defineDialogue({
       text: 'They paid the army on the Kalends. He’d have had it on him.',
       choices: [
         {
-          text: '(Give him the six denarii from Festus’s purse.)',
+          text: '(Give him the six denarii from Festus’ purse.)',
           if: searchedHim,
           enabled: (c) => c.denarii() >= 6,
           goto: 'f5g',

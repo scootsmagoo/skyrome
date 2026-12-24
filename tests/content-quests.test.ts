@@ -136,7 +136,7 @@ describe('mq-01-madida-capena: The Dripping Gate', () => {
     pick(w, 'Who have you got at home?');
     expect(flag(w, 'festus-mentioned-twin')).toBe(true);
     expect(w.rpg.dialogue.view!.choices.map((c) => c.text)).not.toContain('Who have you got at home?'); // asked once
-    pick(w, 'Is this where we get down?');
+    pick(w, 'Are you going in?');
     const purse = w.rpg.inventory.denarii;
     v = pick(w, 'I’ll walk with you.');
     expect(v!.nodeId).toBe('cartEnd');
@@ -297,6 +297,28 @@ describe('what happened in the road comes back at the house (mq-01 → mq-03)', 
     expect(status(w, 'mq-01-madida-capena')!.completed).toBe(true);
   });
 
+  it('he speaks first after the fight, and the view turns to him; from out of earshot the marker leads back instead', () => {
+    vi.useFakeTimers();
+    try {
+      for (const near of [true, false]) {
+        const w = world({ actors: ['npc-festus'] });
+        const p = w.game.player!;
+        goTo(w, 'courier-ambush');
+        // The fake world keeps Festus at the origin: stand 3 m east of him, or 40 m.
+        (p.position as Vector3).set(near ? 3 : 40, 0, 0);
+        p.yaw = -Math.PI / 2; // looking away, east
+        kill(w, 'mq01-grassator-a');
+        kill(w, 'mq01-grassator-b');
+        vi.advanceTimersByTime(3000);
+        expect(w.rpg.dialogue.active).toBe(near);
+        if (near) expect(Math.sin(p.yaw)).toBeCloseTo(1, 5); // looking west, at him
+        else expect(p.yaw).toBe(-Math.PI / 2);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('an as in his mouth: his father pays it back; the purse taken from the body can be handed over', () => {
     const w = dying('I can’t promise you that.', 'Put an as in his mouth');
     expect(flag(w, 'promised-festus')).toBeUndefined();
@@ -319,7 +341,7 @@ describe('what happened in the road comes back at the house (mq-01 → mq-03)', 
     night(w);
     const before = w.rpg.inventory.denarii;
     talk(w, 'npc-marius-fuscus', 'Yes.');
-    expect(texts(w)).toEqual(['No. He hadn’t.', 'Yes. I put one there. (Lie)']);
+    expect(texts(w)).toEqual(['No. He hadn’t.', 'I put one there. An as. (Lie)']);
     pick(w, '(Lie)');
     close(w);
     expect(flag(w, 'festus-coin-lie')).toBe(true);

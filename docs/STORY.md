@@ -3,8 +3,8 @@
 This is the story as the player meets it. `docs/GDD.md` §10 is the design of the whole main quest, and `docs/CONTENT.md` §3 has the quest specs. Where this file and those two disagree, this file wins: it was written after a playtest found the opening murky ("why was I attacked? why am I fighting gladiators?").
 
 ## The rules this story keeps
-1. **Every scene answers three questions.** Who wants something, why, and what the player should do next. Each character says it in plain words.
-2. **Nothing happens at random in the opening.** The first fight is set up beforehand: Festus says he is being followed. The killer is seen, and he runs with something. Street muggers stay off the streets until Act I's opening night is over.
+1. **Every scene has somebody who wants something.** The player can always tell what to do next from the marker, the tracker and the journal, so the characters don't have to say it. How people talk, and what is banned: `docs/design/story-edit-2026-12.md`, section 5. (The old rule, "each character says it in plain words", is what made everyone explain the plot. Chapter 1, the family scene of Chapter 3, Chreste and Capito follow the new one; the rest is still to be rewritten.)
+2. **Nothing happens at random in the opening.** The first fight is set up beforehand: Festus mentions two riders and won't say why he wants company. The killer is seen, and he runs with something. Street muggers stay off the streets until Act I's opening night is over.
 3. **One thread at a time.** The main quest never needs a side quest to go on. Side quests show up as offers and never take over the tracker.
 4. **The next step is always on screen.**
    - The objective tracker and the gold marker point at the next step, and the marker rides on the person if it's a person.
@@ -26,21 +26,18 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 
 *How to reach it:* the plain game link now starts in the Forum at 10:00 with the opening skipped; this chapter plays from `?story=1` (or a new game from the title menu, `?menu=1`).
 
-1. **The cart.** The player rides in on the last night wine-cart. The courier Festus shares the cart and opens the conversation by himself. He says:
-   - he carries a sealed dispatch for his centurion;
-   - two riders have kept pace with the cart since Bovillae, never passing and never falling back;
-   - he'd like company through the gate: "Two are harder to knife than one. There's a denarius in it."
+1. **The cart.** The player has come up the Appian Way overnight on a wine cart and stands beside it, outside the gate. The other passenger, Festus, starts talking by himself. He says his horse went lame (it didn't: he left it in a field so as not to look like a courier). If asked, he admits to a letter for his centurion, to two riders behind them at Bovillae, and to a family in the Velabrum. He offers a denarius for company as far as his street, pays it first, and mentions a room over his father's shop.
 
    **Objective:** Walk through the Capena Gate with Festus. He walks beside the player.
-2. **The ambush.** Under the dripping arch three men step out. A hooded man with a curved blade knifes Festus and runs off up the Circus valley with his satchel. The other two turn on the player ("Get the tablet! It's not in the bag!"). The tutorial hints for fighting play here.
+2. **The ambush.** Three men are already waiting under the arch. One in a hood stabs Festus and runs off up the Circus valley with his bag. The other two turn on the player ("He said look in the belt!"). The tutorial hints for fighting play here.
    **Objective:** Fight off the attackers.
-3. **Festus dying.** He presses the sealed tablet into the player's hand.
-   - "They knew my road and my hour. Only the camp knew that. Don't take it to the camp."
-   - "Take it to Gratus, my centurion. He keeps an office in the strongrooms under the Temple of Castor, in the Forum. Only Gratus."
-   - "The one with the curved blade took my satchel. Up from under, like a gladiator."
-   - "Tell my mother. The Marii, lamp-makers, in the Velabrum."
+3. **Festus dying.** If the player is within a few steps of him the view turns to him and he speaks; from further off the marker leads back to him.
+   - The tablet is in his belt. It goes to Gratus, his centurion, in the strongrooms under the Temple of Castor, and not to the camp: only the camp knew his road.
+   - The player can ask who they were (a hood, a bent knife) or tell him the horse was never lame.
+   - He asks them to go and see his mother and say it was quick. The player can promise, refuse, or try to fetch help.
+   - The player can leave a coin for the ferryman: his own denarius, an as, or nothing. His father asks about it in Chapter 3.
 
-   **Objectives:** Hear Festus's last words. Optional: ask the carter Dromo what he saw (the hooded man walked like a fighter and ran toward the Circus).
+   **Objectives:** Go to Festus. Optional: ask the carter Dromo what he saw. He is a slave, a slave's evidence is taken under torture, and he denies it until he is paid or promised silence (the hooded man ran on his toes, like a fighter, toward the Circus).
 4. **Chapter complete.** Chapter 2 begins at once.
 
 ## Chapter 2: The Sealed Tablet (`mq-02-tabella`)
@@ -61,7 +58,7 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
    - frighten him into handing it over;
    - talk him into naming who paid: "a man with Syrian silver, at the Pepper Warehouses".
 
-   The satchel holds an outer tablet with the address scraped off, and a **Parthian silver drachm**: Parthian money in a Roman killer's purse.
+   The satchel holds an outer tablet with the address scraped off, and a **Parthian silver drachm**: Parthian money in a Roman killer's purse. In the same box is the small jar of Falernian that Festus was bringing his mother.
 6. **Dusk.** At the strongrooms by lamplight Gratus breaks the seal. The message is in Festus's private cipher, and only his twin, Gemellus, can read it. Gemellus has been missing since the Ides of April.
    - Gratus: "Tonight is the Lemuria, the night the dead walk. His family will be up at midnight for the rite. Go to them. You promised him you'd tell his mother. And find me the brother."
    - He gives the player his token (it admits them to the Castra Peregrina later) and money for Festus's family.
@@ -69,15 +66,18 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 ## Chapter 3: Beans for the Dead (`mq-03-lemuria`)
 *The Velabrum, the night of 11 May.*
 
-1. **The Marii's house.** **Helpis**, Festus's mother, opens the door before the player knocks; she reads it in their face. **Fuscus**, his father, a veteran of the Flavian wars who now makes lamps, says nothing.
-   - Helpis on Gemellus: gone since April.
-   - Helpis on the cipher: the boys' game, "letters moved along so their father couldn't read their notes".
-   - "Stay for the rite at midnight, and keep silent whatever you see."
-2. **The rite** (Ovid, *Fasti* 5.429–44). At midnight Fuscus walks barefoot, washes his hands, and throws black beans behind him nine times without looking back: "These I send; with these beans I redeem me and mine." He clashes bronze and cries for the ghosts of his fathers to go out. In the dark, a figure in Festus's brown cloak crosses the end of the street and is gone.
+1. **The Marii's house.** By day on the 11th **Helpis**, Festus's mother, will not hear the news and says to come back later. That night she still puts it off, and then asks whether he had eaten and whether it was quick.
+   - The player can give her the unsent letter (she can't read, so they read it to her), the jar of wine if they found it, and the 25 denarii from Gratus.
+   - On Gemellus: gone since the Ides of April. On the cipher: the boys' game, letters shifted along so that she couldn't read their notes.
+   - She won't talk about where he might be until the beans are done at midnight.
+   - **Fuscus**, his father, a veteran who makes lamps, asks about Festus's boots, the coin in his mouth and his pay. What he does depends on Chapter 1 and on whether the player searched the body; the player can lie.
+2. **The rite** (Ovid, *Fasti* 5.429–44). At midnight Fuscus, barefoot, washes his hands and throws black beans behind him without looking round: "With these beans I buy back me and mine." He beats on a bronze pot and tells the ghosts of his fathers to go out, and then just shouts. A man in a brown cloak is at the end of the street, and runs.
 3. **Clues** (two of three are enough):
-   - the beans picked up one by one from the doorstep;
-   - Festus's old brown cloak missing from its peg;
-   - ink on the doorpost at a man's shoulder height. Helpis: "Gemellus always had ink on his hands. He copies books for Tryphon, by the statue of Vertumnus. He has a key to the back room."
+   - the beans gone from the step;
+   - two named pegs by the door, and nothing on Festus's;
+   - ink on the doorpost at shoulder height.
+
+   Helpis knows it was Gemellus and says so; Fuscus believes it was Festus, and the player can tell him or not. She sends the player to Tryphon's, by the statue of Vertumnus.
 4. **Gemellus** is in Tryphon's back room, wearing his brother's cloak. He's frightened and suspicious. With truth, persuasion or a threat he gives up the key: "Four. Every letter four along. We did it as boys."
 5. **The message**, decoded:
    - IN DEDICATIONE ARCVS IN LOCO ALTO: "At the dedication, a bow on the high place."
