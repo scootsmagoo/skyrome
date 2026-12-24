@@ -39,19 +39,19 @@ If you never bang it, Helpis takes it back and does it herself.
 
 | Old | New |
 |---|---|
-| (A young man in a brown courier's cloak too big for him backs against a shelf of scrolls. He has Festus' face.) Don't. If you're one of the knife-men, do it quietly. If you're from the camp, I'm not him. I'm the other one. | **Gemellus:** You're the one with the pot. / He never let us touch that pot. We asked every year. |
-| **You:** Your brother is dead. I was with him when it happened. → I know. The whole Velabrum knew by noon. (He pulls the brown cloak tighter.) I went to watch the house tonight. I wanted to see her. I didn't dare come nearer than the end of the street. | **You:** Festus is dead. → **Gemellus:** The water man told Tryphon. By noon, that was. Tryphon told me to sit down, and then he gave me something to copy. |
-| | **You:** *(or)* You look just like him. → **Gemellus:** I'm older. It's an hour. He always said it was less. |
-| | **You:** *(or)* He thought you were Festus. → **Gemellus:** I know. I heard what he shouted. |
-| Why should I trust you? Festus trusted people. Look where it got him. | **Gemellus:** What is it you want? Only I've this page to do by the morning. |
-| **You:** Because the man who paid for his death is still out there, and tomorrow is the dedication. | **You:** He left a message, and nobody can read it. → **Gemellus:** No. Well, they wouldn't. They'll have started at the wrong end. |
-| *(Threaten him:)* …Four along. Four. (He throws you a child's wax tablet.) Take it and go. | *(Threaten him:)* **Gemellus:** It isn't a secret. It's a game. …You only had to ask. *(or, if it fails)* They know. They bring me soup. |
-| Four. Every letter moved four along; X wraps round to D. We did it as boys so Mother couldn't read our notes. | **Gemellus:** It's four. You move every letter four along. We did it so our mother couldn't read our notes. |
+| (A young man in a brown courier's cloak too big for him backs against a shelf of scrolls. He has Festus' face.) Don't. If you're one of the knife-men, do it quietly. If you're from the camp, I'm not him. I'm the other one. | **Gemellus:** You are the person with the pot. Who had the pot, I should say. It's my father's pot. / He never let either of us touch it. We asked every year. Or Festus asked, and I stood next to him, so that it would count as both. |
+| **You:** Your brother is dead. I was with him when it happened. → I know. The whole Velabrum knew by noon. (He pulls the brown cloak tighter.) I went to watch the house tonight. I wanted to see her. I didn't dare come nearer than the end of the street. | **You:** Festus is dead. → **Gemellus:** The water man told Tryphon. That was by noon, or a little before noon. And Tryphon told me to sit down, and then he gave me something to copy. |
+| | **You:** *(or)* You look just like him. → **Gemellus:** It's the other way about, strictly. I'm the elder, by an hour, so he looked like me. He always said it was less than an hour. |
+| | **You:** *(or)* He thought you were Festus. → **Gemellus:** Yes, I know he did. I was at the corner, or just short of the corner, and I could hear what he shouted. |
+| Why should I trust you? Festus trusted people. Look where it got him. | **Gemellus:** What was it that you wanted? Only I have this page to finish by the morning, and I've written the same line twice, and I can't see which of them to take out. |
+| **You:** Because the man who paid for his death is still out there, and tomorrow is the dedication. | **You:** He left a message, and nobody can read it. → **Gemellus:** No, they wouldn't be able to. They'll have tried it backwards, people always do, and it isn't backwards, it's only… Well, you would have to know. |
+| *(Threaten him:)* …Four along. Four. (He throws you a child's wax tablet.) Take it and go. | *(Threaten him:)* **Gemellus:** It isn't a secret. It's a game, or it was a game. You only had to ask, you know. You needn't have put it like that. *(or, if it fails)* They know where I sleep. They've been very good about it. The woman opposite brings me soup, or not soup, exactly, it has things in it. |
+| Four. Every letter moved four along; X wraps round to D. We did it as boys so Mother couldn't read our notes. | **Gemellus:** It's four. You move each letter four along, so that A is E, and B is F, and so on. We did it so that our mother wouldn't be able to read our notes. |
 | | **You:** She can't read. |
-| | **Gemellus:** What do you mean, she can't? She used to hold them up to the light. She used to say, very nice. |
+| | **Gemellus:** What do you mean, she can't? She used to take them off us, and hold them up to the light, and she'd say, very nice. She said it every time. |
 | (He takes a child's wax tablet out of the cloak.) Festus sent me a copy of the dispatch too, in case. Here. I've read it. I wish I hadn't. | **You:** I haven't got the message with me. It's locked in a box. |
 | | *He turns over the page he is copying, writes three lines on the back of it, and gives it to you.* |
-| | **Gemellus:** "In the high place." He doesn't say which high place. He always left something out. |
+| | **Gemellus:** "In the high place." He doesn't say which high place, and he should have done, there must be, well, a great many. He always left something out. I used to put it in for him. |
 
 The old scene gave the turn away in a sentence. Now the player can catch it.
 
@@ -72,12 +72,12 @@ The old scene gave the turn away in a sentence. Now the player can catch it.
 
 | Old | New |
 |---|---|
-| Do you want to know why I hid? In April a man brought me a letter to copy, from the palace. It was in Caesar's style but not in his hand, and it named the wrong man. He paid too much. Then I saw him watching our door. So I ran. | **Gemellus:** A man brought me a letter to copy, in April. It was from Caesar, only it wasn't. **You:** How could you tell? **Gemellus:** Caesar never says "furthermore". And it had the wrong name in it. I told him so. I thought he'd want to know. / He paid me double. Then he stood across the road from our door for two days. |
-| **You:** Who was the man? → A freedman, by his ring. Ink on his fingers like mine, but expensive ink. I don't know his name. I'd know his face. | **Gemellus:** I don't know. I'd know his ink. There was cedar in it. That's for books, it keeps the worms off. You don't put it in a letter. |
+| Do you want to know why I hid? In April a man brought me a letter to copy, from the palace. It was in Caesar's style but not in his hand, and it named the wrong man. He paid too much. Then I saw him watching our door. So I ran. | **Gemellus:** A man brought me a letter to copy, in April, on the Nones, or the day before the Nones. It was from Caesar. It said that it was from Caesar, I should say. **You:** How could you tell? **Gemellus:** Caesar never writes "furthermore". I have copied a good deal of Caesar. And it had the wrong name in it, and I told him so, because I thought he would want to know. / He paid me double, and he told me I had a very good eye. And after that he stood across the road from our door for two days. |
+| **You:** Who was the man? → A freedman, by his ring. Ink on his fingers like mine, but expensive ink. I don't know his name. I'd know his face. | **Gemellus:** I don't know, he didn't say, and I didn't like to ask. I would know his ink. There was cedar in it, and that's for books, it keeps the worms off. You wouldn't put it in a letter. |
 | | **You:** Did you copy it? → **Gemellus:** It had the wrong name in it. I said. *(That isn't an answer. Chapter 6 is.)* |
 | | **You:** Did you pick the beans up? → **Gemellus:** What beans? I never got past the corner. …Was the door open? I couldn't see if the door was open. |
 | What will you tell her? | **You:** Your mother's made your bed up. **Gemellus:** She'll have done his as well. / What are you going to tell her? |
-| **You:** That you're alive. She deserves that. → Then I'll go home. Before she finds me herself. | **You:** That you're all right. → **Gemellus:** Tell her I'll come when it's light. I've this page to finish. |
+| **You:** That you're alive. She deserves that. → Then I'll go home. Before she finds me herself. | **You:** That you're all right. → **Gemellus:** Would you tell her that I'll come when it's light? I have this page to finish. This line, at least, I ought to finish the line. |
 | | **You:** *(or)* That you had the message. → **Gemellus:** No. …No. I'll come home, and I'll tell her. |
 | Thank you. When it's over, I'll go home. When it's over. | **You:** *(or)* Nothing. → **Gemellus:** No. All right. *(He doesn't come to the funeral. He stands by the next tomb.)* |
 | (With the key, Festus' message reads in three lines. Next: warn Gratus at the strongrooms of Castor.) | *He turns the lamp down. It is one of his father's. He has stood it on a dish.* |
@@ -90,16 +90,16 @@ The old scene gave the turn away in a sentence. Now the player can catch it.
 
 | Old | New |
 |---|---|
-| (He reads it twice under the lamp.) "At the dedication, a bow in the high place." Tomorrow Caesar dedicates his Column and stands at its foot before all Rome. The high place is the Column itself: there's a viewing platform at the top, a hundred feet up. | *He holds it up close to the lamp. He reads the last line twice.* **Gratus:** "Warn Gratus." That should go at the top. |
-| | **You:** Warn you about what? **Gratus:** No, no. He means tell Gratus. He was always short of room. |
-| | **You:** It says a high place. Which one? **Gratus:** It could be anywhere. It's Rome. Every roof's a high place. |
-| | **You:** The Capitol? **Gratus:** You couldn't hit the Forum from there. I've seen men try, with a snowball. …Where will he be standing? / At the foot of the Column. In front of everybody. |
-| | **You:** How high is that? **Gratus:** It's a hundred feet. That's the whole point of it. |
+| (He reads it twice under the lamp.) "At the dedication, a bow in the high place." Tomorrow Caesar dedicates his Column and stands at its foot before all Rome. The high place is the Column itself: there's a viewing platform at the top, a hundred feet up. | *He holds it up close to the lamp. He reads the last line twice.* **Gratus:** "Warn Gratus." That should go at the top! I've told him and told him, you put the name at the top, so that people know who it's for. |
+| | **You:** Warn you about what? **Gratus:** No, no, not me. He means, tell Gratus. He'd run out of room. He always ran out of room, he'd be going up the side by the end. |
+| | **You:** It says a high place. Which one? **Gratus:** It could be anywhere! It's Rome, it's all high places, and I've got eleven men. Where would you put them? |
+| | **You:** The Capitol? **Gratus:** You couldn't hit the Forum from there. I've seen it tried, we had snow one year, and there were six of us with snowballs, officers. …Where's he going to be standing? / At the foot of the Column, in front of everybody, for about an hour. I've seen the order of it. They haven't even given him a chair. |
+| | **You:** How high is that? **Gratus:** It's a hundred feet. That's the whole point of it, that's how much hill they had to dig away, it says so on the… |
 | | *He puts the message down, and starts looking for his boots.* |
-| "Money from the East, through the Pepper Warehouses." The same Parthian silver that paid your Mouse. Somebody on the Via Sacra is changing it into Roman knives. | **Gratus:** And the pepper's right. I've been asking round the pepper warehouses for a month. I've had to buy it, to look like a customer. **You:** How much have you got? **Gratus:** Four pounds. …Do you want some? |
-| | **You:** All right. → **Gratus:** That's three. |
-| | **You:** *(or)* No. → **Gratus:** No. Nobody does. |
-| I'll have men on every roof around Trajan's Forum, and two on the Column's stair. And you: be in the Forum of Trajan at dawn. You've earned the right to see this through. | **Gratus:** Be in Trajan's Forum when it gets light. I'll have men on every roof, and two on the stair. Go and lie down somewhere. |
+| "Money from the East, through the Pepper Warehouses." The same Parthian silver that paid your Mouse. Somebody on the Via Sacra is changing it into Roman knives. | **Gratus:** And the pepper's right! A month I've been round those warehouses, asking, and you can't stand there and ask for nothing, they think you're from the tax. I've had to buy it! **You:** How much have you got? **Gratus:** Four pounds! I don't even like it. It's in there with my blankets, I'm sneezing all night. …Do you want some? |
+| | **You:** All right. → **Gratus:** Take it. Go on, take it, you'd be doing me a kindness. Do you know anybody else who'd like some? |
+| | **You:** *(or)* No. → **Gratus:** No. Well, I've asked everybody. I asked Chrysippus, and he wanted to know if it was a deposit. |
+| I'll have men on every roof around Trajan's Forum, and two on the Column's stair. And you: be in the Forum of Trajan at dawn. You've earned the right to see this through. | **Gratus:** Be in Trajan's Forum when it gets light. I'll have a man on every roof round it, and two on the stair. Now go and lie down somewhere, will you? You look terrible. |
 
 *He has just been told that he is the one they will shoot, and he has missed it. So, perhaps, has the player.*
 
@@ -109,12 +109,12 @@ The old scene gave the turn away in a sentence. Now the player can catch it.
 
 | Old | New |
 |---|---|
-| Move along. Rome's big enough for everyone if everyone moves. | Nineteen purses since breakfast. That's down on yesterday. |
-| Before the Column, everyone's a suspect. After it, everyone's a hero. | You can't sit there. …You can stand there. |
-| **You:** I want to report a murder. → (He writes on a tablet without looking at you.) A courier. A soldier's courier, they say. Not our business: his own people took the body before the second hour. If you know something, citizen, keep it to yourself. That's advice. | **You:** I want to report a murder. At the Capena Gate. **Verecundus:** Inside the gate or outside it? **You:** Underneath. **Verecundus:** I've only got two columns. …Was he one of the couriers? They've had him already. |
-| | **You:** Who have? **Verecundus:** His own lot, from the camp. They were here for him before we'd sent to tell them. I remember, I had the boy still looking for his shoes. / So he's not one of mine. That's the murders at nought. |
-| | **You:** My bag's been stolen. **Verecundus:** When? *He makes a mark on his tablet, and counts along the row.* **Verecundus:** That's twenty. Thank you. |
-| The Column. The Forum of Trajan closed from dawn, double watches on every street, and every pickpocket in Italy here for the crowd. Watch your purse. | **You:** What happens tomorrow? **Verecundus:** The Column. We had fifty-two purses for the last triumph. I've told the lads I want to see sixty. |
+| Move along. Rome's big enough for everyone if everyone moves. | Nineteen purses since breakfast! It's down on yesterday, I know, but yesterday was market day, and you have to take off a third for market day. |
+| Before the Column, everyone's a suspect. After it, everyone's a hero. | You can't sit there! That's eleven people I've had off those steps since it got light! |
+| **You:** I want to report a murder. → (He writes on a tablet without looking at you.) A courier. A soldier's courier, they say. Not our business: his own people took the body before the second hour. If you know something, citizen, keep it to yourself. That's advice. | **You:** I want to report a murder. At the Capena Gate. **Verecundus:** A murder! I hardly get any of those! Was it inside the gate, or outside? Only there's a column for inside and there's a column for outside. **You:** Underneath. **Verecundus:** Underneath? …Well, I can't put him down in both, he'd add up to two. Was he one of those couriers? Because they've had him already. |
+| | **You:** Who have? **Verecundus:** His own lot, from the camp! Very quick, I was impressed. They were here for him before we'd sent to tell them. I'd got the boy still looking for his shoes. / So he's one of theirs, and he doesn't go in with mine. That takes the murders back to nought, and it was nought yesterday, and I think it was nought the day before. |
+| | **You:** My bag's been stolen. **Verecundus:** A bag! When was this? Morning or afternoon? I like to do them separately. *He makes a mark on his tablet, and counts along the row.* **Verecundus:** That's twenty! Thank you! I'd been stuck on nineteen since the third hour, I'd nearly given up on it. |
+| The Column. The Forum of Trajan closed from dawn, double watches on every street, and every pickpocket in Italy here for the crowd. Watch your purse. | **You:** What happens tomorrow? **Verecundus:** The Column! Now, we had fifty-two purses for the last triumph, and that was in the rain. I've told the lads I want to see sixty. If it's dry, I don't see why it shouldn't be seventy. |
 
 *The shoes are a clue: the camp knew before anybody told it.*
 
@@ -128,11 +128,11 @@ The old scene gave the turn away in a sentence. Now the player can catch it.
 
 | Old | New |
 |---|---|
-| You came. Good. Nobody in my camp slept, and I trust half of them. | **Gratus:** They've sent my men home. All of them. Similis has the guard, and he says it's the guard's Column. |
-| Men on both library roofs and in the gallery. The praetorians round Caesar, thirty paces deep: Similis wouldn't let me nearer. Apollodorus had the Column's door sealed with lead at first light, after his men swept the stair. There's nobody up there but the statue. | **You:** What about your men on the roofs? **Gratus:** He's put his own up there. I asked had they been told what to look for. He said, trouble. |
-| You, me, Pudens: he's my chief, the princeps of the Peregrini. And whoever sold Festus's road. I told Pudens last night. He said, "Then let them shoot, and we'll see who hands them the bow." He has a sense of humour, Pudens. | **You:** Did you tell him about the message? **Gratus:** I said there'd be a man with a bow. He asked who told me. I said a dead man, in a code he made up with his brother. He asked if I'd slept. |
-| Then I'm a fool on the wrong roof. The message said a high place. Look up. There's nothing higher in Rome today. | **You:** Is there anybody up there now? **Gratus:** They went up and looked, and they came down and sealed the door with lead. There's nobody up there but the statue. |
-| Stand at the Column's door. Nobody goes in or out. You know the faces of the Mouse's kind now. If anything feels wrong, shout, and don't wait for my leave. | **You:** So what am I doing here? **Gratus:** I said I had somebody to see to the door. He said, what, a doorman? I said yes. / So stand in front of it. Nobody goes in and nobody comes out. If you don't like the look of something, shout. |
+| You came. Good. Nobody in my camp slept, and I trust half of them. | **Gratus:** They've sent my men home! All eleven! I'd had them up there since midnight, and along comes Similis, who's got the guard, and he says it's the guard's Column, and would we mind. |
+| Men on both library roofs and in the gallery. The praetorians round Caesar, thirty paces deep: Similis wouldn't let me nearer. Apollodorus had the Column's door sealed with lead at first light, after his men swept the stair. There's nobody up there but the statue. | **You:** What about your men on the roofs? **Gratus:** He's put his own up there. I said, have they been told what to look for? He said yes, trouble. I said, what sort of trouble? He said, Gratus, go and stand over there. |
+| You, me, Pudens: he's my chief, the princeps of the Peregrini. And whoever sold Festus's road. I told Pudens last night. He said, "Then let them shoot, and we'll see who hands them the bow." He has a sense of humour, Pudens. | **You:** Did you tell him about the message? **Gratus:** I said there'd be a man with a bow. He said, who told you that? I said a dead man told me, in a code he made up with his brother. And do you know what he said? He asked if I'd slept! |
+| Then I'm a fool on the wrong roof. The message said a high place. Look up. There's nothing higher in Rome today. | **You:** You're sure there's nobody up there? **Gratus:** They went up and looked, and they came down and sealed the door with lead, I watched them do it. So there's nobody up there. Who's that? …That's the statue. |
+| Stand at the Column's door. Nobody goes in or out. You know the faces of the Mouse's kind now. If anything feels wrong, shout, and don't wait for my leave. | **You:** I came to Rome with a shopping list. What am I doing here? **Gratus:** I told him I had somebody to see to the door. He said, what, a doorman? Well, I wasn't going to argue. It got you in, didn't it? / So you stand in front of it, and nobody goes in, and nobody comes out, I don't care who they say they are. And if you don't like the look of something, you shout. Don't stop to be sure. |
 | (You take the centurion's meaning.) | *He walks you to the door, stands you in front of it, and moves you a foot to the left.* |
 
 ## 6. The ceremony
@@ -144,9 +144,9 @@ is over.*
 |---|---|
 | (The cornicines sound. The crowd falls quiet.) | *Trumpets, behind the basilica. The talking stops.* |
 | **Herald:** Favete linguis! (Keep holy silence!) | **Herald:** Silence, please, for the gods. |
-| | **Similis:** Who's that by the door? **Gratus:** That's the door. |
+| | **Similis:** You! Who's that by the door? **Gratus:** That's the door. |
 | **Herald:** *(two lines of Latin in capitals, and then a translation)* | **Herald:** The Senate and People of Rome, to the Emperor Caesar Nerva Trajan Augustus, son of the deified Nerva… / …conqueror of Germany, conqueror of Dacia, High Priest, seventeen times tribune, six times consul, Father of his Country… |
-| **Plotina:** Let the dedication be short, Marcus. The gods are patient; the crowd is not. | **Plotina:** Is there much more of it? **Similis:** That's only who he is, lady. They haven't got to the Column. |
+| **Plotina:** Let the dedication be short, Marcus. The gods are patient; the crowd is not. | **Plotina:** Is there much more of it? **Similis:** That's only who he is, lady! They haven't got to the Column! |
 | | **Herald:** …to show how high a hill was dug away, to make room for all this. |
 | | *(If you have seen the seal:)* *You try to catch Gratus's eye. He shakes his head at you.* |
 | **Similis:** Everyone within thirty paces is mine today. Everyone. | *Caesar steps down to the altar and pours wine on the fire.* |
@@ -183,16 +183,16 @@ is over.*
 
 | Old | New |
 |---|---|
-| Under the collarbone, through the muscle, missed the great vessel by a finger. He'll live, if he lies still, which he won't. | **Crito:** It's missed the big vessel by about that much. He'll live, if he'll lie down. / I'm to write that he was taken ill in the sun. |
-| | **You:** It isn't very sunny. **Crito:** I said that. I was told it's coming. |
-| (Crito puts the arrow in your hand. Barbed. Red bands on the shaft. Dacian.) | **You:** What's that in your hand? **Crito:** Nothing. …You'd better have it. |
+| Under the collarbone, through the muscle, missed the great vessel by a finger. He'll live, if he lies still, which he won't. | **Crito:** It has gone in under the collar-bone, through the muscle, and out behind, which is what you want. It hasn't touched the lung, or he would be pink at the mouth, and if you look, he isn't. / So he will live, if he lies flat for nine days, and has barley water, and no meat, and nobody tells him anything. And I am to write down that he was taken ill in the sun. |
+| | **You:** It isn't very sunny. **Crito:** No, it isn't, and I told them so. A man with sunstroke is hot and dry, and this man is cold and wet and has a hole in him. And I was told that the sun would be out later on. |
+| (Crito puts the arrow in your hand. Barbed. Red bands on the shaft. Dacian.) | **You:** What's that in your hand? **Crito:** A barbed head, on a cornel shaft, and I had to push it through, because you can't pull them, people will try to pull them. …I am told there isn't one. You had better have it. |
 
 **Gratus finds out who it was for.**
 
 | Old | New |
 |---|---|
-| **You:** He's dead. → Then he can't tell us who paid. Pity. | **Gratus:** I said able to talk. |
-| **You:** He wasn't aiming at Caesar. He was aiming at you. → At me? … Then someone in my own camp told them which centurion was asking about pepper. Tell Pudens. Tell him exactly that. | **Gratus:** At me? What for? **You:** You've been asking about pepper. **Gratus:** I was a customer. / …I only ever talked about it at the camp. Tell Pudens. Don't tell anybody else there. |
+| **You:** He's dead. → Then he can't tell us who paid. Pity. | **Gratus:** Dead? I said able to talk! I had an arrow in me, and I still said it! Did he say anything first? Nothing at all? |
+| **You:** He wasn't aiming at Caesar. He was aiming at you. → At me? … Then someone in my own camp told them which centurion was asking about pepper. Tell Pudens. Tell him exactly that. | **Gratus:** At me? What for? There's Caesar, in front of everybody, in purple, and he goes for me? What have I done? **You:** You've been asking about pepper. **Gratus:** I was a customer! I've spent thirty denarii in there! / …I never told them what it was for. I only ever talked about it at the camp. Tell Pudens. Only him, don't tell any of the others. |
 
 **Pudens is eating figs. He leaves a gap, and you fill it.**
 
@@ -221,19 +221,19 @@ is over.*
 
 ### By the gate
 
-> **Fuscus:** How tall are you?
-> **You:** Why?
-> **Fuscus:** It's for the bier. I want it level.
+> **Fuscus:** You! Stand there! How tall are you?
+> **You:** What does it matter?
+> **Fuscus:** It's for the bier! I want it level! I'm not having him go along on a slope!
 > *He stands his stick up against you, and puts his thumb on it.*
-> **Fuscus:** That'll do. You're the back, on the left.
+> **Fuscus:** That'll do! You're the back, on the left! Left! That's it!
 > **Mardonius:** You've got the good one. Mine has a nail in it. We're old friends by now, me and the nail.
 > **Mardonius:** Mardonius. I'm from the camp. He was always on at me to come and stay, and I never did.
 
 > **You:** Is that the stone?
-> **Fuscus:** I did it myself. I wouldn't have the mason touch it.
+> **Fuscus:** I did it myself! I wouldn't have the mason touch it! You should see how he does an R!
 > *It says FESTV. Then there isn't any more stone.*
 > **You:** It wants an S.
-> **Fuscus:** There wasn't room.
+> **Fuscus:** There wasn't room!
 > **You:** There's room underneath.
 > **Fuscus:** Underneath's mine.
 
@@ -243,7 +243,7 @@ is over.*
 
 > *The flute-player starts up. You can hear people coming out of their doors to see.*
 > **Mardonius:** Isn't that the one they play at weddings?
-> **Flute-player:** It's the one I know.
+> **Flute-player:** It's the one I know. I did have another one, that my uncle taught me, and that's a very sad one, but it goes down to a note I haven't got on this.
 > *Then you stop. There's a cart coming in, and the oxen have their noses against Festus' feet.*
 
 *If Gemellus came home, he has the front corner, and Dromo was here when that face died:*
@@ -251,16 +251,16 @@ is over.*
 > *Dromo looks at who's on the bier. Then he looks at who's carrying it, and gets under the cart.*
 > **Dromo:** He's dead! I saw him dead! He's got hold of his own feet!
 > **Gemellus:** I'm his brother.
-> **Dromo:** …You might have said.
+> **Dromo:** Well, somebody might have said! I've been telling everybody he was dead!
 
-> **Dromo:** You'll have to go back. Oxen don't. They've only got the one way.
-> **Fuscus:** We're not going back. You don't take him back in.
+> **Dromo:** You'll have to go back. They don't, you see, oxen. They go on, and they stop, and there's a thing you can do with a bucket, only I've lent my cousin the bucket.
+> **Fuscus:** We're not going back! You don't take him back in!
 
 | You | What happens |
 |---|---|
 | (Push the ox.) | *You put your free shoulder against the ox, and push. The ox leans on you.* |
-| Can't you unhitch them? | **Dromo:** Then there's a cart in the gate, and two oxen, and me. |
-| *After either:* | *The near one puts its head over the end of the bier, and takes the wreath, and eats it.* **Fuscus:** That was fourteen asses! **Helpis:** Let him have it. He's been working. **Mardonius:** Well, we've got the music. Is anybody here getting married? |
+| Can't you unhitch them? | **Dromo:** Unhitch them? Then there's a cart in the gate with nothing on the front of it, and two oxen walking about, and me. I did that once, at Aricia, and they got into a bath-house. |
+| *After either:* | *The near one puts its head over the end of the bier, and takes the wreath, and eats it.* **Fuscus:** That was fourteen asses! That was the good bay! **Helpis:** Let him have it. He's been working. **Mardonius:** Well, we've got the music. Is anybody here getting married? |
 
 *And then you remember what Festus told you, here, in Chapter 1. It is the turn of the chapter, and nobody adds to it.*
 
@@ -272,25 +272,27 @@ is over.*
 
 ### By the road
 
-> **Dromo:** …so there's nine of them. Nine! And I've only got the whip.
-> **Flute-player:** Nine. That's what they're saying at the baths.
+> **Dromo:** …so there's nine of them. Nine! And I've only got the whip, and the big one comes at me, and I said to him, no, hold on, that was after. There's nine of them, and I've got the whip…
+> **Flute-player:** It was nine. My sister-in-law had it from the woman who does the towels at the baths, the one with that husband, and she said nine, and she wasn't even there, so she'd no reason to make it up.
 > **Mardonius:** Three, I heard. But they were big.
 > *Everybody laughs, and so does Dromo.*
 > **Mardonius:** You were there. Go on, settle it. How many?
-> **You:** Nine.
+> **You:** Nine. *(or* Three. → **Dromo:** Three? There were three where you were! You weren't where I was! *or* It was dark.*)*
 > *Dromo breaks his bread in two, looks at both halves, and gives you the big one.*
 
-*There were three. Dromo has told everybody nine. **The game never points this out before Chapter 7.***
+*There were three. Dromo has told everybody nine. You may even say so yourself, and be shouted down. **The game never points this out before Chapter 7.***
 
-> **Flute-player:** That's nothing. Did you hear about the hawk?
+> **Flute-player:** You won't have heard about the hawk, then. I only heard it myself off my wife's cousin, him with the stall, that married the girl from Ostia.
 > **You:** What hawk?
-> **Flute-player:** At the Column! My wife's cousin saw it. It was going to Parthia, and it had a little helmet on.
+> **Flute-player:** At the Column! He was right there. Well, he'd gone for a sausage, but he'd left his boy, and the boy saw it. It was going to Parthia, and it had a little helmet on.
 > **You:** I was there.
-> **Flute-player:** Then you saw it! …What was it like?
+> **Flute-player:** You never were! Then you saw it! What was it like? Was it big? Did it look at you? It looked at the boy.
 > **You:** There wasn't a hawk.
-> **Flute-player:** No, you'd have had to be looking up.
+> **Flute-player:** No, well, you'd have had to be looking up. He'd have missed it himself, if he'd been there.
 
 > **Helpis:** Have you eaten?
+> **You:** I'm not hungry.
+> **Helpis:** I didn't ask that.
 > *She gives you an egg, and watches until you start on it.*
 > **Helpis:** Where are you sleeping?
 > **You:** I don't know yet.
@@ -300,8 +302,8 @@ is over.*
 
 *And last, if Gemellus came home:*
 
-> **Gemellus:** You start from the middle, with letters, and you work out. I told him. He said, I know how to spell it.
-> **Fuscus:** Hold it still. No, by the edge.
+> **Gemellus:** You start from the middle, with letters, and work outwards, or at any rate you count them first. I did tell him that. He said, I know how to spell it.
+> **Fuscus:** Hold it still! No! By the edge!
 > **Helpis:** They'll be at that till it's dark. Come on back when you're ready. Mind the step.
 
 *If he didn't:*

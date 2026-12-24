@@ -263,7 +263,7 @@ function postWorld() {
 /** Gratus's briefing done: the ceremony. */
 function ceremonyWorld() {
   const w = postWorld();
-  talk(w, 'npc-gratus', 'what am I doing here');
+  talk(w, 'npc-gratus', 'What am I doing here');
   close(w);
   expect(status(w, Q)!.stage).toBe('ceremony');
   return w;
@@ -322,7 +322,7 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 async function throughTheGate(w: World) {
   setHour(w, 17);
   gateLocal(w, 0, 10);
-  talk(w, 'npc-marius-fuscus', 'Why?', 'take the corner');
+  talk(w, 'npc-marius-fuscus', 'What does it matter?', 'take the corner');
   close(w);
   use(w, 'content:mq04-bier');
   await settle();
@@ -369,7 +369,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
 
   it('Gratus’s briefing (postEnd) → ceremony; the optional door question is an objective of the post', () => {
     const w = postWorld();
-    talk(w, 'npc-gratus', 'what am I doing here');
+    talk(w, 'npc-gratus', 'What am I doing here');
     close(w);
     expect(status(w, Q)).toMatchObject({ running: true, stage: 'ceremony' });
     expect(objective(w, Q, 'post')!.text).toContain('Column');
@@ -650,7 +650,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
     const w = funeralWorld();
     setHour(w, 17);
     gateLocal(w, 0, 10);
-    talk(w, 'npc-marius-fuscus', 'Why?', 'take the corner');
+    talk(w, 'npc-marius-fuscus', 'What does it matter?', 'take the corner');
     close(w);
     use(w, 'content:mq04-bier');
     await settle();
@@ -758,7 +758,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
   it('loading an earlier stage drops a dedication still running from before the load', () => {
     const w = postWorld();
     const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
-    talk(w, 'npc-gratus', 'what am I doing here');
+    talk(w, 'npc-gratus', 'What am I doing here');
     close(w);
     goTo(w, 'column-door');
     const d = ded.made[0];

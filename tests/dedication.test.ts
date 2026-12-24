@@ -182,7 +182,7 @@ describe('dedication: timeline', () => {
     const said: [string, string, number][] = [
       ['', 'Trumpets', 0],
       ['Herald', 'Silence', 4.5],
-      ['Similis', 'Who’s that by the door?', 8.5],
+      ['Similis', 'You! Who’s that by the door?', 8.5],
       ['Gratus', 'That’s the door.', 12],
       ['Herald', 'The Senate and People', 15.5],
       ['Herald', '…conqueror of Germany', 22],

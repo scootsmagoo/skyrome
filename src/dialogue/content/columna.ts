@@ -211,25 +211,25 @@ const crito = defineDialogue({
   },
   nodes: {
     c0: { text: 'I’ve got him. Is it you that’s going up? Then go up.', end: true },
-    c1: { text: 'It’s missed the big vessel by about that much. He’ll live, if he’ll lie down.', next: 'c1b' },
+    c1: { text: 'It has gone in under the collar-bone, through the muscle, and out behind, which is what you want. It hasn’t touched the lung, or he would be pink at the mouth, and if you look, he isn’t.', next: 'c1b' },
     c1b: {
-      text: 'I’m to write that he was taken ill in the sun.',
+      text: 'So he will live, if he lies flat for nine days, and has barley water, and no meat, and nobody tells him anything. And I am to write down that he was taken ill in the sun.',
       choices: [
         { text: 'What’s that in your hand?', goto: 'c1gift' },
         { text: 'It isn’t very sunny.', goto: 'c1sun' },
       ],
     },
-    c1sun: { text: 'I said that. I was told it’s coming.', choices: [{ text: 'What’s that in your hand?', goto: 'c1gift' }] },
+    c1sun: { text: 'No, it isn’t, and I told them so. A man with sunstroke is hot and dry, and this man is cold and wet and has a hole in him. And I was told that the sun would be out later on.', choices: [{ text: 'What’s that in your hand?', goto: 'c1gift' }] },
     c1gift: {
-      text: 'Nothing. …You’d better have it.',
+      text: 'A barbed head, on a cornel shaft, and I had to push it through, because you can’t pull them, people will try to pull them. …I am told there isn’t one. You had better have it.',
       effects: (c) => {
         c.memory.gaveArrow = true;
         if (!c.hasItem('quest-sagitta-dacica')) c.giveItem('quest-sagitta-dacica');
       },
       end: true,
     },
-    c1again: { text: 'Keep him lying down. And out of the sun, I’m to tell people.', end: true },
-    cOut: { text: 'Is anybody bleeding? Then not now.', end: true },
+    c1again: { text: 'Flat on his back, and out of the sun, I am to tell people. If he’s hot, send for me. If he’s cold, put another blanket on him, and then send for me. And don’t let him talk, it pulls on the wound.', end: true },
+    cOut: { text: 'Is somebody bleeding? If they are, press on it with something clean, and hold it up higher than the rest of them, and then come for me. If they aren’t, I have forty people waiting.', end: true },
   },
 });
 
