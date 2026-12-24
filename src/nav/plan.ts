@@ -81,7 +81,7 @@ export const PLAN = {
   /** …and one whose line the grid cannot judge yet (not built there). */
   exitUnknown: 1.5,
   /** No exit has a clear line (a court with one gate): how far it really is to walk is searched for, over so many cells, for exits this near (m). */
-  walkCells: 9000,
+  walkCells: 6000,
   walkReach: 60,
   /** Walking off the street graph costs this times its straight length (it may cross a block). */
   offGraph: 1.35,

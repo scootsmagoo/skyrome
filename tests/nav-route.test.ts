@@ -262,7 +262,7 @@ describe('planner', () => {
     edges.push([0, 13, 4], [12, 25, 4]);
     const router = new StreetRouter({ nodes, edges });
     const goal = { x: 60, y: 0, z: 18 };
-    const walk = grid.walks(goal.x, goal.z, 9000);
+    const walk = grid.walks(goal.x, goal.z, 6000);
     expect(walk(60, 60)).toBeGreaterThan(41);
     expect(walk(60, 60)).toBeLessThan(48);
     expect(walk(60, 0)).toBeGreaterThan(90);

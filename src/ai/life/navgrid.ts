@@ -883,9 +883,20 @@ export class NavGrid {
 
   /**
    * How far it is to walk to (x, z) from anywhere near: a search outward from there over at most `maxCells` cells.
-   * The function returned gives metres from a point, or Infinity when the search did not come by it.
+   * The function returned gives metres from a point, or Infinity when the search did not come by it. The last one is
+   * kept for a few calls from the same place (it takes some 10 ms, and the grid may have grown).
    */
   walks(x: number, z: number, maxCells: number): (px: number, pz: number) => number {
+    const last = this.lastWalks;
+    if (last && last.left-- > 0 && Math.hypot(last.x - x, last.z - z) < 1) return last.walk;
+    const walk = this.walksFrom(x, z, maxCells);
+    this.lastWalks = { x, z, walk, left: 4 };
+    return walk;
+  }
+
+  private lastWalks: { x: number; z: number; walk: (px: number, pz: number) => number; left: number } | null = null;
+
+  private walksFrom(x: number, z: number, maxCells: number): (px: number, pz: number) => number {
     const at = this.cellState(this.cellOf(x), this.cellOf(z)) === 1 ? { x, z } : this.nearestWalkable(x, z, 3);
     const g = new Map<number, number>();
     const done = new Set<number>();
