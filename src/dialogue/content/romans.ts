@@ -4,76 +4,71 @@
  * Maxima, the senator Vettius (a check for a patron, the seed of the Clientela line), the dice
  * idler, the pearl-seller and his climbing son, the cattle dealer and the Tiber diver, and the
  * night vigil Primigenius. Trajan himself has no dialogue (§2.B: he is only ever overheard).
+ *
+ * Ends of the chains that start in street.ts and vendors.ts (docs/design/story-street-2026-12.md):
+ * the cow (Juvenal sleeps under it, Lurco sold it; flag cow-known), the senator's toga (Talarius is
+ * sitting on it; toga-known → toga-sat, and Vettius is congratulated), the baker's loaf (Primigenius).
+ * Own flags: pusio-ear ('knee' | 'told' | 'backed').
  */
-import { person } from '../../content/people';
-import { completed, female, hourNow, origin, rotate, running, stage } from '../../content/talk';
-import { defineDialogue } from '../types';
+import { person, sees } from '../../content/people';
+import { columnEve, female, hourNow, rotate, stage } from '../../content/talk';
+import { defineDialogue, type DialogueContext } from '../types';
 
 const MQ4 = 'mq-04-columna';
 
-/** Juvenal's manner, paraphrased from Satire 3 (docs/research/society.md §7.7); he is drafting, never quoting. */
-const JUVENAL = [
-  'Fires, falling roofs, a thousand dangers in this savage city, and poets reciting in August.',
-  'What can I do in Rome? I cannot lie. I cannot praise a bad book and beg for a copy.',
-  'Here everything costs money. Even a nod from a great man’s door-slave costs a tip.',
-  'Most invalids here die of sleeplessness. Who can sleep in a rented room, with the carts all night and the drovers cursing?',
-  'Your rent for a year in this dark hole would buy a house at Sora, with a garden.',
-  'Make your will before you go out to dinner. Every open window at night is a death waiting for you.',
-];
+const AS = 1 / 16;
 
-const juvenal = defineDialogue({
+/** He writes against Rome for a living (Satire 3) and today nothing has gone wrong. He wants a complaint, and yours will do. */
+const juvenal = person({
   id: 'npc-iuvenalis',
-  npcs: ['npc-iuvenalis'],
   priority: 60,
-  start: () => 'hub',
+  flow: true,
+  greet: (c) =>
+    hourNow(c) < 8
+      ? 'I’ve been up since the fourth watch, to say good morning to a man who was asleep. That was very good. That’s all I’ve got.'
+      : 'Has anything awful happened to you today? Take your time.',
+  again: ['I sat in a draught on purpose. Nothing.', 'A man gave up his seat for me this morning. I could have wept.', 'Go on. Anything. A smell.'],
+  choices: [
+    { text: 'I trod in something.', once: true, goto: 'trod' },
+    { text: 'My landlord’s put the rent up.', once: true, goto: 'rent' },
+    { text: 'Somebody was murdered at the gate.', if: (c) => !!c.flag('festus-dead'), once: true, goto: 'murder' },
+    { text: 'There’s a cow on the sixth floor, up the road.', if: (c) => !!c.flag('cow-known'), once: true, goto: 'cow' },
+    { text: 'The crier says you keep putting him right.', once: true, goto: 'crier' },
+    { text: 'Say one good thing about Rome.', if: (c) => !c.memory.good, check: { skill: 'rhetoric', difficulty: 40, pass: 'good', fail: 'bad' } },
+  ],
   nodes: {
-    hub: {
-      text: (c) =>
-        !c.memory.met
-          ? (hourNow(c) < 8 ? '(A thin man with a sour mouth, a split toe in his shoe and a wax tablet he is scribbling on.) I was a client at dawn, a pedestrian at noon and a target at night. It is a full day. What do you want?' : '(A thin man with a sour mouth looks up from the steps.) Another one. Everybody in this city wants something. What do you want?')
-          : rotate(c, '_hub', ['In Rome even the smoke from your neighbour’s kitchen costs you a tip.', 'They’ve built a column a hundred feet high so the rich can look down on us from even further away.', 'If you want honesty, try the gladiators. At least they admit they’ll kill you.', 'Another Greek. Another Syrian. Another cook who calls himself a philosopher.']),
-      effects: (c) => {
-        c.memory.met = true;
-      },
-      choices: [
-        { text: 'What’s wrong with Rome?', goto: 'complaint' },
-        { text: 'Rome is the greatest city on earth. Say one good thing about it.', check: { skill: 'rhetoric', difficulty: 40, pass: 'good', fail: 'bad' }, once: true },
-        { text: 'Are you a poet?', goto: 'poet', once: true },
-        { text: 'Any gossip?', goto: 'gossip' },
-        { text: 'Vale.', end: true },
-      ],
-    },
-    complaint: {
-      text: (c) => rotate(c, 'complaint', JUVENAL),
-      choices: [
-        { text: 'Go on.', goto: 'complaint' },
-        { text: 'Enough.', goto: 'hub' },
-      ],
-    },
+    trod: { text: 'What was it? Was it a rich man’s? …You could say it was. Who’s going to check?' },
+    rent: { text: 'Is that all? Mine put it up, and the same night the stair fell down. I was so pleased, I got four pages out of it.' },
+    murder: { text: 'I know. I went down there. There was a man with a mop. I haven’t written anything.' },
+    cow: { text: 'I’m on the fifth. She goes from the bed to the window, all night, and then she goes back. I’ve had to leave it out. Nobody’d believe the rest.' },
+    crier: { text: 'He said there were “less Dacians”. To four hundred people! They all went home saying it.' },
     good: {
-      text: '(He thinks for a long time.) …The figs. The figs are good. (He pushes a scrap of used papyrus at you.) Take this before I burn it. If you can find anything good in it, you’re a better poet than I am.',
+      text: '…The figs. The figs are good. Oh, now I’ve cheered up. Here, you’d better have this one, I’ll never finish it.',
       effects: (c) => {
+        c.memory.good = true;
         if (!c.hasItem('schedae-iuvenalis')) c.giveItem('schedae-iuvenalis');
         c.changeDisposition(10);
       },
-      next: 'hub',
     },
-    bad: { text: 'There. You see? You can’t either.', next: 'hub' },
-    poet: { text: 'A poet? I am a man who writes down what everyone sees and nobody says. They will read me when I’m dead, and not before. Probably not then either.', next: 'hub' },
-    gossip: { text: 'Everything that’s said in the popina is repeated here by the second hour, with the vowels worse. The Column tomorrow, Parthia next. Gossip is what Rome does instead of thinking.', next: 'hub' },
+    bad: { text: 'I nearly had one. It was somebody’s bread, and the sun was on the wall. …No. He’s stood on my foot. It’s gone.' },
   },
+  bye: 'Goodbye.',
 });
 
 const apollodorus = person({
   id: 'npc-apollodorus',
-  greet: '(A short man with a measuring rod and a wax tablet, marble dust in his greying curls.) A hundred feet of Luna marble and they ask me if it will fall down. Apollodorus of Damascus. Measure twice. Carve once. Pray never.',
-  again: ['The frieze climbs like the army did: slowly, and in the rain.', 'Domes? Domes are for people who draw pumpkins.', 'Measure twice. Carve once. Pray never.', 'Well? Are you here to criticise or to carry?'],
+  flow: true,
+  greet: 'Come here. Count the legs on that horse. No, the next one up.',
+  again: (c) => (columnEve(c) ? rotate(c, '_again', ['Don’t look at it. If you look, they’ll look.', 'I dreamed about it. It had six.']) : rotate(c, '_again', ['Somebody was pointing up there this morning. It was only a bird.', 'I’ve started on a bridge. It’s only got the one leg, in the middle. It’s a great relief.'])),
   topics: [
-    { ask: 'Will the Column stand?', say: 'It will outlive the emperor, the Senate and the people who sneer at the architect. A hundred feet of drums, a stair inside, a platform on top. It stands because I know how a thing stands.' },
-    { ask: 'What do you think of the Forum of Trajan?', say: 'The finest forum in the world. The Basilica Ulpia with the apse, the libraries on either side, the Column between them. The rest of Rome has been building for eight hundred years. I built this in six. (He glances at the Quirinal.) I took half a hill away, you know.', once: true },
+    { ask: 'Will the Column stay up?', say: 'Of course it’ll stay up. There’s eleven hundred tons of it. That’s not what I lie awake over.', once: true },
+    { ask: 'Can’t you have it taken off?', say: 'Where from? It’s holding a leg up. No, it’s thirty feet off the ground, nobody’s ever going to see it. …You saw it.', if: (c) => !!c.memory.legs, once: true },
+    { ask: 'Did the emperor notice the horse?', say: 'He stood there a long time. I could feel my hair. And he said, “That’s a good strong horse.”', if: (c) => !columnEve(c), once: true },
   ],
-  // mq-04 (12 May, the dedication): the door, while the Column is being sealed and guarded.
   choices: [
+    { text: 'Four.', if: (c) => !c.memory.legs, goto: 'four' },
+    { text: 'Five.', if: (c) => !c.memory.legs, goto: 'five' },
+    // mq-04 (12 May, the dedication): the door, while the Column is being sealed and guarded.
     {
       text: 'What happened to the Column’s door?',
       if: (c) => ['dawn', 'post'].includes(stage(c, MQ4) ?? '') && !c.flag('mq04-apollodorus-door'),
@@ -81,101 +76,178 @@ const apollodorus = person({
     },
   ],
   nodes: {
+    four: { text: 'Thank you! …Which four?', effects: (c) => { c.memory.legs = 4; } },
+    five: { text: 'That’s what I get. Moschus says one of them’s a spear. It’s got a hoof on it.', effects: (c) => { c.memory.legs = 5; } },
     door: {
-      text: 'The door? Sealed with lead at first light. Moschus did it himself. Before that the hoist gang were in the stair, taking down the last ropes. Dacians, most of them: they’re good with ropes. They came out, Moschus sealed it, and nobody has been in since.',
+      text: 'Sealed with lead at first light. Moschus did it himself. The hoist gang were on the stair before that, getting the last ropes down. Dacians, mostly. They came out, and he shut it.',
       choices: [{ text: 'Did they all come out?', goto: 'door2' }],
     },
     door2: {
-      text: '…I assume so. I’m an architect, not a shepherd. Moschus counted. I think.',
+      text: 'Yes. …Moschus counted them. He counted the horse as well.',
       effects: (c) => c.setFlag('mq04-apollodorus-door', true),
       next: 'hub',
     },
   },
+  bye: 'Goodbye.',
 });
 
 const vestalis = person({
   id: 'npc-vestalis-maxima',
-  greet: '(A slight woman in white with the infula and six braids, her face composed.) The fire does not care who you are. Neither do I. Stand back, citizen. The goddess is not a sight for gawkers.',
-  again: ['Twenty-seven of rush, as our fathers made them.', 'The fire does not care who you are. Neither do I.', 'Stand back, citizen. The goddess is not a sight for gawkers.'],
+  flow: true,
+  greet: 'You’re not condemned to death, are you? I’m sorry. I have to ask.',
+  again: ['There was another one this morning, round the corner. He’d brought his lunch.', 'Would you mind walking on that side of me? It’s so that they can see it’s only you.', 'I’m going in. It’s my turn with the fire.'],
   topics: [
-    { ask: 'What do the Vestals do?', say: 'We keep the fire of Rome burning in the round house of Vesta, and it does not go out. We keep the wills of great men, and the sacred things that no one sees. On the Vestalia the storeroom opens to the matrons, barefoot, and to no one else.' },
-    { ask: 'Is it true a condemned man is spared if he meets a Vestal?', say: 'If it is truly by chance, yes. Truly. (She looks at you steadily.) It is not something that can be arranged.' },
+    { ask: 'Do you meet a lot of condemned people?', say: 'If one meets me by chance, he goes free. So I come out of that door at the third hour, and by chance there he is, with his mother.', once: true },
+    { ask: 'Couldn’t you go out by another door?', say: 'I did. They’d found it by the second day. I have to swear it was chance, you see, and I can’t swear to what isn’t so. I had to say that to his mother.', if: (c) => !!c.memory['_once:t0'], once: true },
+    { ask: 'What do you do all day?', say: 'We keep the fire in. You put a log on, and you don’t go to sleep. It’s thirty years.', once: true },
   ],
+  bye: 'Goodbye.',
 });
 
-const vettius = defineDialogue({
+const WRONG_HIM = ['Marcus! How’s your father?', 'Ah, Decimus. You’ve grown.', 'Lucius! No. Lucius is dead. I was at it.'];
+const WRONG_HER = ['Cornelia! How’s your mother?', 'Ah, Tertia. You’ve grown.', 'Fulvia! No. Fulvia’s dead. I was at it.'];
+
+const vettius = person({
   id: 'npc-patron-vettius',
-  npcs: ['npc-patron-vettius'],
   priority: 60,
-  start: () => 'hub',
+  flow: true,
+  greet: (c) => (female(c) ? 'Ah! Cornelia. No, don’t tell me. The other one.' : 'Ah! Publius. No, don’t tell me. Gaius.'),
+  again: (c) => rotate(c, '_again', female(c) ? WRONG_HER : WRONG_HIM),
+  topics: [
+    { ask: 'What do you think of the war?', say: 'My father made a speech against it. I’ve still got it. It was a different war, but you only have to change the names.', once: true },
+    { ask: 'That’s not your own toga, is it?', say: 'My brother’s. Mine’s at the fuller’s, it’s been there nine days. And yet everybody tells me how well I spoke in the widow’s case! One word, they say. I don’t remember it at all.', if: (c) => !!c.flag('toga-known'), once: true, effects: (c) => { c.memory.court = true; } },
+    { ask: 'You said “no”.', say: 'Did I? Good. I generally do.', if: (c) => !!c.memory.court && c.flag('toga-sat') === true, once: true },
+  ],
+  choices: [{ text: 'I’m looking for a patron.', if: (c) => !c.flag('clientela-vettius'), check: { skill: 'rhetoric', difficulty: 55, pass: 'patron', fail: 'notYet' } }],
   nodes: {
-    hub: {
-      text: (c) => (!c.memory.met ? '(An old senator with a face like a walnut, a dozen clients trailing behind him.) Sextus Vettius Crispinus. If you are another client, the salutatio is at dawn at my house in the Carinae, and you are late. If you are not, what do you want?' : rotate(c, '_hub', ['Wars are paid for twice: once in silver and once in sons.', 'In my father’s day a senator walked. Now he is carried, and calls it progress.', 'Sit, sit. The young stand too much.'])),
-      effects: (c) => {
-        c.memory.met = true;
-      },
-      choices: [
-        { text: 'What do you think of the war?', goto: 'war', once: true },
-        { text: 'I am looking for a patron.', check: { skill: 'rhetoric', difficulty: 55, pass: 'patron', fail: 'notYet' }, once: true },
-        { text: 'Vale.', end: true },
-      ],
-    },
-    war: { text: 'Armenia is the pretext and Parthia is a sea. Crassus thought it would pay for itself, too; his head ended up as a prop in a Greek play. But the princeps is a soldier and the Senate is a choir. We will sing the vows on the Capitol and pay for it all.', next: 'hub' },
     patron: {
-      text: (c) => `Are you? (He looks at you properly for the first time.) Come to the salutatio in proper dress, ${female(c) ? 'a stola and a palla' : 'a toga'}, three mornings running, and we shall see. I do not take clients off the street. But I might take one off the Forum.`,
+      text: (c) => `Are you? I thought I was him already. Come to the house at dawn, in ${female(c) ? 'a stola' : 'a toga'}, three mornings together, so that I learn the face. Bring something to say. I don’t mind what.`,
       effects: (c) => c.setFlag('clientela-vettius', true),
       end: true,
     },
-    notYet: { text: 'Everybody is. (He walks on, and the clients close behind him like water.)', end: true },
+    notYet: { text: 'But you’ve got one. You have, I saw you with him. Tall fellow. Do give him my best.', end: true },
   },
+  bye: 'Goodbye.',
 });
+
+const THROWS = [
+  'Four ones. That’s the Dog. Everybody starts with the Dog.',
+  'That’s nothing. I don’t mean it’s bad, I mean there isn’t a name for it.',
+  'All four different! That’s the Venus! …I’ve been here since March, and I’ve never had one. It’s three asses. Take it, take it. Don’t show me.',
+];
 
 const talarius = person({
   id: 'npc-talarius',
-  greet: '(A shabby man crouched on the basilica steps over a scratched board and a handful of knucklebones.) Venus! Venus, by the gods! No, it’s the Dog again. Dice are illegal, citizen. That’s why the stakes are so low.',
-  again: ['Stand in front of me. The aedile’s man is looking.', 'Dice are illegal, citizen. That’s why the stakes are so low.', 'Venus! Venus, by the gods! No, it’s the Dog again.'],
+  flow: true,
+  greet: 'I can’t get up. Don’t ask me to get up. Do you want a throw?',
+  again: ['Is he coming? The fuller?', 'Stand there. No, there. You’re keeping the sun off it.', 'My leg’s gone. It went about noon yesterday.'],
   topics: [
-    { ask: 'Do you win much?', say: 'I win every time, in my head. In my purse it’s more, ah, a philosophical position. A man doesn’t gamble to win. He gambles to be the sort of man who might.' },
-    { ask: 'Can I play?', say: 'A throw for an as. The Dog is the worst, Venus the best. Don’t look at the aedile’s man, he’s only looking at your purse.' },
+    { ask: 'What are you sitting on?', say: 'A toga. A very good one. It was raining, and I went in the law court to get it dry, and a man said, “What does the senator think?” So I said, “No.”', once: true, effects: (c) => c.setFlag('toga-known', true) },
+    { ask: 'And then what?', say: 'They wrote it down! A widow kissed my hand. I think she’s got a farm.', if: (c) => !!c.memory['_once:t0'], once: true },
+    { ask: 'Couldn’t you just give it back?', say: 'I was going to. Only they’ve asked me for the nineteenth. It’s a will, there’s four brothers. I’ve been thinking about it, and I’m not sure it’s “no”.', if: (c) => !!c.memory['_once:t1'], once: true, effects: (c) => c.setFlag('toga-sat', true) },
   ],
+  choices: [{ text: '(Throw the bones. 1 as.)', if: (c) => c.denarii() >= AS, goto: 'throw', effects: (c) => { if (c.pay(AS)) { const n = Number(c.memory.throws ?? 0); c.memory.throws = n + 1; if (n % THROWS.length === 2) c.receive(3 * AS); } } }],
+  nodes: { throw: { text: (c) => THROWS[(Number(c.memory.throws ?? 1) - 1) % THROWS.length] } },
+  bye: 'Goodbye.',
 });
 
 const hilario = person({
   id: 'npc-hilario',
-  greet: '(A man in a sea-green cloak with a tray of pearls.) Pearls from the Red Sea, the price of a farm, the weight of a tear. Marcus Valerius Hilario. Look, but don’t breathe on them.',
-  topics: [{ ask: 'I heard you have a son.', say: 'Pusio. My son will be an eques. If he lives, which he won’t, the way he climbs. Last week it was the Colossus. If you see him, tell him I’ll skin him.' }],
+  flow: true,
+  greet: 'Don’t breathe in, please. I lost one like that. It was a man with a cold.',
+  again: (c) => (c.flag('pusio-ear') === 'told' ? rotate(c, '_again', ['The knee. I’ve been telling people about that ear since April.', 'There’s one rolled under there. No, don’t move your feet.']) : rotate(c, '_again', ['Did I tell you about my son? Did I tell you which ear?', 'There’s one rolled under there. No, don’t move your feet.'])),
+  topics: [{ ask: 'I heard you have a son.', say: 'Pusio! He went up the Colossus and touched the ear. I was furious. I’ve told everybody.', once: true }],
+  choices: [
+    { text: 'It was the knee.', if: (c) => c.flag('pusio-ear') === 'knee', goto: 'knee' },
+    { text: 'I saw him do it. The ear.', if: (c) => c.flag('pusio-ear') === 'knee', goto: 'ear' },
+  ],
+  nodes: {
+    knee: { text: 'The knee? …I had two men from the Porticus in here to dinner about that ear.', effects: (c) => c.setFlag('pusio-ear', 'told') },
+    ear: { text: 'You saw it! What did he do, when he got there?', choices: [{ text: 'He waved.', goto: 'waved' }, { text: 'He shouted something in it.', goto: 'waved' }], effects: (c) => c.setFlag('pusio-ear', 'backed') },
+    waved: { text: 'He never told me that! He’s modest, that’s what it is. He’s been off his food, he’s so modest.' },
+  },
+  bye: 'Goodbye.',
 });
 
 const pusio = person({
   id: 'npc-pusio',
-  greet: '(A boy of fifteen with a gold bulla at his throat and scraped knees.) I bet you I can touch his crown. I bet you anything. I’m not scared. I’m just thinking. Up here.',
-  again: ['Don’t tell my father. He’ll tell my mother. She’ll tell the whole Sacred Way.', 'I bet you I can touch his crown.', 'The Colossus, I mean. Not the emperor. The emperor’s too far.'],
-  topics: [{ ask: 'The Colossus is a hundred feet tall.', say: '(He grins.) And there’s a scaffold. And a rope. And no one looks up at night.' }],
+  flow: true,
+  greet: 'You see the ear? That’s how far I got. …Don’t look where I’m pointing, look where I’m looking.',
+  again: (c) =>
+    c.flag('pusio-ear') === 'told'
+      ? rotate(c, '_again', ['My father came and stood just there. He said, “Show me.” So I’ve hurt my leg.', 'It’s this leg. …It’s that one.'])
+      : c.flag('pusio-ear') === 'backed'
+        ? rotate(c, '_again', ['He gave me a whole denarius! I can’t spend it. I feel sick.', 'He’s bringing my uncle. My uncle’s going to want to see.'])
+        : rotate(c, '_again', ['The others are getting a longer rope.', 'It’s the wind. You don’t feel it down here.']),
+  choices: [{ text: 'That’s the knee.', if: (c) => !c.flag('pusio-ear'), goto: 'knee' }],
+  topics: [
+    { ask: 'Are you going up again?', say: 'No! …I mean, I’ve done it now.', once: true },
+    { ask: 'What was it like up there?', say: 'You can’t hear anybody. There’s a nest. I held on to a bolt and I said all my cousins, in order, and then I came down.', if: (c) => !!c.flag('pusio-ear'), once: true },
+  ],
+  nodes: { knee: { text: 'It’s above the knee! It’s a good bit above the knee. …Did you tell my father?', effects: (c) => c.setFlag('pusio-ear', 'knee') } },
+  bye: 'Goodbye.',
 });
 
 const lurco = person({
   id: 'npc-lurco',
-  greet: '(A heavy man with a fat purse on a strap and two bruisers at his heels.) Bulls from Campania, heifers from Etruria, prices from heaven! Lurco, cattle dealer. Mind the dung. It’s worth more than you.',
-  again: ['Bulls from Campania, heifers from Etruria, prices from heaven!', 'That slave? Cost me a fortune in doctors. Well, in one doctor. Well, in the god.', 'Mind the dung. It’s worth more than you.'],
-  topics: [{ ask: 'Your name means “glutton”.', say: 'My father had a sense of humour and no imagination. Plautus did the same joke before he did.' }],
+  flow: true,
+  greet: (c) => (hourNow(c) >= 12 ? 'I sold eleven this morning, and I bought twelve. I can’t see where it went wrong.' : 'If it’s walking it’s for sale. If it’s lying down, it’s having a rest, and it’s for sale.'),
+  again: ['That one’s looking at you. That’s a good sign, in a cow.', 'You’ve got it on your shoe. No, that’s all right, no charge.', 'She’s seven. She’s been seven a while.'],
+  topics: [
+    { ask: 'Did you sell a calf to a man called Sextus?', say: 'In March! How’s she doing? …Is she? What’s he feeding her?', if: (c) => !!c.flag('cow-known'), once: true },
+    { ask: 'Would you buy her back?', say: 'At the bottom of the stairs, two hundred. At the top I’d want paying.', if: (c) => !!c.memory['_once:t0'], once: true },
+    { ask: 'I heard your slave was ill.', say: 'He was dying. I left him on the island, with the god, like people do. And he got better! And then he’s free, that’s the law. I saw him on the bridge on market day. He waved.', once: true },
+  ],
+  bye: 'Goodbye.',
 });
+
+const today = (c: DialogueContext) => c.game.time?.dayIndex ?? 0;
 
 const mergus = person({
   id: 'npc-mergus',
-  greet: '(A lean man with a rope round his waist and river-water in his hair.) Father Tiber gives back everything. Eventually. In pieces. Mergus, diver. Want to see the bottom? Hold your breath and your tongue.',
-  topics: [{ ask: 'What do you find down there?', say: 'Amphorae, daggers, a good many coins, a donkey once. The river keeps secrets and gives some of them back. The people who throw things in don’t think of the divers.' }],
+  flow: true,
+  greet: 'Is that rope tied to anything? …It’s meant to be tied to me.',
+  again: ['Did it pull? I thought I saw it pull.', 'I can’t hear on that side. There’s river in it.', 'I found the other sandal.'],
+  topics: [
+    { ask: 'What’s it like down there?', say: 'Black. You go by your hands. There’s a bed under the Aemilian bridge, a good one. When I get to the bed I go left.', once: true },
+    { ask: 'What do you find?', say: 'Pots, mostly. And knives, off the wooden bridge, a whole heap in the one place. You’d drop one by accident. You wouldn’t drop eleven.', once: true },
+    { ask: 'Do you find the straw men, from the fourteenth?', say: 'They throw in twenty-seven. I count them, I go along the bottom. I’ve never got more than twenty-six.', once: true },
+  ],
+  choices: [{ text: '(Hold the rope for him.)', if: (c) => hourNow(c) >= 4.9 && hourNow(c) < 12 && c.memory.rope !== today(c), goto: 'rope' }],
+  nodes: {
+    rope: { text: 'Twice is pull. Once is nothing, once is only me moving. The last boy went for his dinner.', effects: (c) => { c.memory.rope = today(c); }, next: 'rope1' },
+    rope1: {
+      speaker: 'narrator',
+      text: 'He goes in with hardly a splash. The rope runs out and stops. After a while, it pulls once.',
+      choices: [{ text: '(Pull him up.)', goto: 'early' }, { text: '(Wait.)', goto: 'wait' }],
+    },
+    early: { text: 'Once! I said once is nothing! I had my hand on it!', next: 'early2' },
+    early2: { text: '…No. It’s all right. I’d sooner that than the dinner.' },
+    wait: {
+      speaker: 'narrator',
+      text: 'You count to thirty. Bubbles come up, and stop coming up. You get to forty-four, and it pulls twice.',
+      choices: [{ text: '(Pull.)', goto: 'up' }],
+    },
+    up: sees('He comes up under a jar as big as he is, and it’s a while before he can say anything.', 'up2'),
+    up2: { text: 'It’s whole. It’s still got the stopper in. That’s four asses, for the rope. How far did you get?', effects: (c) => { c.receive(4 * AS); c.changeDisposition(6); }, choices: [{ text: 'Forty-four.', goto: 'far' }, { text: 'I wasn’t counting.', goto: 'far' }] },
+    far: { text: 'My brother used to stop at sixty.' },
+  },
+  bye: 'Goodbye.',
 });
 
 const primigenius = person({
   id: 'npc-primigenius',
-  greet: '(A young freedman in a paenula with a lantern on a pole and a ready smile.) Quis est? Oh. Just you. Walk on. Fourth year in the watch. Two more and I’m a citizen. Two more!',
-  again: ['Lamp out? Good. Lamp lit? Mind it.', 'Beans tonight, friend. Ghosts about. Stay in.', 'Quis est? Oh. Just you. Walk on.'],
+  flow: true,
+  greet: 'Is that your brazier? No? Whose is it? I’ll just put a drop of water on it.',
+  again: ['All out? Good. I’ll just make sure.', 'Is something burning? …No? Not to worry, it’s early.', 'Mind the bucket. No, the other bucket.'],
   topics: [
-    { ask: 'Any trouble tonight?', say: 'A pot dropped from a window. A drunk who fought a wall and lost. And knife-men, as always, in the burned taberna off the Vicus Tuscus: they come and go like fleas. We can’t go in; the cohorts say it’s theirs, the cohorts say it’s ours. The Prefect says go away.', once: true, effects: (c) => c.setFlag('hideout-known', true) },
-    { ask: 'How do you become a citizen?', say: 'Six years in the vigiles, by the Lex Visellia. The prefect gives it to us for the water we carry. They call us the bucket-men. I don’t mind.' },
+    { ask: 'Any trouble tonight?', say: 'There’s three or four with knives, in the burned shop off the Vicus Tuscus. We say it’s the cohort’s business, because of the knives. The cohort says it’s ours, because it’s burned.', once: true, effects: (c) => c.setFlag('hideout-known', true) },
+    { ask: 'The baker gives you a loaf.', say: 'Every morning! Nobody else does that. So I look in on him twice now.', if: (c) => !!c.flag('baker-loaf'), once: true },
+    { ask: 'Is it a good job?', say: 'Six years with the bucket, and they make you a citizen. I’ve done four. That baker’s doing it in three, and he’s in the warm.', once: true },
+    { ask: 'Have you seen a bad one?', say: 'In the Subura, last August. You go up as far as you can stand it and you shout. We got nine. …You get so you like a wet street.', once: true },
   ],
+  bye: 'Goodbye.',
 });
-
 
 /** The emperor is never addressed (docs/CONTENT.md §2.B): the cordon answers. */
 const traianus = defineDialogue({
@@ -184,11 +256,8 @@ const traianus = defineDialogue({
   priority: 100,
   start: () => 'cordon',
   nodes: {
-    cordon: {
-      speaker: 'player',
-      text: (c) => rotate(c, '_cordon', ['(A praetorian in a toga steps across your path, a hand under his cloak.) “Back, citizen. Twenty-five paces. Caesar is walking.”', '(Two lictors with laurelled fasces turn their heads. Nobody speaks. Somebody, a long way off, says “Ave, optime princeps!”)']),
-      end: true,
-    },
+    cordon: { speaker: 'narrator', text: 'There is a man in a toga in front of you. He wasn’t there before, and one of his hands is inside it.', next: 'cordon2' },
+    cordon2: { speaker: 'A guardsman', text: (c) => rotate(c, '_cordon', ['Back a bit, please. Twenty-five paces. …That’s twenty.', 'You again. It’s still twenty-five.']), end: true },
   },
 });
 

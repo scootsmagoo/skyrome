@@ -1,14 +1,21 @@
 /**
  * Vendors and service people (docs/CONTENT.md §2.D): the arms dealer, the popina keeper and the
  * aedituus (the three v0.1 vendors), then the physician, barber, crier, vicomagister, cake-seller,
- * fuller, diviners, baker, perfumer, innkeeper, banker and clothier. Each has their own voice and
- * something to ask about; trade opens the barter panel (`openService('barter')`).
+ * fuller, diviners, baker, perfumer, innkeeper, banker and clothier. The goods come first
+ * (`openService('barter')` is the top choice); the rest is whatever they are in the middle of.
+ *
+ * What runs between the shops (docs/design/story-street-2026-12.md): Euhodus and Successus's nine
+ * swords (ludus.ts; flag nine-swords 'asked' | 'known' | 'told'), Fortunata's thumb on Philetus's cakes
+ * (cake-thumb 'heard' | 'castor' | 'done'), Tryphon's cuts and Demetrius next door, the senator's
+ * toga (Cerinthus, then Talarius and Vettius in romans.ts; toga-known, toga-sat), Philadelphus and
+ * Primigenius, Fadia's bees and Licinia's (street.ts), Zenon beside Arruns's liver.
  *
  * Node ids quests react to: npc-philetus 'strongrooms' (mq-02: Castor's keeper sends you to the
  * loculi); npc-chreste 'hideoutRumour' (mq-01: reveals the knife-men's hideout).
  */
-import { person } from '../../content/people';
-import { columnEve, completed, lemuriaWindow, notStarted, rotate, rumor, shut, stage, treat } from '../../content/talk';
+import { person, sees } from '../../content/people';
+import { todaysFestivals } from '../../content/director';
+import { columnEve, completed, lemuriaWindow, notStarted, rotate, shut, stage, treat } from '../../content/talk';
 import { lifeChoices } from '../../life/talk';
 import { EUHODUS_SACCULUS, HERMOGENES_SACCULUS } from './sacculus';
 import { ZENON_AURUM } from './aurum';
@@ -20,25 +27,33 @@ const MQ2 = 'mq-02-tabella';
 
 const euhodus = person({
   id: 'npc-euhodus',
-  greet: '(A heavy man with three gold rings, a faded-madder cloak and a scale in his hand.) Salve, salve! Tiberius Claudius Euhodus, arms and armour, new and renewed. Come in, come in, mind the stack, it falls on customers only when they’re rich. Iron from Noricum, steel from Bilbilis, prices from heaven!',
-  again: ['Iron from Noricum, steel from Bilbilis, prices from heaven.', 'Parthia! Every recruit needs a sword, and every sword needs me.', 'Repairs while you wait. Waiting is extra.', 'Yes, my friend? Something to buy, something to mend, or something to confess?'],
+  flow: true,
+  greet: 'It’s been a good spring. You’re not from the aediles, are you?',
+  again: ['Don’t touch that pile, it’s not tied.', 'You were looking at that one. You were. It’s got a bend in it, but it’s in the right place.', 'Is it raining? They stick, if it’s raining.'],
   topics: [
-    { ask: 'Business must be good, with a war coming.', say: 'Good? Magnificent. The contractors want blades for the East, the recruits want blades for the boasting, and the wives want blades for the husbands. It’s a very good spring for the contractors. (He laughs a little too loudly.) Don’t write that down.' },
-    { ask: 'Do you sell army plate?', say: 'No segmentata. I don’t sell army plate. Officially. Officially, plate belongs to the legions and the cohorts, and I am a humble dealer in civilian steel. Mail? Mail is for anybody who can pay for it.' },
-    { ask: 'What is the Ludus Magnus like?', say: 'Practice arms are wood. They’re wood because real arms cost money and the emperor is a careful man. But when a gladiator buys his freedom, his first purchase is always a real sword. They come here. I sharpen the dreams.', once: true },
+    { ask: 'Is it the war that’s good for business?', say: 'I’m against it, you understand. It’s a dreadful thing. What’s your reach? That one’s made for somebody with your reach.', once: true },
+    { ask: 'Do you sell army plate?', say: 'No. …What size?', once: true },
+    { ask: 'Do you sell to the gladiator school?', say: 'I sent them nine swords in April, and their man signed for nine. Now he says it was eight. He signed! I’ve got it here, it’s in ink.', if: (c) => !c.flag('nine-swords'), effects: (c) => c.setFlag('nine-swords', 'asked') },
+    { ask: 'Did nine swords get there?', say: 'Nine left here. The boy had them on his shoulder, and he met a man on the way who wanted one. He’s a good boy. It was a very good price.', if: (c) => !!c.flag('nine-counted') && c.flag('nine-swords') === 'asked', effects: (c) => c.setFlag('nine-swords', 'known') },
   ],
   trade: { ask: 'Show me your wares.', service: 'barter' },
+  haggleSay: {
+    pass: 'That’s what I’d charge myself. …All right. Quickly, before I hear what I said.',
+    fail: 'No. And it’s gone up. You wanted it so much, I started wanting it.',
+    done: 'We’ve done that once today, and I had to sit down after. Tomorrow.',
+  },
   // Mending (life data: services/vendors.ts), and the arrow from the Column (mq-06, The Purse).
   choices: [...EUHODUS_SACCULUS.choices, ...lifeChoices('npc-euhodus').choices],
   nodes: { ...EUHODUS_SACCULUS.nodes, ...lifeChoices('npc-euhodus').nodes },
   persuade: {
-    ask: 'Surely a friend of the Ludus gets a better price.',
+    ask: 'I’m a friend of the school. Doesn’t that count for something?',
     dc: 25,
-    pass: 'Ha! A man who knows the customs. All right, all right: the Ludus and I are old friends. (He winks.) A little off for you, my friend. Don’t tell the others.',
-    fail: 'A friend of the Ludus? The Ludus owes me eleven hundred sesterces. Everybody’s a friend until the bill comes.',
+    pass: 'Are you? …All right, a bit off. But if they ask you, you paid the lot, and you complained.',
+    fail: 'Good. Then you can tell them from me that it was nine.',
     reward: (c) => c.changeDisposition(8),
     once: true,
   },
+  bye: 'Goodbye.',
 });
 
 // ------------------------------------------------------------------ Chreste (the Silver Pig)
@@ -128,52 +143,59 @@ const philetus = defineDialogue({
   nodes: {
     // ---- the Lemuria: the doors are shut (AC-18); the strongrooms are not (dlg-mq02-philetus)
     n0: {
-      text: 'The doors are shut, citizen. The Lemures walk tonight, and the gods do not receive on the days of the dead.',
+      text: 'We’re shut. It’s the nights of the dead, nobody comes in. …Mind the step, I’ve only just done it.',
       choices: [
         { text: 'I’m looking for the strongrooms.', goto: 'strongrooms' },
         { text: 'Can I make an offering anyway?', goto: 'n2' },
         { text: 'Ghosts? Do you believe that?', goto: 'n3' },
       ],
     },
-    strongrooms: { text: 'Ah, the bankers’ cellars. Down the west side, under the podium, the little doors. They’re not the god’s; they don’t close for him.', end: true },
-    n2: { text: 'At the crossroads shrines, yes. The Lares are always at home. Here, come back tomorrow.', next: 'n0' },
-    n3: { text: 'I believe the doors are shut. The rest is between you and your grandfather.', next: 'n0' },
+    strongrooms: { text: 'Round the west side, under the steps, the little doors. Those are the bankers’. They don’t shut for the dead. They’d want to see it in writing.', end: true },
+    n2: { text: 'At the crossroads, yes, they never shut. Here, come back tomorrow. I can’t even mind a cake for you. I did that once, and I ate it.', next: 'n0' },
+    n3: { text: 'I’m in there by myself with a lamp, last thing. I say good evening when I go in. It doesn’t cost anything.', next: 'n0' },
     shut: {
-      text: 'The Lemures walk tonight. The god’s doors stay shut. Come back tomorrow. (He touches the black wool fillet hung across the bronze.) Twins, both divine, both horsemen, both patient. Unlike my visitors.',
+      text: 'Mind the step. We’re shut, it’s the dead tonight.',
       choices: [
         { text: 'The strongrooms?', goto: 'strongrooms' },
         { text: 'Make an offering?', goto: 'n2' },
-        { text: 'Vale.', end: true },
+        { text: 'Goodbye.', end: true },
       ],
     },
     // ---- an ordinary day: the temple is open
     open: {
       text: (c) =>
         !c.memory.met
-          ? '(A slight freedman with a ring of bronze keys, a willow wreath on his head.) Marcus Pomponius Philetus, keeper of the house of Castor and Pollux. Twins, both divine, both horsemen, both patient. Unlike my visitors.'
-          : rotate(c, '_open', ['An offering for the Dioscuri? A cake will do. A coin will do better.', 'The strongrooms? Down the side, under the podium. They’re not the god’s; they’re the bankers’.', 'Twins, both divine, both horsemen, both patient.']),
+          ? 'Mind the step, I’ve just done it. …That’s you, that is. That foot.'
+          : rotate(c, '_open', ['Did you come up the side? Nobody comes up the side. I do the side for nobody.', 'I’ve done the step.', 'There’s a pigeon in with them again. It’s on Pollux.']),
       effects: (c) => {
         c.memory.met = true;
       },
       choices: [
-        { text: 'I would make an offering to the Twins.', goto: 'offer' },
+        { text: 'I’d like to make an offering.', goto: 'offer' },
         { text: 'What do you sell?', end: true, effects: (c) => c.openService('barter') },
         { text: 'Teach me. (Rites)', end: true, effects: (c) => c.openService('train') },
+        { text: 'Which one’s Castor?', if: (c) => !c.memory.which, goto: 'which', effects: (c) => { c.memory.which = true; } },
+        { text: 'There’s a thumb on the bottom of these cakes.', if: (c) => c.flag('cake-thumb') === 'heard', goto: 'thumb' },
         { text: 'Where are the strongrooms?', goto: 'strongrooms2' },
-        { text: 'Vale.', end: true },
+        { text: 'Goodbye.', end: true },
       ],
     },
-    strongrooms2: { text: 'Down the side, under the podium. They’re not the god’s; they’re the bankers’. Chrysippus keeps the door, and counts everything aloud.', next: 'open' },
+    which: { text: 'The one with the horse. …They’ve both got a horse. Pollux is the other one.', next: 'open' },
+    thumb: { text: 'Is there? …That’ll be Castor.', effects: (c) => c.setFlag('cake-thumb', 'castor'), next: 'open' },
+    strongrooms2: { text: 'Round the west side, under the steps. The doorkeeper counts out loud. Don’t say a number to him.', next: 'open' },
     offer: {
-      text: 'What will you give the Twins? A honey cake is enough; the gods are not greedy. A denarius is generous.',
+      text: 'There’s two of them, mind. People will bring the one cake, and then I have to cut it.',
       choices: [
-        { text: 'A honey cake (libum).', enabled: (c) => c.hasItem('libum'), goto: 'blessed', effects: (c) => void c.game.devotion?.prayAtTemple('temple-castor-pollux', { itemId: 'libum' }) },
+        { text: 'A honey cake (libum).', enabled: (c) => c.hasItem('libum'), goto: 'cut', effects: (c) => void c.game.devotion?.prayAtTemple('temple-castor-pollux', { itemId: 'libum' }) },
         { text: 'A pinch of incense (tus).', enabled: (c) => c.hasItem('tus'), goto: 'blessed', effects: (c) => void c.game.devotion?.prayAtTemple('temple-castor-pollux', { itemId: 'tus' }) },
         { text: 'A denarius.', enabled: (c) => c.denarii() >= 1, goto: 'blessed', effects: (c) => void c.game.devotion?.prayAtTemple('temple-castor-pollux', { denarii: 1 }) },
         { text: 'Not now.', goto: 'open' },
       ],
     },
-    blessed: { text: '(He takes the offering into the pronaos, says the words, and a little smoke goes up. Outside, a gust lifts the dust in the Forum like hooves.) The Twins ride with you. Go swiftly.', end: true },
+    cut: { speaker: 'narrator', text: 'He cuts it in two, holds the halves side by side, and eats a corner off the bigger one.', next: 'cut2' },
+    cut2: { text: 'That’s even. They’ll see you right.', end: true },
+    blessed: { speaker: 'narrator', text: 'He puts it down in front of the one on the left. Then he moves it to the middle.', next: 'blessed2' },
+    blessed2: { text: 'There. You can go down the steps now, but go down the edge.', end: true },
   },
 });
 
@@ -181,221 +203,297 @@ const philetus = defineDialogue({
 
 const demetrius = person({
   id: 'npc-demetrius',
-  greet: '(A slight Greek with a short beard and a case of bronze instruments.) Demetrius of Tralles, physician. Wine for the wound, honey for the scar, and two denarii for me. Archigenes charges a senator’s fee. I charge a baker’s. Choose.',
+  flow: true,
+  greet: 'Come in, sit down. Stairs, was it?',
+  again: ['Stairs again?', 'If it’s from next door, hold the cloth on it and wait.', 'Don’t sit there, that’s wet. It’s only wine. Most of it’s wine.'],
   topics: [
-    { ask: 'Who is Archigenes?', say: 'The fashionable man. Apamea, a villa on the Quirinal, and a smile that costs fifty denarii. He is very good and I have never forgiven him.' },
-    { ask: 'Any advice for a fighter?', say: 'Clean the cut before you bind it, and don’t listen to the man who says to pour in oil. That is a cook’s idea of medicine.' },
+    { ask: 'No, somebody hit me.', say: 'I’ll put stairs. If I write down that you were hit, I’ve got to write down who by, and then he comes in and wants to see it.', once: true },
+    { ask: 'Do most of them get better?', say: 'The ones who come back do. …No. That’s not the right way to work it out, is it?', once: true },
+    { ask: 'You’re busy, for a morning.', say: 'It’s the barber. He sends them round with a cloth on it. Then he comes in himself and asks how it’s healing, and whether I’ve got anything for him.', once: true },
+    { ask: 'What should I do for a cut?', say: 'Wash it in wine and tie it up clean. If it’s from the arena, they’ll want to put something on it. Whatever it is, don’t.', once: true },
   ],
   trade: { ask: 'Show me your remedies.', service: 'barter' },
+  haggleSay: {
+    pass: 'All right, all right. When I trained, they told me there’d be no selling.',
+    fail: 'It’s more if you argue. I’ve got to charge for the time.',
+    done: 'We’ve done that once today, and I’ve a man through there with his hand in a bucket.',
+  },
   // His mortar (world-life §4.6: an as a use) comes in through the life lines.
   choices: [{ text: 'Treat my wounds. (2 den.)', enabled: (c) => c.denarii() >= 2, goto: 'healed', effects: (c) => { if (c.pay(2)) treat(c); } }, ...lifeChoices('npc-demetrius').choices],
-  nodes: { healed: { text: '(He works with a quick, dry competence.) There. Don’t thank me; thank Aesculapius. He sends the patients.', next: 'hub' }, ...lifeChoices('npc-demetrius').nodes },
+  nodes: { healed: sees('It takes him about as long as it took you to get it. You say one word, and he writes it down.', 'healed2'), healed2: { text: 'Keep it dry till the day after tomorrow. And keep off the stairs.' }, ...lifeChoices('npc-demetrius').nodes },
+  bye: 'Goodbye.',
 });
 
 const tryphon = person({
   id: 'npc-tryphon',
-  greet: '(A slight man with oiled curls and a razor that catches the light.) A shave, citizen? You look like a mourner, or a philosopher, or worse, a Greek. Sit still. My razor is fast and my tongue is faster.',
+  flow: true,
+  greet: 'Don’t turn round. …Not you. I had one turn round this morning.',
+  again: ['Hold this cloth, would you? Press. Not on me, on him.', 'You’re next. He’s only going next door for a minute.', 'Sit down. That’s old, that’s not from today.'],
   topics: [
-    { ask: 'They say the emperor shaves himself.', say: 'They say a lot of things. They say he shaves with a Dacian dagger. They say he doesn’t shave at all, and that Plotina trims him with a pair of golden shears. I say a man’s chin is his own business, but this is a barber’s shop.' },
-    { ask: 'Have you seen a lost dog? A Molossian bitch.', say: 'Hilara! The aedile’s man’s bitch? Her notice is on the pier outside, twenty sesterces to whoever brings her to me. She answers to nothing. If you find her, bring her. If you can’t, bring me an excuse.' },
+    { ask: 'Does he know he’s bleeding?', say: 'I’m going to tell him when I’ve done the other side.', once: true },
+    { ask: 'Do you get on with the doctor next door?', say: 'I send him four a day! He’s never said thank you. I said to him, I don’t want half. Just something, so I’d know he’d noticed.', once: true },
+    { ask: 'Have you seen a lost dog?', say: 'She’s on the notice there. Hilara. It’s twenty sesterces, and she comes to me first. She won’t come to the name, but that’s the name.', if: (c) => !completed(c, 'mq-01-madida-capena'), once: true },
   ],
-  news: 'What’s the gossip?',
+  news: 'What’s everybody saying?',
   // A haircut or a shave (life data: services/vendors.ts), free once Hilara is home.
   choices: [...lifeChoices('npc-tryphon').choices],
   nodes: { ...lifeChoices('npc-tryphon').nodes },
+  bye: 'Goodbye.',
 });
 
 /** Three of today's cries in the crier's own voice (src/life rumours of kind 'cry'; the day picks them). */
 function crierNews(c: DialogueContext): string {
   const cries = c.game.life?.rumours({ kind: 'cry' }, 3) ?? [];
-  if (!cries.length) return '(He clears his throat and takes a breath for a shout, then lets it go.) Nothing today worth a breath. The streets are quiet, and so, for once, am I.';
-  return `(He draws himself up, fills his chest, and cries to the empty air.)\n\n${cries.map((r) => r.text).join('\n\n')}`;
+  if (!cries.length) return 'There’s nothing today. …There’s a bucket. SOMEBODY’S FOUND A BUCKET.';
+  return `HEAR, ROMANS!\n\n${cries.map((r) => r.text).join('\n\n')}`;
 }
 
 const cerdo = person({
   id: 'npc-cerdo',
-  greet: '(A heavy man with a voice that could stop a legion.) HEAR, QUIRITES! … Oh. One citizen. Lucius Seius Cerdo, public crier. I only shout for groups. For you: a murmur.',
-  again: ['Hear, Quirites! A bronze pot has walked out of a shop in the Vicus Tuscus. Sixty-five sesterces for its return, more for the thief!', 'Lost: a Molossian bitch answering to Hilara. She answers to nothing. Reward.', 'Tomorrow, the gods willing, Caesar dedicates his column. The Forum will be closed to carts from the fourth hour.', 'The Lemures walk tonight! The temples are shut! The taverns are not!'],
-  topics: [{ ask: 'What are you announcing today?', say: 'The Column! Tomorrow, the first hour, Caesar and the Senate and the whole city. A hundred feet of marble, and the war carved on it like a ribbon. And a lost dog. People care more about the dog.' }],
-  news: 'Anything I should know?',
+  flow: true,
+  greet: 'HEAR, ROMANS! …You’re just there, aren’t you. I’m sorry. That’s as low as it goes.',
+  again: ['LOST! …Sorry. Good day. LOST!', 'WHAT WAS THAT? …No, I can’t hear anything much before noon.', 'I went home for my dinner, and next door told me what we were having.'],
+  topics: [
+    { ask: 'What does it cost to have something cried?', say: 'An as a time. TWO WITH A NAME IN IT. A man gave me four this morning to say he’s not looking for his wife.', once: true },
+    { ask: 'Doesn’t your wife mind?', say: 'She’s at her sister’s. It’s only for the nights, she says. She says I ASK HER THINGS.', once: true },
+    { ask: 'Who was that you were arguing with?', say: 'That’s a poet. He stands at the front and puts my grammar right. I can’t go back and do it again! They’ve all walked past.', once: true },
+  ],
   // The crier reads the day's cries (life: the 'cry' rumours), three of them.
-  choices: [{ text: 'Cry the news for me.', goto: 'cries' }],
-  nodes: { cries: { text: (c) => crierNews(c), next: 'hub' } },
+  choices: [
+    { text: 'Cry the news for me.', goto: 'cries' },
+    { text: 'Can you whisper?', once: true, goto: 'whisper' },
+  ],
+  nodes: {
+    cries: { text: (c) => crierNews(c), next: 'hub' },
+    whisper: sees('He bends down and whispers. On the other side of the Forum two senators turn round.', 'whisper2'),
+    whisper2: { text: 'Did you get that? Or shall I do it properly?' },
+  },
+  bye: 'GOODBYE.',
 });
 
-const zethus = defineDialogue({
+const zethus = person({
   id: 'npc-zethus',
-  npcs: ['npc-zethus'],
   priority: 60,
-  start: () => 'hub',
-  nodes: {
-    hub: {
-      text: (c) => (!c.memory.met ? '(A fussy old freedman in a purple-bordered toga, a broom in the crook of his arm.) Marcus Lucretius Zethus, vicomagister of the Vicus Tuscus. The Lares see the whole street. Behave as if they do.' : rotate(c, '_hub', ['A pinch of incense costs an as. Bad luck costs more.', 'We renewed our altar this January, when Celsus was consul again. Look, it’s carved.', 'The Lares see the whole street. Behave as if they do.'])),
-      effects: (c) => {
-        c.memory.met = true;
-      },
-      choices: [
-        { text: 'What are the Lares?', goto: 'lares', once: true },
-        { text: 'How do I pray here?', goto: 'pray' },
-        { text: 'Teach me. (Rites)', end: true, effects: (c) => c.openService('train') },
-        { text: 'Vale.', end: true },
-      ],
-    },
-    lares: { text: 'The household spirits of every crossroads, protectors of the neighbourhood. Every vicus has its shrine, and four magistrates, myself included, to keep it clean and the lamp lit. The emperor’s Genius is honoured with them since the divine Augustus. Mind your manners at the altar.', next: 'hub' },
-    pray: {
-      text: 'You stand at the altar and say the words you know. The Lares favour piety, not eloquence. A pinch of incense or a honey cake helps, but the prayer is free, and the favour of the Lares comes with it: you’ll walk lighter for the next two hours. Once a day each shrine gives you its due; the gods don’t like to be nagged.',
-      effects: (c) => c.setFlag('lares-explained', true),
-      next: 'hub',
-    },
-  },
+  flow: true,
+  greet: 'It’s a feast day. That’s why I’ve got it on.',
+  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is today, it really is. You can ask anybody.', 'Two people have asked me the way. They thought I was somebody.']) : rotate(c, '_again', ['It’s the day after one. That’s still the feast, if you’ve not gone to bed.', 'It’s nearly one. I’m getting it straight.'])),
+  topics: [
+    { ask: 'You’ve got what on?', say: 'The toga. With the border. I’m only let wear it on the feast days. I’ve been through the list, and if you count the day before, it’s hardly worth taking off.', once: true },
+    { ask: 'How do I pray here?', say: 'Put your hand out over the altar and ask. It’s free, and you’ll feel the good of it for an hour or two. Once a day, though. They’ve got the whole street to do.', effects: (c) => c.setFlag('lares-explained', true) },
+    { ask: 'What are the Lares?', say: 'They look after the street. There’s them, and there’s four of us. Out of the four, I’m the one who comes.', once: true },
+    { ask: 'Who are the other three?', say: 'Cerdo the crier’s one. He does the prayers. We had a priest come all the way down from the Capitol to ask what we’d said about him.', if: (c) => !!c.memory['_once:t2'], once: true },
+    { ask: 'Why don’t you put one of those new lamps on the altar?', say: 'With the Column on? Have you seen them? There’s children come past here.', if: columnEve, once: true },
+  ],
+  trade: { ask: 'Teach me. (Rites)', service: 'train' },
+  bye: 'Goodbye.',
 });
 
 const fortunata = person({
   id: 'npc-fortunata',
-  greet: '(A slim woman with a tray of honey cakes, an apron and bare feet.) Liba! Honey cakes for the gods and for you! One for Castor, one for Pollux, one for your stomach.',
-  again: ['Shut for the dead today, but the gods still eat tomorrow.', 'Liba! Fresh honey cakes!', 'Incense for the gods, honey for the soul.'],
-  topics: [{ ask: 'Why are you at the shut doors?', say: 'Because the faithful come anyway, and they’re always hungry. The gods can wait. I can’t.' }],
+  flow: true,
+  greet: 'Turn it over before you pay. If there’s a thumb on the bottom, it’s one of mine.',
+  again: (c) =>
+    c.flag('cake-thumb') === 'done'
+      ? rotate(c, '_again', ['I did that lot with the left hand. If he’s got those, that’ll be Pollux.', 'He’s had eleven back out today. Eleven!'])
+      : rotate(c, '_again', ['Hot. Mind. Hold it by the leaf.', 'That one’s a bit flat. Somebody sat on it. It was me.']),
+  topics: [
+    { ask: 'Who else sells them?', say: 'Him with the keys, up at the temple. They buy it off me, they give it to the god, and he has it out on the side step before it’s cold. Same money!', if: (c) => !c.flag('cake-thumb'), effects: (c) => c.setFlag('cake-thumb', 'heard') },
+    { ask: 'He says it’s Castor’s thumb.', say: 'Does he? …He’s got small hands, then, for a god.', if: (c) => c.flag('cake-thumb') === 'castor', effects: (c) => c.setFlag('cake-thumb', 'done') },
+    { ask: 'Why don’t you tell somebody about him?', say: 'If I say a keeper’s a thief, it’s not him they’ll ask about it. I belong to somebody. They’re allowed to ask me hard.', if: (c) => !!c.flag('cake-thumb'), once: true },
+    { ask: 'Do you keep any of the money?', say: 'One in eight. It’s for buying myself out. I worked out once how many cakes that is. I don’t do that any more.', once: true },
+  ],
   trade: { ask: 'I’ll buy something.', service: 'barter' },
-});
-
-const cerinthus = defineDialogue({
-  id: 'npc-cerinthus',
-  npcs: ['npc-cerinthus'],
-  priority: 60,
-  start: () => 'hub',
-  nodes: {
-    hub: {
-      text: (c) => (!c.memory.met ? '(A stocky man grey to the knee with the dyes and ammonia of his trade.) Cerinthus, fuller of the Velabrum. Bring me your stains. I’ve a vat for everything, and you don’t want to know what’s in it.' : rotate(c, '_hub', ['Minerva’s my goddess. Urine’s my trade.', 'Non olet, said the deified Vespasian. He never smelled my yard.', 'Bring me your stains.'])),
-      effects: (c) => {
-        c.memory.met = true;
-      },
-      choices: [
-        // Laundry for 3 as (life data: services/vendors.ts).
-        ...lifeChoices('npc-cerinthus').choices,
-        { text: 'What do you buy?', end: true, effects: (c) => c.openService('barter') },
-        { text: 'What’s in the vats?', goto: 'vats', once: true },
-        { text: 'Vale.', end: true },
-      ],
-    },
-    ...lifeChoices('npc-cerinthus').nodes,
-    vats: { text: 'Stale urine, fuller’s earth, soda, and a secret I will not tell. Rome sends me its dirt, and I send it back in white. Somebody has to wash the senators.', next: 'hub' },
+  haggleSay: {
+    pass: 'Go on, then. I’ll say it was the flat one.',
+    fail: 'I can’t. She counts the tray, and then she counts me.',
+    done: 'We did that once today. I’ve only got the one flat one.',
   },
+  bye: 'Goodbye.',
 });
 
-const zenon = defineDialogue({
-  id: 'npc-zenon',
-  npcs: ['npc-zenon'],
+const cerinthus = person({
+  id: 'npc-cerinthus',
   priority: 60,
-  start: () => 'hub',
+  flow: true,
+  greet: (c) =>
+    completed(c, 'mq-01-madida-capena') && columnEve(c)
+      ? 'Hold your arms out. That’s mule. That’s lamp oil. That’s blood, you want cold water for that. Not hot. Everybody does hot.'
+      : 'Hold your arms out. That’s wine. That’s lamp oil. That’s mule.',
+  again: ['You’ve got something new on there. Is that egg?', 'Don’t stand in that. …It’s all right, it’s good for them.', 'I can’t smell it. Can you smell it? I’ve not smelled anything since I was fourteen.'],
+  topics: [
+    { ask: 'What’s in the vats?', say: 'It’s what people leave me in the jars on the corner. I put the jars out empty and they fill them up for nothing. You tell me another trade like that.', once: true },
+    { ask: 'There’s nothing on that big hook.', say: 'That’s the senator’s toga. Vettius. It’s drying.', if: (c) => !c.flag('toga-known'), once: true },
+    { ask: 'But there’s nothing on it.', say: 'It’s drying somewhere else. …It was raining! I said to Talarius, put it on, just to the corner. That’s nine days ago. He’s on the steps of the law court. He won’t get up.', if: (c) => !!c.memory['_once:t1'] && !c.flag('toga-known'), effects: (c) => c.setFlag('toga-known', true) },
+    { ask: 'They’ve asked him to come back and do another case.', say: 'In that toga? …It’ll want pressing.', if: (c) => c.flag('toga-sat') === true, once: true },
+  ],
+  trade: { ask: 'What do you buy?', service: 'barter', haggle: false },
+  // Laundry for 3 as (life data: services/vendors.ts).
+  choices: [...lifeChoices('npc-cerinthus').choices],
+  nodes: { ...lifeChoices('npc-cerinthus').nodes },
+  bye: 'Goodbye.',
+});
+
+const zenon = person({
+  id: 'npc-zenon',
+  priority: 60,
+  flow: true,
+  greet: 'I’m not saying anything about tomorrow. I’m only saying, bring a cloak.',
+  again: ['Who says I said that?', 'It’s a brass ball with holes in. It’s for decoration. That’s twelve asses.', 'Come round this side. You don’t want to be downwind of him.'],
+  topics: [
+    { ask: 'What will happen tomorrow?', say: 'The sun will come up. I’m allowed that one.', once: true },
+    { ask: 'Is it true the stars rule us?', say: 'No. That’s what I told the Prefect’s man, and he wrote it down. He was a Scorpion, you could tell the minute he came in.', once: true },
+    { ask: 'Do you get on with him next to you?', say: 'He’s had that liver since the Nones. I’ve had to stop doing flies. I used to do flies, you can tell a good deal from them. Now there’s too many to read.', once: true },
+  ],
+  choices: [
+    // The nativity, 12 as, once a day (life data: services/vendors.ts).
+    ...lifeChoices('npc-zenon').choices,
+    ...ZENON_AURUM.choices,
+    { text: 'A cheap leaf of predictions. (1 as.)', enabled: (c) => c.denarii() >= 1 / 16, goto: 'leaf', effects: (c) => { if (c.pay(1 / 16)) c.giveItem('tabella-mathematici'); } },
+  ],
   nodes: {
-    hub: {
-      text: (c) => (!c.memory.met ? '(A thin Easterner with a full beard, a mantle sewn with stars and a bronze sphere in his hands.) Your nativity, citizen? Saturn in the eighth. Terrible. Ten denarii and I’ll fix it. Zenon of Seleucia, who reads the heavens for the great and the small.' : rotate(c, '_hub', ['The stars incline; they do not compel. Mostly.', 'Whose stars? Nobody’s. Everybody’s. Don’t ask.', 'Saturn in the eighth. Terrible. Ten denarii and I’ll fix it.'])),
-      effects: (c) => {
-        c.memory.met = true;
-      },
-      choices: [
-        // The nativity, 12 as, once a day (life data: services/vendors.ts).
-        ...lifeChoices('npc-zenon').choices,
-        ...ZENON_AURUM.choices,
-        { text: 'A cheap leaf of predictions. (1 as.)', enabled: (c) => c.denarii() >= 1 / 16, goto: 'leaf', effects: (c) => { if (c.pay(1 / 16)) c.giveItem('tabella-mathematici'); } },
-        { text: 'Is it true the stars rule us?', goto: 'rule', once: true },
-        { text: 'What will happen tomorrow?', goto: 'tomorrow', once: true },
-        { text: 'Vale.', end: true },
-      ],
-    },
     ...lifeChoices('npc-zenon').nodes,
     ...ZENON_AURUM.nodes,
-    leaf: { text: '(He tears a papyrus leaf from a stack and presses it into your hand.) For one as, the heavens’ cheapest advice. Don’t lend fire to a neighbour on the ghost nights.', next: 'hub' },
-    rule: { text: 'The stars incline; they do not compel. (He looks over his shoulder.) Mostly. The moment I say otherwise, the Prefect of the City takes an interest. There are mathematici in exile on the islands for saying less.', next: 'hub' },
-    tomorrow: { text: 'Tomorrow? The sun is in Taurus, the Moon is fast, and the emperor is going to dedicate a very tall column. I could cast the day for him, but I’m not mad.', next: 'hub' },
+    leaf: { text: 'It’s the same leaf everybody gets, that’s why it’s an as. Somebody comes back every day and says it was right.' },
   },
+  bye: 'Goodbye.',
 });
 
-/** A paid hint (§7.2: a haruspex reading points at the next step of the tracked quest). */
+/** A paid hint (§7.2: a haruspex reading points at the next step of the tracked quest). It is the player's own journal, word for word, and he has no idea what it means. */
 function haruspicy(c: DialogueContext): string {
   const q = c.game.quests;
   const id = q?.tracked;
   const next = id ? q!.objectives(id).find((o) => o.active && !o.done && !o.optional) : undefined;
-  if (!next) return '(He reads the liver for a long time.) Calm. Nothing is asked of you today. Go to the baths.';
-  return `(He turns the liver to the light and traces a vein with his finger.) The left lobe is swollen toward the place of the gods of the road. The gods say: “${next.text}.” And soon. (He wipes his hands.) Two denarii well spent.`;
+  if (!next) return 'It’s blank. …No, that’s not bad. It means you can go home. It’s still two denarii.';
+  return `“${next.text}.” ${rotate(c, '_read', ['That’s what it says. It’s got it written right along the edge. What’s that supposed to mean? No, don’t tell me.', 'It’s never been as clear as that! It’s usually only “beware”.', 'It said that to somebody else this morning. No, it was you.'])}`;
 }
 
-const arruns = defineDialogue({
+const arruns = person({
   id: 'npc-arruns',
-  npcs: ['npc-arruns'],
   priority: 60,
-  start: () => 'hub',
-  nodes: {
-    hub: {
-      text: (c) => (!c.memory.met ? '(A heavy old man with a pointed leather cap and a fringed cloak, in front of a painted liver.) The liver does not lie. Men lie. Livers are honest. Arruns, who reads what the gods write on the inside. Two denarii, and the gods will whisper. Five, and they’ll speak up.' : rotate(c, '_hub', ['The liver does not lie. Men lie. Livers are honest.', 'Ask the Chaldaean whose stars he sells. Go on, ask him.', 'Two denarii, and the gods will whisper.'])),
-      effects: (c) => {
-        c.memory.met = true;
-      },
-      choices: [
-        { text: 'Read the liver. (2 den.)', enabled: (c) => c.denarii() >= 2, goto: 'read', effects: (c) => void c.pay(2) },
-        // The day's omen, 1 den., once a day (life data: services/vendors.ts).
-        ...lifeChoices('npc-arruns').choices,
-        { text: 'Why do you read the liver and not the stars?', goto: 'why', once: true },
-        { text: 'Vale.', end: true },
-      ],
-    },
-    read: { text: (c) => haruspicy(c), next: 'hub' },
-    ...lifeChoices('npc-arruns').nodes,
-    why: { text: 'The stars are Chaldaean arithmetic, a foreign sum with a foreign answer. My people read the god’s own handwriting on the entrails. Slow, honest, and a little messy. (He wipes his fingers on the cloak.) The Senate still consults us. The Senate has never consulted a Chaldaean.', next: 'hub' },
-  },
+  flow: true,
+  greet: 'It’s the same liver as yesterday. That doesn’t matter. It’s you that’s different.',
+  again: ['Stand that side. The wind’s on this side.', 'Don’t point at it.', 'Shoo! …They don’t mean anything, the flies. Whatever he tells you.'],
+  topics: [
+    { ask: 'How do you know what the marks mean?', say: 'My father had one in bronze, with it all written on, who lives in which bit. He lent it to a man at Placentia. If you’re ever up that way.', once: true },
+    { ask: 'Is it ever wrong?', say: 'It told me to get out of Rome. That was nine years ago, so I expect it’s still coming.', once: true },
+    { ask: 'What about the stars?', say: 'He’s got a ball. I asked him what was in it. Nothing! He admitted it! At least mine’s got something in it.', once: true },
+  ],
+  choices: [
+    { text: 'Read the liver. (2 den.)', enabled: (c) => c.denarii() >= 2, goto: 'read', effects: (c) => void c.pay(2) },
+    // The day's omen, 1 den., once a day (life data: services/vendors.ts).
+    ...lifeChoices('npc-arruns').choices,
+  ],
+  nodes: { read: { text: (c) => haruspicy(c) }, ...lifeChoices('npc-arruns').nodes },
+  bye: 'Goodbye.',
 });
 
 const philadelphus = person({
   id: 'npc-philadelphus',
-  greet: '(A heavy man dusted with flour, a donkey-driven mill grinding behind him.) Bread! Still warm, unlike the city. Philadelphus, baker of the Velabrum. A hundred modii a day for three years and I’m a citizen. Ninety-one to go today.',
+  flow: true,
+  greet: 'Is that smoke? …No. No, that’s meant to be there. Good morning.',
+  again: ['Has he gone past? The one with the bucket?', 'Sixty-three. Don’t talk to me. Sixty-four.', 'It’s burned a bit underneath. It’s better burned a bit than wet.'],
   topics: [
-    { ask: 'What is this about citizenship?', say: 'Trajan’s edict. A Latin of the Junian kind who bakes a hundred modii a day for three years is made a citizen. The divine Trajan loves bread and he loves a loophole. I have the finest loophole in Rome.' },
-    { ask: 'Is it true bakers work all night?', say: 'The fourth watch is the busy one. The donkeys turn the mill, I turn the donkeys. By the first hour the Forum wakes and wakes hungry.' },
+    { ask: 'What are you counting?', say: 'Sacks. If I bake a hundred modii a day for three years, I’m a citizen. It’s the emperor’s own rule. I’ve got four months to go, and I’ve not sat down since the Parilia.', once: true },
+    { ask: 'Who’s the one with the bucket?', say: 'Primigenius, of the fire watch. A very cheerful man. He’s put my oven out twice. “Better safe,” he says, and he’s in it up to the elbow.', once: true },
+    { ask: 'Couldn’t you ask him to stop?', say: 'I give him a loaf every morning so he’ll go round by the other street. He takes it, and he says, “See you tomorrow!”', if: (c) => !!c.memory['_once:t1'], once: true, effects: (c) => c.setFlag('baker-loaf', true) },
+    { ask: 'He’ll be a citizen too, in the end.', say: 'He only has to stand about for six years! With a bucket! I’d do that. I’d do it now.', if: (c) => !!c.memory['_once:t1'], once: true },
   ],
   trade: { ask: 'I’d like some bread.', service: 'barter' },
+  haggleSay: {
+    pass: 'Take it, take it. It only counts if it goes.',
+    fail: 'No! I’ve worked it out to the loaf. Now I’ve got to work it out again.',
+    done: 'We did that once today, and I lost my place. Sixty… sixty…',
+  },
+  bye: 'Goodbye.',
 });
 
 const fadia = person({
   id: 'npc-fadia',
-  greet: '(A slim woman with henna-red hair and glass flasks at her belt.) Nard from India, myrrh from Arabia, honesty from nowhere, sadly. Fadia Musa, unguentaria. Smell that? That’s money that hasn’t been spent yet.',
+  flow: true,
+  greet: 'Don’t tell me. Mules, the Capena Gate, and somebody’s breakfast. You didn’t get any.',
+  again: (c) => {
+    const w = c.game.sky?.weather?.state;
+    if (w === 'rain' || w === 'storm') return 'Wet wool. Stand by the door, you’re getting into the nard.';
+    if (todaysFestivals(c.game).includes('fest-mercuralia')) return 'I’ve been to the spring, I’m soaked, and he’s let me off the lot. I can say anything I like till about noon.';
+    return rotate(c, '_again', ['That’s the same tunic.', 'You’ve been at the fuller’s. Don’t sit on anything.', 'Shut the door, there’s one trying to get in.']);
+  },
   topics: [
-    { ask: 'Is the nard real?', say: 'Real? Real is a strong word. Pliny says half the nard in Rome is grass in an alabaster flask. The other half is mine.' },
-    { ask: 'What do you do on the Ides of May?', say: 'The Mercuralia! Every merchant sprinkles himself from Mercury’s spring by the Capena Gate with a laurel branch and begs the god’s forgiveness for his cheating. I go early. I have a great deal to be forgiven.' },
+    { ask: 'Is that real nard?', say: 'It’s been in the same room as some.', once: true },
+    { ask: 'Licinia says these are your bees.', say: 'They come in here off her violets, they walk about on my stoppers, and they go home smelling of forty denarii. I ought to charge them.', once: true },
+    { ask: 'What are you writing?', say: 'It’s for the fifteenth. You splash yourself at Mercury’s spring and he forgives you what you’ve told the customers. I like to have it written down. I’m only up to March.', if: (c) => !todaysFestivals(c.game).includes('fest-mercuralia'), once: true },
+    { ask: 'Why aren’t you speaking to the barber?', say: 'I sold him rose oil, for their faces. It’s two denarii the flask. I went past last week and he was frying an egg in it.', once: true },
   ],
   trade: { ask: 'What do you stock?', service: 'barter' },
+  haggleSay: {
+    pass: 'Oh, all right. That’s the true price, then. I’ll have to cross something off.',
+    fail: 'It’s gone up. I can smell when people are worried.',
+    done: 'We did that once today. There’s no room left on the page.',
+  },
+  bye: 'Goodbye.',
 });
 
 const dama = person({
   id: 'npc-dama',
-  greet: '(A bald, heavy man with an apron and a rag over one shoulder.) Lucius Novius Dama, keeper of the Inn at the Starting Gates. A bed for four asses, fleas for free. Race days I triple the price and nobody notices.',
-  topics: [{ ask: 'The carter is telling a story about a murder.', say: 'He’s been telling it since dawn. It gets better every cup. By tonight the courier will have been a Parthian prince and the carter will have killed all three.' }],
+  flow: true,
+  greet: 'It’s four asses for the bed. If you want it to yourself it’s eight.',
+  again: ['You again. Was it the fleas or the singing?', 'Don’t sit at that table, they’re waiting to hear how it ends.', 'If anybody asks, there’s no room. If it’s you, there’s room.'],
+  topics: [
+    { ask: 'That carter’s telling them about the murder.', say: 'They buy him a cup to hear the end. He’s not stupid. He’s stopped getting to the end.', if: (c) => completed(c, 'mq-01-madida-capena'), once: true },
+    { ask: 'What’s it like here on a race day?', say: 'Full by dawn. I let them sleep on the stairs. Then I had to charge the ones upstairs for coming down.', once: true },
+  ],
   trade: { ask: 'What have you got to eat and drink?', service: 'barter' },
+  haggleSay: {
+    pass: 'Go on. Eat it with your back to them.',
+    fail: 'That’s the race price now. …There’s always a race.',
+    done: 'We did that once today. Drink up.',
+  },
   news: 'Anything new?',
   choices: [{ text: 'A room for the night. (4 as.)', goto: 'room', effects: (c) => c.openService('rent') }],
-  nodes: { room: { text: 'A bed, a blanket, and fleas thrown in.', end: true } },
+  nodes: { room: { text: 'Up the stairs, on the left. There’s a man in it, but he’s going out.', end: true } },
+  bye: 'Goodbye.',
 });
 
 const hermogenes = person({
   id: 'npc-hermogenes',
-  greet: '(A slight man in a citizen’s toga, a touchstone in his fingers.) Hermogenes, argentarius. One in the hundred a month. The law’s limit, and my pleasure. Plated denarii? Not at my table. Bite them yourself.',
+  flow: true,
+  greet: 'Is it to borrow, to change, or to complain? It’s different ends of the table.',
+  again: ['One moment. Forty-one, forty-two. …It was forty-three before you came in.', 'Don’t lean on that, please. That’s the Moesian silver.', 'I close at the ninth hour. I start saying so at the eighth.'],
   topics: [
-    { ask: 'Do you lend to soldiers?', say: 'Letters of credit to Brundisium, Antioch, anywhere Caesar goes. Soldiers, merchants, senators, widows. A debtor is a patron with the roles reversed.' },
-    { ask: 'You seem interested in everyone’s debts.', say: 'Everyone is, once they’ve got one. (He smiles very slightly.) I take an interest in people’s futures. It’s the same thing, with better manners.' },
+    { ask: 'What do you charge on a loan?', say: 'One in the hundred, by the month. It’s the most the law allows, so it’s what it is. People ask if I can do any better, and I have to say no, I’d be arrested.', once: true },
+    { ask: 'Do you lend to soldiers?', say: 'If they’re coming back. I ask to see the orders.', once: true },
+    { ask: 'You look tired.', say: 'I’m eleven asses out since the Nones. It isn’t the eleven asses.', once: true },
+    { ask: 'Do senators borrow money?', say: 'That’s the box on the left. I don’t open it when there’s a customer in. I don’t much like opening it when there isn’t.', once: true },
   ],
   trade: { ask: 'I have valuables to sell.', service: 'barter' },
+  haggleSay: {
+    pass: 'I can go to there. That’s the end of the column, there’s nowhere below it to write.',
+    fail: 'No. And I’ve put the other figure down now, and that’s ink.',
+    done: 'We did that once today. It’s entered.',
+  },
   // The Parthian drachm (mq-06, The Purse).
   choices: HERMOGENES_SACCULUS.choices,
   nodes: HERMOGENES_SACCULUS.nodes,
+  bye: 'Goodbye.',
 });
 
 const tychicus = person({
   id: 'npc-tychicus',
-  greet: '(A man in a good white tunic and a sea-green cloak.) A toga for a citizen, a palla for a lady, a hood for a man with a past. Tychicus, clothier. Dyed in Tarentum, cut in Rome, worn by the lucky.',
+  flow: true,
+  greet: 'Stand there a moment. Arms out. You’re about his height.',
+  again: ['Arms out. …There’s a pin in that side.', 'You’re wider than he was. Breathe out.', 'His son’s been in again. I said tomorrow. I said it yesterday as well.'],
   topics: [
-    { ask: 'Anything to be careful about when buying a toga?', say: 'The toga is sold to anyone. Wearing it is the crime. A man who isn’t a citizen in a toga, or a woman who isn’t a matron in a stola: they’ll let me sell it, and let the aediles deal with you.' },
-    { ask: 'You close early?', say: 'We close early on some nights. Don’t ask which.', once: true },
+    { ask: 'Whose height?', say: 'Antistius, on the Caelian. They’re burying him in it tomorrow. He never would wear one. He used to send his brother.', once: true },
+    { ask: 'How do I look?', say: 'It’s hard to say, with you moving.', if: (c) => !!c.memory['_once:t0'], once: true },
+    { ask: 'Can anybody buy a toga?', say: 'Anybody can buy one. It’s going outside in it. If you’re not a citizen, or it’s a stola and you’re not a wife, the aedile’s men will want a word. I just say, keep it in the bag till you’re home.', once: true },
+    { ask: 'You were shut early last night.', say: 'We were counting the stock. …In the dark, yes. Some of them brought their own lamps. It’s a lot of stock.', once: true },
   ],
   trade: { ask: 'Show me what you have.', service: 'barter' },
+  haggleSay: {
+    pass: 'All right. That’s for the loan of your shoulders.',
+    fail: 'He never argued. He’s been no trouble at all.',
+    done: 'We did that once today. I’ve pins in my mouth.',
+  },
+  bye: 'Goodbye.',
 });
 
 export default [euhodus, chreste, philetus, demetrius, tryphon, cerdo, zethus, fortunata, cerinthus, zenon, arruns, philadelphus, fadia, dama, hermogenes, tychicus];

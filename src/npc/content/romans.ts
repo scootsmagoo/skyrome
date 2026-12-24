@@ -27,7 +27,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#8e8a80' }],
       footwear: 'soleae',
     },
-    barks: ['Venus! Venus, by the gods! No, it’s the Dog again.', 'Dice are illegal, citizen. That’s why the stakes are so low.', 'Stand in front of me. The aedile’s man is looking.'],
+    barks: ['Who wants a throw?', 'I’m not moving. I’m fine here.', 'The Dog again!', 'Is it going to rain? Don’t say it’s going to rain.'],
     tags: ['plebs', 'otiosus', 'dignitas:libertus'],
   },
   {
@@ -47,7 +47,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#5e9a8a' }],
       footwear: 'calcei',
     },
-    barks: ['Pearls from the Red Sea, the price of a farm, the weight of a tear.', 'My son will be an eques. If he lives, which he won’t, the way he climbs.'],
+    barks: ['Pearls! Hands behind your back!', 'Nobody sneeze!', 'You see that ear? My son’s been up there.'],
     tags: ['dignitas:libertus'],
   },
   {
@@ -69,7 +69,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }],
       footwear: 'calcei',
     },
-    barks: ['I bet you I can touch his crown. I bet you anything.', 'I’m not scared. I’m just thinking. Up here.', 'Don’t tell my father. He’ll tell my mother. She’ll tell the whole Sacred Way.'],
+    barks: ['I could do it with one hand.', 'Give me a leg up. …Not now.', 'Is that my father?'],
     tags: ['puer', 'dignitas:civis'],
   },
   {
@@ -91,7 +91,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#9c4a3a' }],
       footwear: 'calcei',
     },
-    barks: ['Bulls from Campania, heifers from Etruria, prices from heaven!', 'That slave? Cost me a fortune in doctors. Well, in one doctor. Well, in the god.', 'Mind the dung. It’s worth more than you.'],
+    barks: ['Get round her! Get round the other side!', 'Two hundred! …All right, what?', 'Whose bull is that? …Whose bull is that?', 'She’s only being friendly!'],
     tags: ['dignitas:civis', 'bodyguards:2'],
   },
   {
@@ -112,7 +112,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'subligaculum', color: '#cfc4ad' }, { kind: 'balteus', color: '#5a4632' }],
       footwear: 'barefoot', weapon: 'pugio',
     },
-    barks: ['Twenty-seven straw men go in. Twenty-six float. Funny, that.', 'Father Tiber gives back everything. Eventually. In pieces.', 'Want to see the bottom? Hold your breath and your tongue.'],
+    barks: ['Who’s got the rope?', 'Mind, it’s sharp. I don’t know what it is.', 'Is that a hat?', 'Has anybody lost a sandal? A left one?'],
     tags: ['plebs', 'dignitas:peregrinus'],
   },
 ];
