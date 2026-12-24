@@ -25,7 +25,8 @@
  * the view-distance setting.
  */
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../gfx/weld';
 import type { Game, System } from '../../core/Game';
 import { MATERIAL_BASE, MATERIAL_IDS, type MaterialId } from '../../gfx/materialIds';
 import type { WorldEntry } from '../../world/WorldRegistry';

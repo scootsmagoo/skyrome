@@ -3,7 +3,8 @@
  * patches climbing walls, vine canopies over pergolas with hanging grapes, and clipped box hedges.
  */
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices } from '../../gfx/weld';
 import type { Rng } from '../../core/Rng';
 import type { Draw } from '../fabric/draw';
 import { noise3 } from './geom';
