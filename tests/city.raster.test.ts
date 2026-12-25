@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Grid, K, components, signedArea, simplifyRing, splitCells, traceLoops, type Pt } from '../src/world/city/raster';
+import { Grid, K, borderLines, components, signedArea, simplifyRing, splitCells, traceLoops, type Pt } from '../src/world/city/raster';
 import { findJunctions, sliceLine } from '../src/world/city/roads';
 import { roadDims, simplifyOpen } from '../src/world/city/plan';
 import type { PlanRoad } from '../src/world/city/plan';
@@ -66,5 +66,22 @@ describe('city roads', () => {
     const s = sliceLine([[0, 0], [10, 0], [10, 10]], 5, 15);
     expect(s[0]).toEqual([5, 0]);
     expect(s[s.length - 1]).toEqual([10, 5]);
+  });
+});
+
+describe('borderLines', () => {
+  it('follows the edge of a patch once round, smoothly, the patch on its left', () => {
+    const g = new Grid(0, 0, 2, 14, 14), patch = new Set<number>();
+    for (let z = 2; z < 10; z++) for (let x = 2; x < 10; x++) if (x + z > 6 && x + z < 15) patch.add(z * 14 + x);
+    const lines = borderLines(g, patch, (i) => !patch.has(i));
+    expect(lines.length).toBe(1);
+    const l = lines[0];
+    for (let k = 0; k + 1 < l.length; k++) expect(Math.hypot(l[k + 1][0] - l[k][0], l[k + 1][1] - l[k][1])).toBeLessThan(3);
+    let inside = 0;
+    for (let k = 1; k + 2 < l.length; k++) {
+      const dx = l[k + 1][0] - l[k][0], dz = l[k + 1][1] - l[k][1], d = Math.hypot(dx, dz), i = g.index((l[k][0] + l[k + 1][0]) / 2 + (dz / d) * 1.6, (l[k][1] + l[k + 1][1]) / 2 - (dx / d) * 1.6);
+      if (patch.has(i)) inside++;
+    }
+    expect(inside).toBeGreaterThan((l.length - 3) * 0.9);
   });
 });

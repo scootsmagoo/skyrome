@@ -1,7 +1,7 @@
 /**
  * Shadow policy for merged city geometry: a material either always casts shadows or never does,
  * so the MeshBuilder produces ONE mesh per material (splitting by a per-part flag would double the
- * draw calls). Flat ground-like surfaces, emissives, water and dark fills never cast.
+ * draw calls). One exception: street sheets with their kerbs (streets.ts `emitSheet`) never cast. Flat ground-like surfaces, emissives, water and dark fills never cast.
  */
 import type { MaterialId } from '../../gfx/materialIds';
 

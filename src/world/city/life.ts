@@ -141,6 +141,8 @@ export interface LifeWork {
   trees: LifeTree[];
   /** Placed items by kind (stats / tests). */
   counts: Record<string, number>;
+  /** Where the things on the landmark frontages stand. */
+  placed: Pt[];
 }
 
 type Item = 'stall' | 'goods' | 'amphorae' | 'bench' | 'statue' | 'tree' | 'none';
@@ -320,7 +322,7 @@ export function lifeWork(plan: CityPlan, H: HeightFn, inArea: (x: number, z: num
       }
     }
   }
-  return { spots, lamps, trees, counts };
+  return { spots, lamps, trees, counts, placed };
 }
 
 const CLOTH: MaterialId[] = ['fabric_white', 'fabric_white', 'fabric_ochre', 'fabric_red', 'fabric_blue', 'fabric_purple'];

@@ -472,3 +472,46 @@ function norm(x: number, z: number): Pt {
   const l = Math.hypot(x, z) || 1;
   return [x / l, z / l];
 }
+
+/**
+ * The line between cells that are `a` and their neighbours that are `b`, as smooth polylines through the middles of the cell
+ * sides (a point every cell or so), `a` on the left of the way they run (x right, z down: turning from +x to +z is right).
+ */
+export function borderLines(g: Grid, cells: Iterable<number>, b: (i: number) => boolean): Pt[][] {
+  const { nx, cell } = g, from = new Map<string, [Pt, Pt][]>();
+  const P = (ix: number, iz: number): Pt => [g.x0 + ix * cell, g.z0 + iz * cell], key = (p: Pt) => `${p[0]},${p[1]}`;
+  const sides: [Pt, Pt][] = [];
+  for (const i of cells) {
+    const x = i % nx, z = Math.floor(i / nx);
+    // (each side runs with the cell on its left)
+    for (const [k, p, q] of [[-nx, P(x + 1, z), P(x, z)], [1, P(x + 1, z + 1), P(x + 1, z)], [nx, P(x, z + 1), P(x + 1, z + 1)], [-1, P(x, z), P(x, z + 1)]] as [number, Pt, Pt][]) {
+      if (!b(i + k)) continue;
+      const side: [Pt, Pt] = [p, q], l = from.get(key(p));
+      sides.push(side);
+      if (l) l.push(side); else from.set(key(p), [side]);
+    }
+  }
+  const ends = new Set(sides.map((s) => key(s[1]))), used = new Set<[Pt, Pt]>(), out: Pt[][] = [];
+  for (const pass of [0, 1]) for (const s of sides) {
+    if (used.has(s) || (!pass && ends.has(key(s[0])))) continue;
+    const line: Pt[] = [s[0]];
+    for (let c: [Pt, Pt] | undefined = s; c && !used.has(c); c = from.get(key(c[1]))?.find((q) => !used.has(q))) {
+      used.add(c);
+      line.push([(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2]);
+      if (!from.get(key(c[1]))?.some((q) => !used.has(q))) line.push(c[1]);
+    }
+    const smooth = (l: Pt[]) => l.map((p, i): Pt => { if (!i || i === l.length - 1) return p; let x = 0, z = 0, n = 0; for (let k = Math.max(0, i - 2); k <= Math.min(l.length - 1, i + 2); k++) { x += l[k][0]; z += l[k][1]; n++; } return [x / n, z / n]; });
+    out.push(smooth(smooth(line)));
+  }
+  return out;
+}
+
+/**
+ * The slope (rise / run) of the ground at a cell. Always a number: open ground can reach the plan's edge (on phones it does), and
+ * there is no height beyond it; a search that adds up slopes that are no number never ends.
+ */
+export function gradeOf(plan: { grid: Grid; hy: ArrayLike<number> }): (i: number) => number {
+  const { nx, cell } = plan.grid, h = plan.hy;
+  const hy = (i: number, of: number) => { const y = h[i] ?? h[of]; return Number.isFinite(y) ? y : Number.isFinite(h[of]) ? h[of] : 0; };
+  return (i) => Math.hypot(hy(i + 1, i) - hy(i - 1, i), hy(i + nx, i) - hy(i - nx, i)) / (2 * cell);
+}

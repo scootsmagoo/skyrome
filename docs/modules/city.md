@@ -36,14 +36,16 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `detour.ts` | Pure geometry: atlas roads bent round the solid buildings they run through (`detourRoad`, convex hull of the footprint pushed out by the road's half width + a gap that widens past the bank of a raised pad: `blockerGap`), joints between roads kept (`roadJoints`, `repairJoints` adds a short link road where a detour broke one, `revertSplitting` puts a road back if bending it would still split the network). |
 | `datum.ts` | The vertical datum: street `LIFT`s above the terrain, `FLOOR_LIFT`, and the per-edge `SIDEWALK` heights that follow from the kerb standard (`KERB` 0.15 m, `src/core/traversal.ts`), so street, plaza and house floor agree to the centimetre. |
 | `audit.ts` / `stubs.ts` | Pure audits over the plan: street-end stubs (`auditStreetEnds`), where each atlas road ends and what it meets (`auditRoadEnds`: road / street / gate / building / plaza / edge / water / dead), street-graph reachability from the Forum (`auditReach`). `stubs.ts` closes the stubs (`closeStubs`, may cross a wall band) and carries a road end that stops in the open on to the next road, street, square or building (`closeRoadEnds`; a stairway's foot gets a path of its own). In game: `window.__streetAudit()`. |
-| `roads.ts` | Street work per 128 m cell: atlas roads by context (urban: basalt between curbs and sidewalks; open: flush paving; rural: basalt, gravel or dirt), the atlas stairways (`stairProfile`: a walking surface never steeper than 0.66 that reaches the ground at both ends, flights on a substructure, parapets open at road crossings), junction squares, minor streets (vici, lanes, flights of steps; alleys are the terrain's earth), the ground's rule (`townGround`, below), piazzas with a lacus or a compital shrine, market stalls (with aisles to the streets) and cattle pens, parked carts at the city's edge (on level open ground only), awnings over market lanes. Surfaces are the cell's `items`, furniture its `detail`. |
+| `roads.ts` | Street work per 128 m cell: atlas roads by context (urban: basalt between curbs and sidewalks; open: flush paving; rural: basalt, gravel or dirt), the atlas stairways (`stairProfile`: a walking surface never steeper than 0.66 that reaches the ground at both ends, flights on a substructure, parapets open at road crossings), junction squares, minor streets (vici, lanes, flights of steps; alleys are the terrain's earth or `forecourts.ts` cobbles), the ground's rule (`townGround`, below), piazzas with a lacus or a compital shrine, market stalls (with aisles to the streets) and cattle pens, parked carts at the city's edge (on level open ground only), awnings over market lanes. Surfaces are the cell's `items`, furniture its `detail`. |
 | `life.ts` | Street life: wall torches on shop fronts, landmark-frontage dressing (stalls, goods, amphorae, benches, statue bases, braziers, lampstands, shade trees), washing lines across dense lanes. |
 | `lamps.ts` | `CityLamps`: the city's torches and lamps as light-pool requests near the camera. |
 | `streamer.ts` | `CityStreamer`: lazy LOD for blocks and street cells (below), block levels built as jobs of `fillUnits`, look-ahead, the mid-level shadow budget. |
 | `batches.ts` | `BatchPool`: every static city mesh lives in a few dozen `BatchedMesh`es (one per material × shadow × ground offset × tag), so the city costs ~100–130 draw calls whatever is built. The batches draw with the pool's own copies of the library materials (no program thrash with the landmarks' plain meshes), unsorted, and give capacity back when geometry streams out (`trim`). They are culled per instance by `gfx/fastCull.ts`: each pass keeps its own draw list (the indirect texture is re-uploaded only when the pass's instance list changed), and a batch with nothing in view is left out of the main pass before three.js walks the scene. Their matrices are frozen (they never move). Normals are stored as normalized bytes (`gfx/release.packNormals`, applied in `Batch.add`/`instance`/`shape`/`addGeometry`), which saves 9 of every 12 normal bytes, in the CPU copy and on the GPU; every geometry a batch takes must go through those four calls so the batch's attribute types stay the same. They also give it an index in which a vertex that repeats another to the last bit is shared (`gfx/shareVertices.ts`; the builders merge without one): half the vertices, 30 % less on the GPU, the same pixels. The city's batches start at 2048 vertices (half of them never hold more than a few thousand), and the far batch (massing and street ribbons, only shown and hidden after the boot) is `finish`ed at the end of the boot: shrunk to its live size, its arrays let go once uploaded (23 MB, memory audit phase 3). |
 | `monuments.ts` | Servian wall stretches and the agger promenade, gates that are not landmarks, aqueduct arcades along `channelElevation`. |
 | `trees.ts` | `TreeLayer`: instanced trees per species × variant, near / far models by distance, culled per 96 m cell. |
-| `commons.ts` / `commonsDraw.ts` | What is on the open ground between the blocks (`planCommons`, below), and how it is drawn: plots of thirteen uses, dry-stone terraces, rocks. |
+| `commons.ts` / `commonsDraw.ts` | What is on the open ground between the blocks (`planOpenGround`, below), and how it is drawn: plots, walls and fences with gates, dry-stone terraces, rocks. |
+| `forecourts.ts` / `forecourtPieces.ts` / `forecourtsDraw.ts` | The paved ground between the streets and the walls (below), what stands on it, how that is drawn. |
+| `bareGround.ts` | How much bare earth is seen from the streets, and whose (`scripts/audit/bare-ground.mjs`). |
 | `burnedShop.ts` | The burned shop of chapter 2: a shell in the row on the Vicus Tuscus (`BURNED_SHOP` in `data.ts`; story spots by `shopPoint` / `fromSeat`). |
 | `vegetation.ts` | Where trees grow: horti and groves, hill flanks, riverbanks (reeds), countryside, scraps; lusher inside the core. |
 | `network.ts` | The street graph (`game.streets`) and its link probes (plan raster + physics). |
@@ -252,7 +254,7 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
 One rule (`townGround`, roads.ts), so that no surface ends without a reason:
 
 - **The terrain owns the ground**: trodden earth in the town, grass outside it, slabs or gravel on a monument's
-  own pad. Yards (`PlanBlock.yard` is always `dirt`), scraps, margins and alleys have no sheet of their own.
+  own pad. Yards (`PlanBlock.yard` is always `dirt`) and unpaved open ground have no sheet of their own.
 - **Streets, crossings and squares are laid on it** (`streetWork`), each in one material. A square is a rectangle
   that reaches its street's paving, in that street's stone (`piazzaShape`); on an alley it is earth.
 - **Built edges are built, natural edges are gradual.** Carriageway and sidewalk part at a kerb. Where paving ends
@@ -263,13 +265,22 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
 - **Paint follows the plan.** `terrain.markRoads(pavedLines(plan))` paints the basalt under the roads as the city
   bent them (`plan.drop` uses the same lines); the atlas centrelines left strips of basalt from nowhere to nowhere.
 
-- **No idle ground.** `planCommons` takes every stretch of `SCRAP` / `STEEP` over 150 m² that opens on a street. Level ground is let
-  in plots square to the street (a kitchen garden, a timber yard, fullers' lines, a stonecutter, a pen, a pergola, a builder's store,
-  carts, an orchard, a ruin, sunk jars, a well, fuel); no use twice within 170 m while another fits. What a landmark's builder has paved outside its footprint is not open ground: `landmarkPaving.ts` (GENERATED,
-  `node scripts/audit/landmark-paving.mjs` after a landmark changes). Slopes get dry-stone terraces
-  with vines and greens along the contour, or rock and scrub (always on the flanks of the Palatine and the Capitoline). People's
-  ways from the street to each plot are trodden, the rest is weeds: `worn` goes into `townGround`, nothing is laid. The story's
-  squares and the landmarks' outworks (`plan.kept`) and the Forum's view (`QUIET`) get no objects. All of it is `detail`: gone at 110 m.
+- **No idle ground.** `planOpenGround(plan, places)` settles all of it in one plan (at most three passes, each bounded; the grade
+  comes from `gradeOf`, always finite, also at the edge of the phone's smaller plan):
+  - *Paved to the wall* (`forecourts.ts`): what lies between a sidewalk and a wall, round the monuments and within 16 m of a street,
+    wherever the ground is no steeper than 0.3; the story's squares; alleys in the close-built quarters; the lane beside a flight of
+    steps. It is laid by the plan's cells and runs in under its neighbours, so it has no outline; out to open ground it goes
+    under the earth (`EARTH_K`), and earth lies on it in patches. A sidewalk's apron stays stone where it goes on (`ConformOpts.stone`).
+    What stands there comes from `forecourtPieces.ts`: benches, tubs, herms, handcarts, a lacus, a tree with a seat, plots of a trade.
+  - *Filled and closed* (`commons.ts`): a level yard wide enough for a circle of 7 m gets plots square to the street (thirteen uses, no
+    use twice within 170 m while another fits) and a wall or fence with a gate along the street. A yard they cannot fill (`FILLED`) is paved after all.
+  - *Slopes* get dry-stone terraces with vines and greens along the contour and a wall at the foot, or rock and scrub (always on the
+    flanks of the Palatine and the Capitoline).
+  - People's ways from the street to each plot are trodden, the rest is weeds: `worn` goes into `townGround`. Story places keep 2.4 m
+    clear, and so does the straight way to them from the nearest street; the street graph goes round walls and plots (`commonsDiscs`); `plan.kept` and the Forum's view (`QUIET`) get no plots. What a landmark's builder has paved outside its footprint is not open
+    ground: `landmarkPaving.ts` (GENERATED, `node scripts/audit/landmark-paving.mjs` after a landmark changes). Objects are `detail`: gone at 110 m.
+  - `node scripts/audit/bare-ground.mjs` ranks what earth is left by how much of it people see, and counts it along a walk
+    through every street (`bareGround.ts`).
 
 `groundMap.ts` rasters which surface lies where, `groundAudit.ts` counts bad meetings on it (`cut`: edge with
 neither kerb nor earth, `lawn`: grass right up to paving, `mats`: patches that touch nothing, `stray`: painted

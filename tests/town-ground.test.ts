@@ -6,7 +6,7 @@ import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { L, smoothstep, splatWeights, type SplatInput } from '../src/world/terrain/splat';
 import { markTownGrid } from '../src/world/terrain/terrainData';
 import { K } from '../src/world/city/raster';
-import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, townGround, VERGE_FALL } from '../src/world/city/roads';
+import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, GREEN_FALL, townGround, VERGE_FALL } from '../src/world/city/roads';
 import { BatchPool } from '../src/world/city/batches';
 import { getMaterial } from '../src/gfx/materials';
 import { cityFixture } from './city.fixture';
@@ -62,11 +62,11 @@ describe('town ground', () => {
           far++;
           if (v !== null) farOn++;
         }
-        // From one cell to the next the mark never falls by more than the verge's slope.
+        // From one cell to the next the mark never falls by more than the verge's slope (steeper on the green: a yard's width of trodden earth, then grass).
         const w = t(g.cx(ix) + g.cell, g.cz(iz));
         if (v !== null && w !== null && g.cls[i + 1] === K.GARDEN) {
           steps++;
-          expect(Math.abs(v - w)).toBeLessThan(VERGE_FALL * g.cell + 1e-4);
+          expect(Math.abs(v - w)).toBeLessThan(VERGE_FALL * GREEN_FALL * 1.45 * g.cell + 1e-4);
         }
       }
     expect(near).toBeGreaterThan(20);
