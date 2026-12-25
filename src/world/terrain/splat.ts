@@ -43,6 +43,9 @@ export interface SplatInput {
   fine?: number;
 }
 
+/** How far (m) from a paved road's stones the ground is worn: VERGE_MIN at least (past the rim of the paving, 0.6 m out, which lies under earth: less, and the rim shows as a ruled line in the grass), VERGE_MORE more where most step aside. */
+export const VERGE_MIN = 1.25, VERGE_MORE = 2.8;
+
 const fract = (v: number) => v - Math.floor(v);
 
 /** Hash of a lattice point (Dave Hoskins' hash12, as in the GLSL). */
@@ -100,7 +103,8 @@ export function splatWeights(p: SplatInput, out = new Float32Array(LAYER_COUNT))
   out[L.grass] = 1 - dry;
   out[L.dry] = dry;
   // Trodden and bare earth.
-  const verge = p.roadSd > 0 ? Math.max(0, 1 - p.roadSd / 2.2) * 0.85 : 0;
+  // (A road's verge is worn unevenly: grass up to the stones here, a cart's width of earth and grit there.)
+  const verge = p.roadSd > 0 ? Math.max(0, 1 - p.roadSd / (VERGE_MIN + VERGE_MORE * n3 * n3)) : 0;
   const apron = p.padSd > 0 ? Math.max(0, 1 - p.padSd / 5) * 0.75 : 0;
   const town = p.urban * smoothstep(0.35, 0.75, n2 * 0.55 + n3 * 0.45 + p.urban * 0.2) * 0.6;
   const bare = smoothstep(0.7, 0.86, n2 * 0.55 + n3 * 0.45) * 0.35 * (1 - p.lush);
@@ -112,7 +116,7 @@ export function splatWeights(p: SplatInput, out = new Float32Array(LAYER_COUNT))
   const weeds = smoothstep(0.6, 0.74, n2 * 0.4 + n3 * 0.35 + (0.5 + (n4 - 0.5) * fine) * 0.25) * 0.55;
   dirt = Math.max(dirt, trod * (1 - weeds));
   overlay(out, dirt, L.dirt);
-  overlay(out, trod * (1 - weeds) * smoothstep(0.48, 0.8, n3 * 0.5 + n1 * 0.3 + n4 * 0.2) * 0.45, L.gravel);
+  overlay(out, Math.max(trod * (1 - weeds) * 0.45, verge * 0.6) * smoothstep(0.48, 0.8, n3 * 0.5 + n1 * 0.3 + n4 * 0.2), L.gravel);
   overlay(out, trod * (1 - weeds) * smoothstep(0.56, 0.82, (1 - n3) * 0.55 + (1 - n2) * 0.45) * 0.4, L.mud);
   // River margins: gravelly sand above the waterline, mud at it and below.
   overlay(out, (1 - smoothstep(0.5, 1.4, p.hw + (n3 - 0.5) * 1.1)) * smoothstep(0.42, 0.62, n2), L.sand);
@@ -166,7 +170,7 @@ void splatWeights( vec2 p, float ny, float nz, float hw, float roadSd, float pad
   dry = smoothstep( 0.05, 0.95, dry );
   w[ 0 ] = 1.0 - dry;
   w[ 1 ] = dry;
-  float verge = roadSd > 0.0 ? max( 0.0, 1.0 - roadSd / 2.2 ) * 0.85 : 0.0;
+  float verge = roadSd > 0.0 ? max( 0.0, 1.0 - roadSd / ( ${VERGE_MIN.toFixed(2)} + ${VERGE_MORE.toFixed(2)} * n.z * n.z ) ) : 0.0;
   float apron = padSd > 0.0 ? max( 0.0, 1.0 - padSd / 5.0 ) * 0.75 : 0.0;
   float town = urban * smoothstep( 0.35, 0.75, n.y * 0.55 + n.z * 0.45 + urban * 0.2 ) * 0.6;
   float bare = smoothstep( 0.7, 0.86, n.y * 0.55 + n.z * 0.45 ) * 0.35 * ( 1.0 - lush );
@@ -176,7 +180,7 @@ void splatWeights( vec2 p, float ny, float nz, float hw, float roadSd, float pad
   float weeds = smoothstep( 0.6, 0.74, n.y * 0.4 + n.z * 0.35 + ( 0.5 + ( n.w - 0.5 ) * fine ) * 0.25 ) * 0.55;
   dirt = max( dirt, trod * ( 1.0 - weeds ) );
   tOverlay( w, dirt, 2 );
-  tOverlay( w, trod * ( 1.0 - weeds ) * smoothstep( 0.48, 0.8, n.z * 0.5 + n.x * 0.3 + n.w * 0.2 ) * 0.45, 6 );
+  tOverlay( w, max( trod * ( 1.0 - weeds ) * 0.45, verge * 0.6 ) * smoothstep( 0.48, 0.8, n.z * 0.5 + n.x * 0.3 + n.w * 0.2 ), 6 );
   tOverlay( w, trod * ( 1.0 - weeds ) * smoothstep( 0.56, 0.82, ( 1.0 - n.z ) * 0.55 + ( 1.0 - n.y ) * 0.45 ) * 0.4, 5 );
   tOverlay( w, ( 1.0 - smoothstep( 0.5, 1.4, hw + ( n.z - 0.5 ) * 1.1 ) ) * smoothstep( 0.42, 0.62, n.y ), 4 );
   tOverlay( w, ( 1.0 - smoothstep( 0.2, 0.9, hw + ( n.z - 0.5 ) * 0.6 ) ) * 0.85, 2 );

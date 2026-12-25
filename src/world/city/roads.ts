@@ -726,20 +726,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
       if (n.d > j.r + 2) continue;
       cuts.push([n.s - j.r + 0.15, n.s + j.r - 0.15]);
     }
-    // Context per sample.
-    const smp = sampleLine(road.points, 2);
-    const ctx = smp.map((sm) => roadContext(plan, road, sm));
-    // Majority filter so runs do not flicker.
-    const fctx = ctx.map((_, i) => {
-      const cnt = new Map<string, number>();
-      for (let k = -4; k <= 4; k++) {
-        const c = ctx[Math.max(0, Math.min(ctx.length - 1, i + k))];
-        cnt.set(c, (cnt.get(c) ?? 0) + 1);
-      }
-      let best = ctx[i], bn = 0;
-      for (const [c, n] of cnt) if (n > bn) { bn = n; best = c; }
-      return ctx[i] === 'skip' ? 'skip' : best === 'skip' ? ctx[i] : best;
-    });
+    const { smp, ctx: fctx } = roadContexts(plan, road);
     // Runs of equal context, minus junction cuts.
     let i0 = 0;
     for (let i = 1; i <= smp.length; i++) {
@@ -1167,6 +1154,55 @@ function roadContext(plan: CityPlan, road: PlanRoad, sm: Sample): string {
   return 'rural';
 }
 
+/** A road's samples (every 2 m) and what it runs through at each: `roadContext`, by majority so that runs do not flicker. */
+function roadContexts(plan: CityPlan, road: PlanRoad): { smp: Sample[]; ctx: string[] } {
+  const smp = sampleLine(road.points, 2);
+  const raw = smp.map((sm) => roadContext(plan, road, sm));
+  const ctx = raw.map((_, i) => {
+    const cnt = new Map<string, number>();
+    for (let k = -4; k <= 4; k++) {
+      const c = raw[Math.max(0, Math.min(raw.length - 1, i + k))];
+      cnt.set(c, (cnt.get(c) ?? 0) + 1);
+    }
+    let best = raw[i], bn = 0;
+    for (const [c, n] of cnt) if (n > bn) { bn = n; best = c; }
+    return raw[i] === 'skip' ? 'skip' : best === 'skip' ? raw[i] : best;
+  });
+  return { smp, ctx };
+}
+
+const verges = new WeakMap<CityPlan, Uint8Array>();
+/**
+ * The verges of the paved roads out in the country, per plan cell (1 = verge). The plan keeps every road's corridor as
+ * wide as it is in town, sidewalks and all; out here only the carriageway is laid, and the rest of the corridor is
+ * grass worn down by whoever steps aside. It was marked as bare as a street: an even band of earth two metres wide.
+ */
+export function countryVerge(plan: CityPlan): Uint8Array {
+  const done = verges.get(plan);
+  if (done) return done;
+  const g = plan.grid, out = new Uint8Array(g.cls.length), near = new Float32Array(g.cls.length).fill(Infinity);
+  for (const road of plan.roads) {
+    const { smp, ctx } = roadContexts(plan, road);
+    const r = road.half + 0.7 + g.cell, n = Math.ceil(r / g.cell);
+    smp.forEach(({ p }, k) => {
+      const c = g.index(p[0], p[1]);
+      if (c < 0) return;
+      const v = road.style === 'paved' && ctx[k] === 'rural' ? 1 : 0;
+      for (let b = -n; b <= n; b++)
+        for (let a = -n; a <= n; a++) {
+          const i = c + b * g.nx + a;
+          if (g.cls[i] !== K.ROAD) continue;
+          const d = Math.hypot(g.cx(i % g.nx) - p[0], g.cz(Math.floor(i / g.nx)) - p[1]);
+          if (d >= near[i] || d > r + g.cell) continue;
+          near[i] = d;
+          out[i] = v;
+        }
+    });
+  }
+  verges.set(plan, out);
+  return out;
+}
+
 function landmarkCategory(plan: CityPlan, owner: number): string | null {
   return plan.landmarkCategory[owner] ?? null;
 }
@@ -1273,19 +1309,20 @@ export const GREEN_FALL = 4.5;
  * This is the terrain's half: how built-up each spot is (`Terrain.markTown`). 1 on the town's own ground
  * (yards, scraps, alleys, the strips beside the streets), a little less in the thin quarters and round the
  * monuments; beyond its edge (gardens, open country) it falls off over VERGE m; null where the plan has
- * nothing to say.
+ * nothing to say. Out in the country the side of a paved road is not marked (`countryVerge`): the terrain wears it
+ * by its distance from the stones (splat.ts `verge`), here a stride wide and there a cart's width.
  */
 export function townGround(plan: CityPlan): (x: number, z: number) => number | null {
   const g = plan.grid;
   const c2 = 2 * g.cell;
   const n = g.cls.length;
-  const mark = new Float32Array(n), C = g.cls, hy = plan.hy;
+  const mark = new Float32Array(n), C = g.cls, hy = plan.hy, country = countryVerge(plan);
   const bank = (i: number) => { const gx = (hy[i + 1] - hy[i - 1]) / c2, gz = (hy[i + g.nx] - hy[i - g.nx]) / c2; return gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE; };
   for (let iz = 2; iz < g.nz - 2; iz++) {
     for (let i = iz * g.nx + 2; i < (iz + 1) * g.nx - 2; i++) {
       const cls = g.cls[i];
       if (cls === K.MARGIN || cls === K.PLAZA) mark[i] = 0.94;
-      else if (COVER.has(cls) || cls === K.ROAD) {
+      else if (COVER.has(cls) || (cls === K.ROAD && !country[i])) {
         const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
         if (block && block.kind !== 'built') continue;
         // Behind the houses: trodden where people go, weeds where they do not.
@@ -1296,7 +1333,7 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   }
   // The verge, outwards: two sweeps of a chamfer.
   const nx = g.nx, d1 = VERGE_FALL * g.cell;
-  const { GARDEN, OUTSIDE } = K, green = (i: number) => C[i] === GARDEN || C[i] === OUTSIDE;
+  const { GARDEN, OUTSIDE } = K, green = (i: number) => C[i] === GARDEN || C[i] === OUTSIDE || country[i] === 1;
   const at = (n: number, step: number, fast: number) => mark[n] - d1 * step * (green(n) ? fast : 1);
   const over = (a: number, b: number, c: number, d: number, fast: number) => Math.max(at(a, 1, fast), at(b, 1, fast), at(c, Math.SQRT2, fast), at(d, Math.SQRT2, fast));
   const pull = (i: number, a: number, b: number, c: number, d: number) => {

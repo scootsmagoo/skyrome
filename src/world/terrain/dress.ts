@@ -341,7 +341,7 @@ export function dressTerrain(game: Game, opts: DressOptions = {}): TerrainDressi
   }
 
   // ---- grass tufts and wildflowers (kept out of anything built)
-  if (opts.grass !== false) dressing.grass = addTerrainGrass(game, terrain, { exclude: (x, z) => onCanal(x, z) || isBare(x, z) || built.at(x, z) });
+  if (opts.grass !== false) dressing.grass = addTerrainGrass(game, terrain, { exclude: (x, z) => onCanal(x, z) || isBare(x, z) || (built.at(x, z) && !game.city?.verge(x, z)) });
 
   // ---- stones and rubble
   if (opts.stones !== false) {

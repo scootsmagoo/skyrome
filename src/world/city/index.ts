@@ -37,7 +37,7 @@ import { houseFronts, PIECE_R, planPieces, plotDiscs } from './forecourtPieces';
 import { drawPiece, pieceSpots, pieceTrees } from './forecourtsDraw';
 import { drawFence, drawPlot, drawRock, drawTerrace, plotTrees } from './commonsDraw';
 import { BURNED_SHOP, shopPoint } from './data';
-import { cellAdder, cellKey, pavedLines, streetWork, townGround } from './roads';
+import { cellAdder, cellKey, cityPavedAt, countryVerge, pavedLines, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
 import { lifeWork, torchFlames, torchLamp } from './life';
 import { CityStreamer, addColliders, type BlockRec, type CellRec } from './streamer';
@@ -69,6 +69,8 @@ export interface CityService {
    * river are left to their own builders.
    */
   coversGround(x: number, z: number): boolean;
+  /** The grassy side of a paved country road (roads.ts `countryVerge`): covered ground, but tufts grow there. */
+  verge(x: number, z: number): boolean;
   /** Does the city plant the trees here (gardens, slopes and scraps of its regions)? */
   ownsTrees(x: number, z: number): boolean;
   /** Live city colliders near the player (debug / tests). */
@@ -254,13 +256,15 @@ export async function buildCity(
   const g = plan.grid;
   // A scrap beside a monument's margin or a square lies under their slabs.
   const bySlabs = (x: number, z: number) => [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [3, -3], [-3, 3]].some(([a, b]) => ([K.MARGIN, K.PLAZA, K.PIAZZA] as number[]).includes(g.at(x + a, z + b)));
+  const country = countryVerge(plan);
+  const onVerge = (x: number, z: number) => country[g.index(x, z)] === 1 && !cityPavedAt(x, z);
   const grass = new GrassField(rectsBounds(homeRects), {
     heightAt: H,
     mask: (x, z) => {
       if (!inHome(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
-      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && (!plan.corridor(x, z) || commons.worn.has(g.index(x, z))) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT || (c === K.MARGIN && commons.worn.has(g.index(x, z)));
+      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && (!plan.corridor(x, z) || commons.worn.has(g.index(x, z))) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT || (c === K.MARGIN && commons.worn.has(g.index(x, z))) || onVerge(x, z);
       if (commons.taken[g.index(x, z)] || plan.forecourts?.paved[g.index(x, z)]) return false;
       // Thinning out with the grass the terrain draws.
       return grassy && (!game.terrain || game.terrain.grassAt(x, z) > 0.25 + 0.5 * Math.abs(Math.sin(x * 12.9898 + z * 78.233)));
@@ -330,6 +334,7 @@ export async function buildCity(
     blockSpots: (id) => byId.get(id)?.spots ?? null,
     classAt: (x, z) => g.at(x, z),
     coversGround: (x, z) => coversGround(plan, inHome, x, z),
+    verge: onVerge,
     ownsTrees: (x, z) => ownsTrees(plan, inHome, x, z),
     prime: (p) => {
       streamer.prime(new THREE.Vector3(p.x, p.y, p.z));
