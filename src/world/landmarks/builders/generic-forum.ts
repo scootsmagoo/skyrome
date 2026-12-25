@@ -16,7 +16,7 @@ import { placeProp } from '../../../arch/props';
 import type { MaterialId } from '../../../gfx/materialIds';
 import type { LandmarkBuild, LandmarkBuilder, LandmarkContext, Spot } from '../types';
 import {
-  T, V, children, clearOf, dims, draw, farDraw, finish, hintsOf, inscription, insidePoly, mul, obstacles, piercedWall, plinth, pool, spot, statueOnPedestal,
+  T, V, children, clearOf, dims, draw, farDraw, finish, hedge, hintsOf, inscription, insidePoly, mul, obstacles, piercedWall, plinth, pool, spot, statueOnPedestal,
   tiledRoof, wallRun, type Detail, type V3, liftAll,
 } from './generic-common';
 import { liteColonnade } from './generic-civic-lib';
@@ -191,7 +191,7 @@ function buildForum(ctx: LandmarkContext): LandmarkBuild {
       for (let k = 0; k < 2; k++) {
         const za = -bz * 0.85 + k * bz * 0.95, zb = za + bz * 0.75;
         if (!free(x, (za + zb) / 2, 2)) continue;
-        d.span('foliage_broad', x - 1.6, 0.1, za, x + 1.6, 0.7, zb);
+        hedge(d, x - 1.6, za, x + 1.6, zb, 0.1, 0.6);
         if (detail === 'high') for (let r = 0; r < 6; r++) d.ellipsoid('fabric_red', x + rng.range(-1.4, 1.4), 0.74, za + rng.range(0.4, zb - za - 0.4), 0.18, 0.1, 0.18, { seg: [5, 3] });
         d.span('water', x + 2.0, 0.02, za, x + 2.6, 0.07, zb);
         d.span('marble', x + 1.85, 0.06, za, x + 2.0, 0.22, zb);

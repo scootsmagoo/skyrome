@@ -12,7 +12,7 @@
  * choice as the building it stands in for.
  */
 import type { MaterialId } from '../../gfx/materialIds';
-import { hedge } from '../vegetation/decor';
+import { hedge, vineLeaves } from '../vegetation/decor';
 import type { Draw } from './draw';
 import { roof } from './roof';
 import type { Opening } from './wall';
@@ -77,7 +77,7 @@ export function terraceTop(d: Draw, w: number, z0: number, z1: number, y: number
     }
     // Vine leaves on part of the laths.
     const vx = rng.range(px0, px0 + (px1 - px0) * 0.4);
-    hedge(d.at(0, top + 0.2, 0), vx, pz0 - 0.2, Math.min(px1, vx + rng.range(2, 4)), pz1 + 0.2, 0.18, Math.round(vx * 13 + pz0 * 7));
+    vineLeaves(d, vx, pz0 - 0.2, Math.min(px1, vx + rng.range(2, 4)), pz1 + 0.2, top + 0.2, Math.round(vx * 13 + pz0 * 7));
   }
   // Planters along the front parapet, with clipped box or herbs.
   for (let x = -w / 2 + t + 0.6; x < w / 2 - t - 0.8; x += rng.range(1.6, 2.6)) {

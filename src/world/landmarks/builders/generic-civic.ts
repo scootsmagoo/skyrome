@@ -20,6 +20,7 @@ import { pergola, velum } from '../../../arch/fabric/awnings';
 import { treadwheelCrane } from '../../../arch/fabric/construction';
 import { domus } from '../../../arch/fabric/domus';
 import type { Draw } from '../../../arch/fabric/draw';
+import { vineLeaves } from '../../../arch/vegetation/decor';
 import { buildPlaza } from '../../../arch/fabric/streets';
 import { horrea } from '../../../arch/fabric/horrea';
 import { insula } from '../../../arch/fabric/insula';
@@ -1458,7 +1459,8 @@ export function gardenLayout(d: Draw, ctx: LandmarkContext, w: number, dd: numbe
     } else if (kind === 'pergola') {
       const f = d.at(x, y, z, rng.chance(0.5) ? 0 : Math.PI / 2);
       pergola(f, 3, 8, 2.4, 'wood');
-      for (let k = 0; k < 6; k++) f.span('foliage_broad', -1.6 + rng.range(-0.2, 0.2), 2.45, -4 + k * 1.35, 1.6, 2.75, -3.2 + k * 1.35);
+      vineLeaves(f, -1.6, -4, 1.6, 4, 2.45, placed);
+      for (let k = 0; k < 6; k++) rng.next(); // (what is drawn after it stays as it was)
       placeProp(f, 'bench_masonry', 1.0, 0, 0, -Math.PI / 2);
       spots.push(spot(`${lm.id}:pergola${placed}`, 'sit', x, y, z, 0));
     } else if (kind === 'basin') {

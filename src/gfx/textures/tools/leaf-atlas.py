@@ -39,6 +39,8 @@ CELLS = {
 }
 # A plain white patch: trunks of the far stand-ins and dark cores take their colour from the vertices.
 WHITE = (984, 984, 40, 40)
+# And a dark one, for the inside of a hedge (still greenery has no vertex colours).
+DARK = (944, 984, 40, 40)
 
 
 def rgb(h):
@@ -436,6 +438,8 @@ def main():
         print(f'{name}: covers {cov:.2f}, mean #{"".join(f"{int(v):02x}" for v in mean)}, linear {lin.round(3).tolist()}')
     x, y, w, h = WHITE
     img[y:y + h, x:x + w] = 255
+    x, y, w, h = DARK
+    img[y:y + h, x:x + w] = [52, 68, 36, 255]
     img = np.clip(img, 0, 255).round().astype(np.uint8)
     if '--preview' in sys.argv:
         a = img[..., 3:4] / 255

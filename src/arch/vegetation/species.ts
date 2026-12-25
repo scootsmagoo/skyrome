@@ -70,6 +70,9 @@ function bend(a: THREE.Vector3, b: THREE.Vector3, n: number, sag: THREE.Vector3)
 
 const radii = (n: number, r0: number, r1: number, pow = 1) => Array.from({ length: n + 1 }, (_, i) => r0 + (r1 - r0) * Math.pow(i / n, pow));
 
+/** A real trunk's furrows lie in their own shade; a smooth stand-in is as much darker. */
+const RELIEF = 0.62;
+
 /**
  * Multiply a part's vertex colours by a library material's flat colour (linear), for `baked` far
  * LODs. MATERIAL_BASE is the documented flat / LOD colour of each id; at far-LOD range the
@@ -77,7 +80,7 @@ const radii = (n: number, r0: number, r1: number, pow = 1) => Array.from({ lengt
  */
 function bakeAlbedo(g: THREE.BufferGeometry, id: MaterialId, k: [number, number, number] = [1, 1, 1]): THREE.BufferGeometry {
   const c = new THREE.Color(MATERIAL_BASE[id].color);
-  return tintGeometry(g, c.r * k[0], c.g * k[1], c.b * k[2]);
+  return tintGeometry(g, c.r * k[0] * RELIEF, c.g * k[1] * RELIEF, c.b * k[2] * RELIEF);
 }
 
 /** Bark, as multiples of the library's (a red-brown pine): what brings it to each tree's own. */
@@ -165,10 +168,10 @@ function umbrellaPine(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   far.solid(bakeAlbedo(taperedTube([V(0, -0.3, 0), split.clone().multiplyScalar(0.5), split], [r0 * 1.1, r0 * 0.9, r0 * 0.7], 5, () => 0.85), 'bark', PINE_BARK));
   for (const l of limbs) far.solid(bakeAlbedo(taperedTube([l[0], l[l.length - 1]], [r0 * 0.5, 0.09], 3, () => 0.7), 'bark', PINE_BARK));
   floor(far, 2, 1.1);
-  foliage(far, cushions, cc, crad, spec, 5, 1, () => r.next(), 1.7, 0.85);
+  foliage(far, cushions, cc, crad, spec, 3, 1, () => r.next(), 2.05, 0.85);
   return {
-    near: [{ geometry: mergeParts([...near, ...twigs].map((g) => tintGeometry(g, ...PINE_BARK)), 1, true), material: 'bark', wind: 'tree' }, { geometry: leaves.build({ wind: true }), material: 'leaves', wind: 'tree', cards: 'pine' }],
-    far: [{ geometry: far.build(), material: 'leaves', wind: 'tree', baked: true }],
+    near: [{ geometry: mergeParts([...near, ...twigs].map((g) => tintGeometry(g, ...PINE_BARK)), 1, true), material: 'bark', wind: 'tree' }, { geometry: leaves.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: 'pine' }],
+    far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
     height: H,
     trunkRadius: r0,
     radius: R,
@@ -217,13 +220,13 @@ function cypressModel(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   const near = new LeafBuilder();
   near.solid(core(9, 7, 0.68));
   near.solid(trunk());
-  skin(near, Math.round(H * rmax * 84), 0.92, 1);
+  skin(near, Math.round(H * rmax * 66), 1.02, 1);
   const far = new LeafBuilder();
   far.solid(core(5, 5, 0.72));
-  skin(far, 60, 2.0, 1);
+  skin(far, 42, 2.3, 1);
   return {
-    near: [{ geometry: near.build({ wind: true }), material: 'leaves', wind: 'tree', cards: 'cypress' }],
-    far: [{ geometry: far.build(), material: 'leaves', wind: 'tree', baked: true }],
+    near: [{ geometry: near.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: 'cypress' }],
+    far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
     height: H,
     trunkRadius: 0.2,
     radius: crownR.x,
@@ -252,6 +255,9 @@ interface BroadSpec {
   /** Sprays on a bunch, near and far. */
   sprays: [number, number];
 }
+
+/** What a far bunch would need of sprays 1.9 times as long: with fewer they are longer yet, so they cover as much. */
+const FAR_SPRAYS = 5;
 
 function broadleaf(r: Rng, s: BroadSpec): Omit<TreeModel, 'species' | 'variant'> {
   const parts: THREE.BufferGeometry[] = [];
@@ -312,13 +318,13 @@ function broadleaf(r: Rng, s: BroadSpec): Omit<TreeModel, 'species' | 'variant'>
   for (const b of grow(bunches, limbs, Math.max(0.022, s.trunkR * 0.14), r)) parts.push(tintGeometry(b, ...s.barkTint));
   const leaves = new LeafBuilder();
   foliage(leaves, bunches, s.crownC, s.crownR, s.leaf, s.sprays[0], 2, () => r.next());
-  foliage(far, bunches, s.crownC, s.crownR, s.leaf, s.sprays[1], 1, () => r.next(), 1.9, 0.8);
+  foliage(far, bunches, s.crownC, s.crownR, s.leaf, s.sprays[1], 1, () => r.next(), 1.9 * Math.sqrt(FAR_SPRAYS / s.sprays[1]), 0.8);
   return {
     near: [
       { geometry: mergeParts(parts, 1, true), material: 'bark', wind: 'tree' },
-      { geometry: leaves.build({ wind: true }), material: 'leaves', wind: 'tree', cards: s.leaf.kind },
+      { geometry: leaves.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: s.leaf.kind },
     ],
-    far: [{ geometry: far.build(), material: 'leaves', wind: 'tree', baked: true }],
+    far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
     height: s.H,
     trunkRadius: s.trunkR,
     radius: Math.max(s.crownR.x, s.crownR.z),
@@ -331,7 +337,7 @@ function plane(r: Rng) {
     H, trunkR: r.range(0.42, 0.55), splitH: r.range(3.2, 4.8), limbs: r.int(4, 5),
     crownC: V(r.range(-0.6, 0.6), H * 0.64, r.range(-0.6, 0.6)), crownR: V(H * 0.36, H * 0.33, H * 0.36),
     bunches: r.int(42, 48), bunchR: [1.5, 2.1], shell: 0.5, barkTint: [2.9, 4.0, 4.7],
-    leaf: { kind: 'plane', length: [0.95, 1.3], out: 0.45, up: 0.05, droop: 0.22 }, sprays: [25, 6],
+    leaf: { kind: 'plane', length: [1.05, 1.42], out: 0.45, up: 0.05, droop: 0.22 }, sprays: [25, 4],
   });
 }
 
@@ -341,7 +347,7 @@ function olive(r: Rng) {
     H, trunkR: r.range(0.22, 0.32), splitH: r.range(1.1, 1.7), limbs: r.int(4, 5),
     crownC: V(r.range(-0.4, 0.4), H * 0.62, r.range(-0.4, 0.4)), crownR: V(H * 0.46, H * 0.36, H * 0.46),
     bunches: r.int(24, 29), bunchR: [0.5, 0.8], shell: 0.5, barkTint: [1.9, 2.5, 3.1], twinTrunk: true, gnarl: 0.18,
-    leaf: { kind: 'olive', length: [0.5, 0.75], out: 0.5, up: 0.3, droop: 0.14, heart: 0.6 }, sprays: [18, 6],
+    leaf: { kind: 'olive', length: [0.5, 0.75], out: 0.5, up: 0.3, droop: 0.14, heart: 0.6 }, sprays: [18, 4],
   });
 }
 
@@ -351,7 +357,7 @@ function laurel(r: Rng) {
     H, trunkR: r.range(0.15, 0.22), splitH: r.range(1.0, 1.6), limbs: 4,
     crownC: V(0, H * 0.55, 0), crownR: V(H * 0.28, H * 0.45, H * 0.28),
     bunches: r.int(28, 34), bunchR: [0.6, 0.9], shell: 0.4, barkTint: [1.4, 1.85, 2.2],
-    leaf: { kind: 'laurel', length: [0.55, 0.8], out: 0.45, up: 0.3, droop: 0.08 }, sprays: [20, 5],
+    leaf: { kind: 'laurel', length: [0.55, 0.8], out: 0.45, up: 0.3, droop: 0.08 }, sprays: [18, 3],
   });
 }
 
@@ -361,7 +367,7 @@ function fig(r: Rng) {
     H, trunkR: r.range(0.18, 0.25), splitH: r.range(0.7, 1.1), limbs: 6,
     crownC: V(0, H * 0.6, 0), crownR: V(H * 0.52, H * 0.38, H * 0.52),
     bunches: r.int(22, 26), bunchR: [0.65, 0.95], shell: 0.45, barkTint: [2.5, 3.5, 4.6], twinTrunk: true, gnarl: 0.1,
-    leaf: { kind: 'fig', length: [0.75, 1.0], out: 0.5, up: 0.15, droop: 0.16 }, sprays: [16, 5],
+    leaf: { kind: 'fig', length: [0.75, 1.0], out: 0.5, up: 0.15, droop: 0.16 }, sprays: [16, 4],
   });
 }
 
@@ -397,7 +403,7 @@ function oleander(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   return {
     near: [
       { geometry: tintGeometry(mergeParts(stems, 1, true), 1.6, 1.9, 2.0), material: 'bark', wind: 'shrub' },
-      { geometry: leaves.build({ wind: true, heads: true }), material: 'leaves', wind: 'shrub', cards: 'oleander', heads: true },
+      { geometry: leaves.build({ wind: true, heads: true }), material: 'foliage_leaves', wind: 'shrub', cards: 'oleander', heads: true },
     ],
     far: [],
     height: H,
@@ -429,7 +435,7 @@ function reeds(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
       });
     }
   }
-  return { near: [{ geometry: b.build({ wind: true }), material: 'leaves', wind: 'reed', cards: 'oleander' }], far: [], height: 2.8, trunkRadius: 0, radius: 0.9 };
+  return { near: [{ geometry: b.build({ wind: true }), material: 'foliage_leaves', wind: 'reed', cards: 'oleander' }], far: [], height: 2.8, trunkRadius: 0, radius: 0.9 };
 }
 
 // ------------------------------------------------------------------ registry

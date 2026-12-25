@@ -27,6 +27,8 @@ export const LEAF_CELLS: Record<LeafKind, readonly [number, number, number, numb
 };
 /** The middle of the white patch (its uv never changes over a triangle, so no mip blurs it). */
 const WHITE: readonly [number, number] = [1004 / S, 1 - 1004 / S];
+/** And of the dark one: what is inside a hedge. */
+const DARK: readonly [number, number] = [964 / S, 1 - 1004 / S];
 /** Kept clear of the cell's rim (pixels): the neighbours stay out of the coarser mips. */
 const INSET = 5;
 
@@ -110,8 +112,44 @@ export class LeafBuilder {
     else for (let i = 0; i < p.count; i++) this.index.push(start + i);
   }
 
+  /** The dark inside of still greenery (positions; `buildStill`). */
+  core(g: THREE.BufferGeometry, shade = 1) {
+    const flat = g.index ? g.toNonIndexed() : g;
+    if (!flat.getAttribute('normal')) flat.computeVertexNormals();
+    const p = flat.getAttribute('position'), n = flat.getAttribute('normal');
+    for (let i = 0; i < p.count; i++) {
+      this.index.push(this.pos.length / 3);
+      this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      this.nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      this.col.push(shade, shade, shade);
+      this.uv.push(DARK[0], DARK[1]);
+      this.leaf.push(0, 0);
+      this.head.push(0);
+    }
+  }
+
   get triangles() {
     return this.index.length / 3;
+  }
+
+  /**
+   * For the static batches (gfx/MeshBuilder), which keep position, normal and uv alone: triangles without an index, and how much
+   * light reaches each corner, which goes into the normal's length (MeshBuilder's `shelter`; the material `foliage_leaves` reads it).
+   */
+  buildStill(): { geometry: THREE.BufferGeometry; shade: Float32Array } {
+    const n = this.index.length;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), shade = new Float32Array(n);
+    this.index.forEach((j, i) => {
+      for (let k = 0; k < 3; k++) (pos[i * 3 + k] = this.pos[j * 3 + k]), (nor[i * 3 + k] = this.nor[j * 3 + k]);
+      uv[i * 2] = this.uv[j * 2];
+      uv[i * 2 + 1] = this.uv[j * 2 + 1];
+      shade[i] = Math.min(1, Math.max(STILL_MIN, this.col[j * 3]));
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return { geometry, shade };
   }
 
   /** `wind`: with `aLeaf` (phase, height on the spray); `heads`: with `aHead` (1 on flowers). */
@@ -129,6 +167,9 @@ export class LeafBuilder {
     return g;
   }
 }
+
+/** The darkest a still leaf gets (normals are stored as bytes in some batches). */
+const STILL_MIN = 0.3;
 
 const SIDE = new THREE.Vector3();
 const P = new THREE.Vector3();

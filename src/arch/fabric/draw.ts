@@ -184,10 +184,10 @@ export class Draw {
   }
 
   /** Arbitrary geometry placed at (cx, cy, cz) with optional rotation/scale. */
-  geo(g: THREE.BufferGeometry, mat: MaterialId, cx = 0, cy = 0, cz = 0, o: PartOpts & { sx?: number; sy?: number; sz?: number; keepUV?: boolean } = {}): this {
+  geo(g: THREE.BufferGeometry, mat: MaterialId, cx = 0, cy = 0, cz = 0, o: PartOpts & { sx?: number; sy?: number; sz?: number; keepUV?: boolean; shelter?: (p: THREE.Vector3, i: number) => number } = {}): this {
     _q.setFromEuler(_e.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0));
     const local = new THREE.Matrix4().compose(_p.set(cx, cy, cz), _q, _s.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1));
-    this.b.add(g, mat, this.m.clone().multiply(local), { castShadow: this.casts(mat), uvScale: o.uvScale, uv: o.keepUV ? 'keep' : 'box' });
+    this.b.add(g, mat, this.m.clone().multiply(local), { castShadow: this.casts(mat), uvScale: o.uvScale, uv: o.keepUV ? 'keep' : 'box', shelter: o.shelter });
     return this;
   }
 

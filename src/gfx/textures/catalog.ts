@@ -166,7 +166,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   glow_fire: {},
   wall_damage: { decal: 'damage', weather: 1 },
   wall_stain: { decal: 'stain' },
-  leaves: { leaf: true },
+  foliage_leaves: { leaf: true },
 };
 
 export interface TextureStats {

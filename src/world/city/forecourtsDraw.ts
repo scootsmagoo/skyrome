@@ -5,7 +5,8 @@ import { Draw } from '../../arch/fabric/draw';
 import { lacus } from '../../arch/fabric/fountain';
 import { compitalShrine } from '../../arch/fabric/shrines';
 import { groundIn, placeProp, type PropKind } from '../../arch/props/props';
-import { leafClump } from '../../arch/vegetation/decor';
+import { bush, emitLeaves } from '../../arch/vegetation/decor';
+import { LeafBuilder } from '../../arch/vegetation/leaves';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { Piece } from './forecourtPieces';
 import type { LifeSpot } from './life';
@@ -43,7 +44,9 @@ export function drawPiece(b: MeshBuilder, p: Piece, H: HeightFn) {
       d.cyl('terracotta', 0, y + h, 0, 0.38 * s, 0.07, 9);
       d.cyl('mud', 0, y + h + 0.03, 0, 0.31 * s, 0.03, 9, { shadow: false });
       d.rod('bark', { x: 0, y: y + h, z: 0 }, { x: 0.02, y: y + h + 0.5, z: 0 }, 0.03, 5);
-      d.geo(leafClump(0, y + h + 0.72, 0, 0.42 * s, 0.46 * s, 0.42 * s, p.seed % 7, true), 'foliage_broad', 0, 0, 0, { uvScale: 1 });
+      const b = new LeafBuilder();
+      bush(b, 0, y + h + 0.72, 0, 0.42 * s, 0.46 * s, 34, p.seed);
+      emitLeaves(d, b);
       d.solidCyl(0, y + h / 2 + 0.2, 0, 0.34 * s, h + 0.4);
       return;
     }

@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { LANDMARK_BY_ID, LANDMARKS, ROADS } from '../../../data/atlas';
 import { Draw } from '../../../arch/fabric/draw';
+import { hedge as boxHedge } from '../../../arch/vegetation/decor';
 import { roof as tileRoof } from '../../../arch/fabric/roof';
 import { wall as fabricWall } from '../../../arch/fabric/wall';
 import { footprintPolygon } from '../../terrain/heightmap';
@@ -412,9 +413,9 @@ export function broadTree(d: Draw, x: number, y: number, z: number, h: number, d
   d.solidCyl(x, y + h * 0.3, z, h * 0.05, h * 0.6);
 }
 
-/** Box hedge strip. */
+/** Box hedge strip (y: the ground). */
 export function hedge(d: Draw, x0: number, z0: number, x1: number, z1: number, y: number, h = 0.8) {
-  d.span('foliage_broad', x0, y, z0, x1, y + h, z1);
+  boxHedge(d.at(0, y, 0), x0, z0, x1, z1, h, Math.round(x0 * 7 + z0 * 13));
 }
 
 // ---------------------------------------------------------------- sculpture, altars, basins

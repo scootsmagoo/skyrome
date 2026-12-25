@@ -27,7 +27,7 @@ import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFact
 import { bakeCourses, generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
 import { lite } from './mobileLite';
 import { applyShaderPatch, setEdgeEarth, stoneInShader, VERTEX_WORLD } from './textures/shaderPatch';
-import { LEAF_DEFINES, leafFragment } from './textures/leafPatch';
+import { LEAF_DEFINES, stillLeafFragment, stillLeafVertex } from './textures/leafPatch';
 import { applyUvCheck, uvCheckEnabled } from './uvcheck';
 
 export { applyDefaultEnvironment } from './textures/environment';
@@ -224,7 +224,8 @@ export function useLeafAtlas(m: THREE.MeshStandardMaterial) {
 function leafMaterial(m: THREE.MeshStandardMaterial): THREE.Material {
   useLeafAtlas(m);
   m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = leafFragment(shader.fragmentShader);
+    shader.vertexShader = stillLeafVertex(shader.vertexShader);
+    shader.fragmentShader = stillLeafFragment(shader.fragmentShader);
   };
   m.customProgramCacheKey = () => 'skyrome-leaves-v1';
   return m;

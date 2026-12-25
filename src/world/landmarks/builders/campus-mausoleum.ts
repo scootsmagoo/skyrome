@@ -200,7 +200,7 @@ function buildMausoleum(ctx: LandmarkContext): LandmarkBuild {
   for (const [r, y, n] of rings) {
     for (let i = 0; i < n; i++) {
       const a = ((i + (r % 1)) / n) * Math.PI * 2;
-      cypress(d, Math.cos(a) * r, y - 0.2, Math.sin(a) * r, 9 + ((i * 7) % 5) * 0.6, detail);
+      tree(ctx, d, 'cypress', Math.cos(a) * r, y - 0.2, Math.sin(a) * r, 9 + ((i * 7) % 5) * 0.6, a);
     }
   }
   // Central drum: travertine with a cornice, the colossal bronze Augustus on a pedestal.

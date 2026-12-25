@@ -11,7 +11,7 @@ import { Rng } from '../core/Rng';
 import { getMaterial, whenTexturesLoaded } from '../gfx/materials';
 import { MeshBuilder } from '../gfx/MeshBuilder';
 import { Draw } from '../arch/fabric/draw';
-import { TREE_SPECIES, creeper, hedge, ivy, makeTree, vegetation, vineCanopy, type TreeSpecies } from '../arch/vegetation';
+import { LeafBuilder, TREE_SPECIES, bush, creeper, emitLeaves, hedge, ivy, makeTree, tuft, vegetation, vineCanopy, type TreeSpecies } from '../arch/vegetation';
 import { TreeLayer } from '../world/city/trees';
 import { WorldRegistry } from '../world/WorldRegistry';
 import { installSky } from '../world/sky';
@@ -51,6 +51,17 @@ const scene: SceneDef = {
     ivy(d, 71, 5, 0.3, 2.4, new Rng(3));
     hedge(d, 60, -8, 68, -7.3, 0.9, 2);
     vineCanopy(d.at(76, 0, -7), 4, 5, 2.6, new Rng(5));
+    // Beds: roses or a tub's laurel, cabbages, leeks, beans, weeds, a vine on its stake.
+    const beds = new LeafBuilder();
+    for (let i = 0; i < 4; i++) {
+      bush(beds, 61 + i * 1.3, 0.7, -10, 0.5, 0.4, 22, i);
+      tuft(beds, 67 + i * 0.5, 0, -10, 0.22, 0.28, i, 'fig');
+      tuft(beds, 69.5 + i * 0.3, 0, -10, 0.05, 0.45, i, 'oleander');
+      tuft(beds, 71.2, 0.05 + i * 0.36, -10, 0.24, 0.45, i, 'ivy');
+      tuft(beds, 72 + i * 0.5, 0, -10, 0.2, 0.5, i, 'oleander');
+      tuft(beds, 74.8, 0.2 + i * 0.26, -10, 0.25, 0.36, i, 'plane');
+    }
+    emitLeaves(d, beds);
     game.scene.add(b.build('greenery'));
     game.time.totalHours = Number(q.get('hour') ?? 10);
     installSky(game);

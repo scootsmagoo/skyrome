@@ -122,7 +122,7 @@ export function vegMaterial(base: MaterialId, p: VegProfile): THREE.Material {
   const key = `${base}|${p.sway}|${p.flutter}|${p.fade?.join(',') ?? ''}|${p.doubleSide ? 1 : 0}${p.keepNormal ? 'k' : ''}|${p.heads ? 1 : 0}|${p.card ? 1 : 0}`;
   let m = cache.get(key);
   if (m) return m;
-  const leaf = base === 'leaves';
+  const leaf = base === 'foliage_leaves';
   // (The library's own material is the still kind: a leaf material here is new, not a copy of it.)
   const mat = leaf ? new THREE.MeshStandardMaterial({ roughness: 0.78 }) : (getMaterial(base) as THREE.MeshStandardMaterial).clone();
   if (leaf) useLeafAtlas(mat);

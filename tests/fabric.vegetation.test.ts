@@ -203,7 +203,7 @@ describe('leaves', () => {
     for (const [sp, kind] of Object.entries(kinds)) for (let v = 0; v < TREE_VARIANTS; v++) {
       const m = makeTree(sp as TreeSpecies, v);
       expect(m.near.find((p) => p.cards)?.cards, sp).toBe(kind);
-      expect(m.near.every((p) => p.material === 'bark' || p.material === 'leaves'), sp).toBe(true);
+      expect(m.near.every((p) => p.material === 'bark' || p.material === 'foliage_leaves'), sp).toBe(true);
     }
   });
 
