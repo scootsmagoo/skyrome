@@ -149,8 +149,8 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     let stalls = 0, trees = 0;
     for (const i of order) {
       if (toWay(i) < OFF_WAY + 1 || toWall(i) < 3 || toEarth(i) < 2 || !level(i, 2, 0.5)) continue;
-      if (trees < cells.length / 30 && put(rng.chance(0.45) ? 'treeSeat' : 'tree', X(i), Z(i), rng.range(0, 6.28), 2.9)) { trees++; continue; }
-      if (!c.thin && stalls < cells.length / 170 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
+      if (trees < cells.length / 42 && put(rng.chance(0.45) ? 'treeSeat' : 'tree', X(i), Z(i), rng.range(0, 6.28), 3.4)) { trees++; continue; }
+      if (!c.thin && stalls < cells.length / 240 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
     }
     // ---- along the walls
     for (const i of order) {

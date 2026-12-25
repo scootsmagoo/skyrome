@@ -323,6 +323,9 @@ function wealthAt(plan: CityPlan, x: number, z: number) {
   return Math.min(1, Math.max(0, best));
 }
 
+/** Bushes stand no nearer each other than this (m): a tree-layer bush is 2k triangles and 1.5k more in its shadow. */
+const BUSH_APART = 4.5;
+
 /** Rock and scrub, or terraces with vines and greens, on what is too steep for a plot; the odd bush in the weeds. */
 function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => number, trod: Set<number>, rng: Rng, out: Commons, ground: Commons['grounds'][number], story: readonly Pt[]) {
   const g = plan.grid, { cell, nx } = g;
@@ -389,7 +392,7 @@ function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => num
     out.terraces.push({ line, crop: rng.chance(0.15) ? 'none' : patch > 0.5 ? 'vines' : 'greens', seed: rng.int(0, 1e9) });
   }
   // (a small bank is overgrown from end to end)
-  const thick = ground.area < MIN_AREA ? 2.4 : 1;
+  const thick = ground.area < MIN_AREA ? 2.4 : 1, bush: Pt[] = [];
   for (const i of cells) {
     const s = grade(i), [x, z] = spot(i);
     const lot = rng.next(), clump = fbm2(x * 0.06, z * 0.06, 21);
@@ -397,7 +400,8 @@ function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => num
       if (lot < (0.08 + 0.14 * clump) * thick && free(x, z, 1) && clear(x, z, 2.6)) {
         out.rocks.push({ x, z, rot: rng.range(0, 6.28), size: rng.range(0.5, 1) * (1 + s) });
         last.push([x, z]); ground.slope++;
-      } else if (lot > 1 - (0.14 + 0.16 * clump) * thick && free(x, z, 0.8) && clear(x, z, 2)) {
+      } else if (lot > 1 - (0.1 + 0.12 * clump) * thick && free(x, z, 0.8) && clear(x, z, 2) && !bush.some((b) => Math.hypot(b[0] - x, b[1] - z) < BUSH_APART)) {
+        bush.push([x, z]);
         out.trees.push({ species: rng.weighted([['oleander', 1], ['laurel', 1.4], ['fig', 0.7], ['olive', 0.5]] as const), x, z, scale: rng.range(0.3, 0.55) });
         last.push([x, z]); ground.slope++;
       }
