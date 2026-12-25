@@ -1267,13 +1267,14 @@ export function countryVerge(plan: CityPlan): Uint8Array {
 const opens = new WeakMap<CityPlan, Uint8Array>();
 /**
  * The paving of the forecourts with the sides of the open roads in it (`Forecourts.paved`, by cell): between a square and a
- * road that crosses it the plan keeps the corridor of the road's sidewalks, which are not laid there. The square runs on over it, up to the road's edge.
+ * road that crosses it the plan keeps the corridor of the road's sidewalks, which are not laid there. The square runs on over it, up to the road's edge
+ * (twice two cells: once left a rectangle of earth where a gate stands between the square and the road).
  */
 export function openRoadPaving(plan: CityPlan): Uint8Array {
   const done = opens.get(plan);
   if (done) return done;
   const g = plan.grid, P = plan.forecourts!.paved, out = P.slice();
-  for (const road of plan.roads) {
+  for (let pass = 0, from = P; pass < 2; pass++, from = out.slice()) for (const road of plan.roads) {
     if (road.style !== 'paved') continue;
     const { smp, as: ctx } = roadDrawn(plan, road);
     const r = road.half + 0.7, n = Math.ceil(r / g.cell);
@@ -1284,7 +1285,7 @@ export function openRoadPaving(plan: CityPlan): Uint8Array {
         for (let a = -n; a <= n; a++) {
           const i = c + b * g.nx + a;
           if (g.cls[i] !== K.ROAD || out[i]) continue;
-          for (const q of [1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx, g.nx + 1, g.nx - 1, 1 - g.nx, -g.nx - 1]) if (P[i + q]) { out[i] = P[i + q]; break; }
+          for (const q of [1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx, g.nx + 1, g.nx - 1, 1 - g.nx, -g.nx - 1]) if (from[i + q]) { out[i] = from[i + q]; break; }
         }
     });
   }

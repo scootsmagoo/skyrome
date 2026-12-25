@@ -159,7 +159,7 @@ function buildWall(plan: CityPlan, w: PlanWall, H: (x: number, z: number) => num
       }
     }
   }
-  if (w.agger) n += buildAgger(w, H, chunk);
+  if (w.agger) n += buildAgger(plan, w, H, chunk);
   return n;
 }
 
@@ -196,43 +196,69 @@ export function freeRuns(g: CityPlan['grid'], p0: Pt, p1: Pt): FreeRun[] {
   return runs;
 }
 
-/** The agger: an earth bank behind the wall, its top a promenade (walkable trimesh). */
-function buildAgger(w: PlanWall, H: (x: number, z: number) => number, chunk: (x: number, z: number) => MeshBuilder): number {
-  const ag = w.agger!;
-  const inner = offsetLine(w.points, (w.thickness / 2 + 0.2) * ag.side);
-  const crest = offsetLine(w.points, (w.thickness / 2 + ag.width * 0.45) * ag.side);
-  const foot = offsetLine(w.points, (w.thickness / 2 + ag.width) * ag.side);
-  const top = w.height * 0.85;
-  let n = 0;
+/** How far (m, up to `max`) a point is from the nearest road, street or small square. */
+function wayDistance(g: CityPlan['grid'], [x, z]: Pt, max: number): number {
+  const r = Math.ceil(max / g.cell);
+  let best = max;
+  for (let b = -r; b <= r; b++)
+    for (let a = -r; a <= r; a++) {
+      if (!OPENING.has(g.at(x + a * g.cell, z + b * g.cell))) continue;
+      const i = g.index(x + a * g.cell, z + b * g.cell);
+      const dx = Math.max(0, Math.abs(g.cx(i % g.nx) - x) - g.cell / 2), dz = Math.max(0, Math.abs(g.cz(Math.floor(i / g.nx)) - z) - g.cell / 2);
+      best = Math.min(best, Math.hypot(dx, dz));
+    }
+  return best;
+}
+
+/**
+ * The agger: an earth bank behind the wall, its top a promenade (walkable trimesh). Every way through the wall goes through it too:
+ * the bank comes down to the ground on both sides of one (it lay across the roads, a green wall as high as a house). Exported for tests.
+ */
+export function aggerQuads(g: CityPlan['grid'], w: PlanWall, H: (x: number, z: number) => number): { at: Pt; quads: THREE.Vector3[][] }[] {
+  const ag = w.agger!, top = w.height * 0.85, run = top * 1.2, out: { at: Pt; quads: THREE.Vector3[][] }[] = [];
+  const line = (off: number) => offsetLine(w.points, off * ag.side);
+  const back = line(w.thickness / 2 - 0.5), inner = line(w.thickness / 2 + 0.2), crest = line(w.thickness / 2 + ag.width * 0.45), foot = line(w.thickness / 2 + ag.width);
   for (let k = 0; k + 1 < w.points.length; k++) {
-    const segs = Math.max(1, Math.ceil(Math.hypot(w.points[k + 1][0] - w.points[k][0], w.points[k + 1][1] - w.points[k][1]) / 6));
-    for (let j = 0; j < segs; j++) {
-      const t0 = j / segs, t1 = (j + 1) / segs;
-      const lerp = (l: Pt[], t: number): Pt => [l[k][0] + (l[k + 1][0] - l[k][0]) * t, l[k][1] + (l[k + 1][1] - l[k][1]) * t];
-      const i0 = lerp(inner, t0), i1 = lerp(inner, t1), c0 = lerp(crest, t0), c1 = lerp(crest, t1), f0 = lerp(foot, t0), f1 = lerp(foot, t1);
-      const y = (p: Pt, dy: number) => new THREE.Vector3(p[0], H(p[0], p[1]) + dy, p[1]);
-      const yTop = (p: Pt) => y(p, top);
-      const quads: THREE.Vector3[][] = [
-        [yTop(i0), yTop(i1), yTop(c1), yTop(c0)], // promenade
-        [yTop(c0), yTop(c1), y(f1, -0.2), y(f0, -0.2)], // bank down to the city side
-      ];
-      const b = chunk(i0[0], i0[1]);
-      const pos: number[] = [];
-      for (const q of quads) {
-        // Up-facing: orient each quad so its normal has +y.
-        const nrm = new THREE.Vector3().subVectors(q[1], q[0]).cross(new THREE.Vector3().subVectors(q[3], q[0]));
-        const [a, bb, c, d] = nrm.y >= 0 ? q : [q[0], q[3], q[2], q[1]];
-        pos.push(a.x, a.y, a.z, bb.x, bb.y, bb.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.computeVertexNormals();
-      b.add(geo, 'grass', undefined, { castShadow: false });
-      b.collider({ kind: 'trimesh', geometry: geo });
-      n++;
+    const segs = Math.max(1, Math.ceil(Math.hypot(w.points[k + 1][0] - w.points[k][0], w.points[k + 1][1] - w.points[k][1]) / 2.5));
+    const section = (t: number) => {
+      const on = (l: Pt[]): Pt => [l[k][0] + (l[k + 1][0] - l[k][0]) * t, l[k][1] + (l[k + 1][1] - l[k][1]) * t];
+      const up = (p: Pt) => Math.min(1, Math.max(0, (wayDistance(g, p, run + 1) - 0.6) / run));
+      const y = (p: Pt, f: number) => new THREE.Vector3(p[0], H(p[0], p[1]) - 0.2 + (top + 0.2) * f, p[1]);
+      const b = on(back), i = on(inner), c = on(crest), f = on(foot);
+      // The bank's foot stops short of a way that runs along it.
+      let e = 1;
+      for (let q = 0.1; q <= 1; q += 0.1) if (OPENING.has(g.at(c[0] + (f[0] - c[0]) * q, c[1] + (f[1] - c[1]) * q))) { e = q - 0.1; break; }
+      const ui = up(i), uc = up(c);
+      return { i, high: Math.max(ui, uc), v: [y(b, 0), y(i, ui), y(c, uc), y([c[0] + (f[0] - c[0]) * e, c[1] + (f[1] - c[1]) * e], 0)] };
+    };
+    let p = section(0);
+    for (let j = 1; j <= segs; j++) {
+      const q = section(j / segs);
+      if (p.high > 0 || q.high > 0) out.push({ at: p.i, quads: [0, 1, 2].map((m) => [p.v[m], q.v[m], q.v[m + 1], p.v[m + 1]]) }); // back (seen where the wall is gone), promenade, bank down to the city side
+      p = q;
     }
   }
-  return n;
+  return out;
+}
+
+function buildAgger(plan: CityPlan, w: PlanWall, H: (x: number, z: number) => number, chunk: (x: number, z: number) => MeshBuilder): number {
+  const pieces = aggerQuads(plan.grid, w, H);
+  for (const { at, quads } of pieces) {
+    const b = chunk(at[0], at[1]);
+    const pos: number[] = [];
+    for (const q of quads) {
+      // Up-facing: orient each quad so its normal has +y.
+      const nrm = new THREE.Vector3().subVectors(q[1], q[0]).cross(new THREE.Vector3().subVectors(q[3], q[0]));
+      const [a, bb, c, d] = nrm.y >= 0 ? q : [q[0], q[3], q[2], q[1]];
+      pos.push(a.x, a.y, a.z, bb.x, bb.y, bb.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    b.add(geo, 'dry_grass', undefined, { castShadow: false });
+    b.collider({ kind: 'trimesh', geometry: geo });
+  }
+  return pieces.length;
 }
 
 // ---------------------------------------------------------------- gates

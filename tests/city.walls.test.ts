@@ -6,7 +6,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { freeRuns } from '../src/world/city/monuments';
+import { aggerQuads, freeRuns } from '../src/world/city/monuments';
 import { auditStreetEnds } from '../src/world/city/audit';
 import { K, Grid, type Pt } from '../src/world/city/raster';
 import { gameFixture } from './city.fixture';
@@ -36,7 +36,7 @@ describe('freeRuns', () => {
 });
 
 describe('Servian wall crossings on the real plan', () => {
-  const { plan } = gameFixture();
+  const { plan, hm } = gameFixture();
   const g = plan.grid;
 
   it('never leaves a wall piece standing on a road or street', () => {
@@ -73,6 +73,23 @@ describe('Servian wall crossings on the real plan', () => {
     expect(onWay).toBeLessThanOrEqual(3);
     // Roads and streets do cross the standing walls: there are breaches (jambs).
     expect(breaches).toBeGreaterThan(0);
+  });
+
+  it('brings the earth bank behind the wall down to the ground at every way through it', () => {
+    const H = (x: number, z: number) => hm.heightAt(x, z);
+    let on = 0, over = 0, high = 0;
+    for (const w of plan.walls.filter((q) => q.agger))
+      for (const { quads } of aggerQuads(g, w, H))
+        for (const q of quads)
+          for (const s of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+            const p = q[0].clone().lerp(q[1], s).lerp(q[3].clone().lerp(q[2], s), t), up = p.y - H(p.x, p.z), c = g.at(p.x, p.z);
+            if (up > w.height * 0.6) high++;
+            if (c !== K.ROAD && c !== K.STREET && c !== K.PIAZZA) continue;
+            on++;
+            if (up > 0.35) over++;
+          }
+    expect(high).toBeGreaterThan(1000); // (it is still a rampart)
+    expect(over / Math.max(1, on), `${over} of ${on}`).toBeLessThan(0.02);
   });
 
   it('opens the wall wherever an atlas road crosses a standing stretch of it (a gate or a breach)', () => {
