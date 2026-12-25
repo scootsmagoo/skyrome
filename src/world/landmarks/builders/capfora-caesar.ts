@@ -221,7 +221,7 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       spotAt('equus-caesaris', 'inscription', xa, Y0, ez - 5, xa, ez, {
         label: 'The Equus Caesaris',
         text,
-        gloss: "Caesar's horse, they say, had almost human forefeet and would let no one else ride it; he set up its statue before the temple of Venus Genetrix (Suetonius, Iul. 61). The base text is a reconstruction.",
+        gloss: 'To Gaius Julius Caesar, dictator. That’s his own horse. They say it had feet like a man’s in front, and that nobody else could get on it. (Reconstructed text.)',
       }),
     );
   }
@@ -273,7 +273,7 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
     spots.push(spotAt('praeco-notice', 'inscription', xa + 7.5, Y0, zSE + 4, xa + 9, zSE + 2.5, {
       label: 'Painted notice of the rededication',
       text: 'IV IDVS MAIAS / IMP CAESAR NERVA TRAIANVS AVG / AEDEM VENERIS GENETRICIS / DEDICABIT',
-      gloss: 'On the fourth day before the Ides of May the Emperor Caesar Nerva Trajan Augustus will dedicate the temple of Venus Genetrix. (A painted notice; the Column in his forum is dedicated the same day.)',
+      gloss: 'On the fourth day before the Ides of May the Emperor Caesar Nerva Trajan Augustus will dedicate the temple of Venus Genetrix. It’s painted, and there’s a drip.',
     }));
     // The notice board itself (painted, on two posts).
     for (const dx of [-0.8, 0.8]) span(b, 'wood_dark', xa + 9 + dx - 0.06, Y0, zSE + 2.5 - 0.06, xa + 9 + dx + 0.06, Y0 + 2.2, zSE + 2.5 + 0.06, I, true);
@@ -456,7 +456,7 @@ function buildBasilica(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spo
     spotAt('graffito', 'inscription', -hw + bay * 4, fy, z0 + 2.4, -hw + bay * 4, z0 + 1, {
       label: 'A schoolboy’s graffito',
       text,
-      gloss: '“All fell silent and held their gaze intent” — the opening of Aeneid II, scratched by a pupil of the school that meets here between the bankers’ tables.',
+      gloss: '“They all fell silent, and looked, and waited.” It’s Virgil. There’s a school in the corner, between the bankers’ tables, and this is about as high as a boy can reach.',
     }),
   );
   // In the SW portico before the arcade.

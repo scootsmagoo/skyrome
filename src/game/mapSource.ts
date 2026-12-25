@@ -3,6 +3,7 @@
  * in game meters, with live discovery from game.locations and quest markers from game.quests.
  * The shape conversion is pure and unit-tested; the live parts read the game lazily.
  */
+import { MAP_NOTES } from '../content/mapNotes';
 import * as atlas from '../data/atlas';
 import type { Landmark } from '../data/atlas';
 import type { LocationDef } from '../npc/types';
@@ -200,7 +201,7 @@ export class AtlasMapSource implements MapDataSource {
         z: d.position.z,
         icon: lm ? iconFor(lm.category) : (d.mapMarker as MapLocation['icon']),
         discovered: this.hooks.isDiscovered?.(d.id) ?? false,
-        description: lm?.description,
+        description: MAP_NOTES[d.id],
       });
     }
     this.locCache = { at: now, list };

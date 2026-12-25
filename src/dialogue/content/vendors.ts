@@ -424,13 +424,13 @@ const fadia = person({
   greet: 'Don’t tell me, don’t tell me. Mules, and the Capena Gate, and somebody else’s breakfast, and you didn’t get any of it, you poor thing. Come in, and don’t touch the stoppers.',
   again: (c) => {
     const w = c.game.sky?.weather?.state;
-    if (w === 'rain' || w === 'storm') return 'Oh, wet wool, no, no, stand by the door, would you, dear, you’re getting into the nard, and it’s sixteen denarii, and it never comes out.';
+    if (w === 'rain' || w === 'storm') return 'Oh, wet wool, no, no, stand by the door, would you, dear, you’re getting into the nard, and it’s twelve denarii, and it never comes out.';
     if (todaysFestivals(c.game).includes('fest-mercuralia')) return 'I’ve been to the spring, I’m soaked, and he’s let me off the whole year, so I can tell you anything I like till about noon. It’s all real! It’s straight from India, every drop!';
     return rotate(c, '_again', ['That’s the same tunic, isn’t it, dear? And you’ve been near a goat, and somebody you live with does a lot of frying.', 'You’ve come from the fuller’s, haven’t you? Don’t sit on anything, not the cushion, dear, just stand there where there’s a bit of air.', 'Quick, shut the door, there’s one trying to get in! That’s Licinia’s! They’re all of them Licinia’s!']);
   },
   topics: [
     { ask: 'Is that real nard?', say: 'You’ve a nose, haven’t you? Most people don’t ask. Come round here, and I’ll tell you, dear, because I can see that you’re discreet: it’s been two years on the same shelf as some.', once: true },
-    { ask: 'Licinia says these are your bees.', say: 'They come in here off her violets, and they walk about all over my stoppers, and they go home smelling of sixteen denarii, and then she sells the honey! And she says I should be grateful!', once: true },
+    { ask: 'Licinia says these are your bees.', say: 'They come in here off her violets, and they walk about all over my stoppers, and they go home smelling of twelve denarii, and then she sells the honey! And she says I should be grateful!', once: true },
     { ask: 'What are you writing?', say: 'It’s for the fifteenth, dear. You splash yourself at Mercury’s spring and he forgives you what you’ve told the customers, and I like to write it all out for him. I’ve only got as far as March.', if: (c) => !todaysFestivals(c.game).includes('fest-mercuralia'), once: true },
     { ask: 'Why aren’t you speaking to the barber?', say: 'I sold him rose oil, lovely stuff, two denarii the flask, for after a shave. And I went past last week, and I thought, I know that smell, and he was frying an egg in it!', once: true },
   ],

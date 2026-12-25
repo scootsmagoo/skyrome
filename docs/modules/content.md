@@ -45,6 +45,7 @@ Dev switches: `?scene=rome&quick=1` (no menus), `&hour=5.5`, `&at=<landmark id>`
 | What | Where |
 |---|---|
 | Quests (`defineQuest`) | `src/quests/content/` `mq-01-madida-capena`, `mq-02-tabella`, `lud-01-sacramentum`, `misc-meta-sudans-rixa`, `misc-lemuria-fabae`, `misc-insula-nutans`, `misc-venus-cloacina`; `places.ts` exports the places |
+| `mapNotes.ts` | What the map’s card says about each landmark. The atlas’s `description` is a builder’s note (the generic builders read hints from it) and is not shown |
 | Dialogue (`defineDialogue`) | `src/dialogue/content/` `main-quest`, `ludus`, `misc-quests`, `vendors`, `romans`, `street`, `citizens` (72 dialogues, 375 nodes, 25 Rhetoric checks) |
 | NpcDefs | `src/npc/content/` `main-quest`, `ludus`, `misc-quests`, `vendors`, `romans`, `historical`, `law`, `corridor` (76 NPCs) |
 | Places, hours, the golden path | `src/content/places.ts` (landmarks, bible spots, contract spots, street stations), `hours.ts` (Roman hours, `shift()`, `entryAt()`), `route.ts` (`onPath(d, side)`) |

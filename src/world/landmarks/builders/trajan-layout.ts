@@ -188,7 +188,7 @@ export const TRAJAN_INSCRIPTIONS: Record<string, { latin: string[]; english: str
   },
   'markets-sign-wine': {
     latin: ['VINA·FALERNA·SETINA', 'ASSE·BIBIS·DVPONDIO·MELIVS'],
-    english: '"Falernian and Setine wines. For one as you drink; for two, better." (A tavern sign in the style of the Pompeian dipinti.)',
+    english: '“Falernian and Setine wines. For one as you drink. For two, you drink better.”',
     source: 'Painted sign in the manner of CIL IV 1679 (Pompeii, a tavern’s prices); the text is the game\'s',
   },
   'markets-mensa-ponderaria': {
@@ -203,7 +203,7 @@ export const TRAJAN_INSCRIPTIONS: Record<string, { latin: string[]; english: str
   },
   'library-west-label': {
     latin: ['BIBLIOTHECA·LATINA'],
-    english: 'The Latin Library. It also keeps the senate decrees and the praetors\' edicts (the "libri lintei" and edicts are attested in the Ulpian library).',
+    english: 'The Latin Library. The Senate’s decrees are in here as well, and the praetors’ edicts.',
     source: 'Gellius 11.17 (praetors\' edicts in the Bibliotheca Ulpia); which hall was Latin is unknown',
   },
   'basilica-frieze-legions': {

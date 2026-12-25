@@ -418,3 +418,4 @@ asks for it in its report.
   use another number, or none.
 * **Mardonius and the list.** The list was never in the bag when he took it out: the Mouse had sold it. He was *shown* it that night,
   copied it for Pudens, and went back to the bag three times to look for the rest.
+* **The map's card** showed the atlas's builder's notes, sources and "FLAG" included. It has its own words now (`src/content/mapNotes.ts`).

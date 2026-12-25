@@ -183,7 +183,7 @@ export const SIGNS: Sign[] = [
   { at: 'circus-maximus', latin: 'PRASINA · VINCIT · / · VENETA · VINCIT', english: 'Green wins! / Blue wins!', kind: 'graffito', note: 'overwritten in turns on the arcades' },
   { at: 'astrologi-circi', latin: 'GENITVRAE · HIC · FIVNT', english: 'Nativities cast here', kind: 'dipinto', note: 'the next booth has a painted liver' },
   { at: 'miliarium-aureum', latin: '', english: 'Gilded bronze without legible letters (what it carried is unknown).', kind: 'prop' },
-  { at: 'column-trajan', latin: 'SENATVS · POPVLVSQVE · ROMANVS …', english: 'The Senate and People of Rome. The whole of it is in the Lexicon', kind: 'inscription', source: 'CIL VI 960 [A]' },
+  { at: 'column-trajan', latin: 'SENATVS · POPVLVSQVE · ROMANVS …', english: 'The Senate and People of Rome, to the Emperor, to show how high the hill was', kind: 'inscription', source: 'CIL VI 960 [A]' },
 ];
 
 /** The signs of §8.4 as readable texts too (shop signs, plaques, painted boards), placed at their places. */
