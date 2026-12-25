@@ -400,14 +400,15 @@ function portusTiberinus(ctx: LandmarkContext) {
   const isFree = (s: number, half: number, i0: number, i1: number) => !occ.some((o) => s + half / S > o.a && s - half / S < o.b && i1 > o.i0 && i0 < o.i1);
   const occupy = (s: number, half: number, i0: number, i1: number) => occ.push({ a: s - half / S, b: s + half / S, i0, i1 });
 
-  // The harbour master's office (statio) by a stair: a small plastered kiosk with a counter.
+  // The harbour master's office (statio) by a stair: a small plastered kiosk with a counter, back against the storerooms'
+  // way so that people can pass between whoever stands at the counter and the parapet.
   const stS = q.stairs.find((st) => st > sA && st < sB) ?? sA + len * 0.3;
-  const stP = q.at(stS + 7 / S, 4.6);
+  const stP = q.at(stS + 7 / S, 5.4);
   if (free(stP) && stS + 7 / S < sB) {
-    occupy(stS + 7 / S, 3.4, 1.5, 7.0);
+    occupy(stS + 7 / S, 3.4, 1.5, 7.2);
     const f = quayFrame(d, stP, top);
-    f.span('plaster_cream', -2, 0, -1.6, 2, 3.2, 1.6, { collide: true });
-    f.span('roof_tile', -2.3, 3.2, -1.9, 2.3, 3.4, 1.9);
+    f.span('plaster_cream', -2, 0, -1.6, 2, 3.2, 1.2, { collide: true });
+    f.span('roof_tile', -2.3, 3.2, -1.9, 2.3, 3.4, 1.5);
     f.span('black', -1.2, 1.0, -1.62, 1.2, 2.3, -1.58, { shadow: false });
     f.span('travertine', -1.4, 0, -2.0, 1.4, 1.0, -1.6, { collide: true });
     inscriptionPanel(b, { lines: ['STATIO', 'PORTVS·TIBERINI'], width: 2.2, height: 0.5, style: 'painted', interpunct: false }, f.m.clone().multiply(T(0, 2.65, -1.62)), { depth: 0.02 });
