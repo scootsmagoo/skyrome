@@ -136,6 +136,20 @@ describe('stations along an open street', () => {
     expect(spawned.every((s) => !s.from)).toBe(true);
   });
 
+  it('waits for the ground of every post: a stall reached from the far side is not left empty', () => {
+    const a = stationAnchor(def)!;
+    const { h, spawned } = host(new THREE.Vector3(a.x + 30, 0, a.z), { hidden: true });
+    // The ground comes in by pieces: first the stall's own, then what is in front of it.
+    let known = 0.5;
+    h.settle = (x, z) => (Math.hypot(x - a.x, z - a.z) <= known ? { x, z } : undefined);
+    const d = new StationDirector(h, [def]);
+    d.update(1);
+    expect(spawned).toHaveLength(0);
+    known = 10;
+    d.update(1);
+    expect(spawned).toHaveLength(def.members.length);
+  });
+
   it('near and in view, people walk in from out of sight', () => {
     const a = stationAnchor(def)!;
     const post = stationPoint(a, 1, 0);

@@ -207,10 +207,15 @@ export class StationDirector {
     const settle = this.host.settle;
     // Posts are settled before the dressing blocks its own ground.
     if (settle && settle(a.x, a.z, 0) === undefined) return null;
-    const posts = def.members.map((mem) => {
+    // Undefined is ground still loading, null is no room there: a post past the edge of the ground known so far was
+    // taken for one without room, and the stall stood empty for whoever walked up from that side.
+    const settled = def.members.map((mem) => {
       const p = stationPoint(a, mem.out, mem.side);
-      return settle ? (settle(p.x, p.z, 2.2) ?? null) : p;
+      return settle ? settle(p.x, p.z, 2.2) : p;
     });
+    if (settled.includes(undefined)) return null;
+    if (settle && def.dressing?.some((d) => { const p = stationPoint(a, d.out, d.side); return settle(p.x, p.z, 1.6) === undefined; })) return null;
+    const posts = settled.map((p) => p ?? null);
     m = { def, members: def.members.map(() => null), dressing: [], closed: [], shut: false, active: false, posts, commuteUntil: turned ? this.clock + 90 : 0 };
     this.manned.set(def.id, m);
     this.dress(m);
