@@ -88,7 +88,7 @@ export default defineLife({
       },
       talk: {
         greet: 'If you drop it, it’s yours. That’s the rule. That shelf there, that’s all other people’s.',
-        again: ['Hands behind your back, if it’s only looking.', 'We had a wedding party in this morning, eleven of them. I’ve had to put up another shelf.'],
+        again: ['Hands behind your back, if it’s only looking.', 'We had a wedding party in this morning, with the grandmothers. I’ve had to put up another shelf.'],
         topics: [
           { ask: 'Why do you keep the broken ones?', say: 'They’ve been paid for! That jug belongs to a priest. That’s a whole dinner service, that’s a lady at Ostia’s. She sneezed.', once: true },
           { ask: 'Where do you fire your pots?', say: 'Up the valley, past the tombs. It’s clay from across the river, and the brickmakers get first pick of it, and I get what they’ve walked on.', once: true },

@@ -410,3 +410,11 @@ asks for it in its report.
 | Festus's invitation | "My brother won't mind. Keep left under the arch, it leaks." | Ch. 1 |
 | The list | the exact words at the top of section 3 | Ch. 1 |
 | Rufa keeps the inn at Aricia. Hermogenes' seal ring is a dolphin. Fuscus's lamps leave a ring of oil | | here |
+
+**After the last read (25 December).** One person read everything in one go. Two things to keep to from here:
+
+* **Funny numbers.** Every writer had reached for "eleven" on their own (and "nine", and "forty"). Eleven now belongs to Avitus's
+  debt, Asclepiodotus, Glaucus, Gratus's men and the cobbler's shoes; nine to Dromo, the swords and the beans; forty to the nails and the copyist. Anywhere else,
+  use another number, or none.
+* **Mardonius and the list.** The list was never in the bag when he took it out: the Mouse had sold it. He was *shown* it that night,
+  copied it for Pudens, and went back to the bag three times to look for the rest.

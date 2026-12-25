@@ -263,12 +263,12 @@ export class MunusDirector implements System {
   private onPhase(_was: MunusPhase, now: MunusPhase) {
     if (now === 'pompa') {
       this.horn();
-      this.herald('The pompa! The lictors, the trumpeters, the editor’s litter — and the gladiators in their purple cloaks, round the sand. The arms are tested before the editor.', 7);
+      this.herald('Sit down in front! Here they come! The trumpets, and the man who’s paying for it, in the litter, and then the gladiators! Purple cloaks! Would you SIT DOWN!', 7);
       this.cheer(0.4, 0.8);
     }
     if (now === 'pairs') this.nextBoutAt = this.clock + 6;
     if (now === 'prolusio') this.nextBoutAt = this.clock + 10;
-    if (now === 'meridies') this.herald('The midday interval: the sand is raked, and half the house goes looking for lunch.', 5);
+    if (now === 'meridies') this.herald('That’s the morning! We rake the sand now. There’s sausages under the west stairs. Keep hold of your token, or you won’t get back in!', 5);
   }
 
   /** The crowd near the Colosseum on a games day: more people out, streaming in and out. */
@@ -401,7 +401,7 @@ export class MunusDirector implements System {
             b.state = 'decide';
             b.until = this.clock + 5;
             this.cheer(0.5, 1);
-            this.crowdSay(b.verdict === 'mitte' ? (b.pair.lusio ? 'Habet! Habet!' : 'Mitte! Mitte!') : 'Iugula! Iugula!');
+            this.crowdSay(b.verdict === 'mitte' ? (b.pair.lusio ? 'He’s had it! He’s had it!' : 'Let him go! Let him go!') : 'Kill him! Kill him!');
           } else {
             // Killed or knocked senseless outright.
             b.verdict = null;
@@ -413,7 +413,7 @@ export class MunusDirector implements System {
           B.target = null;
           b.verdict = 'stantes';
           this.cheer(0.5, 1);
-          this.herald(`Stantes missi! ${b.a.name} and ${b.b.name} are both sent away standing — the house is on its feet.`, 5);
+          this.herald(`Nobody’s won! ${b.a.name} and ${b.b.name} can both go home! …Go on! Both of you! Off!`, 5);
           this.finish(b, 'stantes');
         }
         break;
@@ -421,14 +421,14 @@ export class MunusDirector implements System {
       case 'decide':
         if (this.clock > b.until && b.loser && b.winner) {
           if (b.verdict === 'iugula') {
-            this.herald(`The editor turns his thumb. ${b.winner.name} gives the stroke.`, 4);
+            this.herald(`It’s the thumb. ${b.loser.name}’s to die.`, 4);
             b.winner.c.view?.play('attackPower');
             b.loser.c.status = 'active';
             core.kill(b.loser.c, b.winner.c);
             this.cheer(0.4, 1);
             this.finish(b, 'iugula');
           } else {
-            this.herald(b.pair.lusio ? `${b.winner.name} has it. Both walk off to the cheers.` : `Missus! ${b.loser.name} is spared. The palm to ${b.winner.name}.`, 4);
+            this.herald(b.pair.lusio ? `That’s ${b.winner.name}’s! Give them a clap, it’s only practice!` : `${b.loser.name} can go! He’s let off! ${b.winner.name}, come and get your palm!`, 4);
             core.releaseYielded(b.loser.c);
             this.cheer(0.3, 0.7);
             this.finish(b, 'mitte');
@@ -505,7 +505,7 @@ export class MunusDirector implements System {
     b.c.march = { x: b.mark.x, z: b.mark.z, speed: 1.5, face: Math.atan2(a.mark.x - b.mark.x, a.mark.z - b.mark.z) };
     this.bout = { pair, state: 'enter', a, b, t: 0, until: this.clock + 40, loser: null, winner: null, verdict: null, deadSince: 0, referee: this.spawnReferee(gate) };
     this.horn();
-    this.herald(`${lusio ? 'A practice pair, with wooden arms: ' : ''}${introduce(pair.a)} — against ${introduce(pair.b)}!`, 6);
+    this.herald(`${lusio ? 'Wooden swords, this one! ' : ''}${introduce(pair.a)}! And he’s got ${introduce(pair.b)}!`, 6);
     this.cheer(0.3, 0.5);
   }
 

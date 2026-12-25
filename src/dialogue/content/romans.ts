@@ -134,7 +134,7 @@ const vettius = person({
 
 const THROWS = [
   'Four ones, that’s the Dog. Don’t look like that, everybody starts with the Dog. Have another go. Go on, I’ve got nobody else till the lamps are lit.',
-  'That’s nothing. I don’t mean it’s bad, I mean I’ve been playing eleven years, and there isn’t a name for it.',
+  'That’s nothing. I don’t mean it’s bad, I mean I’ve been playing since I could sit up, and there isn’t a name for it.',
   'All four different! That’s the Venus! …I’ve been here since March, and I’ve never had one. It’s three asses. Take it, take it. Don’t show me.',
 ];
 
@@ -193,7 +193,7 @@ const pusio = person({
 const lurco = person({
   id: 'npc-lurco',
   flow: true,
-  greet: (c) => (hourNow(c) >= 12 ? 'Eleven I’ve sold since it got light, and twelve I’ve bought, every one of them a bargain, and I’m going home with less than I came with! You’ve an honest face. Where did it go?' : 'Look at the back on her! You could lay a table on that! If it’s walking, it’s for sale. If it’s lying down, it’s having a rest, and it’s for sale after.'),
+  greet: (c) => (hourNow(c) >= 12 ? 'Seven I’ve sold since it got light, and eight I’ve bought, every one of them a bargain, and I’m going home with less than I came with! You’ve an honest face. Where did it go?' : 'Look at the back on her! You could lay a table on that! If it’s walking, it’s for sale. If it’s lying down, it’s having a rest, and it’s for sale after.'),
   again: ['She’s taken to you, that one! Look, she’s looking! They don’t do that with everybody. Two hundred and forty. I’d say two-fifty, only she’d miss you.', 'You’ve got some on your shoe. No, no, that’s good stuff, that is, there’s gardeners pay for that. You take it.', 'Seven years old, that one, lovely age. She was seven when I bought her off my cousin, and he’d had her a good while.'],
   topics: [
     { ask: 'Did you sell a calf to a man called Sextus?', say: 'In March! Lovely little thing, one white foot, sweet as a nut! How’s she getting on? …Is she? On bread?', if: (c) => !!c.flag('cow-known'), once: true },
@@ -212,7 +212,7 @@ const mergus = person({
   again: ['Good what? …Oh, good day. I thought you said “gone away”. I thought, who has?', 'You’ll have to come round. That’s the bad one, that one’s only good for water.', 'I found the other sandal! …The sandal. I told you about the first one. No? Then there’s somebody else going about with that.'],
   topics: [
     { ask: 'What’s it like down there?', say: 'Beer? No, thank you, not before I’ve been in. …Oh, down there. Black. You go by your hands. There’s a bed under the Aemilian bridge, a good one, and when I get to the bed I go left.', once: true },
-    { ask: 'What do you find?', say: 'I don’t mind. …Oh, find! Pots. And knives, off the wooden bridge, a whole heap in the one place. You’d drop one knife by accident. I’d got to eleven when I stopped feeling about.', once: true },
+    { ask: 'What do you find?', say: 'I don’t mind. …Oh, find! Pots. And knives, off the wooden bridge, a whole heap in the one place. You’d drop one knife by accident. I’d got to fifteen when I stopped feeling about.', once: true },
     { ask: 'Do you find the straw men, from the fourteenth?', say: 'Twenty-seven, they throw in. I go along the bottom after, because it’s good rope they’re tied with, and I’ve never had more than twenty-six. I’ve been over it and over it. I don’t know who’s got the other one.', once: true },
   ],
   choices: [{ text: '(Hold the rope for him.)', if: (c) => hourNow(c) >= 4.9 && hourNow(c) < 12 && c.memory.rope !== today(c), goto: 'rope' }],
@@ -244,7 +244,7 @@ const primigenius = person({
   again: ['All out, are we? I’ll just have a feel of the wall, if it’s all the same to you. …No, that’s all right. That’s only a warm wall. That’s next door’s supper.', 'You go on talking, I’m listening, I’m only smelling. …Is that onions? That’s onions. That’s all right, then.', 'Mind the bucket, it’s just behind you. No, that’s the other bucket, that’s the sand. I do like to have a bit of sand with me.'],
   topics: [
     { ask: 'Any trouble tonight?', say: 'Nothing to worry about. There’s three or four with knives, in the burned shop off the Vicus Tuscus. We say it’s the cohort’s, because of the knives, and the cohort says it’s ours, because it’s burned.', once: true, effects: (c) => c.setFlag('hideout-known', true) },
-    { ask: 'The baker gives you a loaf.', say: 'Every morning, and it’s still hot! I’ve eleven bakers on my round, and the others hide the wood when they see me. So I look in on him twice now. I sit by the oven with him.', if: (c) => !!c.flag('baker-loaf'), once: true },
+    { ask: 'The baker gives you a loaf.', say: 'Every morning, and it’s still hot! I’ve six bakers on my round, and the others hide the wood when they see me. So I look in on him twice now. I sit by the oven with him.', if: (c) => !!c.flag('baker-loaf'), once: true },
     { ask: 'Is it a good job?', say: 'Six years with the bucket, and they make you a citizen, and I’ve done four. Now that baker, he can do it in three, just baking. And he’s in the warm. I do think about that, on a wet night.', once: true },
     { ask: 'Have you seen a bad one?', say: 'In the Subura, last August. You go up as far as you can stand it, and you shout, and you listen. We got nine down. …I do like a wet night, really.', once: true },
   ],

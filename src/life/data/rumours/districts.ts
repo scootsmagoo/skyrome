@@ -18,7 +18,7 @@ export default defineLife({
     { id: 'rum.districts.forum-bankers', kind: 'talk', districts: ['dist-forum-romanum'], text: 'It’s twelve in the hundred at the Basilica, whichever of them you go to. I tried five.', period: 'Interest rates under Trajan (12% usual) [A]' },
     { id: 'rum.districts.forum-speeches', kind: 'talk', districts: ['dist-forum-romanum'], text: 'There was a man up on the Rostra calling the aediles thieves. He went on for an hour, and he had quite a crowd, and then it rained.' },
     // ---- the Imperial Fora: marble, workmen and the column
-    { id: 'rum.districts.fora-marble', kind: 'talk', districts: ['dist-fora-imperialia'], text: 'My father carted stone for that forum. Eleven years. He can’t walk past without showing you which ones he brought, so it takes all morning.' },
+    { id: 'rum.districts.fora-marble', kind: 'talk', districts: ['dist-fora-imperialia'], text: 'My father carted stone for that forum. He can’t walk past without showing you which ones he brought, so it takes all morning.' },
     { id: 'rum.districts.fora-column', kind: 'talk', districts: ['dist-fora-imperialia'], text: 'I know one of the carvers. He did boats, mostly. He says there’s a very good one of his right near the top, and he’s been up on the library roof to try and see it.', period: 'Column of Trajan, a spiral frieze of the Dacian wars [A]' },
     { id: 'rum.districts.fora-scaffold', kind: 'talk', districts: ['dist-fora-imperialia'], text: 'I’d go round by the other side, if I were you. There was a mallet came down off the Basilica Ulpia the other day, and it only just missed a man.' },
     // ---- the Velia and the upper Sacra Via: money and sneering
@@ -26,7 +26,7 @@ export default defineLife({
     { id: 'rum.districts.velia-litters', kind: 'talk', districts: ['dist-velia'], text: 'It’s good money, carrying a litter up here, but they want you all the same height. My nephew was a finger short, and he put cork in his sandals, and he’d have got away with it if it hadn’t been wet.' },
     // ---- the amphitheatre valley: blood, lions and sleepless men
     { id: 'rum.districts.vallis-lions', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'They’ve got a lion under there that’s off its food. There’s a man goes down and sits with it. My sister does his washing.', period: 'Beast-hunts in the Colosseum; the cost of animals [P]' },
-    { id: 'rum.districts.vallis-sleep', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'You can hear them all snoring in the school at night, if the wind’s right. Forty of them. I don’t mind it, I find it’s company.' },
+    { id: 'rum.districts.vallis-sleep', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'You can hear them all snoring in the school at night, if the wind’s right. I don’t mind it, I find it’s company.' },
     { id: 'rum.districts.vallis-baths', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'The Titus baths don’t open till the eighth hour. There’s always some out there by the seventh, with their towels.' },
     // ---- the Circus: chariots, dogs and the factions
     { id: 'rum.districts.circus-factions', kind: 'talk', districts: ['dist-circus-maximus'], text: 'Are you Green or Blue? I’m only asking because if you’re Blue I wouldn’t go in there for your dinner.', period: 'Circus factions (factiones) [A]' },

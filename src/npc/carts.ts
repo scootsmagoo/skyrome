@@ -106,7 +106,7 @@ export class Cart {
         this.blocked += dt;
         if (!this.swore && this.blocked > 0.8 && this.drover) {
           this.swore = true;
-          h.bark(this.drover, this.host.rand() < 0.5 ? 'Out of the way! Wheels coming!' : 'Move, or the mule moves you!');
+          h.bark(this.drover, this.host.rand() < 0.5 ? 'Out of the way! Wheels coming!' : 'Mind out! He doesn’t stop! I’ve told him!');
         }
       } else {
         this.blocked = 0;

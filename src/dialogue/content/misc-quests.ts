@@ -196,7 +196,7 @@ const fabae = defineDialogue({
         { text: 'Speak up.', goto: 'rSpeakUp' },
       ],
     },
-    rHammer: { text: 'I knew you’d say that! Eleven years, and it’s the first thing you say! It was a good price, and I’ve got another hammer, and I’m going to bed!', end: true },
+    rHammer: { text: 'I knew you’d say that! All that time, and it’s the first thing you say! It was a good price, and I’ve got another hammer, and I’m going to bed!', end: true },
     rForgive: { text: 'What? …Who’s that? My father never forgave anybody. Who is that, stood there in the dark? No! Don’t tell me! I’m going in!', effects: (c) => c.setFlag('fabae-father', false), end: true },
     rSpeakUp: { text: 'I SAID I’VE SOLD THE HAMMER! …Oh, now I’ve woken the Syrians.', end: true },
     rNo: { text: 'He’d say that, too. He’d stand there and say “no”. Well, I’ve thrown them, and that’s that, and I’m going in.', end: true },

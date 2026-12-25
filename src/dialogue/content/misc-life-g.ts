@@ -156,7 +156,7 @@ const curator = defineDialogue({
       ],
     },
     cReal: { text: 'Ours say FRVMETVM. There’s an N left out. Two hundred thousand had gone out before anybody read one.', choices: [{ text: 'Who left it out?', goto: 'cWho' }, { text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
-    cWho: { text: 'My sister’s boy. He’d cut eleven that morning, and it was hot, and I’d told him to hurry! I had told him to hurry!', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
+    cWho: { text: 'My sister’s boy. He’d cut a whole tray that morning, and it was hot, and I’d told him to hurry! I had told him to hurry!', choices: [{ text: 'Tell the aediles that somebody is forging them.', goto: 'cWhy' }] },
     cWhy: { text: 'And they’ll say, how can you tell? And I’ll have to stand there and tell them!', next: 'cAsk' },
     cAsk: {
       text: 'There’s a man in the Subura with a mould who can spell. I want it. I’ll give you twenty denarii, and you needn’t say what it’s for.',
@@ -183,7 +183,7 @@ const curator = defineDialogue({
     cGive: { text: 'Well, theirs will be false. Here’s your twenty.', end: true },
     // FVR on every token.
     cFur: {
-      text: 'I’ve had eleven of them on this table this morning, and they all say thief.',
+      text: 'I’ve had a whole row of them on this table since it opened, and they all say thief.',
       choices: [
         { text: 'I wrote it in his mould.', goto: 'cFur2' },
         { text: 'Then you can tell people what’s wrong with them.', goto: 'cFur2' },
@@ -289,7 +289,7 @@ const lucrio = defineDialogue({
         { text: 'I’m done.', if: (c) => !c.memory._win, end: true },
       ],
     },
-    lStakeWin: { text: 'I haven’t got any money. I’ve got eleven tokens. All right, all right. They’re under the pigs in my yard, up with the lead-workers. Don’t drop them. They’re only clay.', end: true },
+    lStakeWin: { text: 'I haven’t got any money. I’ve got seventeen tokens. All right, all right. They’re under the pigs in my yard, up with the lead-workers. Don’t drop them. They’re only clay.', end: true },
     lRefuse: { text: 'What token? I make pipes. Who’s been saying there’s something wrong with it?', end: true },
     lFollow: { text: 'Sit there, then. I don’t care. I’m only going home.', end: true },
     lAsleep: { speaker: 'narrator', text: 'He is asleep on his back, with one hand on the heap.', end: true },
@@ -412,7 +412,7 @@ const clerk = defineDialogue({
       ],
     },
     mWhat: {
-      text: 'I check the measures. I come round the corner, and somebody shouts “Naevius!”, and every loaf in the street is suddenly the right size. Eleven years! I’ve never caught one.',
+      text: 'I check the measures. I come round the corner, and somebody shouts “Naevius!”, and every loaf in the street is suddenly the right size. I’ve never caught one! I’ve been doing this since Nerva!',
       choices: [
         { text: 'And they don’t know me.', goto: 'mAlbum' },
         { text: 'Maybe they’re honest.', goto: 'mHonest', once: true },

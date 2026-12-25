@@ -247,7 +247,7 @@ export default defineQuest({
       next: 'gemellus',
     },
     gemellus: {
-      journal: 'It was Gemellus, in his brother’s old cloak. He copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus, and there is a back room to the shop.',
+      journal: 'It was Gemellus, in his brother’s old cloak. He copies books for Tryphon, by the statue of Vortumnus at the Forum end of the Vicus Tuscus, and there is a back room to the shop.',
       objectives: [{ id: 'key', text: 'Find Gemellus in Tryphon’s bookshop on the Vicus Tuscus', short: 'Find Gemellus in Tryphon’s bookshop', target: { kind: 'npc', id: 'npc-gemellus' } }],
       onEnter: (q) => {
         clearClues();

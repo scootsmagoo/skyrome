@@ -332,7 +332,7 @@ function sendHome(q: QuestContext) {
     // As the crowd's torches are lit (NpcManager.giveProp): what the player follows is the light.
     n.light ??= g.lights?.request({ position: n.position, intensity: 9, distance: 10, flicker: true, night: true }) ?? null;
   }
-  const mutter = ['Eleven up. Eleven. Twelve, if he pays.', 'Nobody. Good. There’s never anybody.', 'Has anybody been asking for me? No? Good.', '', ''];
+  const mutter = ['Seventeen. Seventeen. Eighteen, if he pays.', 'Nobody. Good. There’s never anybody.', 'Has anybody been asking for me? No? Good.', '', ''];
   tail = new Tail(g, {
     npcId: LUCRIO,
     speed: 1.7,
@@ -702,7 +702,7 @@ export default defineQuest({
       end: 'complete',
     },
     'done-rufus': {
-      journal: 'I told the curator that I had written it, and backwards. He was very nice about it. He let the baker go and gave me ten denarii, and asked me not to help him again.',
+      journal: 'I told the curator that I had written it, and backwards. He put his head on the table for a bit. He let the baker go and gave me ten denarii, and asked me not to help him again.',
       onEnter: (q) => {
         tidy(q);
         unstage(q.game, RUFUS);
@@ -793,7 +793,7 @@ export default defineQuest({
       q.setFlag('tess-lucrio-dead', true);
       if (q.stage !== 'lucrio' && !going(q)) return;
       stopRunning();
-      q.notify('In his purse: eleven tokens on a string, and a key with a lead tag that says “under the pigs”.');
+      q.notify('In his purse: seventeen tokens on a string, and a key with a lead tag that says “under the pigs”.');
       q.setStage('yard');
     },
     'save:loaded': (q) => {

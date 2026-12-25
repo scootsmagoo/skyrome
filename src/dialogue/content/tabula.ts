@@ -108,7 +108,7 @@ const capitoNight = defineDialogue({
       choices: [{ text: 'What did he say?', goto: 'nNote3' }],
     },
     nNote3: { speaker: FUSCUS, text: 'About time, he said! About time!', choices: [{ text: 'I need some lamps. Ones you can spare.', goto: 'nSpare' }] },
-    nSpare: { speaker: FUSCUS, text: 'Lamps! By the kiln! There’s forty there I’m not happy with! What for?', choices: [{ text: 'The stairs.', goto: 'nStairs' }, { text: 'There’s a man coming to kill me.', goto: 'nKill' }] },
+    nSpare: { speaker: FUSCUS, text: 'Lamps! By the kiln! There’s a whole shelf there I’m not happy with! What for?', choices: [{ text: 'The stairs.', goto: 'nStairs' }, { text: 'There’s a man coming to kill me.', goto: 'nKill' }] },
     nStairs: { speaker: FUSCUS, text: 'Stairs! Good! Nobody ever lights those stairs! Take six! In the middle, where he’ll see them! In the middle!', next: 'nLamps' },
     nKill: { speaker: FUSCUS, text: 'What, here? Over my shop?', choices: [{ text: 'Up the stairs, when the lights are out.', goto: 'nKill2' }] },
     nKill2: { speaker: FUSCUS, text: 'There’s no light on those stairs! He’ll break his neck! Six! Take six!', next: 'nLamps' },
@@ -442,7 +442,7 @@ const hub = (): DialogueChoice[] => [
   { text: 'You’ve got him here. Ask him.', if: (c) => c.flag('bitus-fate') === 'spared' && notAsked('bitus')(c), effects: asking('bitus'), goto: 'bitusCell' },
   { text: 'Did you know there’d be men waiting for Festus?', if: (c) => notAsked('knew')(c) && !c.flag('mq01-reported'), effects: asking('knew'), goto: 'tKnew' },
   // (Verecundus' clue, if you reported it to him.)
-  { text: 'You had Festus’ body before the watch had sent to tell you.', if: (c) => notAsked('knew')(c) && !!c.flag('mq01-reported'), effects: asking('knew'), goto: 'tKnew' },
+  { text: 'You had Festus’s body before the watch had sent to tell you.', if: (c) => notAsked('knew')(c) && !!c.flag('mq01-reported'), effects: asking('knew'), goto: 'tKnew' },
   { text: 'What do you want me for?', goto: 'offer' },
 ];
 

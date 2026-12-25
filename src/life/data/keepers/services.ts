@@ -127,7 +127,7 @@ export default defineLife({
         greet: 'Name? …It doesn’t matter, I put them all down. You go in, you say good morning, and you come out. Don’t wait for him to say it back. He’s asleep.',
         again: ['Were you in before? You can’t come round twice. There’s one who does it with a different hat.', 'He’s still asleep. He’s sitting up, though. They’ve put a cushion behind him.'],
         topics: [
-          { ask: 'He’s asleep?', say: 'He gets up for it, and he gets dressed for it, and then he sits down. My mistress says it’s the sitting down that does it. Forty people have wished him good morning today, and he’s missed all of them.', once: true },
+          { ask: 'He’s asleep?', say: 'He gets up for it, and he gets dressed for it, and then he sits down. My mistress says it’s the sitting down that does it. Ninety people have wished him good morning today, and he’s missed all of them.', once: true },
           { ask: 'What do they get?', say: 'Twenty-five asses, in a hundred little coins. They used to get a dinner. They’ve asked could they have the money and not see him, but he says he’d miss the company.', once: true },
           { ask: 'Do I need a toga?', say: 'You do, for the door. If it’s only the front half that’s clean, go in forwards and come out backwards. Most of them do. It looks like respect.', once: true },
         ],

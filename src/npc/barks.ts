@@ -82,7 +82,7 @@ const AMBIENT: Table = {
   vinarius: ['That jar’s off. Smell that.', 'He said Falernian. He didn’t say how much of it.'],
   ostiarius: ['No, he’s not in. That’s what I’ve been told to say.', 'You were here yesterday. …And yesterday I said tomorrow.'],
   factio: ['He had him on the turn. He had him!', 'What’ve they done to that grey?', 'I can’t watch it. Tell me when it’s over.'],
-  libelli: ['There’s two Celers on here. Which Celer is it?', 'I’ve got eleven left.'],
+  libelli: ['There’s two Celers on here. Which Celer is it?', 'I’ve got sixty left.'],
   nauta: ['Pull. …Pull. …All right, who’s not pulling?', 'It’ll blow, this afternoon.'],
   balneator: ['Whose towel’s this?', 'There’s somebody asleep in the hot one.', 'No running! No running on the wet!'],
   frumentum: ['No, it’s in alphabetical order. No. You’re an F.', 'It’s one sack each. That’s your cousin, is it?'],
@@ -187,7 +187,7 @@ const CLASS: Table = {
 
 /** Lines tied to a phase of the day. */
 const PHASE: Partial<Record<DayPhase, readonly string[]>> = {
-  salutatio: ['There’s forty of them outside his door already.', 'Is my toga straight at the back?'],
+  salutatio: ['There’s sixty of them outside his door already.', 'Is my toga straight at the back?'],
   midday: ['It’s too hot. Come and sit in here.', 'Have you eaten?'],
   evening: ['Are you going to the baths? Wait for me.', 'I’ve got lentils on.'],
   night: ['Listen. Is that a cart?'],

@@ -44,9 +44,9 @@ export const AMMO: ItemDef[] = [
 
 /** §8.1 quality tiers, generated for blades and spear heads. */
 const QUALITY = {
-  noric: { suffix: 'noric', name: 'Noric-steel', latin: 'Noricus', dmg: 1.15, value: 2.5, desc: 'Forged from the hard steel of Noricum.' },
-  bilbilis: { suffix: 'bilbilis', name: 'Bilbilis-steel', latin: 'Bilbilitanus', dmg: 1.3, value: 6, desc: 'Quenched in the icy Salo at Bilbilis, Martial’s home town: the best steel in the empire.' },
-  silvered: { suffix: 'silvered', name: 'Officer’s Silvered', latin: 'argentatus', dmg: 1, value: 4, desc: 'Silver-mounted for an officer; soldiers listen to its owner (+5 persuasion with soldiers).' },
+  noric: { suffix: 'noric', name: 'Noric-steel', latin: 'Noricus', dmg: 1.15, value: 2.5, desc: 'Steel from Noricum, up in the Alps. It’s harder than most.' },
+  bilbilis: { suffix: 'bilbilis', name: 'Bilbilis-steel', latin: 'Bilbilitanus', dmg: 1.3, value: 6, desc: 'From Bilbilis, in Spain. They cool it in the river there. It’s the best there is, and it’s what Martial went home to.' },
+  silvered: { suffix: 'silvered', name: 'Officer’s Silvered', latin: 'argentatus', dmg: 1, value: 4, desc: 'An officer’s, with silver on it. Soldiers listen to you (+5 persuasion with soldiers).' },
 } as const;
 
 function variant(base: ItemDef, q: keyof typeof QUALITY): ItemDef {
@@ -74,9 +74,9 @@ export const VARIANTS: ItemDef[] = [
 
 /** §8.1 uniques (v1.0). */
 export const UNIQUES: ItemDef[] = [
-  { ...variant(byId('gladius'), 'bilbilis'), id: 'gladius-primi-pali', name: 'Gladius of the Primus Palus', latin: 'gladius primi pali', value: 600, weapon: { ...byId('gladius').weapon!, damage: 13 * 1.4, alt: { damageType: 'cut', damage: 11 * 1.4 } }, description: 'The champion of the Ludus Magnus fought a hundred bouts with this Bilbilis blade. The grip is worn to the shape of one hand.', tags: ['unique', 'bilbilis'] },
-  { ...byId('falx'), id: 'falx-mucaporis', name: 'Falx of Mucapor', latin: 'falx Mucaporis', value: 400, weapon: { ...byId('falx').weapon!, damage: 24 * 1.15 }, description: 'The Dacian champion’s falx, black with age, its inner edge honed like a razor.', tags: ['unique', 'falx', 'dacian', 'hook'] },
-  { ...byId('vitis'), id: 'vitis-vituli', name: 'Vitis of “Vitulus”', latin: 'vitis Vituli', value: 0, weapon: { ...byId('vitis').weapon!, damage: 11, stagger: 24 }, description: 'The rogue centurion’s vine staff. Soldiers flinch at it by habit.', tags: ['unique', 'knockout-miles', 'vitis'] },
+  { ...variant(byId('gladius'), 'bilbilis'), id: 'gladius-primi-pali', name: 'Gladius of the Primus Palus', latin: 'gladius primi pali', value: 600, weapon: { ...byId('gladius').weapon!, damage: 13 * 1.4, alt: { damageType: 'cut', damage: 11 * 1.4 } }, description: 'It belonged to the champion of the Ludus Magnus. It’s Bilbilis steel. He had small hands.', tags: ['unique', 'bilbilis'] },
+  { ...byId('falx'), id: 'falx-mucaporis', name: 'Falx of Mucapor', latin: 'falx Mucaporis', value: 400, weapon: { ...byId('falx').weapon!, damage: 24 * 1.15 }, description: 'Mucapor’s falx. It’s sharp on the inside, so mind how you carry it.', tags: ['unique', 'falx', 'dacian', 'hook'] },
+  { ...byId('vitis'), id: 'vitis-vituli', name: 'Vitis of “Vitulus”', latin: 'vitis Vituli', value: 0, weapon: { ...byId('vitis').weapon!, damage: 11, stagger: 24 }, description: 'The vine staff of a centurion who hit people with it. Soldiers see it and step back.', tags: ['unique', 'knockout-miles', 'vitis'] },
   { ...byId('rete'), id: 'rete-nerei', name: 'Net of Nereus', latin: 'rete Nerei', value: 120, description: 'The champion retiarius’s net, weighted with lead: it entangles 1 s longer.', tags: ['unique', 'net', 'retiarius', 'entangle+1'] },
-  { ...byId('pugio'), id: 'pugio-bruti', name: 'The “Dagger of Brutus”', latin: 'pugio Bruti', value: 3, description: 'Sold as the very blade of the Ides of March. The hilt is new and the blade is Gallic; a smith (Smithing 40) would laugh.', tags: ['unique', 'dagger', 'fake'] },
+  { ...byId('pugio'), id: 'pugio-bruti', name: 'The “Dagger of Brutus”', latin: 'pugio Bruti', value: 3, description: 'They told you it’s the one that killed Caesar. The hilt’s new, and the blade’s from Gaul. A smith would laugh (Smithing 40).', tags: ['unique', 'dagger', 'fake'] },
 ];

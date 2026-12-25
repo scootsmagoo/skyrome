@@ -11,12 +11,12 @@ function q(id: string, name: string, latin: string, description: string, extra: 
 }
 
 export const QUEST_ITEMS: ItemDef[] = [
-  q('quest-tabella-signata', 'The Courier’s Sealed Tablet', 'tabella signata', 'Two hinged wax tablets bound with linen thread, sealed with a horseman intaglio: Festus’ ring. The seal is unbroken. C. Marius Festus died for it.', { icon: '▭', text: T1_TABELLA, tags: ['tablet', 'sealed'] }),
+  q('quest-tabella-signata', 'The Courier’s Sealed Tablet', 'tabella signata', 'Two hinged wax tablets bound with linen thread, sealed with a horseman: Festus’ ring. Nobody’s opened it. It’s what they were looking for.', { icon: '▭', text: T1_TABELLA, tags: ['tablet', 'sealed'] }),
   q('quest-epistula-festi', 'Festus’ Letter Home', 'epistula', 'A letter to his mother, never sent. It was in his bag, which he had given you instead of your own.', { icon: '✉', text: T2_EPISTULA, tags: ['letter'] }),
   q('quest-lagoena-falerni', 'Small Jar of Falernian', 'lagoena Falerni', 'A small wine jar, stopped with pitch and rolled up in a spare tunic. It was in Festus’ bag. It’s for his mother.', { icon: '◫' }),
   q('quest-sacculum-festi', 'Your Bag', 'sacculus', 'Your own bag, with the strap cut. The shopping list is gone. So are the nine denarii. There is one sock.', { icon: '◫' }),
   q('quest-chirographum-gratti', 'Receipt for a Bag', 'chirographum', 'What you have instead of your bag.', { icon: '✉', tags: ['note'], text: '“Received from the bearer on the fifth day before the Ides of May: one bag, leather, wet. In it, one sock. Held as evidence. To be given back to the owner on proof that it is theirs.”\n\n*A. Vettulenus Gratus, centurion.*' }),
-  q('quest-tabula-rasa', 'Scraped Wax Tablet', 'tabula rasa', 'A tablet scraped in haste. Under the lamp, three names still show in the grooves of the wax: “…NARIVS AVIT…”, “…VHOD…”, “HERMOG…”.', { icon: '▭', tags: ['tablet', 'clue'] }),
+  q('quest-tabula-rasa', 'Scraped Wax Tablet', 'tabula rasa', 'Somebody’s scraped this, and not very well. If you hold it under a lamp you can still see three names: “…NARIVS AVIT…”, “…VHOD…”, “HERMOG…”.', { icon: '▭', tags: ['tablet', 'clue'] }),
   q('quest-drachma-parthica', 'Parthian Drachm', 'drachma Parthica', 'A silver coin, with a king on it, in a tall hat. It’s Parthian. You can’t spend it here.', { icon: '◉', tags: ['coin-foreign', 'clue'] }),
   q('quest-tessera-peregrina', 'Gratus’ Token', 'tessera', 'A piece of bone, with a spear on it, and PEREG. It gets you into the Castra Peregrina, and it helps with soldiers (+10).', { icon: '◆', tags: ['token'] }),
   // The twins' game: the 21-letter alphabet shifted four along (X wraps to D), CONTENT.md T1.

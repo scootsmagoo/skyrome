@@ -897,7 +897,7 @@ const verecundus = defineDialogue({
   start: () => 'idle',
   nodes: {
     idle: {
-      text: (c) => rotate(c, 'verecundusIdle', ['Nineteen purses since breakfast! It’s down on yesterday, I know, but yesterday was market day, and you have to take off a third for market day.', 'You can’t sit there! That’s eleven people I’ve had off those steps since it got light!', 'Have you lost something, or are you about to? If you’re about to, it’ll be over there, by the money-changers. I’ve had four there this morning, one after the other!', 'No wheels till sunset! Not you, him with the barrow! That’s six barrows!']),
+      text: (c) => rotate(c, 'verecundusIdle', ['Nineteen purses since breakfast! It’s down on yesterday, I know, but yesterday was market day, and you have to take off a third for market day.', 'You can’t sit there! That’s fourteen people I’ve had off those steps since it got light!', 'Have you lost something, or are you about to? If you’re about to, it’ll be over there, by the money-changers. I’ve had four there this morning, one after the other!', 'No wheels till sunset! Not you, him with the barrow! That’s six barrows!']),
       choices: [
         { text: 'I want to report a murder. At the Capena Gate.', if: (c) => completed(c, MQ1) && !c.flag('mq01-reported'), goto: 'report' },
         { text: 'My bag’s been stolen.', if: (c) => completed(c, MQ1) && asked('bag')(c), effects: ask('bag'), goto: 'bag1' },

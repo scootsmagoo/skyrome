@@ -80,7 +80,7 @@ const urbaniciani = defineDialogue({
     report: {
       text: (c) =>
         isValens(c)
-          ? '“Courier, tall.” That’s as far as I got. His own officers had him away before the second hour, and they had the page off me too. If you know anything about it, go home, and stop knowing it.'
+          ? '“Courier, tall.” That’s as far as I got. His own officers had him away before the second hour, and they had the page off me too. If you know anything about it, don’t tell me. I’ve got two days’ leave coming.'
           : 'A courier? Oh, no. I’m so sorry. Nobody’s told me anything about that. I could ask, only the last time I asked the centurion something he asked me why I wanted to know. I’d leave it, if I were you.',
       effects: (c) => c.setFlag('mq01-reported', true),
       end: true,

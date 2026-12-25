@@ -76,7 +76,7 @@ const hilaraReturn = defineDialogue({
   },
   nodes: {
     returned: {
-      text: 'I was just telling him about the dog, hold still, sir, twelve days she’s been gone, and I said she’ll walk in here one morning as if nothing, and, oh, that’s your ear, sir, I’m so sorry, but look who it is!',
+      text: 'I was just telling him about the dog, hold still, sir, all this time she’s been gone, and I said she’ll walk in here one morning as if nothing, and, oh, that’s your ear, sir, I’m so sorry, but look who it is!',
       choices: [{ text: 'She was at the starting gates. She likes sausage.', goto: 'hilaraReturned' }],
     },
     hilaraReturned: {
@@ -251,7 +251,7 @@ const sabinus = person({
     { ask: 'How does it work?', say: 'You give me the cloak, I give you the number of the peg. You come out, you give me the number, I give you the cloak. Before me they just pointed.' },
     { ask: 'And if the cloak has gone?', if: (c) => !c.flag('bath-ending'), say: 'Then you’ve still got the ticket.' },
     { ask: 'Lost any cloaks lately?', if: (c) => c.flag('bath-ending') === 'confront', say: 'Not one. I’ve had to put up more pegs. I don’t know where they all go home to.' },
-    { ask: 'What did you do?', if: (c) => !!c.flag('bath-curse-ending'), say: 'I hang things up! That’s all I do! I’ve hung up two hundred cloaks a day for nine years.' },
+    { ask: 'What did you do?', if: (c) => !!c.flag('bath-curse-ending'), say: 'I hang things up! That’s all I do! I’ve hung up two hundred cloaks a day, and then I’ve taken them down!' },
   ],
   bye: 'Never mind.',
 });
@@ -542,7 +542,7 @@ const doorway = defineDialogue({
         { text: '(Look at the row of cloaks behind her.)', goto: 'bRow' },
       ],
     },
-    bRow: { speaker: 'narrator', text: 'Eleven cloaks. Each has a ticket of the Baths of Titus on it. She moves along the doorway until she is in front of them.', next: 'bundleTold' },
+    bRow: { speaker: 'narrator', text: 'A dozen cloaks, or more. Each has a ticket of the Baths of Titus on it. She moves along the doorway until she is in front of them.', next: 'bundleTold' },
     bundleTold: { text: 'Nicanor’s boy, then. If you knew, why did you ask? It’s one a day and he’s never once been early.', next: 'bWho' },
     // Nicanor's own cloak.
     bOwn: {

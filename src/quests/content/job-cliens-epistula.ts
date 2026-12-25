@@ -95,6 +95,6 @@ export default defineJob(
       steps: Object.fromEntries(ROUTES.map((r) => [r.id, { hail: r.hail, thanks: r.thanks }])),
     },
     done: 'The letter’s delivered, and to the person on the front of it.',
-    failed: 'It got dark and I still had the letter. Somebody came from the house and asked for it back. He was very nice about it.',
+    failed: 'It got dark and I still had the letter. Somebody came from the house and asked for it back. I had sat on it.',
   },
 );

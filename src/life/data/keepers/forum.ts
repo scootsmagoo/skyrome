@@ -83,7 +83,7 @@ export default defineLife({
         again: ['Nothing yet. Her maid has been reading to her.', 'She’s asking whether she may go home. I said, madam, by all means, and I shall come with you.'],
         topics: [
           { ask: 'Why did she swallow it?', say: 'She wished to see if it was real. One rubs it on the teeth. One shouldn’t, at the same moment, be told a joke.', once: true },
-          { ask: 'What’s it worth?', say: 'Eleven hundred denarii. We’ve given her figs.', once: true },
+          { ask: 'What’s it worth?', say: 'Two thousand denarii. We’ve given her figs.', once: true },
           { ask: 'Why do pearls cost so much?', say: 'A man goes down for each of them, in the Persian Gulf, with a stone tied to his foot. Most days what he comes up with is an oyster.', once: true },
         ],
         news: 'Any news?',

@@ -204,7 +204,7 @@ export const GEMELLUS_AURUM: Record<string, DialogueNode> = {
   xl1b: { text: 'Yes. The copyist is, that’s me.', effects: (c) => c.setFlag('mq07-forty', true), choices: [{ text: 'You said it had the wrong name in it.', goto: 'xl2' }] },
   xl2: { text: 'It had. I told the man who’d brought it, and he said, copy it as it is, so I copied it exactly as it was.', next: 'xl2_2' },
     xl2_2: { text: 'He’d brought me an old letter of Caesar’s, so that I could get the hand from it. It took me two evenings. It was the best, I got it very nearly right.', choices: [{ text: 'Did you know what it was for?', goto: 'xl3' }] },
-  xl3: { text: 'It’s two as for a page. He gave me forty denarii for one page. So I didn’t know what it was for, but I knew that there was something for me not to know.', choices: [{ text: 'It went on the rent.', goto: 'xl4' }] },
+  xl3: { text: 'I told you that he paid me double. It’s two as for a page, and he gave me forty denarii. So I didn’t know what it was for, but I knew that there was something for me not to know.', choices: [{ text: 'It went on the rent.', goto: 'xl4' }] },
   xl4: { text: 'I told her that I’d had a good week. I believe that she has told everybody in the street.', choices: [
     { text: 'Why didn’t you say, when Festus wrote to you?', goto: 'xl5' },
   ] },
@@ -375,8 +375,8 @@ export const MARDONIUS_AURUM: Record<string, DialogueNode> = {
   mdHub: { text: 'Go on, then.', choices: proofs() },
   mdThree: { text: 'Did I say that? …Dromo said nine. I ought to have said nine. It was such a good place for it.', choices: proofs() },
   mdLamp: { text: 'I only took it to see the step by. I’d come to see if it was… It ruined two letters. How does she live with them?', choices: proofs() },
-  mdBag: { text: 'I thought it was orders. Nails, forty! I thought, somebody’s being told something, and it isn’t me. So I copied it out for the chief, to see if he knew.', next: 'mdBag_2' },
-    mdBag_2: { text: 'He shut his door for a whole day over it. I’ve wanted to ask you since the funeral. …What is the pig?', choices: [
+  mdBag: { text: 'They showed me the list, that night, to see if I could read it. Nails, forty! I thought it was orders. I thought, somebody’s being told something, and it isn’t me. So I copied it out for the chief.', next: 'mdBag_2' },
+    mdBag_2: { text: 'He shut his door for a whole day over it. And I kept going back to your bag for the rest of it, and there’s one sock. I’ve had it inside out. …What is the pig?', choices: [
     { text: 'It’s a pig. It got out, and they ate it.', goto: 'mdPig' },
     { text: 'I’m not telling you.', goto: 'mdPigNo' },
   ] },

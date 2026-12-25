@@ -106,7 +106,7 @@ const WHO: Topic = {
         ]);
       case 'freed':
         return vary(p, 'who', [
-          `${p.name}. All of it, if you don’t mind. I’m ${p.tradeLabel}, and I’m my own master, and I’ve been that eleven years next month.`,
+          `${p.name}. All of it, if you don’t mind. I’m ${p.tradeLabel}, and I’m my own master, and I’ve been that since the week before Saturnalia.`,
           `They call me ${p.short}, but it’s ${p.name} if you’re writing it down. ${cap(p.tradeLabel)}.`,
           `${p.name}, ${p.tradeLabel}. I was with ${p.master} for twenty years, and we still send each other something at the Saturnalia.`,
         ]);
@@ -183,8 +183,8 @@ const HOME: Topic = {
           p,
           'home',
           /floor|flights/.test(p.home)
-            ? ['It’s a lot of stairs, with the water.', 'It’s noisy, but they’re nice people.', 'There’s a crack in the wall you can get your hand in. I’ve shown the landlord’s man, and he put his hand in it too.', 'We’ve been there nine years.']
-            : ['It’s small, but it’s warm.', 'We’ve been there nine years.', 'The rent went up again in January.'],
+            ? ['It’s a lot of stairs, with the water.', 'It’s noisy, but they’re nice people.', 'There’s a crack in the wall you can get your hand in. I’ve shown the landlord’s man, and he put his hand in it too.', 'We’ve been there since before the baby.']
+            : ['It’s small, but it’s warm.', 'It’s all right. You can hear next door eating.', 'The rent went up again in January.'],
         )}`;
       case 'elite':
         return `${h} ${vary(p, 'home', ['You must come and see the fish ponds, when they’ve found out what is wrong with the fish.', 'We’ve had the builders in since last spring, and I have dined in four different rooms.'])}`;
@@ -263,9 +263,9 @@ const WORK_LINES: Record<string, readonly string[]> = {
   carter: ['I drive a cart. It’s all night work, they don’t have us in by day. It’s stone, mostly.'],
   farmer: ['I grow vegetables. I load up at midnight, and I’m here by light, and I’m sold out by the fourth hour if it’s a good day.'],
   tutor: ['I teach Greek, to the two sons of a senator. The elder one is very willing. The younger one is under the table.'],
-  doctor: ['I am a doctor. I trained in the Greek manner, for nine years. Do you have a pain? Please show me where it is.'],
+  doctor: ['I am a doctor. I trained in the Greek manner, for six years. Do you have a pain? Please show me where it is.'],
   astrologer: ['I read the stars. I must have the day of your birth, and the hour, and it is better if it is not a guess.'],
-  trader: ['I buy and I sell. At present I am waiting for forty bales, which I am told will arrive tomorrow. I was told this also yesterday.'],
+  trader: ['I buy and I sell. At present I am waiting for some bales, which I am told will arrive tomorrow. I was told this also yesterday.'],
   pilgrim: ['We’ve come up to see it all. We did the Capitol this morning, and my wife wants to do the big temples before her feet go.'],
   courier: ['I carry letters, for a merchant’s house. I’ve got one here for the Vicus Longus. It is this way, is it?'],
   senator: ['I sit in the Senate, for my sins, and this morning it was grain, and I understand that tomorrow it is to be grain again, unless old Priscus gets up, in which case it will be Germany.'],
@@ -352,7 +352,7 @@ const LIFE: Topic[] = [
     who: (p) => groupOf(p) === 'plebs' && (p.trade === 'client' || p.trade === 'dole' || p.trade === 'clerk'),
     answer: (p) =>
       vary(p, 'patron', [
-        'I do, on the Esquiline. There’s forty of us, and we’re there before it’s light, and it’s a long time to stand if it’s raining.',
+        'I do, on the Esquiline. There’s sixty of us, and we’re there before it’s light, and it’s a long time to stand if it’s raining.',
         'Yes, and a good one. He got my brother off, when there was that business about the wall.',
         'I had one, but he died, and the son cut the list down. I’m asking about.',
       ]),
@@ -366,7 +366,7 @@ const LIFE: Topic[] = [
     answer: (p) =>
       vary(p, 'fall', [
         'There was a fire. We got out. My tools didn’t.',
-        'I borrowed forty, and then I borrowed sixty to pay back the forty. It went on like that for a few years.',
+        'I borrowed fifty, and then I borrowed seventy to pay back the fifty. It went on like that for a few years.',
         'I came off a scaffold, up at the baths. It’s the leg. I can’t kneel, and it’s all kneeling, my trade.',
         'My wife died, and I stopped going in to work. I don’t know. I’d meant to go back.',
       ]),
@@ -501,7 +501,7 @@ const LIFE: Topic[] = [
     who: isG('child'),
     answer: (p) =>
       vary(p, 'play', [
-        'Nuts! You put three like that and one on top and you’ve got to knock it down from here, and I’ve got forty, and he’s only got six!',
+        'Nuts! You put three like that and one on top and you’ve got to knock it down from here, and I’ve got thirty, and he’s only got six!',
         'Knucklebones. Do you want a go? You throw them up and you’ve got to catch them on the back, like that. No, like that!',
         'Gladiators! I’m the one with the net and he’s dead but he keeps talking!',
         'We’re following that lady, and we’ve been following her since the fountain, and she doesn’t know!',
@@ -527,7 +527,7 @@ const LIFE: Topic[] = [
     who: (p) => p.status === 'elder',
     answer: (p) =>
       vary(p, 'oldDays', [
-        'I was small when we had the great fire. My mother put me up on a cart with the chickens, and we went out along the Appian Way, and we slept in a tomb, all of us, eleven days.',
+        'I was small when we had the great fire. My mother put me up on a cart with the chickens, and we went out along the Appian Way, and we slept in a tomb, all of us, until it stopped.',
         'There were four emperors in the one year, when I was a lad. We kept the shutters up and my father went out for bread at night. You didn’t ask who was who.',
         'I went when they opened the amphitheatre. I was with my wife, before she was my wife. There was a hundred days of it, and we went to nine.',
         'That was all a lake, where the amphitheatre is. Nero’s lake. We used to climb over the wall, my brother and me, and try to hit the swans.',
@@ -742,7 +742,7 @@ const CITY: Topic[] = [
     who: notG('child', 'religious', 'elite'),
     answer: (p) =>
       by(p, 'sleep', {
-        plebs: ['Not on our street. It’s carts till it gets light, and then it’s the school.', 'You get used to it. I put wool in my ears.', 'I do, but I’m on the inside, over the yard. It’s eleven sesterces more.'],
+        plebs: ['Not on our street. It’s carts till it gets light, and then it’s the school.', 'You get used to it. I put wool in my ears.', 'I do, but I’m on the inside, over the yard. It’s six sesterces more.'],
         slave: ['I sleep across his door. If he turns over, I’m up.'],
         poor: ['I sleep in the daytime, more. It’s safer.'],
         foreign: ['For the first month I did not. Now, when I visit my mother, it is too quiet, and I walk about, and I wake everybody up.'],
@@ -798,7 +798,7 @@ const CITY: Topic[] = [
     answer: (p) =>
       by(p, 'water', {
         plebs: ['It’s lovely. That one’s the Marcia, that’s the coldest. Hold your cup right up to the spout.', 'It is at the fountain. We’re on the fourth floor, so I couldn’t tell you what it’s like by the time it’s been stood there two days.', 'Yes, that one’s fine. I wouldn’t use the one by the stables.'],
-        slave: ['It’s good. I do eleven trips before breakfast.'],
+        slave: ['It’s good. I do six trips before breakfast.'],
         poor: ['It’s good, and nobody can move you on for having a drink.'],
         foreign: ['It is excellent. It comes forty miles, on arches. I wrote this to my father, and I do not think he believed me.'],
         rural: ['It’s cold, I’ll give it that. It doesn’t taste of anything. Ours tastes of iron.'],

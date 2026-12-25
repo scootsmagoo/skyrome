@@ -69,7 +69,7 @@ export default defineLife({
       kind: 'talk',
       hook: 'misc-fur-balnearius',
       gate: { questDone: 'mq-02-tabella' },
-      text: 'My brother-in-law went to the Titus in a cloak and came home in a towel. They told him he’d never had a cloak. He’d had it nine years.',
+      text: 'My brother-in-law went to the Titus in a cloak and came home in a towel. They told him he’d never had a cloak. He’d been married in it.',
       period: 'Theft of clothes at the baths (Digest 1.15.3.5, 47.17); curse tablets against bath thieves, Bath in Britain [A]',
     },
     {

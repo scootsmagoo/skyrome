@@ -102,7 +102,7 @@ export function rumors(c: DialogueContext): string[] {
   if (notStarted(c, 'misc-venus-cloacina')) out.push('Ianuarius, who sees to the drains, says somebody’s been lifting the grate at the little shrine of Venus Cloacina, in the Forum. He’s told everybody. He told my wife, and she was only buying string.');
   if (notStarted(c, 'misc-meta-sudans-rixa') && completed(c, 'lud-01-sacramentum')) out.push('Bassulus the butcher and Anicetus the tanner are at it again by the Meta Sudans, over whether you want a big shield or a small one. They’ve each brought one now.');
   if (stage(c, 'mq-02-tabella') === 'start' || completed(c, 'mq-01-madida-capena')) out.push('There was a courier killed at the Capena Gate, before it was light. A soldier’s courier. The man next door went to look, and he says he wishes he hadn’t.');
-  if (completed(c, 'lud-01-sacramentum')) out.push('They had a guest at the school who put Nereus on his knees! With the wooden swords, but still, Nereus! He was very nice about it, apparently.');
+  if (completed(c, 'lud-01-sacramentum')) out.push('They had a guest at the school who put Nereus on his knees! With the wooden swords, but still, Nereus! He’s asked who taught them that.');
   // Phase 2's rumour pool (src/life): one of today's talk rumours for the district you stand in.
   const life = c.game.life;
   const pooled = life?.rumours({ district: life.districtHere() ?? undefined, kind: 'talk' }, 1)[0];
