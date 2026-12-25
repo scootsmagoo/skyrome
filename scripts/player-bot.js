@@ -147,6 +147,8 @@
     } else up('look');
     return Math.abs(wrap(yaw - p.yaw));
   };
+  /** "You have died. Load your latest save?" */
+  const loadButton = () => [...document.querySelectorAll('button')].find((b) => /Load$/.test(b.textContent.trim()) && b.getClientRects().length);
   /** Click or tap an element where it is on the screen. */
   const press = (el, what) => {
     el.scrollIntoView?.({ block: 'nearest' });
@@ -660,7 +662,7 @@
           L.shots.push('death');
           fight = null;
         }
-        const load = [...document.querySelectorAll('button')].find((b) => /Load$/.test(b.textContent.trim()) && b.getClientRects().length);
+        const load = loadButton();
         if (load && now() - (L.menuT ?? 0) > 2000) (L.menuT = now()), log('load', 'the last save'), press(load, 'Load');
         return;
       }
@@ -678,6 +680,7 @@
         still();
         if (now() - (L.menuT ?? 0) < 900) return;
         L.menuT = now();
+        if (top.id === 'confirm' && loadButton()) return log('load', 'the last save'), press(loadButton(), 'Load');
         // (a chest opened by mistake for the bed beside it is shut again)
         if (top.view?.takeAll && !/chest/i.test(top.view.title ?? '')) {
           const all = [...document.querySelectorAll('.container-frame .sr-hint')].find((e) => / all$/.test(e.textContent));

@@ -14,6 +14,19 @@ const light = (chain = 1): Action => ({ kind: 'light', start: 0, end: 1, resolve
 const near = (x: number, y: number, d = 0.05) => Math.abs(x - y) <= d;
 
 describe('§6.2 damage through the core', () => {
+  it('the player who bleeds to death on the sheet, after the fight, goes down like anyone else', () => {
+    const env = fakeEnv();
+    const core = makeCore(env);
+    const p = addPlayer(core, { health: 1 });
+    p.vitals.damage(5); // (the sheet's open cut, not a blow)
+    expect(p.vitals.dead && p.active).toBe(true);
+    run(core, 0.1);
+    expect(p.status).toBe('dead');
+    expect(deaths(env)).toHaveLength(1);
+    run(core, 1);
+    expect(deaths(env)).toHaveLength(1);
+  });
+
   it('an iron gladius at Blades 25 thrusts for 14.6 into a thug in a tunic: 4 thrusts kill', () => {
     const core = makeCore();
     const p = addPlayer(core, { skill: 25 });
