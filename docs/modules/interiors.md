@@ -209,7 +209,7 @@ installer like the Column's) registers them, and the bankers' strongbox in the B
 | `mithraeum.ts` | `mithraeum-subura` | a plain door in an insula's wall off the Vicus Patricius near `mithraeum-door`, a raven scratched on the plaster beside it (`FrontSpec.mark`), `firma`, open 19:00 to 24:00, the cult's | a stair of 14 treads down, a barrel vault 4.4 m by 14 m painted blue with stars, a podium with cushions down each side, the painted relief of the bull-slaying (`reliefPainting`), two altars, wall lamps; places `father`, `initiate-1`, `initiate-2`, `feast-*`, `stair-1`, `stair-2`, `entry` |
 | `asclepiodotus.ts` | `domus-asclepiodoti` | a studded door in a wall of the Palatine's Domus Tiberiana flank on the Clivus Victoriae near `asclepiodotus-door`, open 09:00 to 21:00, `mediocris`, Asclepiodotus's | a stair up one storey, an anteroom, and the reading room: the big table with star tables (the nativity), astrolabe, armillary sphere, cabinets of scrolls, a wall chart, a window; places `reader`, `client`, `table`, `entry` |
 | `peregrina.ts` | `peregrina-barracks` | a plank door in the north face of the first east barrack block of the Castra Peregrina near `peregrina-barracks-door`, open 05:00 to 22:00, `mediocris`, the couriers' | the front room (a long table, pegs of cloaks and satchels, a notice board) and the sleeping room: five bunks with a locker at the foot down each side; Mardonius's box `ctn-loculus-mardonii` is the third locker on the east side, two more are ordinary |
-| `lucernaria.ts` | `taberna-mariorum` | a plank door on the wall nearest `insula-mariorum`, never locked, the Marii's | the lamp shop: kiln, shelves of lamps, forty more on the floor, the table (supper and the head count, `content/lampShop.ts`), pegs with one empty, the household shrine, the foot of the stair; places `helpis`, `fuscus`, `kiln`, `count`, `entry` |
+| `lucernaria.ts` | `taberna-mariorum` | a plank door on the wall nearest `insula-mariorum`, never locked, the Marii's | the lamp shop: kiln, shelves of lamps, forty more on the floor, the table (supper and the head count, `content/lampShop.ts`; a guest may have hung something up, `guest.off`), pegs with one empty, the household shrine, the foot of the stair; places `helpis`, `fuscus`, `kiln`, `count`, `entry` |
 
 **Frames.** A named cell's frame has the world's axes (rotation 0) and its floor at y = 0; it sits `NAMED_SINK` (240 m) under its
 place, plus 6 m per slot. A cell's origin is the anchor (the door's spot).
@@ -226,7 +226,9 @@ streets), not buildings, and the city builds a block's colliders only near the p
 and its jambs, high enough for the lintel, clear in front, level ground), hangs a stone porch and a plank door there with the door
 system's lock, key, pick, blows and `effractio` against the owner, and takes it down when the player is more than 60 m away or the wall is
 gone. The cell's exit puts the player before that door. A game saved inside a cell loads inside it and the door is hung (the street primed)
-so the way out exists. A hatch is the same for ground with no wall. No wall found means no door (the cell is still there for the console).
+so the way out exists. A hatch is the same for ground with no wall. When the place itself faces no such wall (open shop fronts), the third look goes
+out to 10 m round it, in the open (`findWallNear`), nearest wall first. No wall found means no door (the cell is still there for the console):
+`tests/named-fronts-city.test.ts` hangs every one of them in the whole city's plan and in a phone's, which has other houses.
 
 **Places and the people in cells.** A cell lists its named `places` (`NamedCell.places`: a local point and heading each): `placeSpots` turns them
 into the built cell's spots (`game.interiors.spot(cell, id)`, quest markers `interior:<cell>:<place>`) and `registerNamed` registers each as the
