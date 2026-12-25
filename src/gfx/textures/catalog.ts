@@ -147,6 +147,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3, edge: 1 },
   grass: { set: 'grass', tile: 2.4, macro: 0.14, detile: true },
   dry_grass: { set: 'dry_grass', tile: 2.2, macro: 0.12, detile: true },
+  bank_grass: { set: 'dry_grass', tile: 3.4, macro: 0.14, detile: true },
   sand: { set: 'sand', tile: 1.8, macro: 0.08, detile: true },
   mud: { set: 'mud', tile: 1.5, macro: 0.1, detile: true, puddle: 0.6 },
   // nature

@@ -50,6 +50,7 @@ export const MATERIAL_IDS = [
   'dirt',
   'grass',
   'dry_grass',
+  'bank_grass', // an earthwork's turf, in the terrain's own summer colour
   'sand',
   'mud',
   // nature
@@ -114,6 +115,7 @@ export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: numbe
   dirt: { color: 0x8c7356, roughness: 1 },
   grass: { color: 0x6f7f3e, roughness: 1 },
   dry_grass: { color: 0xa79a5c, roughness: 1 },
+  bank_grass: { color: 0x857b56, roughness: 1 },
   sand: { color: 0xc8b48a, roughness: 1 },
   mud: { color: 0x6a5a45, roughness: 0.9 },
   bark: { color: 0x5c4a3a, roughness: 1 },

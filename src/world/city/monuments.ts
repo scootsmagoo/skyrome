@@ -196,10 +196,16 @@ export function freeRuns(g: CityPlan['grid'], p0: Pt, p1: Pt): FreeRun[] {
   return runs;
 }
 
-/** How far (m, up to `max`) a point is from the nearest road, street or small square. */
-function wayDistance(g: CityPlan['grid'], [x, z]: Pt, max: number): number {
+type Way = { a: Pt; b: Pt; half: number };
+/** How far (m, up to `max`) a point is from the nearest road, street or small square: their cells, and their lines too (a street that
+ * was laid out across the bank has no cells on it). */
+function wayDistance(g: CityPlan['grid'], ways: readonly Way[], [x, z]: Pt, max: number): number {
   const r = Math.ceil(max / g.cell);
   let best = max;
+  for (const { a, b, half } of ways) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.max(0, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) - half));
+  }
   for (let b = -r; b <= r; b++)
     for (let a = -r; a <= r; a++) {
       if (!OPENING.has(g.at(x + a * g.cell, z + b * g.cell))) continue;
@@ -214,20 +220,25 @@ function wayDistance(g: CityPlan['grid'], [x, z]: Pt, max: number): number {
  * The agger: an earth bank behind the wall, its top a promenade (walkable trimesh). Every way through the wall goes through it too:
  * the bank comes down to the ground on both sides of one (it lay across the roads, a green wall as high as a house). Exported for tests.
  */
-export function aggerQuads(g: CityPlan['grid'], w: PlanWall, H: (x: number, z: number) => number): { at: Pt; quads: THREE.Vector3[][] }[] {
-  const ag = w.agger!, top = w.height * 0.85, run = top * 1.2, out: { at: Pt; quads: THREE.Vector3[][] }[] = [];
+export function aggerQuads(plan: CityPlan, w: PlanWall, H: (x: number, z: number) => number): { at: Pt; quads: THREE.Vector3[][] }[] {
+  const g = plan.grid, ag = w.agger!, top = w.height * 0.85, run = top * 1.2, out: { at: Pt; quads: THREE.Vector3[][] }[] = [];
   const line = (off: number) => offsetLine(w.points, off * ag.side);
   const back = line(w.thickness / 2 - 0.5), inner = line(w.thickness / 2 + 0.2), crest = line(w.thickness / 2 + ag.width * 0.45), foot = line(w.thickness / 2 + ag.width);
+  const lines = [...plan.roads.map((r) => ({ pts: r.points as Pt[], half: r.half })), ...plan.streets.map((s) => ({ pts: s.points as Pt[], half: s.width / 2 }))];
   for (let k = 0; k + 1 < w.points.length; k++) {
-    const segs = Math.max(1, Math.ceil(Math.hypot(w.points[k + 1][0] - w.points[k][0], w.points[k + 1][1] - w.points[k][1]) / 2.5));
+    const [p0, p1] = [w.points[k], w.points[k + 1]], far = ag.width + run + 8;
+    const box = { x0: Math.min(p0[0], p1[0]) - far, x1: Math.max(p0[0], p1[0]) + far, z0: Math.min(p0[1], p1[1]) - far, z1: Math.max(p0[1], p1[1]) + far };
+    const ways: Way[] = [];
+    for (const { pts, half } of lines) for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1]; if (Math.max(a[0], b[0]) > box.x0 && Math.min(a[0], b[0]) < box.x1 && Math.max(a[1], b[1]) > box.z0 && Math.min(a[1], b[1]) < box.z1) ways.push({ a, b, half }); }
+    const segs = Math.max(1, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2.5));
     const section = (t: number) => {
       const on = (l: Pt[]): Pt => [l[k][0] + (l[k + 1][0] - l[k][0]) * t, l[k][1] + (l[k + 1][1] - l[k][1]) * t];
-      const up = (p: Pt) => Math.min(1, Math.max(0, (wayDistance(g, p, run + 1) - 0.6) / run));
+      const up = (p: Pt) => Math.min(1, Math.max(0, (wayDistance(g, ways, p, run + 1) - 0.6) / run));
       const y = (p: Pt, f: number) => new THREE.Vector3(p[0], H(p[0], p[1]) - 0.2 + (top + 0.2) * f, p[1]);
       const b = on(back), i = on(inner), c = on(crest), f = on(foot);
       // The bank's foot stops short of a way that runs along it.
       let e = 1;
-      for (let q = 0.1; q <= 1; q += 0.1) if (OPENING.has(g.at(c[0] + (f[0] - c[0]) * q, c[1] + (f[1] - c[1]) * q))) { e = q - 0.1; break; }
+      for (let q = 0.1; q <= 1; q += 0.1) if (wayDistance(g, ways, [c[0] + (f[0] - c[0]) * q, c[1] + (f[1] - c[1]) * q], 1) < 0.1) { e = q - 0.1; break; }
       const ui = up(i), uc = up(c);
       return { i, high: Math.max(ui, uc), v: [y(b, 0), y(i, ui), y(c, uc), y([c[0] + (f[0] - c[0]) * e, c[1] + (f[1] - c[1]) * e], 0)] };
     };
@@ -242,20 +253,25 @@ export function aggerQuads(g: CityPlan['grid'], w: PlanWall, H: (x: number, z: n
 }
 
 function buildAgger(plan: CityPlan, w: PlanWall, H: (x: number, z: number) => number, chunk: (x: number, z: number) => MeshBuilder): number {
-  const pieces = aggerQuads(plan.grid, w, H);
+  const pieces = aggerQuads(plan, w, H);
+  // One smooth surface: a vertex takes the slope of everything that meets there.
+  const slope = new Map<string, THREE.Vector3>(), at3 = (v: THREE.Vector3) => `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`;
+  const up = (q: THREE.Vector3[]) => { const n = new THREE.Vector3().subVectors(q[2], q[0]).cross(new THREE.Vector3().subVectors(q[3], q[1])); return n.y < 0 ? n.negate() : n; };
+  for (const { quads } of pieces) for (const q of quads) { const n = up(q); for (const v of q) { const s = slope.get(at3(v)); if (s) s.add(n); else slope.set(at3(v), n.clone()); } }
   for (const { at, quads } of pieces) {
     const b = chunk(at[0], at[1]);
-    const pos: number[] = [];
+    const pos: number[] = [], nor: number[] = [];
     for (const q of quads) {
       // Up-facing: orient each quad so its normal has +y.
       const nrm = new THREE.Vector3().subVectors(q[1], q[0]).cross(new THREE.Vector3().subVectors(q[3], q[0]));
       const [a, bb, c, d] = nrm.y >= 0 ? q : [q[0], q[3], q[2], q[1]];
       pos.push(a.x, a.y, a.z, bb.x, bb.y, bb.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+      for (const v of [a, bb, c, a, c, d]) nor.push(...slope.get(at3(v))!.clone().normalize().toArray());
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.computeVertexNormals();
-    b.add(geo, 'dry_grass', undefined, { castShadow: false });
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    b.add(geo, 'bank_grass', undefined, { castShadow: false });
     b.collider({ kind: 'trimesh', geometry: geo });
   }
   return pieces.length;
