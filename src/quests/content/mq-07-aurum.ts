@@ -513,7 +513,6 @@ export default defineQuest({
         if (d === 'npc-gemellus' && n === 'gmRead') unmask(q, 'asclepiodotus', 'cipher', 'Asclepiodotus', ['chaldaean', 'cipher']);
         if (d === 'npc-cassius-ursus' && n === 'uTells') unmask(q, 'mardonius', 'cave', 'Mardonius', ['lion', 'cave', 'supper']);
       }
-      if (d === 'mq07-eye' && n === 'eyMard') currentRite(q.game)?.show();
       if (d === 'mq07-eye' && (n === 'eyL' || n === 'eyR' || n === 'eyB')) currentRite(q.game)?.cover(n === 'eyL' ? 'left' : n === 'eyR' ? 'right' : 'both');
       if (d === 'mq07-supper' && n === 'suEnd') q.completeObjective('supper');
       if (d === 'mq07-lamp' && (n === 'slTold' || n === 'slSpared')) {

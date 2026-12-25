@@ -82,11 +82,11 @@ function world() {
       };
     },
   };
-  const staged: { id: string; x: number; y: number | undefined; z: number; loop: string | null; heading: number }[] = [];
+  const staged: { id: string; x: number; y: number | undefined; z: number; loop: string | null }[] = [];
   const unstaged: string[] = [];
   game.population = {
-    stage: (id: string, x: number, z: number, heading: number, loop: string | null, y?: number) => {
-      staged.push({ id, x, z, loop, y, heading });
+    stage: (id: string, x: number, z: number, _heading: number, loop: string | null, y?: number) => {
+      staged.push({ id, x, z, loop, y });
       return true;
     },
     unstage: (id: string) => {
@@ -1030,15 +1030,6 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       w.rpg.dialogue.choose(v.choices.findIndex((c) => c.text.includes('Look at Mardonius')));
       expect(w.rpg.dialogue.view!.text).toContain('his left');
       w.rpg.dialogue.end();
-    });
-
-    it('looked at, Mardonius turns round to show the eye', () => {
-      const w = caveWorld();
-      rite(w, {}, 'Look at Mardonius');
-      const seen = w.staged.filter((s) => s.id === 'npc-mardonius' && s.loop === 'stand');
-      // up, round, back, the eye, shown (keeping still is another pose)
-      const turned = seen.map((s) => Math.cos(s.heading - seen[0].heading) < 0);
-      expect(turned).toEqual([false, true, false, false, true]);
     });
 
     it('walking off stops it, and the place on the bench is there again', () => {
