@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../src/combat/Combatant';
+import { dist2D } from '../src/combat/geometry';
 import { TIMING } from '../src/combat/timing';
 import { combatProfileFor, archetypeProfile } from '../src/rpg/enemies';
 import { addNpc, addPlayer, deaths, fakeEnv, items, makeCore, run } from './combat-fakes';
@@ -505,6 +506,57 @@ describe('knockouts, yields and flight (§6.9)', () => {
     expect(g.brain!.state).toBe('flee');
   });
 
+  it('a man who runs has got away once he is out of sight for a moment, and the fight is over with him', () => {
+    const env = fakeEnv();
+    let seen = true;
+    env.lineOfSight = () => seen;
+    const core = makeCore(env);
+    const p = addPlayer(core);
+    const g = addNpc(core, 'g', archetypeProfile('grassator', items), { ai: true, brain: { prefersFlee: true } });
+    core.engage(g, p);
+    run(core, 1);
+    core.startFlee(g);
+    run(core, 1);
+    expect(env.of('combat:fled')).toHaveLength(0);
+    expect(core.playerInCombat).toBe(true);
+    // Round the corner, some way off.
+    seen = false;
+    run(core, 5);
+    expect(dist2D(g.position, p.position)).toBeLessThan(30);
+    expect(env.of('combat:fled')).toEqual([{ actorId: 'g' }]);
+    expect(core.playerInCombat).toBe(false);
+  });
+
+  it('a man knocked out is beaten once: coming round minutes later and slinking off is not reported again', () => {
+    const env = fakeEnv();
+    const core = makeCore(env);
+    const p = addPlayer(core);
+    const g = addNpc(core, 'g', archetypeProfile('grassator', items), { ai: true, brain: { prefersFlee: true } });
+    const h = addNpc(core, 'h', archetypeProfile('grassator', items), { ai: true });
+    h.group = g.group;
+    core.engage(g, p);
+    core.engage(h, p);
+    core.kill(h, p);
+    g.vitals.set('health', 1);
+    core.knockout(g, p, 5);
+    expect((env.of('actor:killed') as { victimId: string }[]).map((e) => e.victimId)).toEqual(['h', 'g']);
+    p.position.set(400, 0, 0);
+    run(core, 30);
+    expect(g.status).toBe('fled');
+    expect(env.of('actor:killed')).toHaveLength(2);
+    expect(env.of('combat:fled')).toHaveLength(0);
+  });
+
+  it('a man who never yields nor runs does not run when his friend goes down', () => {
+    const core = makeCore(fakeEnv(() => 0.01));
+    const p = addPlayer(core);
+    const g = addNpc(core, 'g', { ...archetypeProfile('grassator', items), yieldAt: 0, fleeAt: 0 }, { ai: true, brain: { prefersFlee: true }, rng: () => 0.01 });
+    core.engage(g, p);
+    g.friendDownAt = 0;
+    run(core, 1);
+    expect(g.brain!.state).not.toBe('flee');
+  });
+
   it('a lusio knocks the player out: the bout is lost, the doctor stops it', () => {
     const env = fakeEnv();
     const core = makeCore(env);
@@ -549,6 +601,23 @@ describe('brawls (§6.9, AC-09)', () => {
     expect(p.status).toBe('ko');
     expect(deaths(env)).toHaveLength(0);
     expect((env.of('combat:playerDefeated')[0] as { outcome: string }).outcome).toBe('brawl-lost');
+  });
+
+  it('a fist that finds somebody on the player’s own side of a brawl is no assault; on a passer-by it is', () => {
+    const env = fakeEnv();
+    const core = makeCore(env);
+    const p = addPlayer(core);
+    p.weapon = { class: 'unarmed', skill: 'brawling', damage: 4, damageType: 'blunt', speed: 1.4, reach: 0.5, stagger: 8 };
+    const fan = addNpc(core, 'fan', archetypeProfile('ebrius-rixator', items), { team: 'rixa-scutarii' });
+    p.brawl = fan.brawl = true;
+    core.applyHit(p, fan, light(1));
+    core.applyHit(p, fan, light(1));
+    expect(env.of('combat:assault')).toHaveLength(0);
+    const baker = addNpc(core, 'baker', { ...combatProfileFor('civilian', { kit: 0 }), health: 500 }, { x: 1, team: 'npc:baker' });
+    p.lockTarget = baker;
+    core.applyHit(p, baker, light(1));
+    core.applyHit(p, baker, light(1));
+    expect(env.of('combat:assault').length).toBeGreaterThan(0);
   });
 
   it('drawing a blade in a brawl makes it an assault', () => {

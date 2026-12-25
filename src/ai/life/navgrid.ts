@@ -198,6 +198,7 @@ export class NavGrid {
     let done = 0;
     const n = this.chunkCells * this.chunkCells;
     this.builds++;
+    this.takeChanges();
     if (!this.queue.length && this.refreshAfter > 0 && this.builds % 30 === 0) {
       // Idle: refresh the stalest chunk near the focus.
       let stale: Chunk | null = null;
@@ -335,25 +336,30 @@ export class NavGrid {
   }
 
   /**
-   * The world's solids changed here (a block's walls streamed in): sample every built chunk within `r` m of the point
-   * again now, nearest first, not when the background refresh comes round to it (half a minute and more). The city's
-   * walls stand only within 30 m or so of the player, and the grid is built to 80: until then it reads as open ground.
+   * Walls have come up in this rectangle (a city block's colliders, which exist only near the player and so later than
+   * the first look at the ground there): its chunks are sampled again, nearest first. Not at once: a ray sees a new
+   * collider only after a physics step.
    */
-  resampleAround(x: number, z: number, r: number) {
-    const cs = this.chunkSize;
-    let any = false;
-    for (let cz = Math.floor((z - r) / cs); cz <= Math.floor((z + r) / cs); cz++) {
-      for (let cx = Math.floor((x - r) / cs); cx <= Math.floor((x + r) / cs); cx++) {
-        const c = this.chunks.get(key(cx, cz));
-        if (!c) continue;
-        // (one half sampled starts again)
+  changed(x0: number, z0: number, x1: number, z1: number) {
+    this.changes.push({ x0, z0, x1, z1, due: this.builds + 3 });
+  }
+  private readonly changes: { x0: number; z0: number; x1: number; z1: number; due: number }[] = [];
+
+  private takeChanges() {
+    while (this.changes.length && this.changes[0].due <= this.builds) {
+      const { x0, z0, x1, z1 } = this.changes.shift()!;
+      const s = this.chunkSize;
+      for (const c of this.chunks.values()) {
+        // Untouched ones will see the walls anyway.
+        if (!c.next || (c.cx + 1) * s < x0 || c.cx * s > x1 || (c.cz + 1) * s < z0 || c.cz * s > z1) continue;
         c.next = 0;
-        c.d2 = ((cx + 0.5) * cs - this.focusX) ** 2 + ((cz + 0.5) * cs - this.focusZ) ** 2;
+        const l = this.linkQueue.indexOf(c);
+        if (l >= 0) this.linkQueue.splice(l, 1);
         if (!this.queue.includes(c)) this.queue.push(c);
-        any = true;
+        c.d2 = ((c.cx + 0.5) * s - this.focusX) ** 2 + ((c.cz + 0.5) * s - this.focusZ) ** 2;
       }
+      this.queue.sort((a, b) => a.d2 - b.d2);
     }
-    if (any) this.queue.sort((a, b) => a.d2 - b.d2);
   }
 
   /** Build everything queued now (tests, loading screens). */
@@ -369,11 +375,6 @@ export class NavGrid {
     this.queue = [];
     this.hasFocus = false;
     this.version++;
-  }
-
-  /** Goes up when a chunk is finished for the first time, or comes out different when it is sampled again. */
-  get changes() {
-    return this.litSeq;
   }
 
   get pending() {

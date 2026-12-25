@@ -3,7 +3,11 @@
  * refreshes on its own timer (not the game loop), so it keeps reporting when the loop is stuck:
  * the loading step, whether the game is ready and drawing frames, input and device, the camera and
  * the player, the renderer, and the last errors and console warnings. Off unless asked for.
+ *
+ * It also says how the last visit ended. A phone kills a page that takes too much memory without a word and loads
+ * it again: the panel leaves a note twice a second, and a note nobody closed is where the last page died.
  */
+import { type Visit, lastVisit } from './lastVisit';
 
 interface DiagGame {
   running?: boolean;
@@ -51,6 +55,26 @@ if (on && typeof window !== 'undefined') {
     'font:11px/1.3 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.72);color:#e7f0d0;pointer-events:none;';
   const f = (v: number | undefined) => (v === undefined || v === null ? '-' : Number.isFinite(v) ? v.toFixed(2) : String(v));
   const v3 = (p?: { x: number; y: number; z: number }) => (p ? `${f(p.x)},${f(p.y)},${f(p.z)}` : '-');
+  const KEY = 'skyrome.diag.visit';
+  let before = '';
+  try {
+    before = lastVisit(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
+  } catch {
+    /* no storage: no note */
+  }
+  const visit: Visit = { t: 0, step: '', walked: 0, x: 0, z: 0, closed: false };
+  const note = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(visit));
+    } catch {
+      /* private browsing */
+    }
+  };
+  const bye = (closed: boolean) => () => ((visit.closed = closed), note());
+  window.addEventListener('pagehide', bye(true));
+  window.addEventListener('pageshow', bye(false));
+  // (A page put in the background may be thrown away there too: that tells nothing.)
+  document.addEventListener('visibilitychange', () => bye(document.hidden)());
   let lastFrame = -1;
   let lastCalls = '';
   setInterval(() => {
@@ -70,6 +94,14 @@ if (on && typeof window !== 'undefined') {
     if (r) lastCalls = String(r.info.render.calls);
     const step = document.querySelector('.ld-label')?.textContent?.trim() ?? '';
     const touch = document.querySelector('.touch-root');
+    const at = sk?.ready ? g?.player?.position : undefined;
+    if (at) {
+      const d = visit.x || visit.z ? Math.hypot(at.x - visit.x, at.z - visit.z) : 0;
+      if (d < 20) visit.walked += d; // (further in half a second is a door or a jump across the city)
+      [visit.x, visit.z] = [at.x, at.z];
+    }
+    [visit.t, visit.step] = [(performance.now() - t0) / 1000, sk?.ready ? '' : step];
+    note();
     panel.textContent = [
       `t ${((performance.now() - t0) / 1000).toFixed(0)}s  raf ${rafs}  step "${step}"`,
       `ready ${!!sk?.ready}  err ${sk?.error ?? '-'}  running ${g?.running ?? '-'}  paused ${g?.paused ?? '-'}`,
@@ -78,6 +110,7 @@ if (on && typeof window !== 'undefined') {
       `input ${g?.input?.enabled ?? '-'} ${g?.input?.device ?? '-'}  modal ${g?.ui?.top?.id ?? '-'}  block ${g?.ui?.blockers ? [...g.ui.blockers].join(',') || '-' : '-'}  touchUI ${touch ? !touch.classList.contains('is-hidden') : '-'}`,
       `tier ${g?.settings?.data.graphicsApplied?.tier ?? g?.settings?.data.graphics ?? '-'}  cam ${v3(g?.camera?.position)} rot ${v3(g?.camera?.rotation)}`,
       `player ${v3(g?.player?.position)} yaw ${f(g?.player?.yaw)} pitch ${f(g?.player?.pitch)}`,
+      `walked ${visit.walked.toFixed(0)} m${before ? `\nLAST VISIT: ${before}` : ''}`,
       ...log,
     ].join('\n');
   }, 500);

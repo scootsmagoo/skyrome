@@ -594,7 +594,10 @@ export default defineQuest({
     },
     choice: {
       journal: 'It’s Thallusa, who keeps house for Florus. She takes the beans to her daughter and the daughter’s two children, and they live under a sheet by the crossroads shrine. I’ve got to tell Florus something.',
-      objectives: [{ id: 'decide', text: 'Decide what to tell Florus', target: { kind: 'npc', id: THALLUSA } }],
+      objectives: [
+        { id: 'decide', text: 'Decide what to tell Florus', target: { kind: 'npc', id: THALLUSA } },
+        { id: 'tell', text: 'Tell Florus, by day, at his door', hidden: true, target: { kind: 'npc', id: FLORUS } },
+      ],
       next: 'done',
     },
     done: {
@@ -630,9 +633,17 @@ export default defineQuest({
     },
     'dialogue:node': (q, e) => {
       if (e.dialogueId !== 'npc-fabae' || q.stage !== 'choice') return;
-      if (['florusLie', 'florusPork', 'florusPersuaded', 'florusTold'].includes(e.nodeId)) q.completeObjective('decide');
+      if (['florusLie', 'florusPork', 'florusPersuaded', 'florusTold'].includes(e.nodeId)) {
+        q.completeObjective('decide');
+        q.completeObjective('tell');
+      }
     },
     'dialogue:ended': (q, e) => {
+      // What to say is settled: he is the one to go to now.
+      if (e.npcId === THALLUSA && q.stage === 'choice' && q.flag('fabae-decided')) {
+        q.completeObjective('decide');
+        q.reveal('tell');
+      }
       if (!staged(q.game)) return;
       if (e.npcId === FLORUS && q.stage === 'start' && q.vars.rite) goesIn(q);
       else if (e.npcId === THALLUSA && ghosting) together(q);

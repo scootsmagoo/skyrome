@@ -17,7 +17,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-malchus',
     name: 'Malchus',
-    title: 'Pepper and silk, of Palmyra',
+    title: 'Pepper and silk',
     home: 'piperataria-malchus',
     // By day at his bay (07:00 to 18:00, when the bay's door is open); at night offstage, at his lodging.
     schedule: [
@@ -45,7 +45,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-clerk-piperataria',
     name: 'Hilarus',
-    title: 'Clerk of the Horrea Piperataria',
+    title: 'Clerk, Pepper Warehouses',
     home: 'piperataria-clerk',
     schedule: [
       { from: 6, at: 'piperataria-clerk', activity: 'stand' },
@@ -69,7 +69,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-asclepiodotus',
     name: 'Asclepiodotus',
-    title: 'Chaldaean astrologer, of Seleucia',
+    title: 'Astrologer',
     // No home and no schedule: world/interiors/named/cast.ts seats him at his table (`domus-asclepiodoti:reader`)
     // whenever the player is in his rooms.
     dialogue: 'npc-asclepiodotus',
@@ -108,7 +108,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-initiate-1',
     name: 'Sabinus',
-    title: 'Soldier, initiate of Mithras',
+    title: 'Soldier',
     // No home and no schedule: seated on a bench of the cave (`mithraeum-subura:initiate-1`) from 19:00 to 24:00.
     dialogue: 'npc-initiate-1',
     disposition: 'neutral',
@@ -125,7 +125,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-initiate-2',
     name: 'Modestus',
-    title: 'Soldier, initiate of Mithras',
+    title: 'Soldier',
     // No home and no schedule: seated on a bench of the cave (`mithraeum-subura:initiate-2`) from 19:00 to 24:00.
     dialogue: 'npc-initiate-2',
     disposition: 'neutral',

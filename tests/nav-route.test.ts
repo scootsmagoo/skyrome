@@ -290,6 +290,7 @@ describe('planner', () => {
     const grid = new NavGrid(w, { radius: 80 });
     grid.setFocus(60, 30);
     grid.buildAll();
+    grid.flood(60, 18, 1e6);
     const nodes: { id: number; x: number; z: number }[] = [];
     const edges: [number, number, number][] = [];
     for (const z of [0, 60]) for (let x = -120; x <= 120; x += 20) nodes.push({ id: nodes.length, x, z });
@@ -330,6 +331,48 @@ describe('planner', () => {
     expect(router.cuts).toBe(1);
     expect(router.linked(2, 3)).toBe(false);
     expect(nodes.some((n) => n >= 6)).toBe(true);
+  });
+
+  it('does not start at a node behind the wall of the court the player stands in', () => {
+    // The street z = 0 is nearer than z = 20 and leads to the goal, but a wall runs along z = 4 as far as x = 50.
+    const router = new StreetRouter(gridGraph(6, 2));
+    const over = (ax: number, az: number, bx: number, bz: number) => (az - 4) * (bz - 4) < 0 && Math.min(ax, bx) < 50;
+    const grid: GridLike = {
+      ready: () => true,
+      lineWalkable: (ax, az, bx, bz) => !over(ax, az, bx, bz),
+      findPath: (ax, az, bx, bz) => (over(ax, az, bx, bz) ? null : [{ x: bx, z: bz }]),
+      reachable: (x, z) => z > 4 || x > 50,
+      settled: () => true,
+    };
+    const first = (g: GridLike) => {
+      const nodes: number[] = [];
+      streetLeg({ ...noDoors, router: new StreetRouter(gridGraph(6, 2)), grid: g }, { x: 21, y: 0, z: 9 }, { x: 100, y: 0, z: 0 }, new Polyline(), nodes);
+      return nodes[0];
+    };
+    const open = (n: number) => grid.reachable!(router.x[n], router.z[n]);
+    expect(open(first(grid))).toBe(true);
+    // Labels that are not settled yet say nothing.
+    expect(open(first({ ...grid, settled: () => false }))).toBe(false);
+  });
+
+  it('goes the long way round a wall rather than start behind it (the Argiletum, walled from the Forum)', () => {
+    // As above, but the wall runs as far as x = 390: 660 m round, for a goal 80 m away on its other side.
+    const g = gridGraph(21, 2);
+    const at = (id: number) => g.nodes.find((n) => n.id === id)!;
+    const walled = { ...g, edges: g.edges.filter(([p, q]) => at(p).z === at(q).z || at(p).x > 390) } as typeof g;
+    const over = (ax: number, az: number, bx: number, bz: number) => (az - 4) * (bz - 4) < 0 && Math.min(ax, bx) < 390;
+    const grid: GridLike = {
+      ready: () => true,
+      lineWalkable: (ax, az, bx, bz) => !over(ax, az, bx, bz),
+      findPath: (ax, az, bx, bz) => (over(ax, az, bx, bz) ? null : [{ x: bx, z: bz }]),
+      reachable: (x, z) => z > 4 || x > 390,
+      settled: () => true,
+    };
+    const nodes: number[] = [];
+    const router = new StreetRouter(walled);
+    streetLeg({ ...noDoors, router, grid }, { x: 21, y: 0, z: 9 }, { x: 100, y: 0, z: -10 }, new Polyline(), nodes);
+    expect(router.z[nodes[0]]).toBe(20);
+    expect(Math.max(...nodes.map((n) => router.x[n]))).toBe(400);
   });
 
   it('does not double back to a node behind the player', () => {
@@ -444,7 +487,8 @@ describe('QuestRoute (replanning and back-off)', () => {
     w.wall(40, 48, 60, 56);
     run(r, 3);
     expect(r.stats.plans).toBe(1);
-    grid.resampleAround(50, 52, 12);
+    grid.changed(38, 46, 62, 58);
+    for (let i = 0; i < 4; i++) grid.build(1); // (looked at a few frames on)
     grid.buildAll();
     run(r, 1.5);
     expect(r.stats.linkReplans).toBe(1);
@@ -477,6 +521,19 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect([l.x(l.n - 1), l.z(l.n - 1)]).toEqual([b.x, b.z]);
     expect(l.z(l.n - 2)).toBeGreaterThan(48);
     expect(l.length).toBeGreaterThan(30);
+  });
+
+  it('replans once when the grid knows which streets can be walked to from here', () => {
+    const { game } = fakeGame(gridGraph(10, 10));
+    let settled = false;
+    const grid: GridLike = { ready: () => true, lineWalkable: () => true, findPath: () => null, reachable: () => true, settled: () => settled };
+    (game as unknown as { population: unknown }).population = { grid };
+    const r = new QuestRoute(game, () => goalAt(178, 181));
+    run(r, 4);
+    expect(r.stats.plans).toBe(1);
+    settled = true;
+    run(r, 5);
+    expect(r.stats.plans).toBe(2);
   });
 
   it('replans when the player pushes for 3 s without gaining, and cuts the link they are stuck on', () => {
@@ -528,6 +585,34 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(r.legs[0].line.x(r.legs[0].line.n - 1)).toBeCloseTo(104);
     run(r, 5);
     expect(r.stats.doorReplans).toBe(1);
+  });
+
+  it('does not take the street out for a passer-by who stands in it', () => {
+    const { game, player } = fakeGame(gridGraph(10, 10));
+    Object.assign(game, { input: { moveAxes: () => ({ x: 0, z: -1 }) }, physics: { overlapSphere: () => [{}] } });
+    const r = new QuestRoute(game, () => goalAt(178, 181));
+    run(r, 0.3);
+    const l = r.legs[0].line;
+    player.position.x = l.x(1) + 0.4;
+    player.position.z = l.z(1);
+    run(r, 4.4);
+    expect(r.stats.stallReplans).toBeGreaterThanOrEqual(1);
+    expect(r.stats.cuts).toBe(0);
+  });
+
+  it('replans when a stretch ahead that was open is walled later, once', () => {
+    const { game } = fakeGame(gridGraph(10, 10));
+    let wall = false;
+    const grid: GridLike = { ready: () => true, lineWalkable: (ax, az, bx, bz) => !wall || Math.max(ax, bx) < 50 || Math.max(az, bz) > 90, findPath: () => null };
+    (game as unknown as { population: unknown }).population = { grid };
+    const r = new QuestRoute(game, () => goalAt(178, 181));
+    run(r, 3);
+    expect(r.stats.linkReplans).toBe(0);
+    wall = true;
+    run(r, 1.5);
+    expect(r.stats.linkReplans).toBe(1);
+    run(r, 6);
+    expect(r.stats.linkReplans).toBeLessThanOrEqual(2);
   });
 
   it('works out only the doors while every route display is off', () => {

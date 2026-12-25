@@ -18,6 +18,7 @@ import { crowdRoom, LANE_SPAWN, laneSpawnRing, laneSpawnVerdict } from '../src/n
 import type { StationDef } from '../src/npc/crowd/stations';
 import { stationAnchor, stationPoint } from '../src/npc/crowd/stations';
 import type { Npc } from '../src/npc/Npc';
+import { NpcManager } from '../src/npc/NpcManager';
 import { NpcRegistry } from '../src/npc/registry';
 import { isOut, sunTimes } from '../src/npc/schedules';
 import { StationDirector, type StationHost } from '../src/npc/stationDirector';
@@ -135,6 +136,20 @@ describe('stations along an open street', () => {
     expect(spawned.every((s) => !s.from)).toBe(true);
   });
 
+  it('waits for the ground of every post: a stall reached from the far side is not left empty', () => {
+    const a = stationAnchor(def)!;
+    const { h, spawned } = host(new THREE.Vector3(a.x + 30, 0, a.z), { hidden: true });
+    // The ground comes in by pieces: first the stall's own, then what is in front of it.
+    let known = 0.5;
+    h.settle = (x, z) => (Math.hypot(x - a.x, z - a.z) <= known ? { x, z } : undefined);
+    const d = new StationDirector(h, [def]);
+    d.update(1);
+    expect(spawned).toHaveLength(0);
+    known = 10;
+    d.update(1);
+    expect(spawned).toHaveLength(def.members.length);
+  });
+
   it('near and in view, people walk in from out of sight', () => {
     const a = stationAnchor(def)!;
     const post = stationPoint(a, 1, 0);
@@ -230,6 +245,26 @@ describe('a street that has emptied', () => {
     expect(most).toBe(1);
     expect(was).toBeGreaterThan(full * 0.4);
   }, 60000);
+
+  it('and a great man brings his people out behind him one by one, not all in his frame', async () => {
+    const weights = { senator: 3, citizen: 1 };
+    const h = await npcHarness({ hour: 10, opts: { lanes: lanes(), district: { ...STREET, id: 'test-train', density: 1, weights }, density: 1 } });
+    h.face(Math.PI / 2);
+    h.run(1);
+    for (const n of [...h.pop.list]) h.pop.despawn(n);
+    let was = 0, most = 0;
+    h.run(6, () => {
+      most = Math.max(most, h.pop.list.length - was);
+      was = h.pop.list.length;
+    });
+    expect(most).toBe(1);
+    const lead = h.pop.list.find((n) => n.followers.length > 0);
+    expect(lead).toBeDefined();
+    for (const f of lead!.followers) {
+      expect(f.leader).toBe(lead);
+      expect(f.position.distanceTo(lead!.position)).toBeLessThan(12);
+    }
+  }, 60000);
 });
 
 describe('named NPCs at buildings', () => {
@@ -285,6 +320,27 @@ describe('named NPCs at buildings', () => {
     expect(n!.position.x).toBeLessThan(X + 4);
     expect(Math.abs(n!.position.z)).toBeLessThan(2.5);
   }, 30000);
+
+  it('wait until the ground at their place is known, and are never put in the river', () => {
+    // The island: dry at its middle, out of reach until the grid has been labelled; the river bed round it is in reach.
+    const place = { x: 0, z: 0, radius: 7 };
+    let known = false;
+    const dry = (x: number, z: number) => Math.hypot(x, z) < 3;
+    const grid = {
+      ready: () => true,
+      settled: () => known,
+      reachable: () => true,
+      heightAt: (x: number, z: number) => (dry(x, z) ? 6.6 : 1.2),
+      nearestWalkable: (_x: number, _z: number, r: number) => (known ? { x: 1, z: 1 } : r > 5 ? { x: 15, z: -15 } : null),
+    };
+    const pop = { grid, game: { heightmap: { heightAt: grid.heightAt, waterLevelY: 3 } }, rng: new Rng(1), occupied: () => false };
+    const at = () => NpcManager.prototype.namedSpawnPoint.call(pop as never, place);
+    expect(at()).toBeNull();
+    known = true;
+    expect(at()).toEqual({ x: 1, z: 1 });
+    grid.nearestWalkable = () => ({ x: 15, z: -15 });
+    expect(at()).toBeNull();
+  });
 
   it('resolves the landmark ids the content bible uses to a forecourt outside the building', async () => {
     const h = await npcHarness({ hour: 10, opts: { atlas: true, crowd: false } });
@@ -451,7 +507,7 @@ function insideFootprint(lm: atlas.Landmark, gx: number, gz: number): boolean {
 
 describe('people behind walls that went up round them', () => {
   /** Someone stands 7 m behind the player, inside `sides` walls; how long until they are gone (nobody looks)? */
-  async function lasts(sides: 3 | 4) {
+  async function lasts(sides: 3 | 4, named = false) {
     const h = await npcHarness({
       hour: 10,
       build: (p) => {
@@ -466,7 +522,8 @@ describe('people behind walls that went up round them', () => {
     (h.game as unknown as { streets: unknown }).streets = { nodes: [{ id: 0, x: 0, z: 0 }, { id: 1, x: 20, z: 0 }], edges: [[0, 1]], spots: [] };
     h.walk(0, 0, Math.PI / 2, 0);
     h.run(3); // (the grid round the player is built and labelled)
-    const n = h.pop.spawnAmbient('citizen', -7, 0)!;
+    const def = { id: 'qa-mother', name: 'Helpis', appearance: randomAppearance(new Rng('qa'), 'matron') };
+    const n = named ? h.pop.spawnNamed(def, -7, 0, 0)! : h.pop.spawnAmbient('citizen', -7, 0)!;
     expect(n).toBeTruthy();
     const t0 = h.time;
     let gone = Infinity;
@@ -477,5 +534,10 @@ describe('people behind walls that went up round them', () => {
   it('go once nobody looks, not after the quarter of a minute of anybody else', async () => {
     expect(await lasts(4)).toBeLessThan(4);
     expect(await lasts(3)).toBe(Infinity);
+  });
+
+  it('the named too, to be put back in the street (Festus’ mother was walled into the house behind her shop)', async () => {
+    expect(await lasts(4, true)).toBeLessThan(4);
+    expect(await lasts(3, true)).toBe(Infinity);
   });
 });

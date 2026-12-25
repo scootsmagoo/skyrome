@@ -14,8 +14,9 @@
  * - Nothing runs while every route display is off (Settings → Interface).
  */
 import type { Game, System } from '../core/Game';
+import { Layer } from '../core/Physics';
 import type { MarkerTarget } from '../quests/types';
-import { judged, lineOk, planRoute, type DoorLink, type Endpoint, type GridLike, type Leg, type P3, type PlanStatus, type PlanWorld } from './plan';
+import { judged, lineOk, PLAN, planRoute, type DoorLink, type Endpoint, type GridLike, type Leg, type P3, type PlanStatus, type PlanWorld } from './plan';
 import { closest } from './polyline';
 import { StreetRouter } from './streetRouter';
 
@@ -62,9 +63,9 @@ export const ROUTE = {
   cutFor: 60,
   /** The route's links are looked at again this often (s) as the grid builds round them (a blocked one replans). */
   linkCheck: 1,
-  /** …and the line drawn for the next this many metres (a block's walls come in 30 m off, the grid is built to 80). */
-  ahead: 45,
 };
+
+type Judged = 'unknown' | 'open' | 'walled';
 
 export class QuestRoute implements System {
   readonly name = 'questRoute';
@@ -100,12 +101,9 @@ export class QuestRoute implements System {
   private stallT = 0;
   private stallAlong = 0;
   private readonly stallAt = { x: 0, z: 0 };
-  /** The links of legs[0] the grid could judge when it was planned (by index), and when they were last looked at. */
-  private judgedAtPlan: boolean[] = [];
-  /** The line ahead was open when it was planned (one that was not is the best there is: no use asking again). */
-  private aheadAtPlan = true;
-  /** `grid.changes` at the last look: the line is tested again only when something came in. */
-  private gridSeen = 0;
+  /** What the grid made of each stretch of legs[0], and when it was last asked. */
+  private floodAtPlan = true;
+  private judgedAtPlan: Judged[] = [];
   private lastLinkCheck = -Infinity;
   private readonly stallCuts: { a: number; b: number; until: number }[] = [];
   private readonly c = closest();
@@ -215,6 +213,12 @@ export class QuestRoute implements System {
       this.plan(p, place, false);
       return;
     }
+    if (!this.floodAtPlan && grid?.settled?.(p.x, p.z, PLAN.entryReach)) {
+      // The grid knows now which streets can be walked to from here (which court has a wall round it).
+      this.stats.gridReplans++;
+      this.plan(p, place, false);
+      return;
+    }
     if (!this.goalGridAtPlan && this.goal.cell === null && grid?.ready(this.goal.x, this.goal.z)) {
       // The objective's grid is built now: the lead-out can be drawn round the walls.
       this.stats.gridReplans++;
@@ -236,19 +240,12 @@ export class QuestRoute implements System {
         this.plan(p, place, false);
         return;
       }
-      const seen = this.gridSeen;
-      this.gridSeen = grid.changes ?? 0;
-      if (this.aheadAtPlan && this.gridSeen !== seen && !this.aheadOpen(grid, p)) {
-        // The same for the line drawn on the grid (out of a door, round a corner): it was open ground until the
-        // block's walls stood there.
-        this.stats.linkReplans++;
-        this.plan(p, place, false);
-        return;
-      }
     }
     if (this.stalled(off, p)) {
       // Stuck against something (barely moved): the street link there is walled; else just a better plan from here.
-      if (Math.hypot(p.x - this.stallAt.x, p.z - this.stallAt.z) < ROUTE.stallStuck) this.cutAt(p.x, p.z);
+      // But not when it is somebody who stands there: they will go away, and the street will not.
+      const jostled = !!this.game.physics?.overlapSphere?.({ x: p.x, y: p.y + 0.9, z: p.z }, 0.9, Layer.Npc).length;
+      if (!jostled && Math.hypot(p.x - this.stallAt.x, p.z - this.stallAt.z) < ROUTE.stallStuck) this.cutAt(p.x, p.z);
       this.stats.stallReplans++;
       this.plan(p, place, false);
     }
@@ -263,36 +260,27 @@ export class QuestRoute implements System {
     return !!at && Math.hypot(at.x - leg.line.x(n), at.z - leg.line.z(n)) > 0.7;
   }
 
-  /** Can the next `ROUTE.ahead` m of the line be walked, as far as the grid knows? */
-  private aheadOpen(grid: GridLike, p: P3): boolean {
-    const line = this.legs[0]?.line;
-    if (!line || this.legs[0].cell !== null) return true;
-    // (cell to cell, as the grid's own path is drawn: a player half a cell to one side grazes every corner)
-    const mid = (v: number) => Math.floor(v) + 0.5;
-    let [x, z, far] = [p.x, p.z, 0];
-    for (let i = this.seg + 1; i < line.n && far < ROUTE.ahead; i++) {
-      const [bx, bz] = [line.x(i), line.z(i)];
-      if (!grid.ready(x, z) || !grid.ready(bx, bz)) return true;
-      if (!grid.lineWalkable(x, z, bx, bz) && !grid.lineWalkable(mid(x), mid(z), mid(bx), mid(bz))) return false;
-      far += Math.hypot(bx - x, bz - z);
-      (x = bx), (z = bz);
+  /** How the grid finds each stretch of the first leg's line. */
+  private judge(grid: GridLike): Judged[] {
+    const l = this.legs[0]?.line;
+    const out: Judged[] = [];
+    if (!l || this.legs[0].cell !== null) return out;
+    for (let k = 0; k + 1 < l.n; k++) {
+      const [ax, az, bx, bz] = [l.x(k), l.z(k), l.x(k + 1), l.z(k + 1)];
+      out.push(!judged(grid, ax, az, bx, bz) ? 'unknown' : lineOk(grid, ax, az, bx, bz) ? 'open' : 'walled');
     }
-    return true;
+    return out;
   }
 
-  /** A street link of the route the grid could not judge when it was planned, built now and blocked. */
+  /** A stretch still ahead that was open or unknown when the route was planned, and is walled now (a block's walls have come up). */
   private linkNowBlocked(grid: GridLike): boolean {
-    const ns = this.legs[0]?.nodes;
-    const r = this.router;
-    if (!ns || !r || this.legs[0].cell !== null) return false;
-    for (let k = 0; k + 1 < ns.length; k++) {
-      if (this.judgedAtPlan[k]) continue;
-      const ax = r.x[ns[k]], az = r.z[ns[k]], bx = r.x[ns[k + 1]], bz = r.z[ns[k + 1]];
-      if (!judged(grid, ax, az, bx, bz)) continue;
-      this.judgedAtPlan[k] = true;
-      if (!lineOk(grid, ax, az, bx, bz)) return true;
+    const now = this.judge(grid);
+    let blocked = false;
+    for (let k = Math.max(0, this.seg); k < now.length; k++) {
+      if (now[k] === 'walled' && this.judgedAtPlan[k] !== 'walled') blocked = true;
+      this.judgedAtPlan[k] = now[k];
     }
-    return false;
+    return blocked;
   }
 
   /** Has the player pushed along the route for `ROUTE.stall` s without gaining on it? (Checked every `ROUTE.every`.) */
@@ -363,12 +351,8 @@ export class QuestRoute implements System {
     const grid = this.world.grid;
     this.goalGridAtPlan = !grid || this.goal.cell !== null || grid.ready(this.goal.x, this.goal.z);
     this.startGridAtPlan = !grid || place !== null || grid.ready(p.x, p.z);
-    this.judgedAtPlan.length = 0;
-    const ns = this.legs[0]?.nodes;
-    const r = this.world.router;
-    if (grid && r && ns) for (let k = 0; k + 1 < ns.length; k++) this.judgedAtPlan.push(judged(grid, r.x[ns[k]], r.z[ns[k]], r.x[ns[k + 1]], r.z[ns[k + 1]]));
-    this.aheadAtPlan = !!grid && this.aheadOpen(grid, p);
-    this.gridSeen = grid?.changes ?? 0;
+    this.floodAtPlan = !grid?.settled || place !== null || grid.settled(p.x, p.z, PLAN.entryReach);
+    this.judgedAtPlan = grid ? this.judge(grid) : [];
     this.lastLinkCheck = this.clock;
     if (status === 'streets' || (!this.full && status === 'direct')) {
       this.failures = 0;

@@ -719,7 +719,7 @@ function footwork(stance: Stance): Record<string, ActionDef> {
   };
 }
 
-/** Falls (knockdown, death): forward kinematics; the body lies along -Z behind the feet. */
+/** Falls (knockdown, a drunk over his own swing, death): forward kinematics; the body lies along -Z behind the feet. */
 function falls(): Record<string, ActionDef> {
   const lying: PoseSpec = {
     hipsPos: [0, -0.84, -0.42],
@@ -811,7 +811,29 @@ function falls(): Record<string, ActionDef> {
       k(1.6, faceDown),
     ],
   };
+  // After his own swing and flat on his face; then hands and knees, and up.
+  const pitchOver: ClipDef = {
+    name: 'pitchOver',
+    duration: 2.75,
+    base: REST,
+    keys: [
+      k(0, {}),
+      k(0.16, { hipsPos: [0.02, -0.08, 0.16], hips: [30, 12, -6], spine: [22, 8, 0], chest: [16, 8, 0], neck: [-10, 0, 0], head: [-14, 0, 6], thighL: [44, 6, 0], shinL: [30], thighR: [-14, 4, 0], shinR: [24], footR: [-24, 0], upperArmL: [70, 60, 0, 0], forearmL: [20, 0], upperArmR: [96, 30, -10, 0], forearmR: [12, 0] }),
+      k(0.36, { hipsPos: [0, -0.46, 0.34], hips: [66, 4, 0], spine: [10, 0, 0], chest: [4, 0, 0], neck: [-24, 0, 0], head: [-20, 0, 0], thighL: [24, 6, 0], shinL: [50], footL: [-30, 0], thighR: [-4, 4, 0], shinR: [36], footR: [-40, 0], upperArmL: [130, 40, 10, 0], forearmL: [24, 0], upperArmR: [136, 34, 0, 0], forearmR: [20, 0] }),
+      k(0.5, { ...faceDown, hipsPos: [0, -0.84, 0.36], neck: [-6, 0, 0], head: [6, -20, 0], shinL: [34], shinR: [46], upperArmR: [128, 40, 20, 0], forearmR: [44, 0] }, undefined, true),
+      k(0.66, { ...faceDown, hipsPos: [0, -0.82, 0.34], shinL: [20], shinR: [30], upperArmR: [124, 42, 20, 0], forearmR: [50, 0] }),
+      k(1.35, { ...faceDown, hipsPos: [0, -0.83, 0.34], upperArmR: [122, 42, 20, 0], forearmR: [52, 0] }),
+      // The head comes up first.
+      k(1.6, { ...faceDown, hipsPos: [0, -0.82, 0.32], neck: [-34, 0, 0], head: [-22, 14, 0], upperArmR: [110, 36, 0, 0], forearmR: [70, 0], upperArmL: [110, 34, 0, 0], forearmL: [70, 0] }),
+      // Hands and knees.
+      k(1.95, { hipsPos: [0, -0.42, 0.12], hips: [76, 0, 0], spine: [4, 0, 0], chest: [0, 0, 0], neck: [-30, 0, 0], head: [-16, 0, 0], thighL: [78, 8, 0], shinL: [92], footL: [-40, 0], thighR: [70, 6, 0], shinR: [92], footR: [-40, 0], upperArmL: [84, 12, 0, 0], forearmL: [10, 0], upperArmR: [84, 12, 0, 0], forearmR: [10, 0] }),
+      // Crouch over the feet.
+      k(2.3, { hipsPos: [0, -0.46, 0], hips: [38, 0, 6], spine: [22, 0, 0], chest: [10, 0, 0], neck: [-10, 0, 0], head: [-10, 0, 0], thighL: [110, 8, 0], shinL: [120], footL: [-5, 0], thighR: [100, 6, 0], shinR: [125], footR: [-10, 0], upperArmL: [30, 20, 0, 0], forearmL: [30, 0], upperArmR: [30, 20, 0, 0], forearmR: [30, 0] }),
+      k(2.75, { ...REST, thighL: [2, 3, 8], shinL: [3], footL: [1, 0], thighR: [2, 3, -8], shinR: [3], footR: [1, 0], toeL: 0, toeR: 0 }),
+    ],
+  };
   return {
+    pitchOver: { def: pitchOver, mask: 'full', busy: true, fadeIn: 0.06, fadeOut: 0.25 },
     knockdown: { def: backFall('knockdown', true), mask: 'full', busy: true, fadeIn: 0.06, fadeOut: 0.25 },
     death: { def: backFall('death', false), mask: 'full', busy: true, hold: true, fadeIn: 0.06, drop: { t: 0.5, what: 'all' } },
     'death:forward': { def: forwardDeath, mask: 'full', busy: true, hold: true, fadeIn: 0.06, drop: { t: 0.7, what: 'all' } },

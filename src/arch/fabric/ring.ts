@@ -433,8 +433,9 @@ export function openStretches(poly: Polygon, edge: number, lots: readonly LotPla
     let lo = Infinity, hi = -Infinity;
     for (let i = 0; i < 4; i++) {
       const p = q[i], r = q[(i + 1) % 4];
-      const ps = dot([p[0] - a[0], p[1] - a[1]], u), pd = dot([p[0] - a[0], p[1] - a[1]], v);
-      const rs = dot([r[0] - a[0], r[1] - a[1]], u), rd = dot([r[0] - a[0], r[1] - a[1]], v);
+      const px = p[0] - a[0], pz = p[1] - a[1], rx = r[0] - a[0], rz = r[1] - a[1];
+      const ps = px * u[0] + pz * u[1], pd = px * v[0] + pz * v[1];
+      const rs = rx * u[0] + rz * u[1], rd = rx * v[0] + rz * v[1];
       if (Math.abs(pd) <= tol) { lo = Math.min(lo, ps); hi = Math.max(hi, ps); }
       if ((pd <= tol) !== (rd <= tol)) { const s = ps + ((rs - ps) * (tol - pd)) / (rd - pd); lo = Math.min(lo, s); hi = Math.max(hi, s); }
     }

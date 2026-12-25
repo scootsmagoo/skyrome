@@ -11,7 +11,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-talarius',
     name: 'Talarius',
-    title: 'Idler on the Basilica Julia steps',
+    title: 'Idler',
     home: 'basilica-julia-gradus',
     schedule: [
       { from: at('h2'), at: 'basilica-julia-gradus', activity: 'sitGround' },

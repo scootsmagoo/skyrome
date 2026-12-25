@@ -31,8 +31,9 @@ export interface GridLike {
   nearestWalkable?(x: number, z: number, maxR?: number, out?: { x: number; z: number }, reachableOnly?: boolean): { x: number; z: number } | null;
   /** Metres to walk to (x, z) from a point near it, Infinity where the search did not get to. */
   walks?(x: number, z: number, maxCells: number): (px: number, pz: number) => number;
-  /** Goes up when a finished chunk is new or came out different (a block's walls came in). */
-  readonly changes?: number;
+  /** Can the player walk there (by the grid's last labelling), and can that labelling be trusted within `r` m of a point? */
+  reachable?(x: number, z: number): boolean;
+  settled?(x: number, z: number, r: number): boolean;
 }
 
 export interface DoorLink {
@@ -80,6 +81,8 @@ export const PLAN = {
   besideGoal: 2.5,
   /** Street nodes within this (m) of the player may start the route (the best one wins). */
   entryReach: 45,
+  /** A node the grid says cannot be walked to from the player (behind a court's wall) starts it only if the others are this much worse (m): more than any way round a wall. */
+  entryWalled: 3000,
   /** …and within this (m) of the objective may finish it (a far exit is a long straight lead-out). */
   exitReach: EXIT_REACH,
   /** An exit whose line to the objective the built grid says is blocked costs this much more to walk off the graph. */
@@ -240,7 +243,10 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
       return w < Infinity ? Math.max(1, w / Math.max(1, Math.hypot(router.x[k] - b.x, router.z[k] - b.z))) : PLAN.exitBlocked * 2;
     };
   }
-  let nodes = router && !router.empty ? router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost }) : null;
+  // Entries behind a wall the player cannot get round are no way to start.
+  const { x: X0, z: Z0 } = router ?? { x: [], z: [] };
+  const entryCost = grid?.reachable && grid.settled?.(a.x, a.z, PLAN.entryReach) ? (k: number) => (grid.reachable!(X0[k], Z0[k]) ? 0 : PLAN.entryWalled) : undefined;
+  let nodes = router && !router.empty ? router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost, entryCost }) : null;
   if (router && !router.empty && !nodes) {
     // The objective's street is cut off from the player's (an island of the graph): go to the
     // nearest point of the player's network instead, and straight on from there.
@@ -261,7 +267,7 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
       if (k < 0) break;
       const [p, q] = [nodes[k], nodes[k + 1]];
       router.cut(p, q);
-      const again = router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost });
+      const again = router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost, entryCost });
       if (!again || !again.length) {
         // No other way: keep the link (the walk finds its way round, or the stall replan does).
         router.uncut(p, q);
@@ -275,34 +281,18 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
   // off any node that only makes the route double back on itself.
   let first = 0;
   if (grid && gridAt(a.x, a.z)) {
-    const straightTo = (list: number[]) => {
-      for (let k = Math.min(list.length - 1, PLAN.skipAhead); k >= 0; k--) {
-        const n = list[k];
-        if (Math.hypot(X[n] - a.x, Z[n] - a.z) > PLAN.leadMax || !gridAt(X[n], Z[n])) continue;
-        if (clear(a.x, a.z, X[n], Z[n])) return k;
-      }
-      return -1;
-    };
-    const roundTo = (n: number) => (gridAt(X[n], Z[n]) ? grid.findPath(a.x, a.z, X[n], Z[n], PLAN.gridExpand) : null);
-    let k = straightTo(nodes);
-    let p = k < 0 ? roundTo(nodes[0]) : null;
-    if (k < 0 && !p && grid.walks) {
-      // The nearest street is behind the houses and nothing says how to get to it: start from one that is
-      // really walked to (a back lane with one mouth).
-      const walk = grid.walks(a.x, a.z, PLAN.walkCells);
-      const entryCost = (n: number) => {
-        const w = walk(X[n], Z[n]);
-        return w < Infinity ? Math.max(1, w / Math.max(1, Math.hypot(X[n] - a.x, Z[n] - a.z))) : PLAN.exitBlocked * 2;
-      };
-      const again = router.routeBetween(a.x, a.z, b.x, b.z, PLAN.walkReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost, entryCost });
-      if (again && again.length) {
-        nodes = again;
-        k = straightTo(nodes);
-        p = k < 0 ? roundTo(nodes[0]) : null;
+    for (let k = Math.min(nodes.length - 1, PLAN.skipAhead); k > 0; k--) {
+      const n = nodes[k];
+      if (Math.hypot(X[n] - a.x, Z[n] - a.z) > PLAN.leadMax || !gridAt(X[n], Z[n])) continue;
+      if (clear(a.x, a.z, X[n], Z[n])) {
+        first = k;
+        break;
       }
     }
-    first = Math.max(0, k);
-    if (p) for (let j = 0; j < p.length - 1; j++) out.push(p[j].x, NaN, p[j].z);
+    if (first === 0 && gridAt(X[nodes[0]], Z[nodes[0]]) && !clear(a.x, a.z, X[nodes[0]], Z[nodes[0]])) {
+      const p = grid.findPath(a.x, a.z, X[nodes[0]], Z[nodes[0]], PLAN.gridExpand);
+      if (p) for (let k = 0; k < p.length - 1; k++) out.push(p[k].x, NaN, p[k].z);
+    }
   } else {
     while (first < nodes.length - 1 && doublesBack(a.x, a.z, X[nodes[first]], Z[nodes[first]], X[nodes[first + 1]], Z[nodes[first + 1]])) first++;
   }

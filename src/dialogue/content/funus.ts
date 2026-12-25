@@ -75,6 +75,7 @@ export const FUSCUS_FUNUS: Record<string, DialogueNode> = {
   st1: { text: 'I did it myself! I wouldn’t have the mason touch it! You should see how he does an R!', next: 'st2' },
   st2: {
     speaker: 'narrator',
+    look: 'stone',
     text: 'It says FESTV. Then there isn’t any more stone.',
     choices: [
       { text: 'It wants an S.', goto: 'st3' },
@@ -88,22 +89,22 @@ export const FUSCUS_FUNUS: Record<string, DialogueNode> = {
   fuWait: { text: 'The back! On the left! When you’re ready!', end: true },
 
   // ---- half-way through the gate, with a cart in front
-  ga0: { speaker: 'narrator', text: 'The flute-player starts up. You can hear people coming out of their doors to see.', effects: mark('stuck'), next: 'ga1' },
-  ga1: { speaker: MARDONIUS, text: 'Isn’t that the one they play at weddings?', next: 'ga1b' },
-  ga1b: { speaker: TIBICEN, text: 'It’s the one I know. I did have another one, that my uncle taught me, and that’s a very sad one, but it goes down to a note I haven’t got on this.', next: 'ga2' },
-  ga2: { speaker: 'narrator', text: 'Then you stop. There’s a cart coming in, and the oxen have their noses against Festus’ feet.', choices: [
+  ga0: { speaker: 'narrator', look: TIBICEN, text: 'The flute-player starts up. You can hear people coming out of their doors to see.', effects: mark('stuck'), next: 'ga1' },
+  ga1: { speaker: MARDONIUS, to: TIBICEN, text: 'Isn’t that the one they play at weddings?', next: 'ga1b' },
+  ga1b: { speaker: TIBICEN, to: MARDONIUS, text: 'It’s the one I know. I did have another one, that my uncle taught me, and that’s a very sad one, but it goes down to a note I haven’t got on this.', next: 'ga2' },
+  ga2: { speaker: 'narrator', look: 'ox', text: 'Then you stop. There’s a cart coming in, and the oxen have their noses against Festus’ feet.', choices: [
     { text: 'Dromo?', if: home, goto: 'gt0' },
     { text: 'Dromo?', if: (c) => !home(c), goto: 'ga3' },
   ] },
   // If the brother came home, he is carrying the front corner, and Dromo saw that face die.
-  gt0: { speaker: 'narrator', text: 'Dromo looks at who’s on the bier. Then he looks at who’s carrying it, and gets under the cart.', next: 'gt1' },
-  gt1: { speaker: 'npc-dromo', text: 'He’s dead! I saw him dead! He’s got hold of his own feet!', next: 'gt2' },
-  gt2: { speaker: 'npc-gemellus', text: 'I’m his brother.', next: 'gt3' },
-  gt3: { speaker: 'npc-dromo', text: 'Well, somebody might have said! I’ve been telling everybody he was dead!', next: 'ga3' },
+  gt0: { speaker: 'narrator', look: 'npc-dromo', text: 'Dromo looks at who’s on the bier. Then he looks at who’s carrying it, and gets under the cart.', next: 'gt1' },
+  gt1: { speaker: 'npc-dromo', to: 'npc-gemellus', text: 'He’s dead! I saw him dead! He’s got hold of his own feet!', next: 'gt2' },
+  gt2: { speaker: 'npc-gemellus', to: 'npc-dromo', text: 'I’m his brother.', next: 'gt3' },
+  gt3: { speaker: 'npc-dromo', to: 'npc-gemellus', text: 'Well, somebody might have said! I’ve been telling everybody he was dead!', next: 'ga3' },
   ga3: { speaker: 'npc-dromo', text: 'You’ll have to go back. They don’t, you see, oxen. They go on, and they stop, and there’s a thing you can do with a bucket, only I’ve lent my cousin the bucket.', next: 'ga4' },
-  ga4: { text: 'We’re not going back! You don’t take him back in!', choices: stuckChoices },
+  ga4: { to: 'npc-dromo', text: 'We’re not going back! You don’t take him back in!', choices: stuckChoices },
   gaMore: { text: 'Keep it level! Level!', choices: stuckChoices },
-  gpush: { speaker: 'narrator', text: 'You put your free shoulder against the ox, and push. The ox leans on you.', choices: [
+  gpush: { speaker: 'narrator', look: 'ox', text: 'You put your free shoulder against the ox, and push. The ox leans on you.', choices: [
     { text: '(Stop pushing.)', if: afterTry, goto: 'gaWreath' },
     { text: '(Stop pushing.)', if: did('wreath'), goto: 'gaMore' },
   ] },
@@ -111,9 +112,9 @@ export const FUSCUS_FUNUS: Record<string, DialogueNode> = {
     { text: '(Look at the oxen.)', if: afterTry, goto: 'gaWreath' },
     { text: '(Look at the oxen.)', if: did('wreath'), goto: 'gaMore' },
   ] },
-  gaWreath: { speaker: 'narrator', text: 'The near one puts its head over the end of the bier, and takes the wreath, and eats it.', effects: mark('wreath'), next: 'gw1' },
-  gw1: { text: 'That was fourteen asses! That was the good bay!', next: 'gw2' },
-  gw2: { speaker: 'npc-helpis', text: 'Let him have it. He’s been working.', next: 'gw3' },
+  gaWreath: { speaker: 'narrator', look: 'ox', text: 'The near one puts its head over the end of the bier, and takes the wreath, and eats it.', effects: mark('wreath'), next: 'gw1' },
+  gw1: { to: 'npc-dromo', text: 'That was fourteen asses! That was the good bay!', next: 'gw2' },
+  gw2: { speaker: 'npc-helpis', to: 'npc-marius-fuscus', text: 'Let him have it. He’s been working.', next: 'gw3' },
   gw3: { speaker: MARDONIUS, text: 'Well, we’ve got the music. Is anybody here getting married?', choices: stuckChoices },
   // The one straight thing in the chapter. The player says what Festus said, and nobody adds to it.
   gk1: { text: 'Who told you that?', choices: [{ text: 'He did.', goto: 'gk2' }] },
@@ -130,7 +131,7 @@ export const FUSCUS_FUNUS: Record<string, DialogueNode> = {
     ],
   },
   fg1: { text: 'It isn’t! It leans! I can see it from here!', end: true },
-  fg2: { speaker: 'narrator', text: 'He gives it one knock with the side of his fist. Now it leans the other way.', end: true },
+  fg2: { speaker: 'narrator', look: 'stone', text: 'He gives it one knock with the side of his fist. Now it leans the other way.', end: true },
 };
 
 // ------------------------------------------------------------------ Dromo, and what everybody heard
@@ -151,10 +152,10 @@ const hawkChoices: DialogueChoice[] = [
 
 export const DROMO_FUNUS: Record<string, DialogueNode> = {
   fdStuck: { text: 'They don’t go back! I’ve told him, and I’ve told them, and I told my master when he bought them, get mules, I said.', end: true },
-  fd0: { text: '…so there’s nine of them. Nine! And I’ve only got the whip, and the big one comes at me, and I said to him, no, hold on, that was after. There’s nine of them, and I’ve got the whip…', effects: mark('told'), next: 'fd1' },
-  fd1: { speaker: TIBICEN, text: 'It was nine. My sister-in-law had it from the woman who does the towels at the baths, the one with that husband, and she said nine, and she wasn’t even there, so she’d no reason to make it up.', next: 'fd2' },
-  fd2: { speaker: MARDONIUS, text: 'Three, I heard. But they were big.', effects: (c) => c.setFlag('mardonius-three', true), next: 'fd3' },
-  fd3: { speaker: 'narrator', text: 'Everybody laughs, and so does Dromo.', next: 'fd4' },
+  fd0: { to: MARDONIUS, text: '…so there’s nine of them. Nine! And I’ve only got the whip, and the big one comes at me, and I said to him, no, hold on, that was after. There’s nine of them, and I’ve got the whip…', effects: mark('told'), next: 'fd1' },
+  fd1: { speaker: TIBICEN, to: 'npc-dromo', text: 'It was nine. My sister-in-law had it from the woman who does the towels at the baths, the one with that husband, and she said nine, and she wasn’t even there, so she’d no reason to make it up.', next: 'fd2' },
+  fd2: { speaker: MARDONIUS, to: 'npc-dromo', text: 'Three, I heard. But they were big.', effects: (c) => c.setFlag('mardonius-three', true), next: 'fd3' },
+  fd3: { speaker: 'narrator', look: 'npc-dromo', text: 'Everybody laughs, and so does Dromo.', next: 'fd4' },
   fd4: {
     speaker: MARDONIUS,
     text: 'You were there. Go on, settle it. How many?',
@@ -164,7 +165,7 @@ export const DROMO_FUNUS: Record<string, DialogueNode> = {
       { text: 'It was dark.', goto: 'fd5d' },
     ],
   },
-  fd5n: { speaker: 'narrator', text: 'Dromo breaks his bread in two, looks at both halves, and gives you the big one.', effects: (c) => c.giveItem('panis'), next: 'fd6' },
+  fd5n: { speaker: 'narrator', look: 'npc-dromo', text: 'Dromo breaks his bread in two, looks at both halves, and gives you the big one.', effects: (c) => c.giveItem('panis'), next: 'fd6' },
   fd5t: { text: 'Three? There were three where you were! You weren’t where I was!', next: 'fd6' },
   fd5d: { text: 'It was! It was very dark! It could easily have been nine! There could have been some that I never saw!', next: 'fd6' },
   fd6: { speaker: TIBICEN, text: 'You won’t have heard about the hawk, then. I only heard it myself off my wife’s cousin, him with the stall, that married the girl from Ostia.', choices: hawkChoices },
@@ -230,13 +231,13 @@ export const HELPIS_FUNUS: Record<string, DialogueNode> = {
     ],
   },
   // He came home: the two of them are putting the stone up.
-  hgHome: { speaker: 'npc-gemellus', text: 'You start from the middle, with letters, and work outwards, or at any rate you count them first. I did tell him that. He said, I know how to spell it.', next: 'hgHome2' },
-  hgHome2: { speaker: 'npc-marius-fuscus', text: 'Hold it still! No! By the edge!', next: 'hgEnd' },
+  hgHome: { speaker: 'npc-gemellus', to: 'npc-marius-fuscus', text: 'You start from the middle, with letters, and work outwards, or at any rate you count them first. I did tell him that. He said, I know how to spell it.', next: 'hgHome2' },
+  hgHome2: { speaker: 'npc-marius-fuscus', to: 'npc-gemellus', text: 'Hold it still! No! By the edge!', next: 'hgEnd' },
   hgEnd: { text: 'They’ll be at that till it’s dark. Come on back when you’re ready. Mind the step.', end: true },
   // He didn't.
-  hgEgg: { speaker: 'narrator', text: 'There is somebody by the next tomb, in a brown cloak, standing where he thinks he can’t be seen.', next: 'hgEgg1' },
+  hgEgg: { speaker: 'narrator', look: 'cloak', text: 'There is somebody by the next tomb, in a brown cloak, standing where he thinks he can’t be seen.', next: 'hgEgg1' },
   hgEgg1: { text: 'Don’t look round.', next: 'hgEgg2' },
-  hgEgg2: { speaker: 'narrator', text: 'She puts an egg on the wall, and a piece of bread, and comes away from it.', end: true },
+  hgEgg2: { speaker: 'narrator', look: 'egg', text: 'She puts an egg on the wall, and a piece of bread, and comes away from it.', end: true },
 };
 
 // ------------------------------------------------------------------ Gemellus, if he came home

@@ -30,6 +30,8 @@ export class Player extends Actor {
   noclip = false;
   /** While true the character faces the camera direction (weapon drawn, aiming, blocking). */
   combatStance = false;
+  /** In the stance the body faces this far off the camera's heading (rad): the foe, when the fight's view stands to one side. */
+  stanceTurn = 0;
 
   constructor(game: Game, position: THREE.Vector3Like, heading = 0, avatar: AvatarView | null = null) {
     super(game, { id: 'player', position, heading, layer: Layer.Player, avatar });

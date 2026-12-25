@@ -87,12 +87,19 @@ The UI **listens** to these events (other modules need not import the UI):
 The UI **emits** `ui:modal {open, id}`.
 
 ## The camera while somebody talks
-`src/player/TalkCamera.ts` (added with the player in `scenes/common.ts`, after `CameraRig`) looks over the player's shoulder
-at the face of the person talked to, above the dialogue panel, for as long as a conversation lasts; the player's own yaw, zoom
-and view are untouched and come back afterwards. In first person the eye stays and only turns. A third speaker who stands near
-the line gets a glance. Walls: the other shoulder, then closer, then the player's own eye. Nobody over 9 m away is framed.
-A spot with a bystander in the picture is only taken when there is no other. The player's figure turns to the speaker, and from dusk to
-dawn a small pool light (no flame) falls on the speaker's face: `TALK_CAMERA.lamp`.
+`src/player/TalkCamera.ts` (added with the player in `scenes/common.ts`, after `CameraRig`) shows whoever is speaking, head to waist
+and facing the camera, above the dialogue panel. It **cuts**, never swings, and never sooner than `TALK_CAMERA.hold` (2 s) after the last cut.
+- Who: `DialogueNode.speaker`; `to` says whom they address (default: the player), so that the two face each other; `look` shows somebody or
+  something else (a stage direction). Names are 'npc', 'player', an actor's id, a person's name within 12 m, or a mark a staged scene has put up:
+  `setTalkMark(game, 'ox', { at, size, from })` (`src/dialogue/cast.ts`; `src/content/funus.ts` uses it). The narrator without a `look` leaves the camera where it is.
+- Where: 2 m off (then 1.6, 2.5, 1.25), a little to one side of the line of their eyes (`shot`): not in a wall, nothing solid between (both cheeks are tested, and staged things that
+  have no collider give a `solid` radius to `setTalkMark`), nobody's head beside the speaker's. If somebody still stands within 1.5 m of the lens or in front of the speaker they are hidden until the next cut. The lens follows the distance and the panel's height (`frame`), so a face is never less than a tenth or more than a third of the picture.
+  The player's own figure is left out of pictures of other people. Nobody over 14 m away is framed.
+- First person: the eye stays, turns and zooms. Settings > Interface > Conversation camera (`talkCamera: false`) keeps the player's own view.
+- The world is paused, so the camera's system keeps the people near by breathing, turns the two to each other (at the cut, unseen), plays the 'talk' gesture while a
+  line is being said (not for people who sit or lie), stops work, and puts everybody back afterwards. `actors/avatar/real/faces.ts` moves the speaker's jaw. A pool light tops the face up to
+  `TALK_CAMERA.lamp` (night; by day in the shade) less what falls on it already (`game.lights.at`). By day the exposure is raised for somebody in the shade (`TALK_CAMERA.shade`), set at the cut.
+- The picture is not darkened: only `.dlg-box::before`, the strip behind the text, is, enough for 4.5:1 over sunlit marble (`tests/dialogue-contrast.test.ts`).
 `tests/talk-camera.test.ts`.
 
 ## Title and loading

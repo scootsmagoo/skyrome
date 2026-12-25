@@ -1397,6 +1397,7 @@ export function gardenLayout(d: Draw, ctx: LandmarkContext, w: number, dd: numbe
         flush();
         continue;
       }
+      ctx.bare?.(cx, cz, wd / 2 + 0.1); // no tufts through the walk
       run.push([cx + nx, g(cx + nx, cz + nz) + lift, cz + nz, cx - nx, g(cx - nx, cz - nz) + lift, cz - nz]);
     }
     flush();

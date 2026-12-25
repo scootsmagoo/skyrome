@@ -166,6 +166,22 @@ describe('The Bronze Pot: across Rome with it', () => {
     expect(w.st().vars.boy).toBe('after');
   });
 
+  it('missed on one street, he comes up the next, and gives it up the third time', async () => {
+    const w = await world('return');
+    w.carrying();
+    w.player.velocity.set(0, 0, 0);
+    w.run(1.5);
+    w.things.get('urna-head')!.interact(w.game);
+    for (const n of [1, 2, undefined]) {
+      w.run(1);
+      expect(w.boy()).toBeDefined();
+      w.player.position.x += 100; // round another way
+      w.run(0.5);
+      expect(w.st().vars.boy).toBe(n ? undefined : 'gone');
+      if (n) expect(w.st().vars.missed).toBe(n);
+    }
+  });
+
   it('a player who runs loses him; at night he isn’t there', async () => {
     const w = await world('return');
     w.carrying();

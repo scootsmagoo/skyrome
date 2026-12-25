@@ -128,7 +128,7 @@ export class PlayerController implements System {
     // Facing: first person or combat stance → face the camera; otherwise turn toward movement.
     const camHeading = p.yaw + Math.PI;
     if (p.viewMode === 'first' || p.combatStance) {
-      p.heading = camHeading;
+      p.heading = camHeading + (p.viewMode === 'first' ? 0 : p.stanceTurn);
     } else if (moving) {
       p.turnToward(headingFromDir(wish.x, wish.z), PLAYER_SPEEDS.turnRate, dt);
     }

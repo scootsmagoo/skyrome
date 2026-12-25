@@ -59,7 +59,7 @@ function world() {
         const dx = b.position.x - s.player.position.x;
         const dz = b.position.z - s.player.position.z;
         const d = Math.hypot(dx, dz) || 1;
-        const go = Math.min(d, v * 0.05);
+        const go = Math.min(Math.max(0, d - 0.8), v * 0.05);
         s.player.position.set(s.player.position.x + (dx / d) * go, 0, s.player.position.z + (dz / d) * go);
       }
       return each?.(t);
@@ -75,7 +75,12 @@ describe('Beans for the Dead: the man in the brown cloak', () => {
     expect(w.st().objectives.wait.done).toBe(true);
     expect(w.st().objectives.chase).toMatchObject({ revealed: true, done: false });
     const a = w.bodies.get(HE)!.position.clone();
-    w.run(2);
+    w.run(0.5);
+    // He is in the player's view, wherever they were looking.
+    const yaw = (w.game.player as { yaw: number }).yaw;
+    const he = w.bodies.get(HE)!.position;
+    expect(Math.cos(yaw - Math.atan2(-(he.x - w.player.position.x), -(he.z - w.player.position.z)))).toBeGreaterThan(0.98);
+    w.run(1.5);
     expect(w.bodies.get(HE)!.position.distanceTo(a)).toBeGreaterThan(8);
   });
 
@@ -91,6 +96,23 @@ describe('Beans for the Dead: the man in the brown cloak', () => {
     if (w.rpg.dialogue.active) w.rpg.dialogue.end();
     expect(w.st().stage).toBe('gemellus');
     expect(thingPlaced('mq03-lentils')).toBe(false);
+  });
+
+  it('caught from behind: he is pulled round, and the player looks him in the face', () => {
+    const w = world();
+    w.toCorner();
+    w.after(7, 60, () => {
+      if (w.rpg.dialogue.active) return false;
+      (w.game.player as { yaw: number }).yaw = 0.4;
+    });
+    const he = w.bodies.get(HE)!;
+    const dx = he.position.x - w.player.position.x;
+    const dz = he.position.z - w.player.position.z;
+    const yaw = (w.game.player as { yaw: number }).yaw;
+    // (yaw 0 looks along −z)
+    expect(Math.cos(yaw - Math.atan2(-dx, -dz))).toBeGreaterThan(0.99);
+    expect(Math.cos(he.heading - Math.atan2(-dx, -dz))).toBeGreaterThan(0.99);
+    expect(w.rpg.dialogue.view?.look).toBe(HE);
   });
 
   it('followed at a run: a mule stops him, and the player sees which door', () => {

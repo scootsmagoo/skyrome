@@ -285,6 +285,8 @@ export default defineQuest({
     'time:hour': (q) => tryRite(q),
     'dialogue:ended': (q, e) => {
       if (e.npcId === 'npc-gemellus' && q.stage === 'rite' && q.vars.chase === 'caught') chaseOver(q);
+      // When he has finished: the next chapter puts him in Trajan's Forum, in the middle of his last sentence.
+      if (e.dialogueId === 'npc-gratus' && q.vars.warned) q.completeObjective('warn');
     },
     'dialogue:node': (q, e) => {
       if (e.dialogueId === 'npc-helpis' && e.nodeId === 'stay') q.completeObjective('tell');
@@ -292,7 +294,7 @@ export default defineQuest({
         q.vars.tryphon = true;
         q.progress('clues');
       }
-      if (e.dialogueId === 'npc-gratus' && e.nodeId === 'warnEnd') q.completeObjective('warn');
+      if (e.dialogueId === 'npc-gratus' && e.nodeId === 'warnEnd') q.vars.warned = true;
     },
     'content:interact': (q, e) => {
       if (e.id === 'mq03-pot') return bang(q);

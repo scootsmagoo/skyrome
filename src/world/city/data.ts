@@ -4,7 +4,9 @@
  * sightlines keep nearby blocks low, and which atlas landmarks are district markers rather than
  * buildings. All coordinates are REAL meters (atlas frame).
  */
+import type { ShopKind } from '../../arch/fabric/shops';
 import type { P2 } from '../terrain/heightmap';
+import { WORLD_SCALE } from '../coords';
 
 export interface Quarter {
   id: string;
@@ -58,16 +60,52 @@ export const QUARTERS: Quarter[] = [
 ];
 
 /**
+ * The burned shop of chapter 2, in the row on the west side of the Vicus Tuscus (burnedShop.ts builds it, src/content places
+ * the people and the things in it). Game m: `o` the middle of its front on the property line, `u` along the street (south),
+ * `v` in from it. The shell is 2 x `w` wide and `d` deep; a passage beside it goes through to the yard behind, and an alley
+ * from there to the lane at the block's back. `ground`: all of that, cut out of the block, in (u, v).
+ */
+export const BURNED_SHOP = {
+  o: [-21.83, 169.78] as P2, u: [-0.4657, 0.885] as P2, v: [-0.885, -0.4657] as P2, w: 4.4, d: 8.6,
+  ground: [[-4.5, -2.5], [6.5, -2.5], [6.5, 32], [3.1, 32], [3.1, 14.6], [-4.5, 14.6]] as P2[],
+};
+/** A point of the burned shop's frame in the world (game m): `a` along the street, `b` in from it. */
+export function shopPoint(a: number, b: number): P2 {
+  const { o, u, v } = BURNED_SHOP;
+  return [o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b];
+}
+/** Where the Mouse sits ('taberna-collapsa'), in the shop's frame. */
+export const SHOP_SEAT: P2 = [0, 4.2];
+/** From 'taberna-collapsa' to a point of the shop's frame, as the world offset the content's places take. */
+export function fromSeat(a: number, b: number): { dx: number; dz: number } {
+  const p = shopPoint(a, b), q = shopPoint(...SHOP_SEAT);
+  return { dx: p[0] - q[0], dz: p[1] - q[1] };
+}
+
+/**
  * Ground the story stands on: the places where an actor of the golden path spawns or waits on the
  * street side, not inside a landmark (the burned taberna where Mus and his knife-men wait, the Marii's
  * house where Festus' mother is). Real m, radius in game m. The planner leaves each as open ground
  * (no block, so no house stands on the spot) whatever the streets round it do: the street layout
  * moves when a road is bent, and a spawn inside a house wall is a fight that never starts.
  */
-export const PINNED_OPEN: { id: string; at: P2; r: number }[] = [
-  { id: 'taberna-collapsa', at: [-8, 262], r: 8 },
+export const PINNED_OPEN: { id: string; at: P2; r: number; poly?: P2[] }[] = [
+  { id: 'taberna-collapsa', at: [shopPoint(...SHOP_SEAT)[0] / WORLD_SCALE, shopPoint(...SHOP_SEAT)[1] / WORLD_SCALE], r: 3, poly: BURNED_SHOP.ground.map(([a, b]) => shopPoint(a, b)) },
   { id: 'insula-mariorum', at: [-82, 345], r: 8 },
 ];
+
+/**
+ * Shops the story names, in the city's own shop rooms: the open shop whose front's middle is within `r` of the
+ * place is of this kind, whatever the dice say (tests/city-named-shops.test.ts holds the places against the plan).
+ * Game metres. `sit`: where its keeper sits, on the shop's floor, and the way he faces.
+ */
+export const NAMED_SHOPS: { id: string; kind: ShopKind; x: number; z: number; r: number; sit: { x: number; y: number; z: number; heading: number } }[] = [
+  { id: 'taberna-tryphonis', kind: 'bookseller', x: -2.9, z: 100.7, r: 1.5, sit: { x: -4.63, y: 8.07, z: 99.7, heading: 1.15 } },
+];
+
+export function namedShop(x: number, z: number): ShopKind | undefined {
+  return NAMED_SHOPS.find((s) => Math.hypot(s.x - x, s.z - z) < s.r)?.kind;
+}
 
 /**
  * Places of the story set back from their street (a shrine, a bakery's door, a bench of litter-bearers): each has a

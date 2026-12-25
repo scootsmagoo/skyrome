@@ -53,6 +53,7 @@ itself), `game.locations`, `game.dialogue`, `game.ui`, `game.audio`, `game.light
 | File | What |
 | --- | --- |
 | `npc/Npc.ts` | `Npc extends Actor`: humanoid avatar (from `NpcDef.appearance` or a crowd role), brain slot, `Talk` interactable, look-at, carried prop and its light, simulation tier, soft/solid body |
+| `npc/animals/` | The ox, the mule and the dog (docs/modules/animals.md) |
 | `npc/NpcManager.ts` | `installNpcs`, `game.population`: spawning, the simulation bubble, steering, crowd director, named NPCs, reactions, barks, talking, unsticking |
 | `npc/brain.ts` | `NpcBrain`: schedule slot → task (goto, idle in a loop, wander, chat, follow, patrol, leave); reactions (flee, gawk, respond) |
 | `npc/schedules.ts` | Roman hours ↔ clock, 20 archetype templates, resolution, `scheduleFor()` for content authors |
@@ -72,7 +73,7 @@ itself), `game.locations`, `game.dialogue`, `game.ui`, `game.audio`, `game.light
 | `npc/talkBridge.ts` | Fallback adapter from `game.dialogue` to the UI dialogue panel |
 | `npc/hooks.ts` | Soft links to `game.combat` and `game.streets` (not declared here, so no merge collisions) |
 | `ai/life/navgrid.ts` | Physics-sampled walkability grid around the player, A*, smoothing, reachability flood |
-| `ai/life/physicsSampler.ts` | The Rapier sampler for the grid (one ray + one capsule overlap per 1 m cell) |
+| `ai/life/physicsSampler.ts` | The Rapier sampler for the grid (one ray + one capsule overlap per 1 m cell); over a bridge the floor is the deck (`bridgeFloor`, `world/bridges`), not the river bed |
 | `ai/life/streets.ts` | Tolerant adapter for the city crew's street graph, A*, spots |
 | `ai/life/lanes.ts` | Street centrelines: closest point, keep-right offsets, sampling in a ring, the next leg along a street (junctions, dead ends) |
 | `ai/life/nav.ts` | `NavService`: grid near, streets far, straight line otherwise; searches rationed per step |

@@ -24,13 +24,14 @@ import type { LandmarkBuild, LandmarkBuilder, LandmarkContext, LandmarkData, Spo
 import { builders as circusBuilders } from '../src/world/landmarks/builders/palcirc-circus';
 import { pointInPoly } from '../src/world/city/raster';
 import { gameFixture } from './city.fixture';
-import { FUNUS_BIER, FUNUS_PLACES, FUNUS_PLAYER, FUNUS_STONE, gatePoint } from '../src/content/funus';
+import { FUNUS_BIER, FUNUS_OX, FUNUS_PLACES, FUNUS_PLAYER, FUNUS_STONE, gatePoint } from '../src/content/funus';
 import { builders as capenaBuilders } from '../src/world/landmarks/builders/palcirc-capena';
 import { builders as palaceBuilders, AUG } from '../src/world/landmarks/builders/palcirc-palace';
 import { builders as germalusBuilders } from '../src/world/landmarks/builders/palcirc-germalus';
 import { augFacadePlan } from '../src/world/landmarks/builders/palcirc/augFacade';
 import { PALCIRC_INSCRIPTIONS, PALCIRC_SHRINES, PALCIRC_VISTAS } from '../src/world/landmarks/builders/palcirc/texts';
 import { spotInteraction } from '../src/world/landmarks/builders/palcirc/life';
+import type { Herd } from '../src/npc/animals';
 import { makeWorld, walk as walkRaw, type Leg, type TestWorld } from './arch.walker';
 
 const ALL: LandmarkBuilder[] = [...circusBuilders, ...capenaBuilders, ...palaceBuilders, ...germalusBuilders];
@@ -353,6 +354,20 @@ describe('walking the palcirc landmarks on the real terrain', () => {
     const start = local('porta-capena', gatePoint(game, -1.0, 4)!);
     const r = walkLocal('porta-capena', [start.x, start.y + 0.1, start.z], [[-1.2, -2], [-1.6, -8], [-1.6, -15]], 9);
     expect(r.end.z).toBeLessThan(-14);
+  });
+
+  it('Festus’ funeral: the ox that eats the wreath stands where the scene looks for it, nose in to the bier and clear of the bearers', () => {
+    const herd = built.get('porta-capena')!.build.object.getObjectByName('herd:capena')!.userData.herd as Herd;
+    const oxen = herd.animals.filter((a) => a.kind === 'ox').sort((a, b) => a.x - b.x);
+    expect(oxen).toHaveLength(2);
+    const near = oxen[0];
+    expect(Math.hypot(near.x - FUNUS_OX.stands.x, near.z - FUNUS_OX.stands.z)).toBeLessThan(0.1);
+    expect(Math.cos(near.yaw)).toBeGreaterThan(0.95); // towards the city
+    const nose = near.z + 1.55, reach = near.z + 1.8;
+    const feet = FUNUS_BIER.arch.z - 0.98; // the end of the board
+    expect(nose).toBeLessThan(feet - 0.2);
+    expect(reach).toBeGreaterThan(feet - 0.15);
+    for (const who of ['npc-marius-fuscus', 'npc-gemellus']) expect(Math.abs(FUNUS_PLACES.arch[who].x - near.x), who).toBeGreaterThan(0.39);
   });
 
   it('Lupercal: from the inscription into the cave niche to the shrine', () => {

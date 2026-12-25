@@ -19,6 +19,7 @@ import { insulaTop } from '../../arch/fabric/tops';
 import { buildPlaza } from '../../arch/fabric/streets';
 import type { BuildingOutput, Detail, DoorSlot, HeightFn, Polygon, Spot } from '../../arch/fabric/types';
 import type { BlockLayout } from './massing';
+import { namedShop } from './data';
 import { FLOOR_LIFT, floorSidewalk } from './datum';
 import type { PlanBlock } from './plan';
 import { drawTorches } from './life';
@@ -67,11 +68,11 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
   }
 
   const ground: LotGround = { heightAt: H, lift: FLOOR_LIFT, floorSidewalk: (e) => floorSidewalk(sidewalkOf(e)), sidewalk: sidewalkOf };
-  const style: LotStyle = { wealth, density, maxStoreys: opts.maxStoreys ?? 6, dress: opts.streetDressing ?? true, detail, tops: true };
+  const style: LotStyle = { wealth, density, maxStoreys: opts.maxStoreys ?? 6, dress: opts.streetDressing ?? true, detail, tops: true, shopAt: namedShop };
   for (const p of layout.lots) {
     const { out, matrix } = buildLot(p, ground, style);
     const b = new MeshBuilder();
-    b.append(out.builder, matrix);
+    b.append(out.builder, matrix, true);
     const spots: Spot[] = out.spots.map((sp) => ({ ...sp, id: `${p.id}:${sp.id}`, position: sp.position.clone().applyMatrix4(matrix), facing: sp.facing + p.rotationY }));
     yield { ...unit(b, spots), doors: full ? placeDoors(out, matrix, p.id) : undefined, coat: p.seed };
   }
@@ -93,7 +94,7 @@ export function* fillUnits(blk: PlanBlock, layout: BlockLayout, detail: Detail, 
       sides: { left: true, right: true, back: true }, court: { left: true, right: true, back: true }, streetDressing: false, detail, maxHeight: MAX_BUILDING_HEIGHT,
     });
     const bm = new THREE.Matrix4().makeTranslation(c[0], bl.floorY, c[1]).multiply(new THREE.Matrix4().makeRotationY(bl.rotationY));
-    b.append(ins.builder, bm);
+    b.append(ins.builder, bm, true);
     yield { ...unit(b), doors: full ? placeDoors(ins, bm, `${blk.id}:back${bl.seed}`) : undefined, coat: bl.seed };
   }
 

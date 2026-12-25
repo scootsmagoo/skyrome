@@ -19,7 +19,7 @@ export const LANDMARK_DETAIL_DISTANCE = 220;
 export const FAR_CELL = 0.5;
 
 /** Materials left out of the bake: emissive glows, painted/carved lettering, water. */
-const SKIP = /glow|inscription|water|window_glow|flame/i;
+const SKIP = /glow|inscription|water|window_glow|flame|^animals:/i;
 
 let sharedMaterial: THREE.MeshStandardMaterial | null = null;
 

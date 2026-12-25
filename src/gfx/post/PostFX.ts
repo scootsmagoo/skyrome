@@ -69,6 +69,12 @@ export interface GradeParams {
 const BLOOM_LEVELS = 5;
 const DEFAULT_TONEMAP: ToneMap = 'neutral';
 
+/** The same shader, writing alpha 1. */
+export function opaque(fragment: string): string {
+  const at = fragment.lastIndexOf('}');
+  return `${fragment.slice(0, at)}  gl_FragColor.a = 1.0;\n}${fragment.slice(at + 1)}`;
+}
+
 export class PostFX implements System {
   readonly name = 'postfx';
   readonly priority = 2000;
@@ -252,6 +258,7 @@ export class PostFX implements System {
         tColor: { value: null },
         tBloom: { value: null },
         tAo: { value: null },
+        uLumaOut: { value: 0 },
         uAoOn: { value: 0 },
         uContact: { value: 0 },
         tShafts: { value: null },
@@ -272,7 +279,9 @@ export class PostFX implements System {
       ...common,
       name: 'FXAA',
       uniforms: THREE.UniformsUtils.clone(FXAAShader.uniforms),
-      fragmentShader: FXAAShader.fragmentShader,
+      // The picture's alpha carries luma for FXAA: left in the canvas, the page behind shows through the dark parts
+      // (premultiplied alpha), and every copy of the canvas has its colours divided by it.
+      fragmentShader: opaque(FXAAShader.fragmentShader),
       toneMapped: false,
     });
     const tri = new THREE.BufferGeometry();
@@ -502,6 +511,7 @@ export class PostFX implements System {
     this.updateLut();
     cu.uTime.value = this.game.elapsed;
     cu.toneMappingExposure.value = exposure;
+    cu.uLumaOut.value = this.msaa ? 0 : 1;
     if (this.msaa) {
       this.pass(this.compMat, null);
     } else {

@@ -92,6 +92,8 @@ export const TIMING = {
   knockout: 180,
   /** The player comes to sooner [design]: the screen goes dark for this long (robbed in the street). */
   playerKnockout: 6,
+  /** A man who runs has got away `far` m off, `after` s on, or `near` m off and `unseen` s out of sight [design]. */
+  away: { far: 30, after: 15, near: 10, unseen: 2.5 },
   /** inCombat: a hostile aware of the player within 40 m at any moment in the last 8 s (§6). */
   inCombat: { radius: 40, memory: 8 },
   /**
@@ -110,6 +112,8 @@ export const TIMING = {
    * (off a shield, off a blade). That is what a guard buys, on both sides.
    */
   recoil: { shield: 0.62, weapon: 0.5 },
+  /** Share of a light cut's poise damage that comes through an NPC's shield (Normalis up). */
+  shieldTakes: 0.3,
   /** A heavy blow or a bash that drives an enemy into a wall this close behind him stops him there, this long. */
   wall: { within: 1.15, stagger: 1.2 },
   /** A guard shoved aside by a bash is open this long (a riposte lands in it); one beaten down by a heavy blow, this long. */
@@ -118,10 +122,17 @@ export const TIMING = {
   turnAsideStamina: 12,
   /** An NPC's hop off the line: metres and seconds, then a beat to settle. */
   hop: { distance: 1.7, move: 0.26, settle: 0.1 },
+  /** A shove in answer to a string of cuts: the player off balance this long, pushed back this far (m); caught on a guard, the shover is open this long. */
+  shove: { stagger: 0.5, push: -0.7, caught: 0.7 },
+  /**
+   * An answer to something he has read (steady: light blows don't stop it): the light one is quicker than a man's own
+   * turn, his hop or his shove was the warning; and it does this much more to somebody caught swinging or reeling, whose own cut is off (and he flinches this long). Above Normalis every blow is dearer already: `caughtHard`.
+   */
+  answer: { windup: 0.26, power: 0.46, caught: 1.75, caughtHard: 1.35, flinch: 0.35 },
   /** A heavy swing that met nothing carries the swinger on: longer to recover. */
   overcommit: 0.55,
   /** A drunk's: the chance he goes down with it, else how long he staggers. */
-  drunk: { fall: 0.4, stagger: 1.4 },
+  drunk: { fall: 0.4, stagger: 1.4, carry: { distance: 0.5, time: 0.32 } },
   /** Light swings closer together than this are one string (foes learn to read it). */
   stringGap: 0.7,
   /** Stagger after a guard break (§6.4). */
@@ -144,7 +155,7 @@ export interface Phases {
  * §6.5 telegraph minimums; `minWindup` stretches further (Nereus' follow-up poke ≥ 0.8 s).
  * A player's power attack winds up while the key is held, so `windup` here is only the release.
  */
-export function attackPhases(kind: AttackKind, weaponSpeed = 1, opts: { npc?: boolean; minWindup?: number } = {}): Phases {
+export function attackPhases(kind: AttackKind, weaponSpeed = 1, opts: { npc?: boolean; minWindup?: number; answer?: boolean } = {}): Phases {
   const s = Math.max(0.1, weaponSpeed);
   const T = TIMING;
   let p: Phases;
@@ -177,8 +188,8 @@ export function attackPhases(kind: AttackKind, weaponSpeed = 1, opts: { npc?: bo
     p.recovery *= T.playerQuick.recovery;
   }
   if (opts.npc) {
-    if (kind === 'light' || kind === 'feint' || kind === 'sprint' || kind === 'riposte') p.windup = Math.max(p.windup, T.npcMinWindup.light);
-    if (kind === 'power') p.windup = Math.max(p.windup, T.npcMinWindup.power);
+    if (kind === 'light' || kind === 'feint' || kind === 'sprint' || kind === 'riposte') p.windup = opts.answer ? T.answer.windup : Math.max(p.windup, T.npcMinWindup.light);
+    if (kind === 'power') p.windup = opts.answer ? T.answer.power : Math.max(p.windup, T.npcMinWindup.power);
   }
   if (opts.minWindup) p.windup = Math.max(p.windup, opts.minWindup);
   return p;

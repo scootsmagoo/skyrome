@@ -17,6 +17,7 @@ import type { Polygon } from '../../arch/fabric/types';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
 import { FLOOR_LIFT, floorSidewalk, SIDEWALK } from './datum';
 import type { PlanBlock } from './plan';
+import { rampInside, throughWalls } from './ramps';
 import { pointInPoly, polyBounds, type Pt } from './raster';
 import { blockTorches, type Torch } from './life';
 
@@ -220,7 +221,7 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], walls: readonly FrontW
     const y = j + 0.5;
     xs.length = 0;
     for (let k = 0, m = ring.length - 1; k < ring.length; m = k++) {
-      const [ax, ay] = ring[m], [bx, by] = ring[k];
+      const ax = ring[m][0], ay = ring[m][1], bx = ring[k][0], by = ring[k][1];
       if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + ((y - ay) * (bx - ax)) / (by - ay));
     }
     xs.sort((p, q) => p - q);
@@ -240,8 +241,13 @@ export function backLots(blk: PlanBlock, lots: LotPlan[], walls: readonly FrontW
     const k = pad / cs + 1;
     const i0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[0])) - k)), i1 = Math.min(gu - 1, Math.ceil(Math.max(...q.map((p) => p[0])) + k));
     const j0 = Math.max(0, Math.floor(Math.min(...q.map((p) => p[1])) - k)), j1 = Math.min(gv - 1, Math.ceil(Math.max(...q.map((p) => p[1])) + k));
+    const at: Pt = [0, 0]; // (one point for all: there are millions of them)
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      if (free[j * gu + i] && pointInLot(W(u0 + (i + 0.5) * cs, v0 + (j + 0.5) * cs), f, pad)) free[j * gu + i] = 0;
+      if (!free[j * gu + i]) continue;
+      const pu = u0 + (i + 0.5) * cs, pv = v0 + (j + 0.5) * cs;
+      at[0] = u[0] * pu + v[0] * pv;
+      at[1] = u[1] * pu + v[1] * pv;
+      if (pointInLot(at, f, pad)) free[j * gu + i] = 0;
     }
   };
   for (const l of lots) cut(l, LIGHT_WELL);
@@ -323,7 +329,8 @@ export interface BlockLayout {
 /** Lot plan, back buildings, massing and yard trees of a built block. */
 export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
   if (blk.kind === 'garden') return gardenLayout(blk, H);
-  const { lots, walls } = planBlockRing(blk.outline as Polygon, blockFillOptions(blk, H));
+  const { lots, walls: ring } = planBlockRing(blk.outline as Polygon, blockFillOptions(blk, H));
+  const walls = throughWalls(ring);
   const masses: LotMass[] = lots.map((p) => lotMass(p, blk, H));
   hideParty(lots, masses);
   const back = backLots(blk, lots, walls, H);
@@ -341,7 +348,7 @@ export function layoutBlock(blk: PlanBlock, H: HeightFn): BlockLayout {
 function gardenLayout(blk: PlanBlock, H: HeightFn): BlockLayout {
   const opts = { ...blockFillOptions(blk, H), yard: null };
   const front = blk.outline.map((_, i) => blk.frontEdges.includes(i));
-  const walls = blk.walled ? gardenWalls(blk.outline as Polygon, { density: 0, wealth: blk.wealth, seed: blk.seed, front, avoid: opts.avoid }) : [];
+  const walls = blk.walled && !rampInside(blk.outline) ? throughWalls(gardenWalls(blk.outline as Polygon, { density: 0, wealth: blk.wealth, seed: blk.seed, front, avoid: opts.avoid })) : [];
   return { opts, lots: [], walls, back: [], masses: walls.map((w) => wallMass(w, H, blk.seed)), trees: [], torches: [] };
 }
 

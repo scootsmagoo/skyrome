@@ -20,13 +20,13 @@ import { compitalShrine } from '../../../../arch/fabric/shrines';
 import { insula, type BayKind } from '../../../../arch/fabric/insula';
 import { velum } from '../../../../arch/fabric/awnings';
 import { inscriptionPanel, paintedSign } from '../../../../arch/common/inscription';
-import { groundIn, placeProp, statueFigure } from '../../../../arch/props/props';
+import { CART_FOR, groundIn, placeProp, statueFigure } from '../../../../arch/props/props';
 import { Rng } from '../../../../core/Rng';
 import type { MeshBuilder } from '../../../../gfx/MeshBuilder';
 import type { MaterialId } from '../../../../gfx/materialIds';
 import type { LightRequest } from '../../../lights/LightPool';
 import type { LandmarkContext } from '../../types';
-import { mule, sleepingDog } from './animals';
+import type { Livestock } from '../../livestock';
 import { S, Spots, gableRoof, groundRange, lowColumn, type TreeSpec } from './util';
 import { relLocal } from './frames';
 import { LANDMARKS, LANDMARK_BY_ID } from '../../../../data/atlas';
@@ -125,7 +125,7 @@ function allTombs(): TombSite[] {
     { kind: 'columbarium', z: -57, side: -1, setback: 1.0, text: ['Libertorum', 'Familiae Statiliae'] },
     { kind: 'drum', z: -67, side: 1, setback: 1.5, text: ['Claudiae Secundae', 'H M H N S'], lamp: true },
     { kind: 'tower', z: -73, side: -1, setback: 1.2, text: ['L Valerius L F', 'Pal Rufus'] },
-    { kind: 'altar', z: -83, side: 1, setback: 0.8, text: ['Dis Manibus', 'Antoniae Helpidi', 'Vix Ann XXIV'] },
+    { kind: 'altar', z: -83, side: 1, setback: 0.8, text: ['Dis Manibus', 'Antoniae Tychae', 'Vix Ann XXIV'] },
     { kind: 'stelae', z: -89, side: -1, setback: 0.6 },
     { kind: 'columbarium', z: -95.5, side: 1, setback: 1.0, text: ['Collegium', 'Fabrum Tignariorum'] },
     { kind: 'drum', z: -106, side: -1, setback: 1.5, lamp: true },
@@ -446,7 +446,7 @@ function squareSkirt(d: Draw, P: (i: number, j: number) => number[], nx: number,
   d.tris('paving_travertine', pts, { uvScale: 2.4 });
 }
 
-export function buildQuarter(ctx: LandmarkContext, b: MeshBuilder, d: Draw, spots: Spots, lamps: Lamp[], trees: TreeSpec[], zGate: number) {
+export function buildQuarter(ctx: LandmarkContext, b: MeshBuilder, d: Draw, spots: Spots, lamps: Lamp[], trees: TreeSpec[], zGate: number, stock: Livestock) {
   const g = (x: number, z: number) => ctx.groundAt(x, z);
   const hi = ctx.detail === 'high';
   // The urban Via Appia: through the square and between the blocks to the streets by the Circus.
@@ -539,7 +539,8 @@ export function buildQuarter(ctx: LandmarkContext, b: MeshBuilder, d: Draw, spot
   velum(d.at(popX, g(popX, popZ + 1.3) + 0.3, popZ + 1.3, Math.PI / 2), 2.8, 1.3, 2.9, ['fabric_white', 'fabric_red']);
   placeProp(d, 'bench', -(PL - 0.55), g(-(PL - 0.55), popZ - 1.4) + 0.3, popZ - 1.4, Math.PI / 2, { variant: 1, ground: walk });
   placeProp(d, 'table', -(PL - 0.6), g(-(PL - 0.6), popZ + 3.5) + 0.3, popZ + 3.5, 0.2, { variant: 0, ground: walk });
-  sleepingDog(d, -(PL - 0.4), g(-(PL - 0.4), popZ + 1.6) + 0.3, popZ + 1.6, 0.8);
+  // The popina's dog, asleep by the door.
+  stock.add(d, 'dog', -(PL - 0.4), g(-(PL - 0.4), popZ + 1.6) + 0.3, popZ + 1.6, 0.8, { stance: 'lie', coat: 0, size: 1.05 });
   spots.add('capena-popina-patron', 'sit', -(PL - 0.85), g(-(PL - 0.85), popZ - 1.4) + 0.3, popZ - 1.4, Math.PI / 2);
   // The compitum shrine on the square (+x corner), with its lamp burning for the Lares.
   const csx = 8.5, csz = 9.5;
@@ -563,8 +564,8 @@ export function buildQuarter(ctx: LandmarkContext, b: MeshBuilder, d: Draw, spot
   // Carts waiting their turn to unload before dawn, and a mule standing patient in the traces.
   const cx2 = -10.0, cz2 = 5.0;
   const cf = d.at(cx2, flags(cx2, cz2), cz2, -Math.PI / 2 - 0.15);
-  placeProp(cf, 'cart', 0, 0, 0, 0, { variant: 1, ground: groundIn(cf, flags) });
-  mule(cf, 0, 0, -2.7, 0);
+  placeProp(cf, 'cart', 0, 0, 0, 0, { variant: CART_FOR.mule + 1, ground: groundIn(cf, flags) });
+  stock.add(cf, 'mule', 0, groundIn(cf, flags)(0, -2.7), -2.7, 0, { harness: true, coat: 0 });
   placeProp(d, 'amphora_stack', -12.0, flags(-12, 10.5), 10.5, 0.3, { variant: 2, ground: flags });
   placeProp(d, 'sack', -11.2, flags(-11.2, 6.2), 6.2, 0.6, { ground: flags });
   placeProp(d, 'crate', 11.2, flags(11.2, 6.0), 6.0, 0.2, { variant: 1, ground: flags });

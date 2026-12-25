@@ -22,7 +22,7 @@
  * src/content/burned-shop.ts.
  * Gratus keeps the strongrooms from the first hour through the night while the story needs him there.
  */
-import { attendShop, goesOut, inHearing, leaveShop, lookingAtNoise, staged } from '../../content/burned-shop';
+import { attendShop, goesOut, inHearing, leaveShop, lookingAtNoise, staged, standUp } from '../../content/burned-shop';
 import { fight, hint, isDusk, placeExamine, removeExamine, say, spawnEnemy } from '../../content/director';
 import { MUS_PROFILE, PULLUS_PROFILE } from '../../content/profiles';
 import { addFoe, beatFoe, giveItem, hasItem } from '../../content/questkit';
@@ -30,6 +30,7 @@ import type { Game } from '../../core/Game';
 import { Rng } from '../../core/Rng';
 import { LUSIO_CURE } from '../../life/jobs/runtime';
 import { rollLoot } from '../../rpg/loot';
+import { fromSeat } from '../../world/city/data';
 import { defineQuest, type QuestContext } from '../types';
 import { lendKit, returnKit } from './job-ludus-lusio';
 
@@ -118,7 +119,22 @@ function startDemo(q: QuestContext) {
     return;
   }
   q.vars.demo = 1;
+  q.vars.demoFoe = id;
   tell(q, 'demo', DEMO, () => !!q.vars.demo);
+}
+
+/**
+ * The player has had enough of it. A bout waits for the decision over a beaten man: without this Pullus kneels
+ * in the yard for good, and the crowd's meter stays on the screen for the rest of the story.
+ */
+function callOff(q: QuestContext) {
+  const core = q.game.combat?.core;
+  const pullus = core?.get(String(q.vars.demoFoe ?? ''));
+  if (!core || !pullus) return;
+  if (pullus.status === 'yielded') return core.decideYielded(pullus, 'spare');
+  if (!core.bout || core.bout.over || !core.bout.foes.has(pullus.id)) return;
+  core.disengage(pullus);
+  core.bout = null;
 }
 
 function endDemo(q: QuestContext, how: 'won' | 'lost' | 'left') {
@@ -127,7 +143,7 @@ function endDemo(q: QuestContext, how: 'won' | 'lost' | 'left') {
   returnKit(q);
   // A bruise from a wooden sword is gone in an hour (the life module heals it, as after a lusio).
   if (how === 'lost') q.game.life?.store.set(LUSIO_CURE, (q.game.time?.totalHours ?? 0) + 1);
-  if (how === 'left') return;
+  if (how === 'left') return callOff(q);
   q.setFlag('glaucus-demo', how);
   if (q.stage === 'ludus') say(q.game, 'Glaucus', 'Stop there! Was that how he did it?', 4);
 }
@@ -290,7 +306,9 @@ export default defineQuest({
       } else if (e.dialogueId === 'mus-fourth') q.game.dialogue?.start('npc-mus');
     },
     'flag:changed': (q, e) => {
-      if (e.name === 'clue-mus' && e.value === true && q.stage === 'ludus') q.completeObjective('ask');
+      if (e.name !== 'clue-mus' || e.value !== true) return;
+      endDemo(q, 'left'); // told without it, or with Pullus still on his knees
+      if (q.stage === 'ludus') q.completeObjective('ask');
     },
     'combat:bout': (q, e) => {
       if (e.phase === 'end' && q.vars.demo) endDemo(q, e.winner === 'foe' ? 'lost' : 'won');
@@ -301,8 +319,10 @@ export default defineQuest({
     // The fight in the burned taberna: Mus and two knife-men.
     'dialogue:attack': (q, e) => {
       if (e.npcId !== 'npc-mus' || q.flag('mus-fate')) return;
+      standUp(q.game);
       addFoe(q, 'musfoes', fight(q.game, 'npc-mus', 'grassator', 'taberna-collapsa', { quest: QUEST_ID, tags: [QUEST_ID, 'mus'], name: 'The Mouse', yieldAt: 0.2, profile: MUS_PROFILE }));
-      KNIFEMEN.forEach((id, i) => addFoe(q, 'musfoes', spawnEnemy(q.game, 'grassator', 'taberna-collapsa', { id, name: i ? 'Man from the cellar' : 'Bassus', tags: [QUEST_ID, 'mus'], quest: QUEST_ID }, { x: i ? 3 : -3, z: 2 })));
+      // Bassus comes in from the yard, the other one up out of the cellar.
+      KNIFEMEN.map((id, i) => ({ id, i, from: i ? fromSeat(-2.4, 5.6) : fromSeat(2.5, 9.8) })).forEach(({ id, i, from }) => addFoe(q, 'musfoes', spawnEnemy(q.game, 'grassator', 'taberna-collapsa', { id, name: i ? 'Man from the cellar' : 'Bassus', tags: [QUEST_ID, 'mus'], quest: QUEST_ID }, { x: from.dx, z: from.dz })));
       say(q.game, 'Bassus', 'Are we being paid for this?', 4);
     },
     'actor:killed': (q, e) => {
@@ -310,6 +330,8 @@ export default defineQuest({
       beatFoe(q, 'musfoes', e.victimId, KNIFEMEN);
     },
     'actor:yielded': (q, e) => {
+      // Nobody decides over a man's life in a lesson: he gets up again, and Glaucus asks (combat:bout, above).
+      if (q.vars.demo && e.actorId === q.vars.demoFoe) setTimeout(() => q.vars.demo && callOff(q), 1500);
       // Mus yields at 20% (GDD §6.9). Provisional: nothing is decided until the player chooses
       // (combat:yieldChoice), kills him, or walks out of the hideout (location:exited below).
       if (MUS.includes(e.actorId) && !q.flag('mus-fate')) {

@@ -136,11 +136,8 @@ export interface OBB {
 }
 
 export function obbCorners(b: OBB): Vec2[] {
-  const out: Vec2[] = [];
-  for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    out.push([b.c[0] + b.u[0] * b.hu * su + b.v[0] * b.hv * sv, b.c[1] + b.u[1] * b.hu * su + b.v[1] * b.hv * sv]);
-  }
-  return out;
+  const x = b.c[0], z = b.c[1], ux = b.u[0] * b.hu, uz = b.u[1] * b.hu, vx = b.v[0] * b.hv, vz = b.v[1] * b.hv;
+  return [[x - ux - vx, z - uz - vz], [x + ux - vx, z + uz - vz], [x + ux + vx, z + uz + vz], [x - ux + vx, z - uz + vz]];
 }
 
 /** True when the two rectangles overlap by more than `margin` (touching is allowed). */

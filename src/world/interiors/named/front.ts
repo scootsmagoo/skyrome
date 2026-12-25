@@ -45,7 +45,7 @@ export interface FrontSpec {
   /** A shop sign hung beside the door (a signboard prop), on this side (+1 right of the door as seen from the street, −1 left). */
   sign?: 1 | -1;
   /**
-   * Not a door in a wall but a hatch in the ground (the burned taberna has no walls): `dx`, `dz` metres from the
+   * Not a door in a wall but a hatch in the ground (the burned taberna’s cellar): `dx`, `dz` metres from the
    * spot, the nearest level, clear ground to there. `lock`, `owner`, `width`, `height` and `sign` are not used.
    */
   hatch?: { dx: number; dz: number; verb: string };

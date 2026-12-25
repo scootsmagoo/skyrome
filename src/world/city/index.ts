@@ -31,6 +31,10 @@ import { buildMonuments } from './monuments';
 import { buildStreetGraph, type StreetGraph } from './network';
 import { detailArea, inRects, planCity, rectsBounds, scaleBounds, type Bounds, type CityPlan } from './plan';
 import { K } from './raster';
+import { drawBurnedShop } from './burnedShop';
+import { planCommons } from './commons';
+import { drawPlot, drawRock, drawTerrace, plotTrees } from './commonsDraw';
+import { BURNED_SHOP, shopPoint } from './data';
 import { cellAdder, cellKey, pavedLines, streetWork, townGround } from './roads';
 import { CityLamps } from './lamps';
 import { lifeWork, torchFlames, torchLamp } from './life';
@@ -41,6 +45,7 @@ import { ProximityColliders, type ColliderHost } from './proximity';
 import { TreeLayer } from './trees';
 import { placeTrees } from './vegetation';
 import { lite } from '../../gfx/mobileLite';
+import { clearUp, collectSoon } from '../../gfx/collect';
 import { uploadBatchesNow } from './uploadNow';
 
 export interface CityService {
@@ -119,6 +124,9 @@ export async function buildCity(
   const detourRoads = typeof location === 'undefined' || new URLSearchParams(location.search).get('detour') !== '0';
   // Phones (gfx/mobileLite `area`): the plan, and so the far massing and streets, only within 450 m of the core.
   const { plan, area, inPlan, inHome, homeRects } = wholeCity(atlas, hm, { bounds: opts.extent === 'core' && lite.area ? scaleBounds(atlas.CORE_BOUNDS, 450) : undefined, detourRoads });
+  // What is on the open ground between the blocks (the ground's wear follows its paths).
+  const commons = (plan.commons = planCommons(plan));
+  stats.commons = commons.plots.length;
   // Trodden earth wherever the town stands: the terrain paints the ground between streets and houses.
   game.terrain?.markTown(townGround(plan));
   game.terrain?.markRoads(pavedLines(plan));
@@ -139,6 +147,7 @@ export async function buildCity(
     const geo = blockFarGeometry(blk, layout, H);
     const far = geo.getAttribute('position').count ? pool.handle([farBatch.add(geo)]) : null;
     blocks.push({ blk, layout, far, levels: {}, colliders: null, spots: null, center: new THREE.Vector3(blk.centroid[0], H(blk.centroid[0], blk.centroid[1]), blk.centroid[1]), d: Infinity });
+    collectSoon();
     if (performance.now() - t > 40) {
       report(0.2 + 0.3 * (blocks.length / plan.blocks.length), 'Raising the insulae');
       await tick();
@@ -157,8 +166,16 @@ export async function buildCity(
   const work = streetWork(plan, H, area, STREET_CELL);
   // Street life: stalls, goods, benches, statues and trees on the landmark frontages, washing
   // lines over the lanes (built with the street cells).
-  const life = lifeWork(plan, H, inPlan, cellAdder(work.cells, STREET_CELL, inPlan));
+  const addWork = cellAdder(work.cells, STREET_CELL, inPlan);
+  const life = lifeWork(plan, H, inPlan, addWork);
   work.spots.push(...life.spots);
+  { // The burned shop of chapter 2 is no house of the blocks: a shell drawn with the street.
+    const [x, z] = shopPoint(0, BURNED_SHOP.d / 2);
+    if (inPlan(x, z)) addWork(x, z, (b) => drawBurnedShop(b, H), 'base');
+  }
+  for (const p of commons.plots) addWork(p.x, p.z, (b) => drawPlot(b, p, H), 'detail');
+  for (const t of commons.terraces) addWork(t.line[0][0], t.line[0][1], (b) => drawTerrace(b, t, H), 'detail');
+  for (const r of commons.rocks) addWork(r.x, r.z, (b) => drawRock(b, r, H), 'detail');
   stats.lifeItems = Object.values(life.counts).reduce((a, b) => a + b, 0);
   const cells: CellRec[] = [];
   const size = STREET_CELL;
@@ -187,6 +204,7 @@ export async function buildCity(
   // The far batch is complete: blocks and ribbons only show and hide from here on. Shrink it to its
   // live size and let its arrays go once uploaded (23 MB at the Forum, memory audit phase 3).
   farBatch.finish();
+  await clearUp(); // (phones: the plan and the layouts leave half a gigabyte of small change)
   if (lite.flush) await uploadBatchesNow(game, [[farBatch.mesh]]);
   stats.streetWorkMs = performance.now() - T - stats.planMs - stats.massingMs;
   report(0.55, 'Paving the streets');
@@ -207,7 +225,7 @@ export async function buildCity(
   await whenTexturesLoaded().catch(() => {});
   const trees = new TreeLayer({ near: 45, far: 1000, thinFrom: 200, minKeep: 0.12 });
   for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inHome, inHome)) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
-  for (const sp of life.trees) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
+  for (const sp of [...life.trees, ...commons.trees, ...commons.plots.flatMap(plotTrees)]) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
   const yardSpecies = ['fig', 'laurel', 'umbrella_pine', 'cypress', 'olive', 'fig'] as const;
   for (const r of blocks) {
     if (!r.layout) continue;
@@ -227,7 +245,8 @@ export async function buildCity(
       if (!inHome(x, z)) return false;
       const c = g.at(x, z);
       // Not on the paved landmark margins, nor in the town's scraps along the golden path.
-      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && !plan.corridor(x, z) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
+      const grassy = c === K.GARDEN || c === K.STEEP || c === K.OUTSIDE || (c === K.SCRAP && (!plan.corridor(x, z) || commons.worn.has(g.index(x, z))) && !bySlabs(x, z)) || c === K.WALL || c === K.AQUEDUCT;
+      if (commons.taken[g.index(x, z)]) return false;
       // Thinning out with the grass the terrain draws.
       return grassy && (!game.terrain || game.terrain.grassAt(x, z) > 0.25 + 0.5 * Math.abs(Math.sin(x * 12.9898 + z * 78.233)));
     },
@@ -268,6 +287,7 @@ export async function buildCity(
   const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: trees.trunkDiscs() });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
+  await clearUp();
 
   // ---- 7. lamps (wall torches of the detailed blocks, shrine and fountain lamps, stall lamps)
   const lamps = game.addSystem(new CityLamps(game));
@@ -308,8 +328,10 @@ export async function buildCity(
   const spawn = opts.spawn ?? guessSpawn(atlas, H);
   if (spawn) {
     const t1 = performance.now();
-    service.prime(spawn);
+    await streamer.primeInPeace(new THREE.Vector3(spawn.x, spawn.y, spawn.z));
+    service.prime(spawn); // (what stands on the ground there; the streamer has nothing left to do)
     stats.primeMs = performance.now() - t1;
+    await clearUp();
   }
   stats.totalMs = performance.now() - T;
   stats.blocks = plan.blocks.length;

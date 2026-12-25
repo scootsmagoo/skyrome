@@ -28,6 +28,7 @@ import { ALL_LAYERS, groups, Layer, RAPIER } from '../core/Physics';
 import { Rng } from '../core/Rng';
 import * as atlas from '../data/atlas';
 import { toGame } from '../world/coords';
+import { bridgeFloor } from '../world/bridges';
 import { dateOfOrdinal, festivalsOn } from '../game/calendar';
 import { NavGrid } from '../ai/life/navgrid';
 import { NavService } from '../ai/life/nav';
@@ -76,8 +77,6 @@ declare module '../core/Events' {
     'npc:alarm': { x: number; z: number; radius?: number; kind?: 'fight' | 'crime' | 'danger'; aggressorId?: string };
     'npc:talk': { npcId: string; dialogue: boolean };
     'npc:died': { id: string; named: boolean };
-    /** A block's walls came in (CityStreamer, within ~30 m of the player): the nav grid there is sampled again. */
-    'city:solid': { x: number; z: number; r: number };
   }
 }
 
@@ -312,9 +311,9 @@ export class NpcManager implements System {
     this.sampler = new PhysicsCellSampler(game.physics, {
       refHeight: (x, z) => (game.heightmap ? game.heightmap.heightAt(x, z) : null),
       fallbackY: 0,
+      deck: (x, z) => (game.bridges ? bridgeFloor(game.bridges.values(), x, z) : null),
     });
     this.grid = new NavGrid(this.sampler, { radius: opts.navRadius ?? 80 });
-    game.events?.on('city:solid', (e) => this.grid.resampleAround(e.x, e.z, e.r));
     this.nav = new NavService(this.grid, () => this.streets());
     const filter = groups(ALL_LAYERS, Layer.World);
     this.wallProbe = (x, y, z, dx, dz, max) => {
@@ -662,8 +661,11 @@ export class NpcManager implements System {
     return this.game.physics.groundHeight(x, z, ref + 5.5, 14);
   }
 
-  /** Spawn a crowd NPC of a role (escorts included unless `escorts: false`). */
-  spawnAmbient(roleId: CrowdRoleId, x: number, z: number, heading?: number, opts: { escorts?: boolean; appearance?: Appearance; noProp?: boolean } = {}): Npc | null {
+  /** People of a great man's train still to come out behind him, one at a time (`escorts: 'later'`). */
+  private train: { leader: Npc; role: CrowdRoleId; i: number }[] = [];
+
+  /** Spawn a crowd NPC of a role (escorts included unless `escorts: false`; `'later'`: they follow one by one, a body a pass). */
+  spawnAmbient(roleId: CrowdRoleId, x: number, z: number, heading?: number, opts: { escorts?: boolean | 'later'; appearance?: Appearance; noProp?: boolean } = {}): Npc | null {
     const role = CROWD_ROLES[roleId];
     if (!role) return null;
     const y = this.floorY(x, z);
@@ -684,6 +686,7 @@ export class NpcManager implements System {
       heading: heading ?? this.rng.next() * Math.PI * 2,
       role,
       ambient: true,
+      gradual: this.initialDone,
       speed: role.speed[0] + this.rng.next() * (role.speed[1] - role.speed[0]),
     });
     this.register(npc);
@@ -696,20 +699,27 @@ export class NpcManager implements System {
       for (const e of role.escort) {
         const n = this.rng.int(e.count[0], e.count[1]);
         for (let i = 0; i < n; i++) {
-          const h = npc.heading;
-          const bx = x - Math.sin(h) * (1.4 + i) + Math.cos(h) * (i % 2 ? 0.7 : -0.7);
-          const bz = z - Math.cos(h) * (1.4 + i) - Math.sin(h) * (i % 2 ? 0.7 : -0.7);
-          const p = this.nav.snap(bx, bz, 2);
-          const f = this.spawnAmbient(e.role, p.x, p.z, h, { escorts: false });
-          if (!f) continue;
-          f.leader = npc;
-          npc.followers.push(f);
-          // Night escorts carry torches for their master.
-          if (night && !f.prop && npc.followers.length === 1) this.giveProp(f, 'torch');
+          if (opts.escorts === 'later') this.train.push({ leader: npc, role: e.role, i });
+          else this.spawnEscort(npc, e.role, i);
         }
       }
     }
     return npc;
+  }
+
+  /** One of a leader's people (the `i`-th of their kind), a step or two behind him. */
+  private spawnEscort(leader: Npc, role: CrowdRoleId, i: number): Npc | null {
+    const h = leader.heading, { x, z } = leader.position;
+    const bx = x - Math.sin(h) * (1.4 + i) + Math.cos(h) * (i % 2 ? 0.7 : -0.7);
+    const bz = z - Math.cos(h) * (1.4 + i) - Math.sin(h) * (i % 2 ? 0.7 : -0.7);
+    const p = this.nav.snap(bx, bz, 2);
+    const f = this.spawnAmbient(role, p.x, p.z, h, { escorts: false });
+    if (!f) return null;
+    f.leader = leader;
+    leader.followers.push(f);
+    // Night escorts carry torches for their master.
+    if (this.budget.night && !f.prop && leader.followers.length === 1) this.giveProp(f, 'torch');
+    return f;
   }
 
   /** Spawn a named NPC from its definition. */
@@ -1137,11 +1147,15 @@ export class NpcManager implements System {
    */
   namedSpawnPoint(loc: { x: number; z: number; radius: number }): { x: number; z: number } | null {
     const g = this.grid;
+    // (not looked at yet reads as out of reach: the cook on the Island stood in the river)
     if (!g.ready(loc.x, loc.z) || !g.settled(loc.x, loc.z, 6)) return null;
     // The place itself is not walked to (yet): a room whose way in, round the other side, is not built. The nearest
     // ground that is would be the far side of its wall (Pudens stood behind his office), so wait until all round it is known.
     const hm = this.game.heightmap;
-    const low = (x: number, z: number) => !hm || Math.abs((g.heightAt(x, z) ?? Infinity) - hm.heightAt(x, z)) <= NAMED_MAX_LIFT;
+    const low = (x: number, z: number) => {
+      const y = g.heightAt(x, z);
+      return y !== null && (!hm || (Math.abs(y - hm.heightAt(x, z)) <= NAMED_MAX_LIFT && !(y < hm.waterLevelY)));
+    };
     const own = g.nearestWalkable(loc.x, loc.z, 5, { x: 0, z: 0 });
     if (own && low(own.x, own.z) && !g.reachable(own.x, own.z) && !g.settled(loc.x, loc.z, NAMED_ROUND)) return null;
     // Several people share a spot (the Ludus regulars all drill at the arena centre): spread them.
@@ -1151,7 +1165,7 @@ export class NpcManager implements System {
         const j = i === 0 ? 0 : jitter;
         const c = g.nearestWalkable(loc.x + (this.rng.next() - 0.5) * j, loc.z + (this.rng.next() - 0.5) * j, r, { x: 0, z: 0 }, true);
         if (!c || !g.reachable(c.x, c.z) || this.occupied(c.x, c.z)) continue;
-        if (g.heightAt(c.x, c.z) === null || !low(c.x, c.z)) continue;
+        if (!low(c.x, c.z)) continue;
         return c;
       }
     }
@@ -2216,6 +2230,10 @@ export class NpcManager implements System {
         if (d > DESPAWN_ALWAYS || (d > DESPAWN_UNSEEN && n.unseenFor > 1) || recycle) this.despawn(n);
       } else if (d > NAMED_DESPAWN && n.unseenFor > 1 && !n.isFighting()) {
         this.despawn(n);
+      } else if (n.unseenFor > 1 && !n.isFighting() && !this.staged.has(n.id) && this.shutIn(n)) {
+        // Placed while the block round them was still open ground, and its walls went up since (Festus' mother stood
+        // walled into the house behind her shop, and nobody could tell her): `updateNamed` puts them back in the street.
+        this.despawn(n);
       }
     }
     this.stats.full = full;
@@ -2232,6 +2250,14 @@ export class NpcManager implements System {
    */
   private updateCrowd(initial: boolean) {
     if (!this.crowdEnabled) return;
+    // Someone's train is still coming out: one of them, and nobody else in this frame. (Not for a leader who is gone, or in a fight.)
+    this.train = this.train.filter((t) => this.byId.get(t.leader.id) === t.leader && !t.leader.dead && !t.leader.isFighting());
+    if (this.train.length) {
+      const t = this.train.shift()!;
+      this.spawnEscort(t.leader, t.role, t.i);
+      this.crowdT = 0.1;
+      return;
+    }
     const pp = this.game.player!.position;
     const b = this.budget;
     let citizens = 0;
@@ -2267,14 +2293,14 @@ export class NpcManager implements System {
       const big = !!CROWD_ROLES[role].escort && room < 3;
       const p = this.spawnPoint(role, initial);
       if (!p) break;
-      const n = this.spawnAmbient(role, p.x, p.z, p.heading, { escorts: !big });
+      const n = this.spawnAmbient(role, p.x, p.z, p.heading, { escorts: big ? false : initial || 'later' });
       if (!n) continue;
       // Each new body takes some 10 ms: the next one a few frames on (at the same rate), not three in one frame.
       if (!initial && budget > 0) {
         this.crowdT = 0.1;
         budget = 0;
       }
-      const added = 1 + n.followers.length;
+      const added = 1 + n.followers.length + this.train.length;
       citizens += added;
       present += added;
       room -= added;

@@ -633,4 +633,20 @@ describe('The Bath Thief', () => {
     w4.rpg.inventory.add('fascis-palliorum', 1, { source: 'quest' });
     expect(status(w4, BATH)?.stage).toBe('choose');
   });
+
+  it('the bundle he let go of has a marker, and does not lie in the street for ever', async () => {
+    const w = await world(14);
+    await following(w);
+    const saved = JSON.parse(JSON.stringify(w.rpg.quests.serialize()));
+    saved.states[BATH].vars = { leg: 2, bx: 3, bz: 4 };
+    w.rpg.quests.restore(saved);
+    w.events.emit('save:loaded', { slot: 'test' } as never);
+    const pick = w.rpg.quests.objectives(BATH).find((o) => o.id === 'pick')!;
+    expect(w.rpg.quests.resolveTarget(pick.target!)).toMatchObject({ x: 3, z: 4 });
+    w.game.time.advanceHours(1);
+    expect(status(w, BATH)?.stage).toBe('follow');
+    w.game.time.advanceHours(4);
+    expect(status(w, BATH)?.stage).toBe('lost');
+    expect(w.rpg.quests.resolveTarget(pick.target!)).toBeNull();
+  });
 });

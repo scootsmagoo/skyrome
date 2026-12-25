@@ -413,7 +413,7 @@ const prima = defineDialogue({
     'p-aedile': { text: 'There’s an aediles’ man in the Forum, Dento, by the Rostra. I went once. He was having his lunch.', end: true },
     'p-evacuate': { text: 'Today? Before dark? …Get your shoes. No, not that way round. One at a time, and go down on the left. I’ve practised this with them. We called it the cat game.', end: true },
     thanks: {
-      text: 'It came down at supper time. I stood in the street and I heard our side go. There was nobody in it. He’d have been so cross, he put that beam in himself. Here, this was his, he wore it to work. I’m shouting! Listen to me! I can shout!',
+      text: 'I stood in the street and I heard our side go. There was nobody in it. He’d have been so cross, he put that beam in himself. Here, this was his, he wore it to work. I’m shouting! Listen to me! I can shout!',
       effects: (c) => {
         if (!c.flag('prima-fascinum')) {
           c.giveItem('fascinum');
@@ -492,7 +492,7 @@ const tenants = defineDialogue({
   id: 'npc-nutans-tenants',
   npcs: ['npc-sutor-nutans', 'npc-senes-nutans', 'npc-syri-nutans'],
   priority: 80,
-  start: (c) => (stage(c, NUTANS) === 'evacuate' ? (c.memory.warned ? 'gone' : c.npcId === 'npc-syri-nutans' ? 'syri' : 'warn') : 'idle'),
+  start: (c) => (stage(c, NUTANS) === 'evacuate' ? (c.memory.warned ? 'gone' : c.npcId === 'npc-syri-nutans' ? 'syri' : 'warn') : outcome(c, NUTANS) === 'done' ? 'after' : 'idle'),
   nodes: {
     warn: {
       text: (c) =>
@@ -519,12 +519,21 @@ const tenants = defineDialogue({
         cobbler(c)
           ? 'Who’s going to want eleven left shoes? All right. All right! Take the other end of this bench.'
           : c.npcId === 'npc-syri-nutans'
-            ? 'In Antioch it does not come with a letter. We will go. Thank you. She is bringing the bread as it is.'
+            ? `${c.flag('dento-order') ? 'In Antioch it does not come with a letter.' : 'In Antioch nobody comes to tell you.'} We will go. Thank you. She is bringing the bread as it is.`
             : 'Gnaeus, get up. Get up! We’re going to my sister’s. Yes, you do have to.',
       effects: (c) => (c.memory.warned = true),
       end: true,
     },
-    gone: { text: (c) => (cobbler(c) ? 'I’m going! I’m counting them!' : c.npcId === 'npc-syri-nutans' ? 'We are out. The youngest has gone back for a snail. Now we are out.' : 'We’re on our way. He’s putting on the other shoe.'), end: true },
+    gone: { text: (c) => (cobbler(c) ? 'I’m going! I’m counting them!' : c.npcId === 'npc-syri-nutans' ? 'We are going up for the bread. One minute. In Antioch it is over in one minute.' : 'We’re on our way. He’s putting on the other shoe.'), end: true },
+    after: {
+      text: (c) =>
+        cobbler(c)
+          ? 'All eleven, not a mark on them. Now I’ve only got the rights to do.'
+          : c.npcId === 'npc-syri-nutans'
+            ? 'We have found a room by the river. The floor is flat. My wife does not trust it.'
+            : 'We’re at my sister’s now. He’s hung the door. She had a door.',
+      end: true,
+    },
     idle: {
       text: (c) =>
         cobbler(c)
@@ -569,7 +578,7 @@ const ianuarius = defineDialogue({
     n2: { text: 'Oh, it’s beautiful. It’s all one arch, you could drive a cart through. Three of them come together in the middle and you can hear it from the steps. I took my wife once.', next: 'n0' },
     n3: { text: 'You go down there every day for nineteen years and call her “it”.', next: 'n0' },
     accept: {
-      text: 'They’ll come in the second watch, when the baths have shut. This is my key. It’s my only key, I’ve had it since I started. And a torch. Say good evening to her when you go in. You needn’t, but I do.',
+      text: 'They’ll come in the second watch, when the baths have shut. Don’t go down after them, go round by the river, where she comes out. There’s steps. This is my key. It’s my only key, I’ve had it since I started. And a torch. Say good evening to her when you go in. You needn’t, but I do.',
       effects: (c) => {
         if (!c.hasItem('clavis-cloacae')) c.giveItem('clavis-cloacae');
         if (!c.hasItem('fax')) c.giveItem('fax', 2);
@@ -579,7 +588,7 @@ const ianuarius = defineDialogue({
     busy: { text: 'Have you seen them? Is she all right? There’s no hurry. I’ll just stand here.', end: true },
     after: { text: (c) => rotate(c, 'cloacinaAfter', ['She’s running lovely. I was down there till noon.', 'You can come closer, you know. You of all people.']), end: true },
     d0: {
-      text: 'A throne? Out of benches? In my junction? And he’s had all that wool in the water, no wonder she’s been so slow. Here’s thirty. I was going to buy her a new grate, but there’s nothing wrong with the old one, is there?',
+      text: 'A throne? Out of benches? On my steps? And he’s had all that wool in the water, no wonder she’s been so slow. Here’s thirty. I was going to buy her a new grate, but there’s nothing wrong with the old one, is there?',
       effects: (c) => {
         if (!c.flag('cloacina-paid')) {
           c.receive(30);
@@ -600,15 +609,16 @@ const rex = defineDialogue({
   start: () => 'n0',
   nodes: {
     n0: {
-      text: 'You bow. Not that low, mind your hair, it drips. Saturninus the First. Have you brought anything? People bring something. Socks are good.',
+      text: 'You bow. Not that low, mind the carpet. Saturninus the First. Have you brought anything? People bring something. Socks are good.',
       choices: [
         { text: 'I want the clothes back, and that crown.', check: { skill: 'rhetoric', difficulty: 55, kind: 'intimidate', label: 'Intimidate', pass: 'leave', fail: 'fight' } },
         { text: 'They’re going to flush it at dawn. All of it. Go up now.', check: { skill: 'rhetoric', difficulty: 55, pass: 'leave', fail: 'fight' } },
         { text: '(Draw steel.)', goto: 'fight' },
       ],
     },
-    leave: { text: 'Can I tell you something? I’ve had this cough since the Kalends. Take it, take the lot, there’s a key in the box. Is it sunny up there?', effects: (c) => c.setFlag('rex-cloacae-fate', 'parleyed'), end: true },
-    fight: { text: 'In my own throne room! With your boots on!', effects: (c) => c.attack(), end: true },
+    leave: { text: 'Can I tell you something? I’ve had this cough since the Kalends. Take it, take the lot, there’s a key in the box. Is it sunny in the Forum?', effects: (c) => c.setFlag('rex-cloacae-fate', 'parleyed'), end: true },
+    // (the quest makes a fight of it)
+    fight: { text: 'In my own throne room! With your boots on!', end: true },
   },
 });
 

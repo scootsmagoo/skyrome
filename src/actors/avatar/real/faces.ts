@@ -6,10 +6,11 @@
  * Lines reach the screen as subtitles (`ui:subtitle`: barks, guards, the director's lines, taunts), which
  * carry the speaker's name, and as dialogue views (`game.dialogue.onChange`), which carry the NPC's id.
  * A subtitle goes to the nearest person of that name within earshot of the player (the crowd's
- * generic names repeat, and the one who speaks is nearly always the nearest); a dialogue line to the NPC
- * of the conversation while it is theirs to speak, and the jaw rests when the player answers or leaves.
+ * generic names repeat, and the one who speaks is nearly always the nearest); a dialogue line to whoever
+ * the node says is speaking (dialogue/cast.ts), and the jaw rests when somebody else does.
  */
 import type { Game } from '../../../core/Game';
+import { castOf } from '../../../dialogue/cast';
 import type { Actor } from '../../Actor';
 import { realBodyOf } from './RealBody';
 
@@ -32,11 +33,10 @@ export function installFaces(game: Game): void {
     if (!d || hooked) return;
     hooked = true;
     d.onChange((v) => {
-      const npc = v ? game.actors.get(v.npcId) ?? null : null;
-      if (talking && talking !== npc) realBodyOf(talking.avatar)?.speak('');
-      talking = npc;
-      if (!npc) return;
-      realBodyOf(npc.avatar)?.speak(v && v.speaker === 'npc' ? v.text : '');
+      const who = v ? castOf(game, v, v.speaker) : null;
+      if (talking && talking !== who) realBodyOf(talking.avatar)?.speak('');
+      talking = who;
+      if (who && v) realBodyOf(who.avatar)?.speak(v.text);
     });
   };
   hook();

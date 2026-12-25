@@ -1,9 +1,10 @@
 /**
  * World danger (docs/GDD.md §13.3, docs/CONTENT.md §5.2 spawn bands): after dark the night band of
  * the Circus valley, the Velabrum and the Capena–Colosseum road brings out grassatores. A pair waits
- * by the street ahead of you; when you come near they step out and demand your purse ("Purse or
- * blood, friend"). Pay, and they melt back into the dark; refuse, walk on or draw steel, and it's a
- * fight (they flee at low health, §13.1). One encounter at a time, each street at most once a night
+ * by the street ahead of you; when you come near they step out and ask for part of your purse. Pay
+ * (or beat them down once), and they go; refuse, walk on or draw steel, and it's a fight: the first
+ * runs at low health (§13.1), the last one left gives up and holds out the purse, yours if a pair
+ * took it from you before. One encounter at a time, each street at most once a night
  * (counted once they step out), never during the story's opening night (Act I, chapters 1–3),
  * never while you are fighting, talking or in a menu, never in the
  * first 20 s of a game or the 20 s after a fight. A pair you walk past without meeting slips away
@@ -17,7 +18,7 @@ import type { Actor, IdleLoop } from '../actors/Actor';
 import type { Game } from '../core/Game';
 import { ROADS, type P2 } from '../data/atlas';
 import { toGame } from '../world/coords';
-import { ChoiceView } from './choice';
+import { ChoiceView, type ChoiceOption } from './choice';
 import type { Combatant } from './Combatant';
 import type { CombatSystem } from './CombatSystem';
 import { dist2D } from './geometry';
@@ -107,8 +108,25 @@ export function siteReady(o: SiteCheck): boolean {
   return o.dist >= SITE_BAND.unseen || o.facing < Math.cos(35 * (Math.PI / 180));
 }
 
+/** What a mark who haggles gets it down to (once). */
+export function haggled(price: number): number {
+  return Math.max(1, Math.round(price * 0.6));
+}
+
+/** The purse the last man holds out: what they have made tonight, a few of the coins his own. */
+export function mugsPurse(roll: () => number): { total: number; his: number } {
+  const his = 2 + Math.floor(roll() * 3);
+  return { total: his + 4 + Math.floor(roll() * 9), his };
+}
+
+/** The last man left gives up at this share of his health: alone, he has no heart for it. */
+export const ALONE_YIELDS_AT = 0.7;
+
 /** Demand within this distance; give up when the player stays farther than `giveUp` for `giveUpS`. */
 export const MUGGING = { stepOut: 14, demand: 5, close: 3, giveUp: 15, giveUpS: 3, passed: 15 };
+
+/** A plan, gone over once more. */
+const REFUSED = 'Right. You go round the left. No, my left.';
 
 type Phase = 'lurk' | 'approach' | 'demand' | 'leave' | 'fight' | 'over';
 
@@ -123,6 +141,8 @@ interface Encounter {
   minD: number;
   /** Since when the player has been out of their reach during the approach. */
   farSince: number | null;
+  /** The last man left, who will give up rather than run. */
+  last?: Combatant;
 }
 
 const tmp = new THREE.Vector3();
@@ -148,6 +168,17 @@ export class StreetDanger {
     private readonly game: Game,
     private readonly combat: CombatSystem,
   ) {}
+
+  /** Denarii a pair took off the player when they were knocked out: the next pair has that purse on them. */
+  private taken = 0;
+
+  /** What each man who gave up is holding out (the same when you turn away and come back). */
+  private purses = new WeakMap<Combatant, { total: number; his: number }>();
+
+  /** The player was knocked out and robbed by the muggers. */
+  robbed(denarii: number) {
+    this.taken = denarii;
+  }
 
   /** The active encounter's site id and phase (debug, tests). */
   get state(): { site: string; phase: Phase; pair: string[] } | null {
@@ -388,7 +419,7 @@ export class StreetDanger {
           e.farSince = null;
           // The street is spent for tonight once they have stepped out.
           this.used.set(e.site.id, this.nightKey());
-          g.events.emit('ui:subtitle', { speaker: 'Grassator', text: 'You there. A word, friend.', duration: 2.5 });
+          g.events.emit('ui:subtitle', { speaker: 'Grassator', text: 'Excuse me! Have you got a minute?', duration: 2.5 });
           return;
         }
         // Walked past (or turned back): they slip away, and the next street ahead may have its pair.
@@ -399,25 +430,26 @@ export class StreetDanger {
         }
         return;
       case 'approach':
-        if (e.pair.some((c) => c.lastHitBy === pc.id) || pc.drawn) return this.fight(e, pc.drawn ? 'Steel, is it? Then blood.' : undefined);
+        if (e.pair.some((c) => c.lastHitBy === pc.id) || pc.drawn) return this.fight(e, pc.drawn ? 'That’s a sword. You said a stick.' : undefined);
         // The demand only face to face; a mark who keeps out of reach isn't worth the chase.
         if (d <= M.close || (d <= M.demand && g.elapsed - e.since > 8)) return this.demand(e);
         if (d > M.giveUp) {
           e.farSince ??= g.elapsed;
           if (g.elapsed - e.farSince > M.giveUpS) {
-            g.events.emit('ui:subtitle', { speaker: 'Grassator', text: 'Run, then. The night is long.', duration: 2.5 });
+            g.events.emit('ui:subtitle', { speaker: 'Grassator', text: 'Leave it. My knee’s gone.', duration: 2.5 });
             return this.finish(e, true);
           }
         } else e.farSince = null;
         return;
       case 'demand':
         // Walked off, or drew a blade, without an answer: they take that as a no.
-        if (d > 9 || pc.drawn || e.pair.some((c) => c.lastHitBy === pc.id)) return this.fight(e, 'Then blood it is.');
+        if (d > 9 || pc.drawn || e.pair.some((c) => c.lastHitBy === pc.id)) return this.fight(e, REFUSED);
         return;
       case 'leave':
         if (d > 30) this.finish(e, true);
         return;
       case 'fight':
+        this.loneMan(e);
         if (!alive.some((c) => c.target)) e.phase = 'over';
         return;
       case 'over':
@@ -436,32 +468,109 @@ export class StreetDanger {
     const lead = e.pair[0];
     const ui = g.ui;
     if (!ui) return this.fight(e);
-    const text = e.price > 0 ? `“Purse or blood, friend.” He weighs a knife in his hand. “${e.price} denarii and you walk on.”` : '“Purse or blood, friend.” He looks you over. “Nothing on you? Pity.”';
-    ui.openDialogue(
-      new ChoiceView(
-        lead.id,
-        lead.name,
-        lead.title,
-        text,
-        [
-          ...(e.price > 0 ? [{ text: `Pay ${e.price} denarii`, act: () => this.pay(e) }] : []),
-          { text: e.price > 0 ? 'Refuse (fight)' : 'Then come and take it (fight)', act: () => this.fight(e, 'Then blood it is.') },
-        ],
-        () => this.fight(e, 'Then blood it is.'),
-        'npc',
-      ),
-    );
+    const refuse = () => this.fight(e, REFUSED);
+    const ask = (text: string, opts: ChoiceOption[], who: 'npc' | 'narrator' = 'npc') => ui.openDialogue(new ChoiceView(lead.id, lead.name, lead.title, text, opts, refuse, who));
+    if (e.price <= 0) {
+      ask('Nothing? What, nothing at all? We’ve been here since it got dark.', [
+        { text: '“Sorry.”', act: () => this.letGo(e, 'No, it’s all right. Mind the step there, it’s loose.') },
+        { text: '“Then come and take it.” (Fight)', act: refuse },
+      ]);
+      return;
+    }
+    const pay = (price: number) => ({ text: `Pay ${price} denarii`, act: () => this.pay(e, price) });
+    const no = { text: 'Refuse (fight)', act: refuse };
+    const less = haggled(e.price);
+    ask(`It’s ${e.price} denarii. Put it on the ground and step back, and then you go that way and we go this way.`, [
+      pay(e.price),
+      ...(less < e.price
+        ? [{
+            text: `“${less}?”`,
+            // (the panel this one closes must be gone before the next opens)
+            act: () => queueMicrotask(() => e.phase === 'demand' && ask(`He looks at the other man. The other man shrugs. “${less}, then. It’s late.”`, [pay(less), no], 'narrator')),
+          }]
+        : []),
+      no,
+    ]);
   }
 
-  private pay(e: Encounter) {
+  private pay(e: Encounter, price: number) {
     const g = this.game;
     const inv = g.player?.inventory;
-    if (inv && e.price > 0 && inv.spendDenarii(e.price)) {
-      g.events.emit('ui:notify', { text: `You hand over ${e.price} denarii`, kind: 'warning' });
-      g.events.emit('ui:subtitle', { speaker: 'Grassator', text: 'Wise. Walk on, and don’t look back.', duration: 3 });
-    }
+    if (inv && price > 0 && inv.spendDenarii(price)) g.events.emit('ui:notify', { text: `You hand over ${price} denarii`, kind: 'warning' });
+    this.letGo(e, 'Thank you. Mind the step there, it’s loose.');
+  }
+
+  private letGo(e: Encounter, line: string) {
+    this.game.events.emit('ui:subtitle', { speaker: 'Grassator', text: line, duration: 3 });
     e.phase = 'leave';
-    e.since = g.elapsed;
+    e.since = this.game.elapsed;
+  }
+
+  /**
+   * One of the pair is down or running: the other won't run after him. A blow or so later he puts
+   * his knife on the ground (the choice over him is `surrender`).
+   */
+  private loneMan(e: Encounter) {
+    if (e.last) return;
+    const still = e.pair.filter((c) => c.active && c.brain?.state !== 'flee');
+    if (still.length !== 1 || !still[0].brain) return;
+    e.last = still[0];
+    const P = still[0].brain.profile;
+    P.prefersFlee = false;
+    P.fleeAt = 0;
+    P.yieldAt = ALONE_YIELDS_AT;
+  }
+
+  /** What the last mugger says on his knees, and what can be done about it; null for anyone else. */
+  surrender(c: Combatant, spare: () => void): { text: string; opts: ChoiceOption[] } | null {
+    if (!c.tags.includes('street-danger')) return null;
+    const g = this.game;
+    const take = (n: number, line: string) => () => {
+      spare();
+      this.taken = 0;
+      if (n > 0) {
+        g.player?.inventory?.addDenarii(n);
+        g.events.emit('ui:notify', { text: `Took ${n} denarii`, kind: 'item' });
+      }
+      g.events.emit('ui:subtitle', { speaker: 'Grassator', text: line, duration: 3.5 });
+    };
+    if (this.taken >= 2) {
+      const all = this.taken;
+      const less = Math.floor(all) - 1;
+      return {
+        text: `He puts the knife on the ground and holds out a purse. It is yours. “It’s all there. ${less}. There was a pie.”`,
+        opts: [
+          { text: `Take it (${less} denarii)`, act: take(less, 'Can I get up?') },
+          { text: '“There were more than that.”', act: take(all, 'It was a big pie. Here. That’s my own, that one.') },
+          { text: '“Keep it.”', act: take(0, 'Keep it? What’s wrong with it?') },
+        ],
+      };
+    }
+    const purse = this.purses.get(c) ?? mugsPurse(Math.random);
+    this.purses.set(c, purse);
+    const { total, his } = purse;
+    const next = this.nextSite();
+    return {
+      text: `He puts the knife on the ground and holds out a purse. “There’s ${total} in there. ${his} of them are mine, I had them before.”`,
+      opts: [
+        { text: `Take all ${total}`, act: take(total, 'Could I have the purse back? Just the purse.') },
+        {
+          text: `Take ${total - his} and leave him his ${his}`,
+          act: () => {
+            // His cousin works the next street: he goes home too.
+            if (next) this.used.set(next.id, this.nightKey());
+            take(total - his, next ? `Are you going by ${next.where}? That’s my cousin. I’ll tell him you’ve been done.` : 'Thank you. I’ll get up now, if that’s all right.')();
+          },
+        },
+        { text: '“Keep it. Go home.”', act: take(0, 'Home? It’s this way, then. Excuse me.') },
+      ],
+    };
+  }
+
+  /** A street that still has its pair waiting tonight. */
+  private nextSite(): DangerSite | null {
+    const here = this.enc?.site.where;
+    return DANGER_SITES.find((s) => s.where !== here && this.used.get(s.id) !== this.nightKey()) ?? null;
   }
 
   private fight(e: Encounter, line?: string) {

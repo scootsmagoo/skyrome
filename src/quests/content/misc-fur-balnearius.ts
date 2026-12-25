@@ -63,6 +63,8 @@ const TABLET = 'defixio-furtum';
 const MAIN_DONE = 'mq-02-tabella';
 /** Game hours until the fever takes: three days. */
 const CURSE_HOURS = 72;
+/** And so long the bundle lies in the street before somebody has it. */
+const BUNDLE_HOURS = 3;
 
 // ------------------------------------------------------------------ places and things
 
@@ -420,8 +422,9 @@ function dropBundle(q: QuestContext) {
   const x = num(q.vars.bx);
   const z = num(q.vars.bz);
   if (x === undefined || z === undefined || hasItem(q, BUNDLE)) return;
+  q.vars.bt ??= q.game.time?.totalHours ?? 0;
   placeThing(q.game, {
-    id: 'bath-bundle', at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A bundle in a bath towel',
+    id: 'bath-bundle', item: BUNDLE, at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A bundle in a bath towel',
     use: () => pickUp(q),
   });
   q.reveal('pick');
@@ -612,7 +615,7 @@ export default defineQuest({
       // No marker on him: he is a boy with a sack on his shoulder, and the player has eyes.
       objectives: [
         { id: 'bundle', text: 'See where the boy takes the bundle, without being seen' },
-        { id: 'pick', text: 'Pick up the bundle he let go of', hidden: true },
+        { id: 'pick', text: 'Pick up the bundle he let go of', hidden: true, target: { kind: 'item', id: BUNDLE } },
       ],
       onEnter: (q) => {
         attend(q);
@@ -777,6 +780,13 @@ export default defineQuest({
     },
     'time:hour': (q) => {
       maybeWatch(q);
+      // Left in the street, a bundle of cloaks does not lie there long.
+      if (q.stage === 'follow' && !chase && num(q.vars.bx) !== undefined && (q.game.time?.totalHours ?? 0) - (num(q.vars.bt) ?? Infinity) >= BUNDLE_HOURS) {
+        removeThing('bath-bundle');
+        delete q.vars.bx;
+        q.notify('Somebody has been past and picked up the bundle.');
+        q.setStage('lost');
+      }
       if (q.stage === 'curse') {
         const since = num(q.vars.curseAt) ?? 0;
         if ((q.game.time?.totalHours ?? 0) - since >= CURSE_HOURS) {

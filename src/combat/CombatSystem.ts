@@ -23,8 +23,6 @@ import { arrowGeometry } from '../actors/equipment/weapons';
 import { randomAppearance } from '../actors/avatar/variants';
 import { CombatBrain } from '../ai/combat/CombatBrain';
 import { NereusScript } from '../ai/combat/nereus';
-import type { NavPoint, NavProbe } from '../ai/combat/pathing';
-import { climbs, type Feeler } from '../ai/combat/treads';
 import { brainProfileFrom, type BrainProfile } from '../ai/combat/types';
 import type { Surface } from '../audio/FootstepDriver';
 import type { GameEvents } from '../core/Events';
@@ -34,7 +32,7 @@ import { byDevice, controlName } from '../ui/prompts';
 import { DEG, clamp, damp, wrapAngle } from '../core/math';
 import { Layer } from '../core/Physics';
 import { Rng } from '../core/Rng';
-import { CAMERA, type CameraRig } from '../player/CameraRig';
+import type { CameraRig } from '../player/CameraRig';
 import type { PlayerController } from '../player/PlayerController';
 import { armorFamilyOf, effectiveArmorRating, flatStats, FISTS } from '../rpg/combat-math';
 import { ITEMS } from '../rpg/data/items';
@@ -53,12 +51,15 @@ import type { BoutOptions } from './ArenaBout';
 import { visualsFor, type EnemyOptions, type Opener } from './archetypes';
 import { Bodies } from './bodies';
 import { StreetDanger } from './danger';
+import { lineOfSight, navProbe } from './navProbe';
+import { FightHints, hintText } from './hints';
+import { StreetRing } from './ring';
 import { RagdollSystem } from '../physics/ragdoll/RagdollSystem';
 import { GoreSystem } from './gore/GoreSystem';
 import { adoptProfile, resolveSpawn, type NpcLike } from './spawnSpec';
 import { Combatant, type CombatView } from './Combatant';
 import { CombatCore, type Blow, type CombatEnv, type Projectile } from './CombatCore';
-import { ROOM, roomyAngle } from './fightView';
+import { FightCamera } from './FightCamera';
 import { BODY, HEIGHT, angleTo, dist2D, dy } from './geometry';
 import { CombatHud, type CombatHudState, type SwingTell } from './hud/CombatHud';
 import { PlayerCombat, type PlayerCombatHost } from './PlayerCombat';
@@ -66,8 +67,6 @@ import { combatSettings, type CombatSettings } from './settings';
 import { TIMING } from './timing';
 
 const BODY_HAND = BODY.handDist;
-/** The fight camera: turned off the line to the foe by `off` / distance (rad), at most `maxOff`. */
-const FRAME = { off: 0.62, maxOff: 0.4, pitch: -0.2, shoulder: 0.16, near: 7, handsOff: 1.1, ease: 0.45 } as const;
 
 /** Aim assist: how far beyond reach (m) and how far off the facing it looks for whom to hit. */
 const ASSIST = { extra: 1.9, cone: 55 * DEG };
@@ -212,6 +211,8 @@ export class CombatSystem implements System, PlayerCombatHost {
   readonly items: ItemDb;
   playerC: Combatant | null = null;
   readonly input: PlayerCombat;
+  /** The camera in a fight. */
+  readonly view: FightCamera;
   private hud: CombatHud | null = null;
   private rig: CameraRig | null = null;
   private rng: Rng;
@@ -263,6 +264,7 @@ export class CombatSystem implements System, PlayerCombatHost {
   readonly bodies: Bodies;
   /** Muggers in the streets at night (§13.3). */
   readonly danger: StreetDanger;
+  readonly ring: StreetRing;
   /** Blood and dismemberment (none in tests without a DOM). */
   gore: GoreSystem | null = null;
   /** Is there any save to go back to (cached: the save list is async)? */
@@ -293,8 +295,10 @@ export class CombatSystem implements System, PlayerCombatHost {
     this.core = new CombatCore(this.env());
     this.bodies = new Bodies(game, this.items, () => this.rng.next());
     this.danger = new StreetDanger(game, this);
+    this.ring = new StreetRing(game, this.core, () => this.rng.next());
     this.core.difficulty = this.cached.difficulty;
     this.input = new PlayerCombat(this);
+    this.view = new FightCamera(game, this.core, { orbit: () => this.lockOrbit, struck: () => this.lastStruck });
     // Rope: shared line geometry for the thrown net (a flat disc) and the drape over a netted body.
     this.netGeo = new THREE.WireframeGeometry(new THREE.CircleGeometry(0.85, 10, 0, Math.PI * 2));
     const drape = new THREE.SphereGeometry(0.62, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.62);
@@ -326,7 +330,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     const game = this.game;
     return {
       emit: (type, payload) => game.events.emit(type, payload),
-      lineOfSight: (a, b) => this.lineOfSight(a, b),
+      lineOfSight: (a, b) => lineOfSight(game, a, b),
       sfx: (id, position, volume) => game.events.emit('sfx', { id, position, volume }),
       feedback: (kind, blow) => this.feedback(kind, blow),
       cue: (kind, c) => this.cue(kind, c),
@@ -339,7 +343,7 @@ export class CombatSystem implements System, PlayerCombatHost {
       projectileVisual: (p, on) => this.projectileVisual(p, on),
       adoptNear: (c, r, o) => this.adoptNear(c, r, o.power),
       assistTarget: (c, w) => this.assistTarget(c, w.reach),
-      nav: this.navProbe(),
+      nav: navProbe(game),
       worldHit: (ax, ay, az, bx, by, bz) => this.worldHit(ax, ay, az, bx, by, bz),
     };
   }
@@ -353,63 +357,6 @@ export class CombatSystem implements System, PlayerCombatHost {
     tmp2.set(ax, ay, az);
     const hit = this.game.physics.raycast(tmp2, rayDir, L, Layer.World);
     return hit ? Math.min(1, hit.distance / L) : null;
-  }
-
-  /**
-   * The world for the NPCs' steering: rays against the world at knee and chest height (and at the
-   * shoulders) for "is the way blocked", and the NPC crew's paths (`game.population.nav`, read
-   * structurally: built in parallel) when they exist.
-   */
-  private navProbe(): NavProbe {
-    const g = this.game;
-    const o = new THREE.Vector3();
-    const d = new THREE.Vector3();
-    const ray = (x: number, y: number, z: number, len: number) => {
-      o.set(x, y, z);
-      return !!g.physics.raycast(o, d, len, Layer.World);
-    };
-    const inCell = () => !!(g as { interiors?: { current?(): string | null } }).interiors?.current?.();
-    const feeler: Feeler = {
-      ahead: (x, y, z, dx, dz, len) => {
-        d.set(dx, 0, dz);
-        return ray(x, y, z, len);
-      },
-      below: (x, y, z, len) => g.physics.raycast(o.set(x, y, z), d.set(0, -1, 0), len, Layer.World)?.point.y ?? null,
-    };
-    return {
-      blocked: (ax, az, bx, bz, y, r) => {
-        let dx = bx - ax;
-        let dz = bz - az;
-        const L = Math.hypot(dx, dz);
-        if (L < 0.05) return false;
-        dx /= L;
-        dz /= L;
-        // Follow the lie of the land so a slope isn't a wall.
-        const hm = (g as { heightmap?: { heightAt(x: number, z: number): number } }).heightmap;
-        const rise = hm ? hm.heightAt(bx, bz) - hm.heightAt(ax, az) : 0;
-        const k = Math.hypot(L, rise);
-        d.set((dx * L) / k, rise / k, (dz * L) / k);
-        const sx = -dz * r * 0.9;
-        const sz = dx * r * 0.9;
-        const flat = ray(ax, y + 0.55, az, k) || ray(ax, y + 1.25, az, k) || ray(ax + sx, y + 0.9, az + sz, k) || ray(ax - sx, y + 0.9, az - sz, k);
-        // Indoors the ground doesn't say where the stairs are: feel the way, a tread at a time.
-        return flat && !(inCell() && climbs(feeler, ax, az, dx, dz, L, y));
-      },
-      findPath: (ax, az, bx, bz) => {
-        // (the streets above are no way across a room)
-        if (inCell()) return null;
-        const nav = (g as unknown as { population?: { nav?: { findPath?(ax: number, az: number, bx: number, bz: number): NavPoint[] | null | 'busy' } } }).population?.nav;
-        if (!nav?.findPath) return null;
-        try {
-          const p = nav.findPath(ax, az, bx, bz);
-          // A lone point at the goal is the service's "unknown ground, go straight": no help here.
-          if (p && p !== 'busy' && p.length === 1 && Math.hypot(p[0].x - bx, p[0].z - bz) < 0.5) return null;
-          return p;
-        } catch {
-          return null;
-        }
-      },
-    };
   }
 
   /**
@@ -474,7 +421,7 @@ export class CombatSystem implements System, PlayerCombatHost {
       if (fighting && !(o.target === c || this.core.hostile(c, o))) continue;
       const bias = o.status === 'yielded' ? 0.8 : this.core.hostile(c, o) || o.target === c ? -0.4 : 0;
       const s = score(o.position.x, o.position.z, o.body.radius, bias);
-      if (s < bestScore && this.lineOfSight(c, o)) {
+      if (s < bestScore && lineOfSight(this.game, c, o)) {
         best = o;
         bestScore = s;
       }
@@ -493,19 +440,6 @@ export class CombatSystem implements System, PlayerCombatHost {
 
   /** Actors adopted from other modules, and when (combat clock): idle ones are let go again. */
   private adopted = new Map<string, number>();
-
-  private lineOfSight(a: Combatant, b: Combatant): boolean {
-    const pa = a.position;
-    const pb = b.position;
-    tmp.set(pa.x, pa.y + a.body.height * 0.8, pa.z);
-    tmp2.set(pb.x, pb.y + b.body.height * 0.8, pb.z);
-    rayDir.subVectors(tmp2, tmp);
-    const d = rayDir.length();
-    if (d < 0.5) return true;
-    rayDir.multiplyScalar(1 / d);
-    const hit = this.game.physics.raycast(tmp, rayDir, d, Layer.World);
-    return !hit || hit.distance > d - 0.35;
-  }
 
   /**
    * The feel of a blow involving the player: hit-stop (the world nearly stops for a beat), a kill's
@@ -1080,142 +1014,10 @@ export class CombatSystem implements System, PlayerCombatHost {
     else if (this.game.elapsed - this.lockLostAt > L.sightLost) this.setLock(null);
   }
 
-  /** Lock-on framing (§4.4): the view tracks the target; third person pulls back to 3.5–5 m. */
+  /** Lock-on framing (§4.4) and the view in a fight without one: FightCamera.ts. */
   private frameLock(dt: number) {
-    const p = this.game.player;
-    const t = this.playerC?.lockTarget;
     const rig = (this.rig ??= this.game.getSystem<CameraRig>('cameraRig') ?? null);
-    if (rig) this.fightShoulder(rig, dt, t ?? null);
-    if (!t) {
-      this.frameLoose(rig, dt);
-      return;
-    }
-    const dx = t.position.x - p.position.x;
-    const dz = t.position.z - p.position.z;
-    const d = Math.hypot(dx, dz) || 1;
-    const k = damp(1 / 0.15, dt);
-    if (p.viewMode === 'first') {
-      // First person: the view tracks the target's chest with a 0.15 s lag.
-      p.yaw += wrapAngle(Math.atan2(-dx, -dz) - p.yaw) * k;
-      const dy = t.position.y + t.body.height * 0.72 - (p.position.y + p.eyeHeight);
-      p.pitch += (Math.atan2(dy, d) - p.pitch) * k;
-      if (rig) rig.framingDistance = 0;
-    } else {
-      // Third person frames both: the yaw turns a little off the line to the foe so the camera
-      // orbits beside the player instead of hiding the foe behind it; pull back to 3.5–5 m.
-      const line = Math.atan2(-dx, -dz);
-      const nominal = this.lockOrbit * (rig?.shoulderSide ?? 1) * clamp(FRAME.off / d, 0.12, FRAME.maxOff);
-      const want = this.roomy(rig, line, nominal);
-      this.lockOff = this.lockOffFor === t ? this.lockOff + (want - this.lockOff) * damp(1 / FRAME.ease, dt) : nominal;
-      this.lockOffFor = t;
-      const off = want === nominal && Math.abs(this.lockOff - nominal) < 0.02 ? nominal : this.lockOff;
-      p.yaw += wrapAngle(Math.atan2(-dx, -dz) + off - p.yaw) * k;
-      p.pitch += (FRAME.pitch - p.pitch) * k * 0.5;
-      if (rig) rig.framingDistance = clamp(3.1 + d * 0.3, 3.1, 5);
-    }
-  }
-
-  /** The locked view's angle off the line to the foe, eased when it goes looking for room. */
-  private lockOff = 0;
-  private lockOffFor: Combatant | null = null;
-  /** The angle with room behind the player found last (fightView.ts), and when. */
-  private roomOff: number | null = null;
-  private roomAt = -Infinity;
-
-  /** `want` (an angle off the line to the foe), or one near it with room for the camera when that one is against a wall. */
-  private roomy(rig: CameraRig | null, line: number, want: number): number {
-    const now = this.game.elapsed;
-    if (now - this.roomAt < ROOM.every && now >= this.roomAt) return this.roomOff ?? want;
-    if (now - this.roomAt > 2) this.roomOff = null;
-    this.roomAt = now;
-    const p = this.game.player;
-    const side = (CAMERA.shoulder + (rig?.shoulderExtra ?? 0)) * (rig?.shoulderSide ?? 1);
-    // As far back as the rig will want to stand (a parapet hides more from further off).
-    const len = Math.max(p.zoom, 3.8) + CAMERA.collisionPadding;
-    const down = Math.sin(p.pitch);
-    const flat = Math.cos(p.pitch);
-    this.roomOff = roomyAngle(want, this.roomOff, (off) => {
-      const yaw = line + off;
-      const cos = Math.cos(yaw);
-      const sin = Math.sin(yaw);
-      // As CameraRig places it: over the shoulder (this side of a wall), then straight back from the view.
-      const y = p.position.y + CAMERA.pivotHeight;
-      const s = Math.sign(side) || 1;
-      const wall = this.game.physics.raycast({ x: p.position.x, y, z: p.position.z }, { x: cos * s, y: 0, z: -sin * s }, Math.abs(side) + CAMERA.collisionPadding, Layer.World | Layer.CameraBlock);
-      const by = wall ? s * clamp(wall.distance - CAMERA.collisionPadding, 0, Math.abs(side)) : side;
-      const px = p.position.x + cos * by;
-      const pz = p.position.z - sin * by;
-      const hit = this.game.physics.raycast(
-        { x: px, y, z: pz },
-        { x: sin * flat, y: -down, z: cos * flat }, len, Layer.World | Layer.CameraBlock);
-      const free = (hit ? hit.distance : len) - CAMERA.collisionPadding;
-      // From behind a parapet the player would be cut off at the chest: no better than against a wall.
-      const at = { x: px + sin * flat * free, y: y - down * free, z: pz + cos * flat * free };
-      const to = { x: p.position.x - at.x, y: p.position.y + 0.8 - at.y, z: p.position.z - at.z };
-      const l = Math.hypot(to.x, to.y, to.z);
-      if (l < 0.5) return free;
-      return this.game.physics.raycast(at, { x: to.x / l, y: to.y / l, z: to.z / l }, l - 0.4, Layer.World) ? Math.min(free, 0.8) : free;
-    });
-    return this.roomOff ?? want;
-  }
-
-  /** When a hand last turned the camera (game.elapsed). */
-  private lookedAt = -Infinity;
-
-  /**
-   * In a fight with no lock, hands off the camera: it comes round so that the nearest foe stands
-   * beside the player's back instead of hidden behind it, or outside the view. A look by hand has
-   * the last word: the camera is left alone for a while after one.
-   */
-  private frameLoose(rig: CameraRig | null, dt: number) {
-    const p = this.game.player;
-    const pc = this.playerC;
-    if (rig) rig.framingDistance = 0;
-    if (!pc?.drawn || !pc.active || p.viewMode !== 'third' || !this.core.playerInCombat) {
-      return;
-    }
-    const now = this.game.elapsed;
-    if (this.game.input.lookActive) this.lookedAt = now;
-    if (now - this.lookedAt < FRAME.handsOff) return;
-    let t: Combatant | null = null;
-    let bd: number = FRAME.near;
-    for (const c of this.core.list) {
-      if (!c.active || c.target !== pc || c.brain?.state === 'flee') continue;
-      // The one just struck, or striking, a little before one who only stands nearer.
-      const d = dist2D(c.position, pc.position) - (this.lastStruck?.c === c && now - this.lastStruck.at < 2 ? 1.5 : 0) - (c.attacking() ? 0.7 : 0);
-      if (d < bd) {
-        t = c;
-        bd = d;
-      }
-    }
-    if (!t) return;
-    const dx = t.position.x - p.position.x;
-    const dz = t.position.z - p.position.z;
-    const d = Math.hypot(dx, dz) || 1;
-    // How far the view is turned off the line to him; inside the band nothing moves.
-    const line = Math.atan2(-dx, -dz);
-    const off = wrapAngle(p.yaw - line);
-    const least = clamp(FRAME.off / d, 0.1, FRAME.maxOff) * 0.8;
-    const most = Math.max(0.5, least + 0.15);
-    const side = Math.abs(off) > 0.05 && Math.abs(off) < 1.2 ? Math.sign(off) : this.lockOrbit * (rig?.shoulderSide ?? 1);
-    const band = Math.abs(off) < least ? side * least : Math.abs(off) > most ? Math.sign(off) * most : off;
-    const want = this.roomy(rig, line, band);
-    p.yaw += wrapAngle(want - off) * damp(1 / FRAME.ease, dt);
-    if (p.pitch < -0.42 || p.pitch > 0.02) p.pitch += (FRAME.pitch - p.pitch) * damp(1.5, dt);
-    if (rig) rig.framingDistance = clamp(3.1 + d * 0.3, 3.1, 4.6);
-  }
-
-  /** The camera stands further out over the shoulder while blades are out, on the side the foe is on. */
-  private fightShoulder(rig: CameraRig, dt: number, lock: Combatant | null) {
-    const pc = this.playerC;
-    const fight = !!pc?.drawn && pc.active && (!!lock || this.core.playerInCombat) && !this.game.meleeSuspended;
-    if (this.game.meleeSuspended) return;
-    const want = fight ? FRAME.shoulder : 0;
-    if (Math.abs(rig.shoulderExtra - want) < 0.002) {
-      if (rig.shoulderExtra !== want) rig.shoulderExtra = want;
-      return;
-    }
-    rig.shoulderExtra += (want - rig.shoulderExtra) * damp(4, dt);
+    this.view.update(dt, rig, this.playerC, this.playerC?.lockTarget ?? null);
   }
 
   // ------------------------------------------------------------------ yields, bodies, the arena
@@ -1247,7 +1049,8 @@ export class CombatSystem implements System, PlayerCombatHost {
         }
       }
     });
-    ev.on('combat:hit', (e) => this.guardHint(e));
+    ev.on('combat:hit', (e) => this.hint(e));
+    ev.on('combat:started', () => this.hints.startFight());
     ev.on('combat:started', () => {
       this.game.audio?.music?.setOverride('combat', 'combat', 10);
       // The first few fights: name the lock-on keys (live bindings).
@@ -1303,20 +1106,24 @@ export class CombatSystem implements System, PlayerCombatHost {
     });
   }
 
-  private bounced = 0;
+  private hints = new FightHints(() => {
+    const d = this.game.settings.data;
+    return { guard: d.combatGuardHints ?? 0, dodge: !!d.combatDodgeHint };
+  });
 
-  /** Two cuts in a row sprung back off the same man's guard: say, the first times, what opens it. */
-  private guardHint(e: GameEvents['combat:hit']) {
-    if (e.attackerId !== this.playerC?.id) return;
-    this.bounced = e.blocked && e.kind === 'light' ? this.bounced + 1 : 0;
+  /** One line, once, when the shove, the heavy cut or the dodge would have helped (hints.ts). */
+  private hint(e: GameEvents['combat:hit']) {
+    const me = this.playerC;
+    if (!me) return;
+    this.hints.dodged ||= me.iframesUntil > 0;
+    const h = this.hints.hit({ byPlayer: e.attackerId === me.id, onPlayer: e.targetId === me.id, blocked: e.blocked, parried: e.parried, kind: e.kind });
+    if (!h) return;
     const st = this.game.settings;
-    const n = st.data.combatGuardHints ?? 0;
-    if (this.bounced < 2 || n >= 2) return;
-    this.bounced = 0;
-    st.set('combatGuardHints', n + 1);
-    const attack = controlName(this.game, 'attack');
-    const block = controlName(this.game, 'block');
-    this.game.events.emit('ui:notify', { text: `He has his guard up. Hold ${attack} to beat it down, or press ${attack} while holding ${block} to shove it aside.`, kind: 'info' });
+    if (h === 'dodge') st.set('combatDodgeHint', true);
+    else st.set('combatGuardHints', (st.data.combatGuardHints ?? 0) + 1);
+    // (Space dodges while a weapon is out, unless it is set to always jump)
+    const space = byDevice(this.game, { keyboard: !this.cached.spaceAlwaysJumps, gamepad: false, touch: false });
+    this.game.events.emit('ui:notify', { text: hintText(h, (a) => controlName(this.game, a === 'dodge' && space ? 'jump' : a)), kind: 'info' });
   }
 
   /** The player's avatar was rebuilt: point the combatant's view at it and restore the stance. */
@@ -1368,6 +1175,7 @@ export class CombatSystem implements System, PlayerCombatHost {
       }
       if (this.spawned.has(f.id) && f.team === 'hostile') this.leaveAt.push({ c: f, at: g.elapsed + TIMING.playerKnockout * 0.6 });
     }
+    if (robbed > 0 && foes.some((f) => f.tags.includes('street-danger'))) this.danger.robbed(robbed);
     if (robbed > 0) this.notices.push({ at: g.elapsed + TIMING.playerKnockout, text: `You come to in the street. Your purse is ${robbed} denarii lighter.` });
   }
 
@@ -1442,10 +1250,14 @@ export class CombatSystem implements System, PlayerCombatHost {
       ];
     } else {
       const arrest = canArrest({ factions: this.game.factions, night: () => this.core.env.night() });
-      text = `${c.name} throws down the weapon and kneels. "Mercy! I yield!"`;
+      // The last of a street's muggers holds out the purse himself.
+      const own = this.danger.surrender(c, () => choose('spare'));
+      text = own?.text ?? `${c.name} throws down the weapon and kneels. “All right! All right, I’ve stopped.”`;
       opts = [
-        { text: 'Spare him', act: () => choose('spare') },
-        { text: 'Rob him', act: () => choose('rob') },
+        ...(own?.opts ?? [
+          { text: 'Spare him', act: () => choose('spare') },
+          { text: 'Rob him', act: () => choose('rob') },
+        ]),
         { text: 'Arrest him', act: () => choose('arrest'), disabled: !arrest, reason: 'You hold no mandate to arrest (Vigiles or Urban Cohorts rank, or a bounty contract).' },
         { text: 'Kill him', act: () => choose('kill') },
       ];
@@ -1895,7 +1707,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     s.tells = this.swingTells();
     const b = this.core.bout;
     s.favor = null;
-    if (b && (!b.over || b.chant)) {
+    if (b?.crowdIn(now)) {
       this.hsFavor.value = b.favor;
       this.hsFavor.chant = b.chant;
       s.favor = this.hsFavor;
@@ -1924,7 +1736,10 @@ export class CombatSystem implements System, PlayerCombatHost {
     const sys: System = {
       name: 'combatHud',
       priority: 120, // after the camera
-      lateUpdate: (dt) => this.hud?.update(this.hudState(), dt),
+      lateUpdate: (dt) => {
+        this.view.thin(dt);
+        this.hud?.update(this.hudState(), dt);
+      },
     };
     this.game.addSystem(sys);
   }
@@ -2004,6 +1819,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     }
     this.housekeeping();
     this.danger.update();
+    this.ring.update();
     this.updateVisuals(dt, alpha);
   }
 

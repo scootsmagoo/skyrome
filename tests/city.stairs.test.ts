@@ -99,6 +99,27 @@ describe('atlas stairways', () => {
   }
 });
 
+describe('flights in the steep vici', () => {
+  const core = scaleBounds(atlas.CORE_BOUNDS);
+  const flights = plan.streets.slice(-(plan.stats.streetFlights as number)).filter((f) => f.points.every(([x, z]) => x > core.minX && x < core.maxX && z > core.minZ && z < core.maxZ));
+  it('are walked by the Actor from the street below to the street above and back', () => {
+    expect(flights.length).toBeGreaterThan(3);
+    for (const f of flights.slice(0, 16)) {
+      const path = f.points as [number, number][], n = path.length;
+      const d0 = dir(path[1], path[0]), d1 = dir(path[n - 2], path[n - 1]);
+      const a: [number, number] = [path[0][0] + d0[0] * 2.5, path[0][1] + d0[1] * 2.5], b: [number, number] = [path[n - 1][0] + d1[0] * 2.5, path[n - 1][1] + d1[1] * 2.5];
+      const xs = [a, b, ...path].map((p) => p[0]), zs = [a, b, ...path].map((p) => p[1]);
+      const world = worldAround({ minX: Math.min(...xs) - 12, minZ: Math.min(...zs) - 12, maxX: Math.max(...xs) + 12, maxZ: Math.max(...zs) + 12 });
+      for (const [from, to, route] of [[a, b, path], [b, a, [...path].reverse()]] as const) {
+        const legs = [...route.map((p) => ({ to: [p[0], p[1]] as [number, number], seconds: 10, reach: 0.7 })), { to: [to[0], to[1]] as [number, number], seconds: 8, reach: 0.5 }];
+        const res = walkTracked(world, new THREE.Vector3(from[0], H(from[0], from[1]) + 0.3, from[1]), legs, []);
+        world.physics.removeCharacter(res.actor.body);
+        expect(Math.hypot(res.x - to[0], res.z - to[1]), `${f.id} at ${path[0].map(Math.round)}`).toBeLessThan(0.8);
+      }
+    }
+  }, 120_000);
+});
+
 describe('parked carts', () => {
   it('stand only on open, level ground', () => {
     // On a stairway band and on a steep slope a cart is refused.

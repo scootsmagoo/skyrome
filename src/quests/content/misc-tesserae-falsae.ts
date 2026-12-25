@@ -483,7 +483,7 @@ function dropped(q: QuestContext) {
   const x = num(q.vars.bx);
   const z = num(q.vars.bz);
   if (x === undefined || z === undefined || hasItem(q, MOULDS)) return;
-  placeThing(q.game, { id: 'tess-dropped', at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A sack with a hole in it', use: () => takeMoulds(q) });
+  placeThing(q.game, { id: 'tess-dropped', item: MOULDS, at: { x, z }, object: makeSack, height: 0.25, reach: 2.8, verb: 'Pick up', label: 'A sack with a hole in it', use: () => takeMoulds(q) });
 }
 
 // ------------------------------------------------------------------ the morning at the dole
@@ -630,7 +630,7 @@ export default defineQuest({
     },
     run: {
       journal: 'Pothinus has put his moulds and all his lead into one sack, and he is running with it.',
-      objectives: [{ id: 'sack', text: 'Get the moulds: they are in the sack Pothinus ran off with', short: 'Get the sack with the moulds' }],
+      objectives: [{ id: 'sack', text: 'Get the moulds: they are in the sack Pothinus ran off with', short: 'Get the sack with the moulds', target: { kind: 'item', id: MOULDS } }],
       next: 'choose',
     },
     yard: {

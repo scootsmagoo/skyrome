@@ -19,6 +19,8 @@ export interface SettingsData {
   /** Show Latin names next to English ones. */
   latinNames: boolean;
   showFps: boolean;
+  /** Conversations show whoever is speaking (undefined = on); off keeps the player's own view. */
+  talkCamera?: boolean;
   /** Bigger HUD text. */
   uiScale: number;
   /**

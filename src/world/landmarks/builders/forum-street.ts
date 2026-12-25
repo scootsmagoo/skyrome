@@ -41,6 +41,7 @@ const SIGNS: Record<ShopKind, string[]> = {
   general: ['Taberna'],
   pottery: ['Figlinae'],
   textile: ['Vestiarius'],
+  bookseller: ['Librarius'],
 };
 
 const AWNINGS: [MaterialId, MaterialId][] = [

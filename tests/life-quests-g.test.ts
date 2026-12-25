@@ -9,6 +9,7 @@ import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SpawnOptions } from '../src/content/director';
 import type { DialogueView } from '../src/dialogue/DialogueSystem';
+import { Calendar, ordinalOf } from '../src/game/calendar';
 import { crispina } from '../src/dialogue/content/misc-life-g';
 import { LIFE } from '../src/life/registry';
 import { RumourMill } from '../src/life/rumours';
@@ -478,6 +479,31 @@ describe('misc-mercuralia: Mercury’s Water', () => {
     expect(w.staged.find((s) => s.id === LUCIUS)!.loop).toBe('pray');
   });
 
+  it('waiting through the night before the Ides brings the merchants with the dawn, though the calendar turns its page later', () => {
+    const w = world();
+    waitUntil(w, 9);
+    talk(w, 'npc-clericus-aedilium', 'What do you want?', 'And they don’t know me', 'I’ll be there');
+    close(w);
+    // As GameFlow has it: synced once a frame, so after the hours of a wait have struck.
+    const cal = new Calendar(113, ordinalOf(4, 11), () => true, w.game.time.dayIndex);
+    w.game.calendar = cal;
+    waitUntilDay(w, 14, 9);
+    cal.sync(w.game.time.dayIndex);
+    waitUntilDay(w, 15, 5.5);
+    expect(status(w, MERC)!.stage).toBe('spring');
+    expect(w.staged.map((x) => x.id)).toContain(LUCIUS);
+  });
+
+  it('with the measure in hand before the third hour, Lucius is let go from the spring to his stall', () => {
+    const w = world();
+    toClerk(w);
+    w.unstaged.length = 0;
+    talk(w, 'npc-clericus-aedilium', 'How do I prove it?');
+    close(w);
+    expect(status(w, MERC)!.stage).toBe('test');
+    expect(w.unstaged).toContain(LUCIUS);
+  });
+
   it('overhear Lucius, borrow the measure, test it, and REPORT him: 10 den., his stall sealed eight days', () => {
     const w = world();
     toClerk(w);
@@ -670,6 +696,16 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     expect(w.rpg.sheet.hasFlag('amulet')).toBe(true);
     expect(w.rpg.quests.tracked).toBe(MAIN_ACT_I_END); // mq-03 done: the Column leads
     expect(w.unstaged).toEqual(expect.arrayContaining(['npc-stichus-actor']));
+  });
+
+  it('the steward comes to whoever has waited on the bridge since before the third hour', () => {
+    const w = world();
+    toBridge(w);
+    waitUntil(w, 5);
+    goTo(w, 'pons-fabricius');
+    expect(w.staged.map((s) => s.id)).not.toContain('npc-stichus-actor');
+    waitUntil(w, 7); // the clock strikes; it is eight before anybody asks again
+    expect(w.staged.map((s) => s.id)).toContain('npc-stichus-actor');
   });
 
   it('two proofs and a bribe of 10 den.', () => {

@@ -67,6 +67,8 @@ while (Date.now() - t0 < minutes * 60000) {
   if (args.trace) console.log(`  trace ${Math.round((Date.now() - t0) / 1000)} s  at ${s.pos.join(',')}  hour ${s.hour}  ${s.goal ?? ''}`);
   const snags = await page.evaluate((from) => window.__gp.snags.slice(from).map((x) => ({ ...x })), snagSeen);
   for (const x of snags) console.log(`  ${String(x.t).padStart(6)} s  snag ${x.kind}: ${x.detail}  [${x.goal}] at ${x.pos.join(',')}`);
+  // What the player sees where it jams (the bot tries the other path for 8 s before it is moved on).
+  if (args.shots && snags.length) await page.screenshot({ path: join(outDir, `gp-snag-${String(snagSeen).padStart(2, '0')}-${snags[0].pos.join('_')}.png`) });
   snagSeen += snags.length;
   const errs = await page.evaluate((from) => window.__gp.errors.slice(from), errorSeen);
   for (const x of errs) console.log(`  bot error: ${x}`);
@@ -85,12 +87,13 @@ const r = await page.evaluate(() => {
     errors: L.errors,
     walked: Math.round(L.walked),
     teleports: L.teleports,
+    steps: L.steps ?? 0,
     fights: L.fights,
     hour: g.time.hour.toFixed(2),
     talks: L.talks.length,
   };
 });
-console.log(`\n${Math.round(r.seconds / 60)} min · walked ${r.walked} m · ${r.teleports} teleports · ${r.fights} fights · ${r.talks} dialogue steps · game hour ${r.hour}`);
+console.log(`\n${Math.round(r.seconds / 60)} min · walked ${r.walked} m · ${r.teleports} teleports · ${r.steps} steps round somebody · ${r.fights} fights · ${r.talks} dialogue steps · game hour ${r.hour}`);
 for (const q of r.quests) console.log(`  ${q}`);
 console.log(`\nSnags (${r.snags.length}):`);
 for (const s of r.snags) console.log(`  ${String(s.t).padStart(6)} s  ${s.kind}: ${s.detail}  [${s.goal}] at ${s.pos.join(',')}`);

@@ -180,7 +180,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-zethus',
     name: 'Marcus Lucretius Zethus',
-    title: 'Minister of the street’s altar',
+    title: 'Minds the street’s altar',
     home: 'compitum-vici-tusci',
     schedule: [
       { from: at('h1'), at: 'compitum-vici-tusci', activity: 'pray' },
@@ -352,7 +352,7 @@ const npcs: NpcDef[] = [
     home: 'caupona-carcerum',
     schedule: [
       { from: at('v3'), at: 'caupona-carcerum', activity: 'sleep' },
-      { from: at('h1'), at: 'caupona-carcerum', activity: 'work' },
+      { from: at('v4', 1), at: 'caupona-carcerum', activity: 'work' }, // the bread comes before it is light
     ],
     dialogue: 'npc-dama',
     disposition: 'friendly',

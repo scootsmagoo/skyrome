@@ -13,6 +13,7 @@ import { Rng, hash2 } from '../../core/Rng';
 import { fbm2 } from '../../arch/vegetation/geom';
 import type { TreeSpecies } from '../../arch/vegetation/species';
 import type { CityPlan } from './plan';
+import { atRamp } from './ramps';
 import { K } from './raster';
 
 export interface TreeSpot {
@@ -43,6 +44,7 @@ export function placeTrees(plan: CityPlan, area: { minX: number; minZ: number; m
       const jx = x + rng.range(0, step), jz = z + rng.range(0, step);
       const i = g.index(jx, jz);
       if (i < 0) continue;
+      if (plan.commons?.taken[i]) continue;
       const c = g.cls[i];
       const clump = fbm2(jx * 0.018, jz * 0.018, 9);
       let p = 0;
@@ -76,7 +78,8 @@ export function placeTrees(plan: CityPlan, area: { minX: number; minZ: number; m
       out.push({ species, x: jx, z: jz, scale: rng.range(0.8, 1.15) * (species === 'umbrella_pine' ? 1.05 : 1) });
     }
   }
-  return out;
+  // (nothing grows up through a bridge's ramp)
+  return out.filter((t) => t.species === 'reeds' || !atRamp(t.x, t.z));
 }
 
 /** Deterministic per-position helper (for scattering that must not depend on iteration order). */

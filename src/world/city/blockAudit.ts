@@ -16,6 +16,7 @@ import { convexOverlap, lotPoly, pointInLot, quadMeets, type Footprint } from '.
 import type { Polygon, Vec2 } from '../../arch/fabric/types';
 import type { BlockLayout } from './massing';
 import type { CityPlan, PlanBlock } from './plan';
+import { atRamp } from './ramps';
 import { K } from './raster';
 
 export interface BlockIn {
@@ -113,7 +114,7 @@ export function auditBlocks(plan: CityPlan, blocks: readonly BlockIn[], inArea: 
       out.walls++;
       for (const e of [w.a, w.b]) {
         const held = sol.some((f) => pointInLot(e, f, 0.5)) || b.layout.walls.some((o) => o !== w && distToSegment(e, o.a, o.b) < 0.6)
-          || [K.LANDMARK, K.WALL].includes(g.at(e[0], e[1]) as never) || plan.landmarkPolys.some((l) => near(e, l.poly, 1));
+          || [K.LANDMARK, K.WALL].includes(g.at(e[0], e[1]) as never) || plan.landmarkPolys.some((l) => near(e, l.poly, 1)) || atRamp(e[0], e[1]);
         if (!held) out.looseEnds.push({ x: +e[0].toFixed(1), z: +e[1].toFixed(1), block: b.blk.id });
       }
     }

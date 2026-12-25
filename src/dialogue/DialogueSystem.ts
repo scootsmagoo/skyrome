@@ -74,6 +74,9 @@ export interface DialogueView {
   /** 'npc', 'player', or another speaker's id/name. */
   speaker: string;
   speakerName: string;
+  /** Whom they say it to, and what the camera shows (DialogueNode). */
+  to?: string;
+  look?: string;
   text: string;
   choices: DialogueChoiceView[];
   /** No choices and a `next` node: show "Continue" (advance()). */
@@ -443,6 +446,8 @@ export class DialogueSystem {
       nodeId: s.nodeId,
       speaker,
       speakerName,
+      to: node.to,
+      look: node.look,
       text: resolveText(node.text, ctx, def.id),
       choices,
       canContinue: !choices.length && hasNext,

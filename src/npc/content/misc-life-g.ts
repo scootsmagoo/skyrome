@@ -20,7 +20,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-eutychus-libertus',
     name: 'Eutychus',
-    title: 'Freedman, on the grain list',
+    title: 'Freedman',
     home: 'minucia-dole',
     schedule: [
       { from: at('h2'), at: 'minucia-dole', activity: 'stand' },
@@ -41,7 +41,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-lucrio-plumbarius',
     name: 'Pothinus',
-    title: 'Lead-worker, dicer',
+    title: 'Lead-worker',
     home: 'lucrio-yard',
     schedule: [
       { from: at('v3'), at: 'lucrio-yard', activity: 'sleep' }, // in his yard bed until the lamps are lit
@@ -63,7 +63,7 @@ const npcs: NpcDef[] = [
     // Never scheduled: the quest stands him by the curator's table when a token has his name on it.
     id: 'npc-rufus-pistor',
     name: 'Rufus',
-    title: 'Baker, in the queue for the dole',
+    title: 'Baker',
     dialogue: 'dlg-tess-rufus',
     disposition: 'friendly',
     appearance: {
@@ -80,10 +80,11 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-clericus-aedilium',
     name: 'Naevius',
-    title: 'Clerk of the plebeian aediles',
+    title: 'Market clerk',
     home: 'aediles-clerk',
     schedule: [
-      { from: at('h3'), at: 'aediles-clerk', activity: 'stand' },
+      // From first light: whoever comes from the spring at dawn on the Ides finds him (Mercury's Water).
+      { from: at('h1'), at: 'aediles-clerk', activity: 'stand' },
       { from: at('h10'), at: 'aediles-clerk', activity: 'sleep' }, // the archive is shut and he is gone
     ],
     dialogue: 'dlg-merc-clerk',
@@ -101,7 +102,7 @@ const npcs: NpcDef[] = [
     (k, i): NpcDef => ({
       id: `npc-mercurialis-${k}`,
       name: ['Merchant with a jar', 'Dealer in nard', 'Greengrocer'][i],
-      title: 'At Mercury’s spring on the Ides',
+      title: 'At Mercury’s spring',
       dialogue: 'dlg-merc-merchants',
       disposition: 'friendly',
       appearance: {
@@ -126,7 +127,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-daos',
     name: 'Daos',
-    title: 'Syrian cook, once a slave',
+    title: 'Cook',
     home: 'island-daos',
     schedule: [
       { from: at('h1'), at: 'island-daos', activity: 'sitGround' },
@@ -146,7 +147,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-philo-aedituus',
     name: 'Philo',
-    title: 'Attendant of the temple of Aesculapius',
+    title: 'Temple attendant',
     home: 'island-attendant',
     schedule: [
       { from: at('h2'), at: 'island-attendant', activity: 'stand' },
@@ -166,7 +167,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-cleon-aegrotus',
     name: 'Cleon',
-    title: 'Patient in the sleeping porch',
+    title: 'Patient',
     home: 'island-patients',
     schedule: [
       { from: at('h1'), at: 'island-patients', activity: 'sitGround' },
@@ -186,7 +187,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-bato-carter',
     name: 'Bato',
-    title: 'Carter, for hire at the bridge',
+    title: 'Carter for hire',
     home: 'carter-bridgehead',
     schedule: [
       { from: at('h2'), at: 'carter-bridgehead', activity: 'sitGround' },
@@ -206,7 +207,7 @@ const npcs: NpcDef[] = [
   {
     id: 'npc-stichus-actor',
     name: 'Stichus',
-    title: 'Steward of Aebutius Capito’s household',
+    title: 'Steward to Aebutius Capito',
     dialogue: 'dlg-daos-steward',
     disposition: 'neutral',
     appearance: {
@@ -222,7 +223,7 @@ const npcs: NpcDef[] = [
     (k, i): NpcDef => ({
       id: `npc-daos-man-${k}`,
       name: 'The steward’s man',
-      title: 'Hired muscle, Aebutius household',
+      title: 'Hired muscle',
       dialogue: 'dlg-daos-steward',
       disposition: 'neutral',
       appearance: {

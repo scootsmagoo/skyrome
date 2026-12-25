@@ -46,6 +46,8 @@ export class ArenaBout {
   over = false;
   /** The end has been announced (once). */
   reported = false;
+  /** When the crowd is done shouting after the end (combat clock). */
+  crowdLeaves = Infinity;
   winner: 'player' | 'foe' | 'draw' | null = null;
   /** Seconds since the bout started. */
   t = 0;
@@ -67,6 +69,11 @@ export class ArenaBout {
     this.tiro = !!o.tiro;
     this.missioBonus = o.missioBonus ?? 0;
     this.basePurse = o.purse ?? 0;
+  }
+
+  /** The meter and the crowd's shout are on the screen: while the bout lasts, and a few seconds more when a man yielded. */
+  crowdIn(now: number): boolean {
+    return !this.over || (!!this.chant && now < this.crowdLeaves);
   }
 
   /** Apply a favor event. Returns the change. */

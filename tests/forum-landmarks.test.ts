@@ -265,6 +265,18 @@ describe('forum walkability', () => {
     expect(r.maxY).toBeGreaterThan(2.3);
   });
 
+  it('leaves no slit between the lamps by the Rostra\'s back stair and its cheek walls: past them, or against them', () => {
+    const cs = build('rostra').colliders;
+    const lamps = cs.filter((c) => c.kind === 'cylinder' && c.radius < 0.2 && c.center.z > 1.8);
+    const cheeks = cs.filter((c) => c.kind === 'box' && Math.abs(Math.abs(c.center.x) - 2.7) < 0.01);
+    expect([lamps.length, cheeks.length]).toEqual([2, 2]);
+    for (const l of lamps) for (const c of cheeks) {
+      if (l.kind !== 'cylinder' || c.kind !== 'box') continue;
+      const gap = Math.hypot(Math.max(0, Math.abs(l.center.x - c.center.x) - c.half.x), Math.max(0, Math.abs(l.center.z - c.center.z) - c.half.z)) - l.radius;
+      expect(gap < 0.3 || gap > 1).toBe(true);
+    }
+  });
+
   it('walks up the steps and in through the open bronze doors of the Curia', () => {
     const r = walk(world('curia-julia'), new THREE.Vector3(0, 0.05, -14), new THREE.Vector3(0, 0, 1), 7);
     expect(r.z).toBeGreaterThan(-4);

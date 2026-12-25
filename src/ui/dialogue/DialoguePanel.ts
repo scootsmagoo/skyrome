@@ -41,7 +41,6 @@ export class DialoguePanel extends BaseModal {
     this.continueEl = h('div', { class: 'dlg-continue', on: { click: (e: MouseEvent) => { e.stopPropagation(); this.advance(); } } }, h('span', { class: 'dlg-go' }), keycap('Space', 'sr-key-sm'));
     this.lineEl.append(this.shownEl, this.hiddenEl);
     this.el.append(
-      h('div', { class: 'dlg-shade' }),
       h(
         'div',
         { class: 'dlg-box' },

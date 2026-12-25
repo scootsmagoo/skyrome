@@ -150,7 +150,9 @@ export function sacredGrove(d: Draw, ctx: LandmarkContext, w: number, dd: number
     const z = -dd / 2 + ((k + 0.5) * (dd / 2 + sz - 2.5)) / 8;
     const x = Math.sin(k * 0.8) * 1.2;
     if (!free(x, z, 1.2)) continue;
-    d.box('dirt', x, g(x, z) - 0.12, z, 2.2, 0.3, (dd / 2 + sz) / 8 + 0.4, { ry: Math.cos(k * 0.8) * 0.15 });
+    const len = (dd / 2 + sz) / 8 + 0.4, ry = Math.cos(k * 0.8) * 0.15;
+    d.box('dirt', x, g(x, z) - 0.12, z, 2.2, 0.3, len, { ry });
+    for (let s = -len / 2; s <= len / 2; s += 0.7) ctx.bare?.(x + s * Math.sin(ry), z + s * Math.cos(ry), 1.25);
   }
   const camp = h.has('rented', 'families', 'let out', 'poor');
   groveTrees(d, ctx, w, dd, camp ? 15 : 10, Math.min(44, Math.max(12, Math.round((w * dd) / 110))));
