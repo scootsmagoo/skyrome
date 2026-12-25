@@ -219,7 +219,7 @@ A save file is `{ format, saveVersion, generatorVersion, worldSeed, gameTime, me
 `devotion` (the player), `quests` (quest states), `factions` (faction states), `entityDeltas`
 (world deltas), `crime`, `barter`, `dialogue`, `locations`, `time`. Slots: 10 manual
 (`saveNew`, `manualSlots`), 3 rotating autosaves, 1 quicksave (input actions `quickSave` /
-`quickLoad`). Saving is blocked in combat, in dialogue and while falling (`addBlocker` adds more).
+`quickLoad`). Saving is blocked in combat, in dialogue, while falling, and while an open cut or a poison is going to kill the player (every load would be the same death); `addBlocker` adds more.
 Autosaves fire on quest stages (at most every 120 s, deferred until saving is allowed), every 10
 real minutes, and on `save:request` (emit it for sleep/wait and interior changes). A quest that sends the
 player across the city to a fight asks for one at the door (`saveBefore`, `src/quests/play/save.ts`: Avitus's

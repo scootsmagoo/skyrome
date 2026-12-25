@@ -565,6 +565,13 @@ export class CharacterSheetImpl implements CharacterSheet {
     return r;
   }
 
+  /** Health that open cuts and poisons will still take, if nothing is done about them. */
+  pendingDamage(): number {
+    let sum = 0;
+    for (const a of this.effects) if (a.effect.kind === 'damage' && a.effect.target === 'health') sum += this.points(a.effect) * a.remaining;
+    return sum;
+  }
+
   /** Advance timed effects and vitals regeneration. Call at a fixed rate. */
   tick(dt: number) {
     if (!(dt > 0)) return;

@@ -228,6 +228,25 @@ describe('slots and blockers', () => {
     expect(w.rpg.save.whyNot()).toBeNull();
   });
 
+  it('no save of somebody bleeding to death: the autosave waits for the cut to be bound', async () => {
+    const w = world();
+    const { sheet, save } = w.rpg;
+    sheet.applyCondition('cruentus'); // 12 in all
+    expect(save.whyNot()).toBeNull();
+    sheet.vitals.set('health', 3);
+    expect(save.whyNot()).toBe('See to your wounds before you save');
+    save.requestAutosave('fight');
+    save.lateUpdate(0.1);
+    await save.idle();
+    expect(await save.latest()).toBeNull();
+    sheet.cure('injury:cruentus');
+    save.lateUpdate(0.1);
+    await save.idle();
+    expect((await save.latest())?.slot).toBe('auto1');
+    sheet.vitals.damage(5);
+    expect(save.whyNot()).toBe('You cannot save now');
+  });
+
   it('autosaves rotate through three slots; quest-stage autosaves come at most every 120 s', async () => {
     const w = world();
     for (let i = 0; i < 4; i++) {
