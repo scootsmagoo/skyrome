@@ -117,6 +117,13 @@ export class QuestRoute implements System {
       router: null,
       grid: null,
       cellRoute: (cell) => this.game.interiors?.routeWorld(cell) ?? [],
+      faces: (x, z, goal) => {
+        const physics = this.game.physics;
+        const dx = goal.x - x;
+        const dz = goal.z - z;
+        const d = Math.hypot(dx, dz);
+        return d < 0.1 || !physics?.raycast?.({ x, y: goal.y + 1.5, z }, { x: dx / d, y: 0, z: dz / d }, d, Layer.World);
+      },
       doors: () => this.doors(),
     };
   }

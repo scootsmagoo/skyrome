@@ -523,6 +523,30 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(l.length).toBeGreaterThan(30);
   });
 
+  it('to a man between a deep desk and the back wall of his room: before the desk, though the street behind him is nearer', () => {
+    const w = new FakeWorld();
+    w.wall(44, 44, 56, 45);
+    w.wall(44, 44, 45, 56);
+    w.wall(55, 44, 56, 56);
+    // The desk, 1.6 m deep, right across the corner he stands in; the street behind is 1.5 m from him.
+    w.wall(50, 46.2, 55, 47.8);
+    w.wall(50, 45, 51, 47.8);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(50, 50);
+    grid.buildAll();
+    grid.flood(50, 30, 1e6);
+    const b = { x: 53, y: 0, z: 45.5, cell: null };
+    const world = { router: new StreetRouter(gridGraph(10, 10)), grid, cellRoute: () => [], doors: () => [] };
+    const last = (faces?: (x: number, z: number) => boolean) => {
+      const legs: Leg[] = [];
+      planRoute({ ...world, faces }, { x: 50, y: 0, z: 30, cell: null }, b, legs);
+      return legs[0].line.z(legs[0].line.n - 2);
+    };
+    expect(last()).toBeLessThan(44); // (outside, behind his back)
+    // The desk is low, the wall (z 44..45) is not.
+    expect(last((_x, z) => z > 45)).toBeGreaterThan(47.8);
+  });
+
   it('replans once when the grid knows which streets can be walked to from here', () => {
     const { game } = fakeGame(gridGraph(10, 10));
     let settled = false;

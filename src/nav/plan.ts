@@ -53,6 +53,8 @@ export interface PlanWorld {
   /** A cell's walking route in the world (entrance to far end). */
   cellRoute(cell: string): readonly P3[];
   doors(): readonly DoorLink[];
+  /** Nothing as high as a face stands between (x, z) and the objective: a desk may, a wall may not. */
+  faces?(x: number, z: number, goal: P3): boolean;
 }
 
 export interface Leg {
@@ -201,6 +203,20 @@ function nearest3(r: readonly P3[], p: P3): number {
   return best;
 }
 
+/** The nearest ground the player can walk to that looks onto a boxed-in objective: across his desk, not through the back wall of his room. */
+function facing(world: PlanWorld, b: P3): { x: number; z: number } | null {
+  const { grid, faces } = world;
+  if (!grid?.nearestWalkable || !faces) return null;
+  for (let r = 0.5; r <= PLAN.besideGoal; r += 0.5)
+    for (let k = 0; k < 16; k++) {
+      const x = b.x + Math.sin((k * Math.PI) / 8) * r;
+      const z = b.z + Math.cos((k * Math.PI) / 8) * r;
+      const n = grid.nearestWalkable(x, z, 0, { x: 0, z: 0 }, true);
+      if (n && faces(n.x, n.z, b)) return n;
+    }
+  return null;
+}
+
 /** Outside: the grid for short hops, else the street graph with a walkable lead at each end. */
 export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOut?: number[]): PlanStatus {
   const { router, grid } = world;
@@ -219,7 +235,7 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
     let p = grid.findPath(a.x, a.z, b.x, b.z, PLAN.gridExpand);
     if (!p) {
       // The spot itself is boxed in (a man behind his desk): to the nearest ground that is walked to.
-      const n = grid.nearestWalkable?.(b.x, b.z, PLAN.besideGoal, { x: 0, z: 0 }, true);
+      const n = world.faces ? facing(world, b) : grid.nearestWalkable?.(b.x, b.z, PLAN.besideGoal, { x: 0, z: 0 }, true);
       if (n) p = grid.findPath(a.x, a.z, n.x, n.z, PLAN.gridExpand);
     }
     if (p) {
