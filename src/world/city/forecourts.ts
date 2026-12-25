@@ -31,6 +31,10 @@ const MIN = 24;
 const YARD_WIDE = 7, YARD_AREA = 130;
 /** Height of the paving over the ground: under the landmarks' own (0.05). */
 const LIFT = 0.03;
+/** So far in under a wall the paving goes (m). */
+const UNDER_WALL = 0.9;
+/** Under a road or a street it runs out a cell deep, down to this height: their paving hides it, nothing cuts it. */
+const SUNK = -0.01;
 
 export interface Forecourts {
   /** 0 not paved, else 1 + index into `COURT_MATERIALS`, by cell. */
@@ -54,7 +58,9 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
   const grade = gradeOf(plan);
   const N4 = [1, -1, nx, -nx];
   const edge = (i: number) => i % nx < 2 || i % nx > nx - 3 || i < 2 * nx || i > N - 2 * nx;
-  const ground = (i: number) => {
+  const can = new Uint8Array(N); // 0 not asked yet, 1 no, 2 yes
+  const ground = (i: number) => (can[i] || (can[i] = asks(i) ? 2 : 1)) === 2;
+  const asks = (i: number) => {
     const c = g.cls[i];
     if (c !== K.MARGIN && c !== K.SCRAP && c !== K.AQUEDUCT && c !== K.STEEP && c !== K.PIAZZA) return false; // (a small square's own paving cuts this where it lies)
     if (edge(i) || grade(i) > PAVE_MAX_GRADE) return false;
@@ -174,18 +180,17 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
   const g = plan.grid, { nx, cell } = g, P = plan.forecourts!.paved;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
   const alley = (i: number) => g.cls[i] === K.STREET && plan.streets[g.owner[i]]?.kind === 'alley';
+  const closed = (i: number) => g.cls[i] === K.LANDMARK || g.cls[i] === K.FREE || g.cls[i] === K.WALL;
   const mine = (i: number) => {
     if (P[i]) return P[i];
     if (!UNDER.has(g.cls[i]) && !landmarkPaved(X(i), Z(i))) return 0;
     if (alley(i) && plan.streets[g.owner[i]].density < TOWN) return 0; // (its paving stops where it stops)
-    // Under the edge of its neighbour: a cell deep, two under a road's own foot.
-    const deep = g.cls[i] === K.ROAD || g.cls[i] === K.STREET ? 2 : 1;
-    for (let r = 1; r <= deep; r++) for (const k of [r, -r, r * nx, -r * nx, r * (nx + 1), r * (nx - 1), -r * (nx - 1), -r * (nx + 1)]) if (P[i + k]) return P[i + k];
+    if (closed(i)) return 0; // (its rim reaches in under a wall, `corner`)
+    for (const k of [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -nx - 1]) if (P[i + k]) return P[i + k];
     return 0;
   };
   /** Open ground (an alley is trodden earth too): what the paving thins out to. */
   const bare = (i: number) => !mine(i) && (alley(i) || !UNDER.has(g.cls[i])) && !landmarkPaved(X(i), Z(i));
-  const closed = (i: number) => g.cls[i] === K.LANDMARK || g.cls[i] === K.FREE || g.cls[i] === K.WALL;
   const steep = (x: number, z: number) => { const e = cell; return Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e) > 0.38; };
   const sheets = new Map<number, Sheet>();
   const verts = new Map<string, ReturnType<Sheet['v']>>();
@@ -195,32 +200,35 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
     let v = verts.get(key);
     if (v) return v;
     let x = g.x0 + ix * cell, z = g.z0 + iz * cell;
-    let n4 = 0, sx = 0, sz = 0, d = 9, wall = 0, trod = 0, inside = true;
+    let n4 = 0, sx = 0, sz = 0, cx = 0, cz = 0, d = 9, wall = 0, trod = 0, inside = true;
     for (let bz = -3; bz < 3; bz++) for (let bx = -3; bx < 3; bx++) {
       const i = (iz + bz) * nx + ix + bx, r = Math.max(bx < 0 ? -bx - 1 : bx, bz < 0 ? -bz - 1 : bz);
       if (r < d && bare(i)) d = r;
       if (r === 0 && closed(i)) wall++;
       if (r === 0 && alley(i)) trod++;
-      if (r === 0) { if (mine(i)) { n4++; sx += bx + 0.5; sz += bz + 0.5; } else inside = false; }
+      if (r === 0) { if (mine(i)) { n4++; sx += bx + 0.5; sz += bz + 0.5; } else if (closed(i)) { cx += bx + 0.5; cz += bz + 0.5; } else inside = false; }
     }
+    // (Under the foot of the wall: the cells' edge is not the wall's.)
+    x += Math.sign(cx) * UNDER_WALL; z += Math.sign(cz) * UNDER_WALL;
     // (A rim that runs askew to the plan's cells runs straight, not in teeth.)
     if (d === 0 && (n4 === 1 || n4 === 3)) { const k = n4 === 1 ? cell / 2 : -cell / 2; x += sx * k; z += sz * k; }
     // 1 at the edge of open ground, gone four metres in; patches everywhere, more at the foot of a wall.
     const n = fbm2(x * 0.17, z * 0.17, 61), fine = fbm2(x * 0.42 + 9, z * 0.42, 62);
     let e = d === 0 ? 1 : d === 1 ? 0.2 + 0.6 * n : d === 2 ? 0.5 * n : 0;
-    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.57 : 0.62)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
-    // (Its last edge is all earth, under the wall or the road: where there is no wall after all, a yard's mouth, it fades there.)
+    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.57 : 0.62)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.7 + 0.25 * fine : 0);
+    // (Its last edge is all earth, under the road or in the open.)
     // (Beside steps the bank is no trodden earth: there the stones stop.)
     if (!inside) e = d === 0 && steep(x, z) ? 0.5 : 1;
-    v = s.v(x, z, d === 0 || !inside ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));
+    v = s.v(x, z, d === 0 ? EARTH_LIP : inside ? LIFT : SUNK, Math.max(0, Math.min(1, e)));
     verts.set(key, v);
     return v;
   };
   for (let iz = box[2]; iz < box[3]; iz++) for (let ix = box[0]; ix < box[1]; ix++) {
     const m = mine(iz * nx + ix);
     if (!m) continue;
-    let s = sheets.get(m);
-    if (!s) sheets.set(m, (s = new Sheet(H)));
+    const under = P[iz * nx + ix] ? 0 : 8;
+    let s = sheets.get(m + under);
+    if (!s) sheets.set(m + under, (s = new Sheet(H)));
     const a = corner(s, m, ix, iz), c = corner(s, m, ix + 1, iz), d = corner(s, m, ix + 1, iz + 1), e = corner(s, m, ix, iz + 1), mat = COURT_MATERIALS[m - 1];
     s.tri(a, e, c, mat);
     s.tri(c, e, d, mat);
@@ -228,7 +236,7 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
   // (Cells of the next square of the plan go on from here, and other materials beside: no skirt between them.)
   const on = (x: number, z: number) => { const i = g.index(x, z); return i >= 0 && mine(i) > 0; };
   // (No skirts: its edge is a finger over the ground at most, or under a neighbour. They were a fifth of all the streets' triangles.)
-  for (const s of sheets.values()) emitSheet(b, s, { ...o, skirts: false, seam: (p, r) => { const mx = (p.x + r.x) / 2, mz = (p.z + r.z) / 2, l = Math.hypot(r.x - p.x, r.z - p.z) || 1, ex = ((r.z - p.z) / l) * 0.05, ez = (-(r.x - p.x) / l) * 0.05; return on(mx + ex, mz + ez) && on(mx - ex, mz - ez); } });
+  for (const [m, s] of sheets) emitSheet(b, s, { ...o, cut: m < 8 ? o.cut : null, skirts: false, seam: (p, r) => { const mx = (p.x + r.x) / 2, mz = (p.z + r.z) / 2, l = Math.hypot(r.x - p.x, r.z - p.z) || 1, ex = ((r.z - p.z) / l) * 0.05, ez = (-(r.x - p.x) / l) * 0.05; return on(mx + ex, mz + ez) && on(mx - ex, mz - ez); } });
 }
 
 /** The squares of `n` cells of the plan that have any of it: [ix0, ix1, iz0, iz1]. */

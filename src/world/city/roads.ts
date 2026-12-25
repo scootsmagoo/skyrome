@@ -668,9 +668,10 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   };
   /** Conform options of the surface registered as `id`: cut where an outranking surface lies. */
   const stone = (x: number, z: number) => { const i = plan.grid.index(x, z); return i >= 0 && !!plan.forecourts?.paved[i]; };
+  const hidden = (x: number, z: number) => { const i = plan.grid.index(x, z), c = i < 0 ? K.OUTSIDE : plan.grid.cls[i]; return i >= 0 && (!!plan.forecourts?.paved[i] || c === K.FREE || c === K.LANDMARK); };
   const conformOf = (id: number): ConformOpts => {
     const order = pave.order(id);
-    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop, stone };
+    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop, stone, hidden };
   };
 
   // ---- junction squares

@@ -88,11 +88,11 @@ export function drawPiece(b: MeshBuilder, p: Piece, H: HeightFn) {
   }
 }
 
-/** The trees standing in their rings. */
+/** The trees standing in their rings. (Few planes: one costs four laurels, and all within 110 m are drawn whichever way one looks.) */
 export function pieceTrees(pieces: readonly Piece[]): TreeSpot[] {
   return pieces.filter((p) => p.kind === 'tree' || p.kind === 'treeSeat').map((p) => {
     const r = new Rng(p.seed ^ 0x77);
-    return { species: r.weighted([['plane', 3], ['umbrella_pine', 1], ['laurel', 1.4], ['fig', 0.6]] as const), x: p.x, z: p.z, scale: r.range(0.55, 0.85) };
+    return { species: r.weighted(p.kind === 'treeSeat' ? ([['plane', 1], ['laurel', 1.2], ['fig', 0.8]] as const) : ([['plane', 0.4], ['laurel', 1.4], ['fig', 1.2], ['olive', 0.8], ['cypress', 0.6]] as const)), x: p.x, z: p.z, scale: r.range(0.55, 0.85) };
   });
 }
 

@@ -570,6 +570,8 @@ export interface ConformOpts {
   stone?: ((x: number, z: number) => boolean) | null;
   /** Open edges that get no skirt: seams where the same surface goes on in the next piece or cell. */
   seam?: ((a: SV, b: SV) => boolean) | null;
+  /** Does something stand or lie at this point that hides the foot of an edge beside it (a wall, more paving)? No skirt there. */
+  hidden?: ((x: number, z: number) => boolean) | null;
   /** Skirts under the open edges (default true). */
   skirts?: boolean;
   /** An open edge no higher than this over the drawn ground gets no skirt (default SKIRT_MIN; −1: every open edge). */
@@ -1266,6 +1268,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       const mx = (u.x + v.x) / 2, mz = (u.z + v.z) / 2;
       const hu = G(u.x, u.z), hv = G(v.x, v.z), hm = G(mx, mz);
       if (Math.max(yu - hu, yv - hv, (yu + yv) / 2 - hm) <= skirtMin) continue;
+      if (o.hidden?.(mx + e.nx * 0.5, mz + e.nz * 0.5)) continue;
       const g = Math.min(hu, hv, hm) - SKIRT_DEPTH;
       if (yu <= g && yv <= g) continue;
       quadFacing(arr(e.mat), u.x, u.z, v.x, v.z, g, g, yu, yv, e.nx, e.nz);

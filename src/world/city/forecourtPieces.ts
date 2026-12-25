@@ -36,7 +36,7 @@ const QUIET: readonly [number, number, number] = [26, 0, 105];
 const TRADES: readonly (readonly [Use, number, number])[] = [
   ['carters', 11, 7], ['marmorarius', 9, 7], ['timber', 10, 6.5], ['fullones', 9, 6], ['vinea', 6.5, 6], ['builder', 8, 5], ['dolia', 6.5, 5], ['fuel', 6, 5], ['well', 5, 5], ['vinea', 5, 5],
 ];
-const TRADES_APART = 110;
+const TRADES_APART = 140;
 
 export interface Front { a: Pt; b: Pt }
 
@@ -112,7 +112,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     let trades = 0;
     const backs = cells.filter((i) => toWall(i) <= cell / 2 && toWay(i) >= 4).map((i) => [hash2(i, 7, 17), i] as const).sort((a, b) => a[0] - b[0]);
     for (const [, i] of backs) {
-      if (trades >= Math.ceil(cells.length / 160)) break;
+      if (trades >= Math.ceil(cells.length / 220)) break;
       const n = away(i);
       if (!n) continue;
       const rot = Math.atan2(-n[0], -n[1]);
@@ -149,8 +149,8 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     let stalls = 0, trees = 0;
     for (const i of order) {
       if (toWay(i) < OFF_WAY + 1 || toWall(i) < 3 || toEarth(i) < 2 || !level(i, 2, 0.5)) continue;
-      if (trees < cells.length / 22 && put(rng.chance(0.45) ? 'treeSeat' : 'tree', X(i), Z(i), rng.range(0, 6.28), 2.9)) { trees++; continue; }
-      if (!c.thin && stalls < cells.length / 110 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
+      if (trees < cells.length / 30 && put(rng.chance(0.45) ? 'treeSeat' : 'tree', X(i), Z(i), rng.range(0, 6.28), 2.9)) { trees++; continue; }
+      if (!c.thin && stalls < cells.length / 170 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
     }
     // ---- along the walls
     for (const i of order) {
