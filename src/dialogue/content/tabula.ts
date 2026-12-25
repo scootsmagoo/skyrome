@@ -52,7 +52,6 @@ const FUSCUS = 'npc-marius-fuscus';
 const FLORUS = 'npc-florus';
 /** The man from Brundisium, and the one who came after him (the camera's names for them: content/stairNight.ts). */
 const LODGER = 'npc-brundisinus';
-const SICARIUS = 'npc-sicarius-caelius';
 
 // ------------------------------------------------------------------ the foot of the stairs, 12 May
 
@@ -217,7 +216,7 @@ const after = defineDialogue({
     f2: { speaker: FLORUS, text: 'Poison? What, on the blade? …Is it a lot? Could I wash it?', effects: (c) => c.setFlag('mq05-florus-knife', true), choices: [{ text: 'Don’t cut anything with it.', goto: 'f2b' }] },
     f2b: { speaker: FLORUS, text: 'Then what am I meant to do with it? I’m a cooper! It’s all cutting! What do you think I do all day, I look at the wood?', next: 'f3' },
     f3: { speaker: 'narrator', text: 'Capito lets him down for nothing, since he was only asking.', next: 'aEnd' },
-    aEnd: { speaker: 'narrator', look: SICARIUS, text: 'The man on the floor is still there. Nobody has looked in his belt.', end: true },
+    aEnd: { speaker: 'narrator', text: 'The man on the floor is still there. Nobody has looked in his belt.', end: true },
   },
 });
 
