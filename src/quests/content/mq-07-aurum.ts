@@ -348,7 +348,7 @@ function startRite(q: QuestContext) {
 function atTable(q: QuestContext): ShopScene | null {
   if (q.stage === 'names' && q.flag('mq07-lamp') && !q.flag('mq07-fuscus')) return { key: 'lamp', dialogueId: 'mq07-lamp', npc: FUSCUS, call: ['Marius Fuscus', 'You! What’s that you’ve got? Inside! Where I can see it!'] };
   if (q.stage === 'names' && !unmasked(q, 'mardonius') && !q.flag('mq07-supper') && supperHours(hourOf(q.game)))
-    return { key: 'supper', dialogueId: 'mq07-supper', npc: MARDONIUS, guest: { npc: MARDONIUS, place: 'kiln', loop: 'sit' }, call: ['Marius Fuscus', 'You! In! It’s on the table! There’s company!'] };
+    return { key: 'supper', dialogueId: 'mq07-supper', npc: MARDONIUS, guest: { npc: MARDONIUS, place: 'kiln', loop: 'sit', off: 'paenula' }, call: ['Marius Fuscus', 'You! In! It’s on the table! There’s company!'] };
   if (q.stage === 'report' && q.flag('mq07-supper') && !q.flag('mq07-fuscus') && !q.flag('mq07-told-house')) return { key: 'home', dialogueId: 'mq07-home', npc: HELPIS, call: ['Helpis', 'It’s on the table.'] };
   return null;
 }

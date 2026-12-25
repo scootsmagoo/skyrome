@@ -7,6 +7,7 @@
  * Helpis and Fuscus are in the room whenever the player is (interiors/named/cast.ts); a scene brings one guest.
  */
 import type { IdleLoop } from '../actors/Actor';
+import type { GarmentKind } from '../actors/appearance';
 import type { Game } from '../core/Game';
 import type { QuestContext } from '../quests/types';
 import { LAMP_SHOP, LAMP_SHOP_SPOT } from '../world/interiors/named/lucernaria';
@@ -22,8 +23,8 @@ export interface ShopScene {
   dialogueId: string;
   /** Whose conversation it is. */
   npc: string;
-  /** Somebody who is not of the house, and the place of the cell they have. */
-  guest?: { npc: string; place: string; loop: IdleLoop };
+  /** Somebody who is not of the house, the place of the cell they have, and what they have hung up (`off`). */
+  guest?: { npc: string; place: string; loop: IdleLoop; off?: GarmentKind };
   /** Said in the street, once a visit, to somebody who has only come near. */
   call: [speaker: string, line: string];
 }
@@ -39,6 +40,19 @@ function sendHome(g: Game, npc: string) {
   unstage(g, npc);
   const n = g.population?.get?.(npc);
   if (n && g.interiors?.cellAt?.(n.position) === LAMP_SHOP) g.population?.despawn?.(n);
+}
+
+/** `spawn` somebody without one of their garments. Only this body: the next one is made as they were written. */
+function without<T>(g: Game, npc: string, kind: GarmentKind | undefined, spawn: () => T): T {
+  const def = kind && g.npcs?.get(npc);
+  if (!def) return spawn();
+  const own = def.appearance;
+  def.appearance = { ...own, garments: own.garments?.filter((x) => x.kind !== kind) };
+  try {
+    return spawn();
+  } finally {
+    def.appearance = own;
+  }
 }
 
 /** Is the player in the street before the shop? */
@@ -64,7 +78,7 @@ export function lampShop(q: QuestContext, scene: ShopScene | null) {
   if (!scene || q.vars.homeScene) return;
   q.vars.homeScene = scene.key;
   const spot = scene.guest && g.interiors?.spot(LAMP_SHOP, scene.guest.place);
-  if (scene.guest && spot && stage(g, scene.guest.npc, spot.position, spot.heading, scene.guest.loop)) q.vars.shopGuest = scene.guest.npc;
+  if (scene.guest && spot && without(g, scene.guest.npc, scene.guest.off, () => stage(g, scene.guest!.npc, spot.position, spot.heading, scene.guest!.loop))) q.vars.shopGuest = scene.guest.npc;
   const open = () => {
     if (q.vars.homeScene !== scene.key) return;
     if (!inside(g)) return sceneOver(q, true);

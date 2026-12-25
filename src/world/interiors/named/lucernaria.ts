@@ -42,8 +42,8 @@ export const PLACES: NonNullable<NamedCell['places']> = {
   // Helpis behind the table, where the pan is; Fuscus at the end of it, by his shelves.
   helpis: { position: { x: 0.1, y: 0, z: 5.05 }, heading: Math.PI },
   fuscus: { position: { x: -1.25, y: 0, z: 4.0 }, heading: toward(-1.25, 4.0, 0, 2.4) },
-  // The stool by the kiln.
-  kiln: { position: { x: 1.35, y: 0, z: 4.75 }, heading: toward(1.35, 4.75, 0.2, 2.6) },
+  // The stool by the kiln, far enough out that whoever talks to him over the table is not filmed from behind.
+  kiln: { position: { x: 1.5, y: 0, z: 4.15 }, heading: toward(1.5, 4.15, 0.2, 2.6) },
   // Before the shelves, with a sheet to fill in.
   count: { position: { x: -1.3, y: 0, z: 2.45 }, heading: toward(-1.3, 2.45, 0.1, 1.7) },
 };

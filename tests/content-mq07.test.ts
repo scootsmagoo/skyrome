@@ -1077,10 +1077,20 @@ describe('mq-07-aurum: The Eastern Gold', () => {
 
     it('supper is indoors: called in from the street, he has the stool by the kiln, and going out before it begins puts it off', () => {
       const w = namesWorld({ hour: 18 });
+      // He has hung his cloak up: it is off while he is put on the stool, and only then.
+      const def = { appearance: { garments: [{ kind: 'tunica' }, { kind: 'paenula' }] } };
+      const wore = () => def.appearance.garments.map((x) => x.kind);
+      const seen: string[][] = [];
+      const g = w.game as unknown as { npcs: unknown; population: { stage: (...a: unknown[]) => boolean } };
+      g.npcs = { get: (id: string) => (id === 'npc-mardonius' ? def : undefined) };
+      const put = g.population.stage;
+      g.population.stage = (...a) => (a[0] === 'npc-mardonius' && seen.push(wore()), put(...a));
       const calls = () => w.subtitles.filter((s) => s.text.includes('There’s company'));
       atShop(w);
       expect(calls()).toHaveLength(1);
       expect(w.staged.filter((s) => s.id === 'npc-mardonius').at(-1)).toMatchObject({ loop: 'sit', y: -250 });
+      expect(seen).toEqual([['tunica']]);
+      expect(wore()).toEqual(['tunica', 'paenula']);
       expect(w.rpg.dialogue.view!.nodeId).toBe('su0');
       close(w);
 
