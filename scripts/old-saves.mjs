@@ -45,8 +45,12 @@ async function open(query) {
 }
 
 const MAIN = ['mq-01-madida-capena', 'mq-02-tabella', 'mq-03-lemuria', 'mq-04-columna', 'mq-05-tabula', 'mq-06-sacculus', 'mq-07-aurum'];
+/**
+ * A stage set up so lacks what the player's choices before it would have left in the flags: no stage `start` is ever
+ * saved in 6 and 7 (Pudens starts them at `lead`), and 6 `report` has no fate for Avitus, so nobody can report it.
+ */
 /** Quests the golden bot does not play, and the checkpoint their stages are set up from. */
-const STAGED = { 'mq-05-tabula': 'aftermath', 'mq-06-sacculus': 'purse', 'mq-07-aurum': 'gold', 'misc-fur-balnearius': 'city', 'misc-tesserae-falsae': 'city', 'misc-lemuria-fabae': 'city', 'misc-insula-nutans': 'city' };
+const STAGED = { 'mq-05-tabula': 'camp', 'mq-06-sacculus': 'purse', 'mq-07-aurum': 'gold', 'misc-fur-balnearius': 'city', 'misc-tesserae-falsae': 'city', 'misc-lemuria-fabae': 'city', 'misc-insula-nutans': 'city' };
 
 async function capture() {
   const out = resolve(here, String(args.out ?? '.cache/old-saves'));

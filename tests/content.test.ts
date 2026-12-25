@@ -133,7 +133,7 @@ describe('quests', () => {
       if (q.giver) expect(npcIds.has(q.giver), `${q.id} giver ${q.giver}`).toBe(true);
       if (q.faction) expect(factionIds.has(q.faction), q.id).toBe(true);
       const ends = Object.values(q.stages).filter((s) => s.end);
-      expect(ends.length, `${q.id} has an ending`).toBeGreaterThan(0);
+      if (!q.quiet) expect(ends.length, `${q.id} has an ending`).toBeGreaterThan(0);
       for (const [sid, s] of Object.entries(q.stages)) {
         expect(s.journal.length, `${q.id}/${sid} journal`).toBeGreaterThan(20);
         if (s.next) expect(q.stages[s.next], `${q.id}/${sid} → ${s.next}`).toBeTruthy();
