@@ -18,7 +18,7 @@ import { Rng, hash2 } from '../../core/Rng';
 import { fbm2 } from '../../arch/vegetation/geom';
 import { landmarkPaved } from './landmarkPaving';
 import type { CityPlan } from './plan';
-import { PAVE_MAX_GRADE, planForecourts } from './forecourts';
+import { PAVE_MAX_GRADE, forecourtSite, planForecourts } from './forecourts';
 import { borderLines, components, gradeOf, K, type Pt } from './raster';
 import type { TreeSpot } from './vegetation';
 
@@ -105,7 +105,8 @@ export const FIT: Record<Use, { w: [number, number]; d: [number, number]; poor: 
 /** The part of a yard's level ground its plots must cover; under this it is paved instead. */
 const FILLED = 0.28;
 
-const WAY = new Set<number>([K.ROAD, K.STREET, K.PIAZZA]);
+const WAY = new Uint8Array(256); // by class
+for (const c of [K.ROAD, K.STREET, K.PIAZZA]) WAY[c] = 1;
 
 /** The point (a, b) of a plot's frame in the world. */
 export function plotPoint(p: Pick<Plot, 'x' | 'z' | 'rot'>, a: number, b: number): Pt {
@@ -118,37 +119,58 @@ export function plotPoint(p: Pick<Plot, 'x' | 'z' | 'rot'>, a: number, b: number
  * for. A yard that its plots do not fill is no yard: it is paved too. `clear`: where the story puts people and things (game m).
  */
 export function planOpenGround(plan: CityPlan, clear: readonly Pt[] = []): Commons {
-  plan.forecourts = planForecourts(plan);
-  plan.commons = planCommons(plan, clear);
-  const thin = new Set<number>();
+  const site = forecourtSite(plan), thin = new Set<number>(), opts = { grade: site.grade, room: site.room, loose: site.loose, open: new Uint8Array(plan.grid.cls.length) };
+  plan.forecourts = planForecourts(plan, thin, site);
   for (let n = 0; n < 3; n++) {
     const had = thin.size;
-    for (const i of plan.commons.thin) thin.add(i);
+    planCommons(plan, clear, { ...opts, thinOnly: true }).thin.forEach((i) => thin.add(i));
     if (thin.size === had) break;
-    plan.forecourts = planForecourts(plan, thin);
-    plan.commons = planCommons(plan, clear);
+    plan.forecourts = planForecourts(plan, thin, site);
   }
-  return plan.commons;
+  return (plan.commons = planCommons(plan, clear, opts));
 }
 
-export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons {
+/** `thinOnly`: no further than which yards their plots do not fill (`thin`); the rest of the plan stays empty. The others: what
+ * planOpenGround works out once for all its passes (`open`: by cell, 0 not asked, 1 not open ground whatever is paved, 2 open). */
+export function planCommons(plan: CityPlan, clear: readonly Pt[] = [], o: { grade?: (i: number) => number; thinOnly?: boolean; room?: [Int32Array<ArrayBuffer>, Int32Array<ArrayBuffer>]; loose?: number[]; open?: Uint8Array } = {}): Commons {
   const g = plan.grid, { nx, cell } = g, A = cell * cell;
   const out: Commons = { grounds: [], plots: [], rocks: [], terraces: [], fences: [], trees: [], worn: new Map(), taken: new Uint8Array(g.cls.length), thin: new Set() };
   const kept = plan.kept;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
-  const grade = gradeOf(plan);
+  const grade = o.grade ?? gradeOf(plan), paved = plan.forecourts?.paved;
   // (A monument's margin too steep to pave is a slope like the others.)
-  const open = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP || (g.cls[i] === K.MARGIN && !!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && (!kept?.has(i) || (!!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && !plan.forecourts?.paved[i] && !landmarkPaved(X(i), Z(i));
+  const known = o.open ?? new Uint8Array(g.cls.length);
+  const open = (i: number) => (known[i] || (known[i] = asks(i) ? 2 : 1)) === 2 && !paved?.[i];
+  const asks = (i: number) => (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP || (g.cls[i] === K.MARGIN && !!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && (!kept?.has(i) || (!!plan.forecourts && grade(i) > PAVE_MAX_GRADE)) && !landmarkPaved(X(i), Z(i));
   const N4 = [1, -1, nx, -nx], N8 = [...N4, nx + 1, nx - 1, -nx + 1, -nx - 1];
-  const { labels, comps } = components(g, open);
+  const way4 = (i: number) => { for (let q = 0; q < 4; q++) if (WAY[g.cls[i + N4[q]]]) return true; return false; };
+  const paved8 = (i: number) => { if (paved) for (let q = 0; q < 8; q++) if (paved[i + N8[q]]) return true; return false; };
+  const place = o.thinOnly ? null! : (o.room?.[1] ?? new Int32Array(g.cls.length));
+  const { labels, comps } = components(g, open, o.room?.[0], o.room?.[1], o.loose);
+
+  /** The street or road cell nearest a place of the story, within 26 m (the same for every stretch round it). */
+  const streetBy: { d: number; s: Pt | null }[] = [];
+  const nearStreet = (px: number, pz: number) => {
+    let d = 26, s: Pt | null = null;
+    for (let z = pz - 26; z <= pz + 26; z += cell) for (let x = px - 26; x <= px + 26; x += cell) {
+      const i = g.index(x, z), l = Math.hypot(x - px, z - pz);
+      if (i >= 0 && l < d && (g.cls[i] === K.ROAD || g.cls[i] === K.STREET)) { d = l; s = [x, z]; }
+    }
+    return { d, s };
+  };
+  const any8 = (i: number, s: ReadonlySet<number>) => { for (let q = 0; q < 8; q++) if (s.has(i + N8[q])) return true; return false; };
 
   comps.forEach((cells) => {
     const area = cells.length * A;
     // (a small bank is still a bank: rock, scrub and a wall at its foot)
-    if (area < MIN_AREA && (area < 24 || Array.from(cells).filter((i) => grade(i) > STEEP).length < cells.length * 0.7)) { for (const i of cells) if (grade(i) < LEVEL) out.thin.add(i); return; }
+    if (area < MIN_AREA && (area < 24 || count(cells, (i) => grade(i) > STEEP) < cells.length * 0.7)) { for (const i of cells) if (grade(i) < LEVEL) out.thin.add(i); return; }
     const label = labels[cells[0]];
     const mine = (i: number) => labels[i] === label;
-    const doors = Array.from(cells).filter((i) => N4.some((k) => WAY.has(g.cls[i + k]) || plan.forecourts?.paved[i + k]));
+    const doors: number[] = [];
+    for (let c = 0; c < cells.length; c++) {
+      const i = cells[c];
+      for (let q = 0; q < 4; q++) if (WAY[g.cls[i + N4[q]]] || paved?.[i + N4[q]]) { doors.push(i); break; }
+    }
     if (doors.length * cell < 4) return;
     let mx = 0, mz = 0, st = 0;
     for (const i of cells) { mx += X(i); mz += Z(i); if (g.cls[i] === K.STEEP || grade(i) > STEEP) st++; }
@@ -161,25 +183,27 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
 
     const plots = quiet ? [] : layPlots(plan, cells, mine, doors, grade, rng, out);
     ground.plots = plots.length;
-    const level = Array.from(cells).filter((i) => grade(i) < LEVEL);
-    if (plots.reduce((a, p) => a + p.w * p.d, 0) < level.length * A * FILLED) for (const i of level) out.thin.add(i);
+    const level = count(cells, (i) => grade(i) < LEVEL);
+    if (plots.reduce((a, p) => a + p.w * p.d, 0) < level * A * FILLED) for (const i of cells) if (grade(i) < LEVEL) out.thin.add(i);
+    if (o.thinOnly) return;
 
     // ---- where people walk: from the nearest street to every plot, and across between the streets
-    const from = new Int32Array(cells.length).fill(-1), at = new Map<number, number>();
-    cells.forEach((i, k) => at.set(i, k));
+    const from = new Int32Array(cells.length).fill(-1);
+    for (let k = 0; k < cells.length; k++) place[cells[k]] = k;
+    const at = (i: number) => (labels[i] === label ? place[i] : -1); // a cell's number in the stretch, −1: not of it
     const dist = new Float32Array(cells.length).fill(Infinity);
     const bfs = (starts: number[], done?: (i: number) => boolean) => {
       dist.fill(Infinity); from.fill(-1);
       let q = starts.slice();
-      for (const i of q) dist[at.get(i)!] = 0;
+      for (const i of q) dist[at(i)] = 0;
       while (q.length) {
         const next: number[] = [];
         for (const i of q) {
           if (done?.(i)) return i;
           for (const k of N8) {
-            const j = i + k, n = at.get(j);
-            if (n === undefined || out.taken[j] || grade(j) > 0.45) continue;
-            const c = dist[at.get(i)!] + (Math.abs(k) === 1 || Math.abs(k) === nx ? 1 : 1.42) + grade(j) * 3;
+            const j = i + k, n = at(j);
+            if (n < 0 || out.taken[j] || grade(j) > 0.45) continue;
+            const c = dist[at(i)] + (Math.abs(k) === 1 || Math.abs(k) === nx ? 1 : 1.42) + grade(j) * 3;
             if (!(c < dist[n] - 1e-3)) continue;
             dist[n] = c; from[n] = i; next.push(j);
           }
@@ -189,21 +213,18 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
       return -1;
     };
     const trod = new Set<number>();
-    const back = (i: number) => { for (let n = 0; i >= 0 && n < 400; n++) { trod.add(i); i = from[at.get(i)!]; } };
+    const back = (i: number) => { for (let n = 0; i >= 0 && n < 400; n++) { trod.add(i); i = from[at(i)]; } };
     bfs(doors);
     for (const p of plots) {
       let best = -1;
-      for (const b of [-1, -2, -3]) { const [x, z] = plotPoint(p, 0, b); const i = g.index(x, z); if (i >= 0 && at.has(i) && !out.taken[i] && dist[at.get(i)!] < Infinity) { best = i; break; } }
+      for (const b of [-1, -2, -3]) { const [x, z] = plotPoint(p, 0, b); const i = g.index(x, z); if (i >= 0 && at(i) >= 0 && !out.taken[i] && dist[at(i)] < Infinity) { best = i; break; } }
       if (best >= 0) back(best);
     }
     // To every place of the story, straight from the nearest street: no fence or bank wall stands across it.
-    for (const [px, pz] of clear) {
+    for (let n = 0; n < clear.length; n++) {
+      const [px, pz] = clear[n];
       if (Math.hypot(px - mx, pz - mz) > 160) continue;
-      let d = 26, s: Pt | null = null;
-      for (let z = pz - 26; z <= pz + 26; z += cell) for (let x = px - 26; x <= px + 26; x += cell) {
-        const i = g.index(x, z), l = Math.hypot(x - px, z - pz);
-        if (i >= 0 && l < d && (g.cls[i] === K.ROAD || g.cls[i] === K.STREET)) { d = l; s = [x, z]; }
-      }
+      const { d, s } = (streetBy[n] ??= nearStreet(px, pz));
       if (!s) continue;
       const ux = (s[0] - px) / (d || 1), uz = (s[1] - pz) / (d || 1);
       for (let t = 0; t <= d; t += 1) for (const o of [-1.5, 0, 1.5]) { const i = g.index(px + ux * t - uz * o, pz + uz * t + ux * o); if (i >= 0 && labels[i] === label && !out.taken[i]) trod.add(i); }
@@ -213,28 +234,34 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
       const a = doors[rng.int(0, doors.length - 1)];
       bfs([a]);
       let far = a;
-      for (const i of doors) if (dist[at.get(i)!] < Infinity && dist[at.get(i)!] > dist[at.get(far)!]) far = i;
-      if (dist[at.get(far)!] > 6) back(far);
+      for (const i of doors) if (dist[at(i)] < Infinity && dist[at(i)] > dist[at(far)]) far = i;
+      if (dist[at(far)] > 6) back(far);
     }
     // Wear falls off from the ways; the plots and the first step off a street are worn too.
     for (const i of cells) {
       let w = out.taken[i] === 1 ? 0.93 : trod.has(i) ? 1 : 0;
-      if (!w && N8.some((k) => trod.has(i + k))) w = 0.9;
-      if (!w && N4.some((k) => WAY.has(g.cls[i + k]))) w = plots.length || st < cells.length * 0.5 ? 0.92 : 0.8; // (nobody walks up a bank)
-      if (!w && N8.some((k) => plan.forecourts?.paved[i + k])) w = 0.9;
-      if (!w && N8.some((k) => out.taken[i + k] === 1)) w = 0.84;
+      if (!w && any8(i, trod)) w = 0.9;
+      if (!w && way4(i)) w = plots.length || st < cells.length * 0.5 ? 0.92 : 0.8; // (nobody walks up a bank)
+      if (!w && paved8(i)) w = 0.9;
+      if (!w) for (let q = 0; q < 8; q++) if (out.taken[i + N8[q]] === 1) { w = 0.84; break; }
       out.worn.set(i, w || 0.7 + 0.12 * fbm2(X(i) * 0.09, Z(i) * 0.09, 5));
     }
     if (!quiet) { fenceOff(plan, cells, grade, trod, rng, out, ground); dressSlope(plan, cells, grade, trod, rng, out, ground, clear); }
   });
   // The story's squares and the landmarks' own ground: nothing is put there, but it is not swept earth from wall to wall
   // either. Trodden in patches and along the streets, weeds in the rest and along the foot of what stands on it.
-  if (kept) for (const i of kept) {
+  if (kept && !o.thinOnly) for (const i of kept) {
     if ((g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP) || out.worn.has(i)) continue;
-    const way = N4.some((k) => WAY.has(g.cls[i + k])), foot = N8.some((k) => g.cls[i + k] === K.FREE || g.cls[i + k] === K.LANDMARK);
+    const way = N4.some((k) => WAY[g.cls[i + k]]), foot = N8.some((k) => g.cls[i + k] === K.FREE || g.cls[i + k] === K.LANDMARK);
     out.worn.set(i, way ? 0.94 : 0.78 + 0.22 * Math.min(1, Math.max(0, (fbm2(X(i) * 0.11, Z(i) * 0.11, 8) - 0.34) / 0.26)) - (foot ? 0.1 : 0));
   }
   return out;
+}
+
+function count(cells: Int32Array, is: (i: number) => boolean): number {
+  let n = 0;
+  for (let k = 0; k < cells.length; k++) if (is(cells[k])) n++;
+  return n;
 }
 
 /** Plots square to the street, the biggest that fit first, a way of a metre left round each. */
@@ -294,7 +321,7 @@ function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolea
     const { u, v, w, d } = best;
     for (let b = Math.max(0, v - 1); b < Math.min(W, v + d + 1); b++) for (let a = Math.max(0, u - 1); a < Math.min(U, u + w + 1); a++) free[b * U + a] = 0;
     // Its front is the side nearest a street.
-    const near = (p: Pt) => Math.min(...doors.map((i) => Math.hypot(X(i) - p[0], Z(i) - p[1])));
+    const near = (p: Pt) => { let m = Infinity; for (let k = 0; k < doors.length; k++) m = Math.min(m, Math.hypot(X(doors[k]) - p[0], Z(doors[k]) - p[1])); return m; };
     const sides = [
       { m: world(u + w / 2, v), n: cv, w, d }, { m: world(u + w / 2, v + d), n: [-cv[0], -cv[1]] as Pt, w, d },
       { m: world(u, v + d / 2), n: cu, w: d, d: w }, { m: world(u + w, v + d / 2), n: [-cu[0], -cu[1]] as Pt, w: d, d: w },
@@ -319,7 +346,12 @@ function layPlots(plan: CityPlan, cells: Int32Array, mine: (i: number) => boolea
 
 function wealthAt(plan: CityPlan, x: number, z: number) {
   let best = 0.4, bd = Infinity;
-  for (const b of plan.blocks) { const d = Math.hypot(b.centroid[0] - x, b.centroid[1] - z); if (d < bd) { bd = d; best = b.wealth; } }
+  for (const b of plan.blocks) {
+    const dx = b.centroid[0] - x, dz = b.centroid[1] - z;
+    if (dx * dx + dz * dz > bd * bd * 1.000001) continue; // (cannot be nearer)
+    const d = Math.hypot(dx, dz);
+    if (d < bd) { bd = d; best = b.wealth; }
+  }
   return Math.min(1, Math.max(0, best));
 }
 
