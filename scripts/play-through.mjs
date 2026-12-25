@@ -4,9 +4,9 @@
  * fights by input, and no god mode. Reports how long each chapter took, every fight and death, and every place
  * where it was not clear where to go or what to do.
  *
- *   node scripts/play-through.mjs [--minutes 50] [--part stairs] [--touch] [--size 390x844] [--style a|b] [--seven] [--shots dir] [--trace] [--eval js]
+ *   node scripts/play-through.mjs [--minutes 50] [--part stairs] [--touch] [--size 390x844] [--style a|b] [--seven] [--shots dir] [--trace] [--eval js] [--talk mq05-after]
  *
- * --eval runs in the page first (`game` is there): a state to begin from. --touch plays with the on-screen controls. Reading is not in the clock (the bot answers at once): the words are counted,
+ * With --shots there is a picture of every line of the staged scenes too (--talk: a pattern of conversations). --eval runs in the page first (`game` is there): a state to begin from. --touch plays with the on-screen controls. Reading is not in the clock (the bot answers at once): the words are counted,
  * and the report adds them at 200 a minute.
  */
 import { createServer as createNetServer } from 'node:net';
@@ -43,7 +43,7 @@ await page.goto(`http://127.0.0.1:${port}/?scene=rome&part=${args.part ?? 'stair
 await page.waitForFunction(() => window.__skyrome?.ready, null, { timeout: 150000, polling: 200 });
 await page.waitForTimeout(3000);
 if (args.eval) console.log('eval:', await page.evaluate(`(async () => { const game = window.__skyrome.game; ${args.eval} })()`));
-await page.evaluate((o) => (window.__pbOpts = o), { touch: !!args.touch, style: args.style ?? 'a', seven: !!args.seven });
+await page.evaluate((o) => (window.__pbOpts = o), { touch: !!args.touch, style: args.style ?? 'a', seven: !!args.seven, talk: args.talk ?? (shots ? 'mq0[567]-' : '') });
 await page.addScriptTag({ content: bot });
 
 const t0 = Date.now();
@@ -63,6 +63,7 @@ while (Date.now() - t0 < Number(args.minutes ?? 50) * 60000) {
   for (const e of s.errors.slice(errors)) console.log(`        ERROR ${e}`);
   errors = s.errors.length;
   if (shots) for (const n of [...new Set(s.shots)]) await page.screenshot({ path: join(shots, `${String(shot++).padStart(3, '0')}-${n}.png`) });
+  if (s.shots.length) await page.evaluate((n) => window.__pb.taken.push(...n), s.shots);
   if (args.trace && Date.now() - lastTrace > 10000) (lastTrace = Date.now()), console.log(`        trace ${s.step} at ${s.pos.join(',')} ${s.cell} hour ${s.hour}`);
   if (s.done) break;
 }

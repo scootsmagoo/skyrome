@@ -16,7 +16,7 @@
   const Q5 = 'mq-05-tabula';
   const Q6 = 'mq-06-sacculus';
   const Q7 = 'mq-07-aurum';
-  const L = (window.__pb = { t0: performance.now(), events: [], unclear: [], errors: [], deaths: [], fights: [], chapters: {}, walked: 0, words: 0, step: '', done: false, shots: [] });
+  const L = (window.__pb = { t0: performance.now(), events: [], unclear: [], errors: [], deaths: [], fights: [], chapters: {}, walked: 0, words: 0, step: '', done: false, shots: [], taken: [] });
   const now = () => performance.now();
   const at = () => +((now() - L.t0) / 1000).toFixed(1);
   const pos = () => [p.position.x, p.position.y, p.position.z].map((v) => +v.toFixed(1));
@@ -336,6 +336,8 @@
   let sayT = 0;
   let lastNode = '';
   let answer = null;
+  let posed = 0;
+  const shown = new Set();
   function speak() {
     const v = game.dialogue.view;
     if (!v || now() - sayT < 450) return;
@@ -346,6 +348,17 @@
       L.words += `${v.text} ${v.choices.map((c) => c.text).join(' ')}`.split(/\s+/).length;
       (L.talk ??= []).push(node);
       answer = null;
+      // --talk: a picture of every line of these conversations, once the camera has cut and the face has come up.
+      posed = O.talk && new RegExp(O.talk).test(v.dialogueId) ? now() : 0;
+    }
+    if (posed) {
+      if (now() - posed < 2600) return;
+      const name = `talk-${node.replace('/', '-')}`;
+      if (!shown.has(name)) return void (shown.add(name), L.shots.push(name));
+      if (!L.taken.includes(name)) return;
+      // (standing for a picture is not play)
+      L.t0 += now() - posed;
+      posed = 0;
     }
     // Somebody in the street who was in the way: excuse me.
     if (v.dialogueId === 'citizens') return void game.dialogue.end();
