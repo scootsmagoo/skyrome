@@ -25,10 +25,11 @@ export const EYE_DIALOGUE = 'mq07-eye';
 const FATHER = 'Cassius Ursus';
 const NEW_ONE = 'Modestus';
 const NEW_ID = 'npc-initiate-2';
+const MARDONIUS = 'npc-mardonius';
 /** The others at the supper and where they sit (cell spots). Modestus is not one of them: he copies you. */
 const OTHERS: [string, string][] = [
   ['npc-initiate-1', 'initiate-1'],
-  ['npc-mardonius', 'feast-mardonius'],
+  [MARDONIUS, 'feast-mardonius'],
   ['npc-malchus', 'feast-malchus'],
   ['npc-asclepiodotus', 'feast-chaldaean'],
 ];
@@ -156,7 +157,9 @@ export class CaveRite {
     // On their feet they are down in the aisle, off the bench, and face the god, not each other.
     const at = s.position.clone().sub(place.axis).setY(0);
     const off = at.addScaledVector(place.ahead, -at.dot(place.ahead));
-    const on = s.position.clone().addScaledVector(off, off.length() > 0.75 ? 0.75 / off.length() - 1 : 0).setY(place.axis.y);
+    // (Mardonius a step further in than the rest: his face is seen past them when he turns round)
+    const out = id === MARDONIUS ? 0.2 : 0.75;
+    const on = s.position.clone().addScaledVector(off, off.length() > out ? out / off.length() - 1 : 0).setY(place.axis.y);
     const h = Math.atan2(place.ahead.x, place.ahead.z);
     stage(this.q.game, id, on, h + (p.turned ? Math.PI : 0), p.loop);
   }

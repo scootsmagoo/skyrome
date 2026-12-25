@@ -171,7 +171,7 @@ export class Npc extends Actor implements Positioned {
       verb: () => 'Talk',
       label: () => this.name,
       detail: () => this.title ?? null,
-      enabled: () => !this.dead && !this.hostile && !this.scripted && !this.isFighting(),
+      enabled: () => !this.dead && !this.hostile && !this.scripted && !this.heldByCombat(),
       interact: () => this.game.population?.talkTo(this),
     };
   }

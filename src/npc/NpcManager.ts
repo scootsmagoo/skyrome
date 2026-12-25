@@ -578,7 +578,7 @@ export class NpcManager implements System {
     if (Math.hypot(n.position.x - st.x, n.position.z - st.z) > 0.3 || Math.abs(n.position.y - y) > 1) n.teleport({ x: st.x, y: y + 0.03, z: st.z }, st.heading);
     // A posed NPC is scripted, and the default prompt is off for scripted NPCs: keep Talk on.
     if (!this.stagedTalk.has(n)) this.stagedTalk.set(n, n.interactable.enabled ?? (() => true));
-    n.interactable.enabled = () => !n.dead && !n.hostile && !n.isFighting();
+    n.interactable.enabled = () => !n.dead && !n.hostile && !n.heldByCombat();
     return this.pose(n, st.loop, st.heading);
   }
 
