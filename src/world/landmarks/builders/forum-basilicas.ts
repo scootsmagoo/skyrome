@@ -300,12 +300,18 @@ function iuliaBackShops(p: Part, ax0: number, ax1: number, az1: number, hd: numb
 
 const AEMILIA_SHOPS: (ShopKind | 'door' | 'closed')[] = ['moneychanger', 'closed', 'moneychanger', 'textile', 'door', 'moneychanger', 'general', 'moneychanger', 'door', 'moneychanger', 'closed', 'moneychanger', 'door', 'textile', 'moneychanger', 'closed'];
 
+/** How far the Basilica Aemilia's hall stops short of its portico's end by the Curia (m): the Argiletum's mouth. */
+const ARGILETUM = 3.2;
+
 function basilicaAemilia(p: Part) {
   const { b, d, hi } = p;
   const W = 100 * p.S;
   const Dp = 36 * p.S;
   const hw = W / 2;
   const hd = Dp / 2;
+  // The hall stops short of the portico's end by the Curia: the Argiletum comes out there between it and the Forum of
+  // Caesar, from the Forum of Nerva (the corner stood 1.3 m from that forum's, and nobody could get through).
+  const hx = hw - ARGILETUM;
   // the floor of the portico and shops stands clear of the ground rising under the E half; steps in front
   const gr = groundRange(p.ctx, rect(-hw, -hd, hw, -hd + 9));
   const fy = Math.max(0.4, gr.max + 0.15);
@@ -314,7 +320,6 @@ function basilicaAemilia(p: Part) {
   const runSt = 0.36;
   stairs(b, { width: W, rise: (fy - gFront) / nSt, run: runSt, count: nSt, material: 'travertine', collider: p.main ? 'steps' : 'none' }, T(0, gFront, -hd));
   const z0 = -hd + nSt * runSt;
-  d.span('paving_travertine', -hw, gFront - 0.3, z0, hw, fy, hd, { collide: true, shadow: false });
   foundation(p, rect(-hw, -hd, hw, hd), 0);
   // the two-storey porticus of Gaius and Lucius
   const bays = AEMILIA_SHOPS.length;
@@ -403,27 +408,30 @@ function basilicaAemilia(p: Part) {
   const hz1 = hd;
   const hH = 11.6;
   const hallMat: MaterialId = 'travertine';
-  d.span(hallMat, -hw, fy, hz0, hw, fy + hH, hz1, { collide: true });
+  d.span('paving_travertine', -hw, gFront - 0.3, z0, hw, fy, hz0, { collide: true, shadow: false });
+  d.span(hallMat, -hw, gFront - 0.3, hz0, hx, fy + hH, hz1, { collide: true });
+  // the back of the shops, where the hall doesn't stand behind them
+  d.span(hallMat, hx, gFront - 0.3, hz0 - 0.3, hw, fy + hP + 1.4, hz0, { collide: true });
   if (hi) {
     for (let i = 0; i < 14; i++) {
-      const x = -hw + 2.2 + i * ((W - 4.4) / 13);
+      const x = -hw + 2.2 + i * ((W - ARGILETUM - 4.4) / 13);
       d.box('black', x, fy + hH - 2.4, hz1 + 0.01, 1.1, 1.8, 0.02);
     }
-    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) d.box('black', sx * (hw + 0.01), fy + hH - 2.4, hz0 + 1.6 + k * ((hz1 - hz0 - 3.2) / 2), 0.02, 1.8, 1.1);
+    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) d.box('black', sx < 0 ? -hw - 0.01 : hx + 0.01, fy + hH - 2.4, hz0 + 1.6 + k * ((hz1 - hz0 - 3.2) / 2), 0.02, 1.8, 1.1);
   }
   const nz0 = hz0 + 3.2;
   const nz1 = hz1 - 3.2;
   const clH = 3.4;
-  d.span(hallMat, -hw + 1.5, fy + hH, nz0, hw - 1.5, fy + hH + clH, nz1);
+  d.span(hallMat, -hw + 1.5, fy + hH, nz0, hx - 1.5, fy + hH + clH, nz1);
   for (let i = 0; i < 16; i++) {
-    const x = -hw + 3 + i * ((W - 6) / 15);
+    const x = -hw + 3 + i * ((W - ARGILETUM - 6) / 15);
     d.box('black', x, fy + hH + clH * 0.55, nz0 - 0.01, 1.0, 1.6, 0.02).box('black', x, fy + hH + clH * 0.55, nz1 + 0.01, 1.0, 1.6, 0.02);
   }
   const pitch = (14 * Math.PI) / 180;
   const zc = (nz0 + nz1) / 2;
-  gableRoof(b, nz0 - 0.8 - zc, nz1 + 0.8 - zc, -hw + 1.0, hw - 1.0, fy + hH + clH, pitch, 'roof_tile', hi, TRS(0, 0, zc, 0, Math.PI / 2, 0));
-  shedRoof(b, -hw, hw, nz0, hz0 - 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
-  shedRoof(b, -hw, hw, nz1, hz1 + 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
+  gableRoof(b, nz0 - 0.8 - zc, nz1 + 0.8 - zc, -hw + 1.0, hx - 1.0, fy + hH + clH, pitch, 'roof_tile', hi, TRS(0, 0, zc, 0, Math.PI / 2, 0));
+  shedRoof(b, -hw, hx, nz0, hz0 - 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
+  shedRoof(b, -hw, hx, nz1, hz1 + 0.4, fy + hH + 0.4, fy + hH - 0.3, 'roof_tile', new THREE.Matrix4());
   // the dedication to Lucius Caesar on the portico's upper storey, at the centre
   if (hi) inscription(b, T(0, fy + 5.2 + 2.0, z0 - 0.3), text('basilica-aemilia-lucius'), 5.0, 1.5, 'carved', { depth: 0.3 });
   p.spot('basilica-aemilia-lucius', 'inscription', 0, p.ctx.groundAt(0, -hd - 2.0) + 0.06, -hd - 2.0, 0);

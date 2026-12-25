@@ -147,8 +147,8 @@ export const WALKS: readonly Walk[] = [
   },
   {
     // From the Golden Milestone past the Curia to the corner between the Forum of Caesar and the Basilica Argentaria
-    // (the end of the walk above): the Forum's way into the imperial fora while the Argiletum's mouth between the Curia
-    // and the Basilica Aemilia is walled (no grid path from the Forum to it, 2026-10-11). World game metres, grid path 48 m.
+    // (the end of the walk above): the Forum's other way into the imperial fora, beside the Argiletum's mouth between
+    // the Curia and the Basilica Aemilia (walled until 2026-12-24: the basilica's corner). World game metres, grid path 48 m.
     id: 'forum-curia-corner',
     landmark: null,
     pts: [
