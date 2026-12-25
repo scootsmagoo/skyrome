@@ -1196,7 +1196,7 @@ const drawnRoads = new WeakMap<CityPlan, Map<PlanRoad, DrawnRoad>>();
  * between one and a crossing, is drawn as they are (a metre of country road between a crossing and a street with
  * sidewalks was a sliver of kerb in the paving; two metres past the corner of a temple were a hole in the road).
  */
-function roadDrawn(plan: CityPlan, road: PlanRoad): DrawnRoad {
+export function roadDrawn(plan: CityPlan, road: PlanRoad): DrawnRoad {
   let m = drawnRoads.get(plan);
   if (!m) drawnRoads.set(plan, (m = new Map()));
   const done = m.get(road);

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { buildPlaza, buildStreet, COURSE, inConv, makeConv, type StreetSpec } from '../src/arch/fabric/streets';
 import type { Vec2 } from '../src/arch/fabric/types';
-import { cityPavingAt, findJunctions, junctionPoly, nearestOnPolyline, openRoadPaving, pointAt, streetWork } from '../src/world/city/roads';
+import { cityPavingAt, findJunctions, junctionPoly, nearestOnPolyline, openRoadPaving, pointAt, roadDrawn, streetWork } from '../src/world/city/roads';
 import { planOpenGround } from '../src/world/city/commons';
 import { addSlab, clearSlabs, slabAt, slabsIn, solidsIn } from '../src/world/city/slabs';
 import { LIFT } from '../src/world/city/datum';
@@ -117,10 +117,11 @@ describe('the roads of the plan', () => {
   const H = (x: number, z: number) => hm.heightAt(x, z);
 
   it('leave no notch between a crossing and the sidewalks of its legs', () => {
-    streetWork(plan, H, { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 });
+    streetWork(plan, H, { minX: -450, maxX: 450, minZ: -350, maxZ: 650 });
     const bad: string[] = [];
     let legs = 0;
     for (const j of findJunctions(plan.roads)) {
+      if (j.p[0] < -430 || j.p[0] > 430 || j.p[1] < -330 || j.p[1] > 630) continue; // the city that is played
       const poly = makeConv(junctionPoly(plan, j));
       for (const ri of j.roads) {
         const road = plan.roads[ri];
@@ -144,6 +145,24 @@ describe('the roads of the plan', () => {
     }
     expect(legs).toBeGreaterThan(20);
     expect(bad).toEqual([]);
+  });
+
+  it('do not change their edges for a few metres and back', () => {
+    const slivers: string[] = [];
+    let mended = 0;
+    for (const road of plan.roads) {
+      const { smp, ctx, as, cuts } = roadDrawn(plan, road);
+      mended += as.filter((c, i) => c !== ctx[i]).length;
+      for (let i = 1, j = 1; i < smp.length; i = j) {
+        while (j < smp.length && as[j] === as[i]) j++;
+        if (j >= smp.length || as[i - 1] !== as[j] || as[i] === 'skip' || as[j] === 'skip') continue;
+        // (A crossing in it or beside it parts the run: what lies on its other side is another stretch.)
+        if (cuts.some(([a, b]) => b > smp[i - 1].s && a < smp[j].s + 2)) continue;
+        if (smp[j].s - smp[i].s < 8.9) slivers.push(`${road.id} ${smp[i].s.toFixed(1)} ${as[i]} in ${as[j]}`);
+      }
+    }
+    expect(mended).toBeGreaterThan(0);
+    expect(slivers).toEqual([]);
   });
 
   it("go on past a monument's corner: the rise beside the Temple of Concord has no hole", () => {
