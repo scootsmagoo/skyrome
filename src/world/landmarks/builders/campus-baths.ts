@@ -73,7 +73,11 @@ function buildBathsAgrippa(ctx: LandmarkContext): LandmarkBuild {
   d.span('sand', gx0, -0.2, gz0, gx1, 0.03, gz1);
   liteColonnade(d.at((gx0 + gx1) / 2, 0, (gz0 + gz1) / 2), [V(-(gx1 - gx0) / 2 + 3, 0, -(gz1 - gz0) / 2 + 3), V(-(gx1 - gx0) / 2 + 3, 0, (gz1 - gz0) / 2 - 3), V((gx1 - gx0) / 2 - 3, 0, (gz1 - gz0) / 2 - 3), V((gx1 - gx0) / 2 - 3, 0, -(gz1 - gz0) / 2 + 3)], { columnHeight: 5, spacing: 2.8, depth: 2.6, back: 'none', closed: true, material: 'marble', detail, order: 'ionic' });
   for (const [ax, az, bx, bz] of [[gx1, gz0, gx1, gz1], [gx1, gz1, gx0, gz1], [gx0, gz1, gx0, gz0]] as const) wallRun(d, ax, az, bx, bz, 0, 5.4, 0.8, 'brick');
-  for (let i = 0; i < 6; i++) broadTree(d, gx0 + 8 + i * ((gx1 - gx0 - 16) / 5), 0.03, (gz0 + gz1) / 2, 11, detail, 'plane');
+  for (let i = 0; i < 6; i++) {
+    const x = gx0 + 8 + i * ((gx1 - gx0 - 16) / 5), z = (gz0 + gz1) / 2;
+    tree(ctx, d, 'plane', x, 0.03, z, 11, i * 2.4);
+    d.solidCyl(x, 3.33, z, 0.55, 6.6);
+  }
   spots.push(
     spot(`${lm.id}:apoxyomenos`, 'inscription', w * 0.25 - w / 2 + 3.6, 0.02, -dd / 2 - 5.2, 0),
     spot(`${lm.id}:entrance`, 'door', w * 0.25 - w / 2, 0.02, -dd / 2 - 3.5, 0),

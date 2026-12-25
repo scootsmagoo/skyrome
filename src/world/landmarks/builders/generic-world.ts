@@ -110,13 +110,13 @@ export function landmarkToWorld(ctx: LandmarkContext, local: THREE.Vector3, out 
 
 /**
  * Plant a real tree at (x, y, z) in the frame `d` (y = the ground under it). `scale` 1 = the species'
- * natural size (umbrella pine ≈ 14 m, cypress ≈ 12 m, plane ≈ 15 m).
+ * natural size, `rot`: turned so, and nothing taken from the landmark's Rng (umbrella pine ≈ 14 m, cypress ≈ 12 m, plane ≈ 15 m).
  */
-export function plant(ctx: LandmarkContext, d: Draw, species: TreeSpecies, x: number, y: number, z: number, scale = 1) {
+export function plant(ctx: LandmarkContext, d: Draw, species: TreeSpecies, x: number, y: number, z: number, scale = 1, rot?: number) {
   const sys = extras(ctx.game);
   if (!sys) return;
   const p = landmarkToWorld(ctx, d.point(x, y, z));
-  sys.trees.push({ species, p, scale: scale * ctx.rng.range(0.88, 1.12), rot: ctx.rng.range(0, Math.PI * 2) });
+  sys.trees.push({ species, p, scale: rot === undefined ? scale * ctx.rng.range(0.88, 1.12) : scale, rot: rot ?? ctx.rng.range(0, Math.PI * 2) });
   sys.lastAdd = performance.now();
 }
 
@@ -156,6 +156,6 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const NATURAL_HEIGHT: Partial<Record<TreeSpecies, number>> = { umbrella_pine: 16.4, cypress: 12.4, plane: 16.9, olive: 4.8, laurel: 7.1, fig: 5.4, oleander: 2.2 };
 
 /** A real tree of about `height` metres (scaled from the species' natural size) — see `plant`. */
-export function tree(ctx: LandmarkContext, d: Draw, species: TreeSpecies, x: number, y: number, z: number, height: number) {
-  plant(ctx, d, species, x, y, z, height / (NATURAL_HEIGHT[species] ?? 10));
+export function tree(ctx: LandmarkContext, d: Draw, species: TreeSpecies, x: number, y: number, z: number, height: number, rot?: number) {
+  plant(ctx, d, species, x, y, z, height / (NATURAL_HEIGHT[species] ?? 10), rot);
 }

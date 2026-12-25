@@ -12,14 +12,14 @@ import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import type { ColliderSpec } from '../../gfx/MeshBuilder';
 import { lodScale } from '../../gfx/lodScale';
-import { leafCardsEnabled, vegMaterial } from './materials';
+import { vegMaterial } from './materials';
 import { makeTree, TREE_VARIANTS, type TreeModel, type TreePart, type TreeSpecies } from './species';
 import { windProfile } from './wind';
 
 export { WIND } from './wind';
 
 export interface ForestOptions {
-  /** Full detail within this distance (m). */
+  /** Full detail within this distance (m; at most STAND_IN_FROM for what has a stand-in). */
   near?: number;
   /** Far LOD until this distance; beyond it trees are culled. */
   far?: number;
@@ -39,6 +39,9 @@ interface Batch {
   near: THREE.InstancedMesh[];
   far: THREE.InstancedMesh[];
 }
+
+/** A species that has a far stand-in is drawn whole no farther than this, whatever `near` says: the stand-in keeps the crown's bunches and gaps. */
+const STAND_IN_FROM = 60;
 
 const FLOWER_COLORS = [0xf06a9a, 0xf3b6c8, 0xfaf3f0, 0xd93b5b, 0xf5a3bd];
 
@@ -85,9 +88,9 @@ export class Forest {
   }
 
   private mesh(part: TreePart, n: number, shadow: boolean): THREE.InstancedMesh {
-    const mat = vegMaterial(part.baked ? 'baked' : part.material, windProfile(part));
+    const mat = vegMaterial(part.material, windProfile(part));
     const m = new THREE.InstancedMesh(part.geometry, mat, n);
-    m.castShadow = shadow && !part.cards;
+    m.castShadow = shadow;
     m.receiveShadow = true;
     m.count = 0;
     // Hidden while empty: three still binds the program and uploads uniforms for an empty
@@ -107,7 +110,7 @@ export class Forest {
       box.expandByVector(new THREE.Vector3(b.model.radius * 1.3, 0, b.model.radius * 1.3));
       box.max.y += b.model.height * 1.3;
       const sphere = box.getBoundingSphere(new THREE.Sphere());
-      for (const part of b.model.near) if (!part.cards || leafCardsEnabled()) b.near.push(this.mesh(part, n, this.shadow));
+      for (const part of b.model.near) b.near.push(this.mesh(part, n, this.shadow));
       for (const part of b.model.far) b.far.push(this.mesh(part, n, false));
       for (const m of [...b.near, ...b.far]) {
         m.name = `forest:${key}`;
@@ -124,12 +127,12 @@ export class Forest {
     this.lastCam.copy(cam);
     this.lastLod = lodScale.value;
     // Full detail out to `near` × the tier's LOD scale; the far stand-ins keep their range.
-    const nearD = this.nearD * lodScale.value;
-    const n2 = nearD * nearD, f2 = this.farD * this.farD;
+    const nearD = this.nearD * lodScale.value, withFar = Math.min(this.nearD, STAND_IN_FROM) * lodScale.value;
+    const f2 = this.farD * this.farD;
     this.nearCount = this.farCount = 0;
     for (const b of this.batches.values()) {
       let ni = 0, fi = 0;
-      const hasFar = b.far.length > 0;
+      const hasFar = b.far.length > 0, n2 = (hasFar ? withFar : nearD) ** 2;
       for (const it of b.items) {
         const d2 = it.pos.distanceToSquared(cam);
         if (d2 < n2) {

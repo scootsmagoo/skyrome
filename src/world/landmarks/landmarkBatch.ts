@@ -221,7 +221,8 @@ export class LandmarkBatcher implements System, ShadowHook {
       const id = batch.addGeometry(this.prep(piece));
       const ref = batch.place(id, matrix, piece.boundingSphere!);
       refs.push(ref);
-      const twin = OFF.includes('twin') ? null : pieceTwin(piece);
+      // (Leaf cards welded to a grid would be scraps: they stay whole.)
+      const twin = OFF.includes('twin') || batch.mesh.name.includes('foliage_leaves') ? null : pieceTwin(piece);
       if (twin) {
         const tid = batch.addGeometry(this.prep(twin));
         _sphere.copy(piece.boundingSphere!).applyMatrix4(matrix);

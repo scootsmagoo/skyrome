@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Draw } from '../../../../arch/fabric/draw';
 import type { MeshBuilder } from '../../../../gfx/MeshBuilder';
 import type { MaterialId } from '../../../../gfx/materialIds';
+import { hedge as boxHedge } from '../../../../arch/vegetation/decor';
 import type { LandmarkContext } from '../../types';
 import { archDoorWall, archWindowWall } from './shapes';
 import { gableRoof, groundRange, lowColumn } from './util';
@@ -237,10 +238,11 @@ export function gardenBed(d: Draw, x0: number, z0: number, x1: number, z1: numbe
   d.span('grass', x0, y - 0.1, z0, x1, y + 0.08, z1);
   if (hedge) {
     const h = 0.55;
-    d.span('foliage_broad', x0, y, z0, x1, y + h, z0 + 0.35);
-    d.span('foliage_broad', x0, y, z1 - 0.35, x1, y + h, z1);
-    d.span('foliage_broad', x0, y, z0 + 0.35, x0 + 0.35, y + h, z1 - 0.35);
-    d.span('foliage_broad', x1 - 0.35, y, z0 + 0.35, x1, y + h, z1 - 0.35);
+    const f = d.at(0, y, 0);
+    boxHedge(f, x0, z0, x1, z0 + 0.35, h, 1);
+    boxHedge(f, x0, z1 - 0.35, x1, z1, h, 2);
+    boxHedge(f, x0, z0 + 0.35, x0 + 0.35, z1 - 0.35, h, 3);
+    boxHedge(f, x1 - 0.35, z0 + 0.35, x1, z1 - 0.35, h, 4);
   }
 }
 

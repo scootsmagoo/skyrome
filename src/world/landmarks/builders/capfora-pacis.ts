@@ -18,6 +18,9 @@ import { T, TRS, mul } from '../../../arch/common/geom';
 import { apse } from '../../../arch/classical/vaults';
 import { stairs, stepCount } from '../../../arch/common/stairs';
 import { wall } from '../../../arch/common/walls';
+import { Draw } from '../../../arch/fabric/draw';
+import { bush, emitLeaves } from '../../../arch/vegetation/decor';
+import { LeafBuilder } from '../../../arch/vegetation/leaves';
 import type { MeshBuilder } from '../../../gfx/MeshBuilder';
 import type { MaterialId } from '../../../gfx/materialIds';
 import type { LandmarkBuilder, LandmarkContext } from '../types';
@@ -335,12 +338,11 @@ function menorah(b: MeshBuilder, at: THREE.Matrix4, detail: Detail) {
 }
 
 /**
- * Rose bushes along the beds: cheap merged blobs (≈ 100 triangles each) with flower heads, so
+ * Rose bushes along the beds: merged balls of leaves (≈ 50 triangles each) with flower heads, so
  * several hundred cost one or two draw calls (the vegetation module's oleander is ~1.6k each).
  */
 function plantRoses(b: MeshBuilder, rng: LandmarkContext['rng'], beds: number[], bw: number, z0: number, z1: number) {
-  const bush = new THREE.IcosahedronGeometry(0.5, 1);
-  bush.scale(1, 0.75, 1);
+  const leaves = new LeafBuilder();
   const flower = new THREE.OctahedronGeometry(0.07);
   const colours = [paint(PAINT.rose, 0.8), paint('#E8A0B4', 0.8), paint('#F4EEE6', 0.8)];
   for (const x of beds) {
@@ -349,8 +351,8 @@ function plantRoses(b: MeshBuilder, rng: LandmarkContext['rng'], beds: number[],
         const px = x + dx + rng.range(-0.2, 0.2);
         const pz = z + rng.range(-0.25, 0.25);
         const sc = rng.range(0.8, 1.15);
-        const m = new THREE.Matrix4().compose(new THREE.Vector3(px, Y0 + 0.38 + 0.32 * sc, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rng.range(0, 6.28), 0)), new THREE.Vector3(sc, sc, sc));
-        b.add(bush, 'foliage_broad', m, { uvScale: 1.2 });
+        const turn = rng.range(0, 628);
+        bush(leaves, px, Y0 + 0.38 + 0.32 * sc, pz, 0.5 * sc, 0.375 * sc, 22, Math.round(turn), 'laurel');
         const col = colours[rng.int(0, colours.length - 1)];
         for (let k = 0; k < 4; k++) {
           const a = rng.range(0, Math.PI * 2);
@@ -361,6 +363,7 @@ function plantRoses(b: MeshBuilder, rng: LandmarkContext['rng'], beds: number[],
       }
     }
   }
+  emitLeaves(new Draw(b), leaves);
 }
 
 function pacisFar(b: MeshBuilder) {

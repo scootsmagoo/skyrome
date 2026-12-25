@@ -1,7 +1,12 @@
 /**
  * Mediterranean plant species of Rome's gardens, hills and riverbanks. Each `makeTree(species,
- * variant)` returns a near mesh (separate bark / foliage parts) and a far LOD (one cheap merged
- * part), modelled at 1:1 with the origin at the base of the trunk.
+ * variant)` returns a near mesh (bark, and leaves) and a far LOD (one cheap merged part), modelled at 1:1 with
+ * the origin at the base of the trunk.
+ *
+ * A tree is boughs that carry bunches of leaves: the trunk divides, a branch runs to every bunch (`grow`), and each bunch is a
+ * few dozen sprays of the leaf atlas (leaves.ts). Nothing in a broad crown is solid, so its outline is broken and the sky shows
+ * through. The far stand-in has the same bunches at the same places in fewer, larger sprays: the crown keeps its shape and its
+ * gaps where one takes over from the other.
  *
  * - umbrella_pine (Pinus pinea): tall bare leaning trunk, a few limbs splaying out, and the broad
  *   flat-topped "umbrella" canopy — the signature tree of the Roman skyline.
@@ -15,7 +20,8 @@ import * as THREE from 'three';
 import { mergeVertices } from '../../gfx/weld';
 import { Rng } from '../../core/Rng';
 import { MATERIAL_BASE, type MaterialId } from '../../gfx/materialIds';
-import { clump, leafCards, mergeParts, noise3, taperedTube, tintGeometry, twoSided, type CardSpec } from './geom';
+import { mergeParts, noise3, taperedTube, tintGeometry } from './geom';
+import { foliage, LeafBuilder, type Cluster, type FoliageSpec, type LeafKind } from './leaves';
 
 export const TREE_SPECIES = ['umbrella_pine', 'cypress', 'plane', 'olive', 'laurel', 'fig', 'oleander', 'reeds'] as const;
 export type TreeSpecies = (typeof TREE_SPECIES)[number];
@@ -31,18 +37,12 @@ export interface TreePart {
   /** Per-vertex flower heads (aHead attribute) — rendered with per-instance colour. */
   heads?: boolean;
   /**
-   * The vertex colours carry the full albedo (material colour × tint × AO), so the part renders
-   * with one neutral white material. Far LODs use this to merge bark and foliage into one draw.
+   * A far stand-in: bark and leaves in one draw (the bark's colour is in its vertices), bending in the wind as one.
    */
   baked?: boolean;
-  /**
-   * Leaf cards (alpha-cut quads with a procedural leaf pattern in the shader): the pattern kind.
-   * Cast no shadow (the clumps under them do), and are dropped on the Low tier.
-   */
+  /** Leaf sprays (leaves.ts) of this kind: the material is the leaf atlas's. */
   cards?: LeafKind;
 }
-
-export type LeafKind = 'broad' | 'olive' | 'needle';
 
 export interface TreeModel {
   species: TreeSpecies;
@@ -70,6 +70,9 @@ function bend(a: THREE.Vector3, b: THREE.Vector3, n: number, sag: THREE.Vector3)
 
 const radii = (n: number, r0: number, r1: number, pow = 1) => Array.from({ length: n + 1 }, (_, i) => r0 + (r1 - r0) * Math.pow(i / n, pow));
 
+/** A real trunk's furrows lie in their own shade; a smooth stand-in is as much darker. */
+const RELIEF = 0.62;
+
 /**
  * Multiply a part's vertex colours by a library material's flat colour (linear), for `baked` far
  * LODs. MATERIAL_BASE is the documented flat / LOD colour of each id; at far-LOD range the
@@ -77,7 +80,30 @@ const radii = (n: number, r0: number, r1: number, pow = 1) => Array.from({ lengt
  */
 function bakeAlbedo(g: THREE.BufferGeometry, id: MaterialId, k: [number, number, number] = [1, 1, 1]): THREE.BufferGeometry {
   const c = new THREE.Color(MATERIAL_BASE[id].color);
-  return tintGeometry(g, c.r * k[0], c.g * k[1], c.b * k[2]);
+  return tintGeometry(g, c.r * k[0] * RELIEF, c.g * k[1] * RELIEF, c.b * k[2] * RELIEF);
+}
+
+/** Bark, as multiples of the library's (a red-brown pine): what brings it to each tree's own. */
+const PINE_BARK: [number, number, number] = [2.0, 1.95, 2.1];
+
+/**
+ * The branches that carry the bunches: one from the nearest place on a limb to the middle of each, arched, three-sided.
+ * `rise` keeps a branch from starting above its bunch (they go up and out).
+ */
+function grow(bunches: readonly Cluster[], limbs: readonly THREE.Vector3[][], r0: number, r: Rng, rise = 0.6): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  for (const b of bunches) {
+    let best = limbs[0][0], bd = Infinity;
+    for (const l of limbs) for (let i = 1; i < l.length; i++) for (const t of [0, 0.5]) {
+      const p = l[i - 1].clone().lerp(l[i], 1 - t);
+      const d = p.distanceTo(b.center) + Math.max(0, p.y - b.center.y) * rise;
+      if (d < bd) { bd = d; best = p; }
+    }
+    if (bd < 0.25) continue;
+    const mid = V(r.range(-0.12, 0.12), 0.1, r.range(-0.12, 0.12)).multiplyScalar(bd);
+    out.push(taperedTube(bend(best, b.center, 2, mid), [r0 * 1.2, r0 * 0.8, r0 * 0.3], 3, () => 0.68));
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ umbrella pine
@@ -98,61 +124,54 @@ function umbrellaPine(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   // Canopy centre sits over the split, nudged toward the lean.
   const cc = V(split.x + Math.cos(leanA) * 0.6, yb + cd * 0.45, split.z + Math.sin(leanA) * 0.6);
   const crad = V(R, cd * 0.6, R);
-  // Limbs: 3-5 splaying out and up, each forking into two.
-  const nl = r.int(3, 5);
-  const limbEnds: THREE.Vector3[] = [];
+  // Limbs: 4-6 splaying out and up from the split.
+  const nl = r.int(4, 6);
+  const limbs: THREE.Vector3[][] = [];
   for (let i = 0; i < nl; i++) {
     const a = (i / nl) * Math.PI * 2 + r.range(-0.3, 0.3);
-    const rr = R * r.range(0.32, 0.55);
-    const end = V(cc.x + Math.cos(a) * rr, yb + r.range(0.1, 0.5), cc.z + Math.sin(a) * rr);
-    limbEnds.push(end);
-    near.push(taperedTube(bend(split, end, 3, V(0, 0.5, 0)), radii(3, r0 * 0.55, 0.08), 6, (t) => 0.6 + 0.3 * t));
-    for (const s of [-1, 1]) {
-      const b = a + s * r.range(0.4, 0.8);
-      const tip = V(end.x + Math.cos(b) * R * 0.25, yb + cd * 0.35, end.z + Math.sin(b) * R * 0.25);
-      near.push(taperedTube([end, end.clone().lerp(tip, 0.5).add(V(0, 0.2, 0)), tip], [0.09, 0.06, 0.03], 5, () => 0.7));
+    const rr = R * r.range(0.42, 0.68);
+    const path = bend(split.clone().setY(split.y - 0.35), V(cc.x + Math.cos(a) * rr, yb + cd * r.range(0.22, 0.38), cc.z + Math.sin(a) * rr), 4, V(Math.cos(a) * 0.4, -0.35, Math.sin(a) * 0.4));
+    limbs.push(path);
+    near.push(taperedTube(path, radii(4, r0 * 0.55, 0.07), 6, (t) => 0.62 + 0.3 * t));
+  }
+  // Canopy: a broad mat of flat cushions, each on its own branch, gently domed, with a ragged rim and gaps between; seen from
+  // below it is boughs and the dark undersides of the cushions.
+  const cushions: Cluster[] = [];
+  const n = Math.round(R * R * 0.85);
+  for (let i = 0; i < n; i++) {
+    // (a sunflower's spiral, shaken: even, and never a ring)
+    const rr = R * Math.sqrt((i + 0.6) / n) * r.range(0.9, 1.02), a = i * 2.39996 + r.range(-0.35, 0.35);
+    const rn = Math.min(1, rr / R), k = r.range(0.8, 1.2) * (R / 6.2);
+    cushions.push({ center: V(cc.x + Math.cos(a) * rr, yb + cd * (0.42 + 0.34 * (1 - rn * rn)) + r.range(-0.22, 0.22), cc.z + Math.sin(a) * rr), radius: V(1.4 * k, cd * 0.24, 1.4 * k) });
+  }
+  const twigs = grow(cushions, limbs, 0.05, r, 0.35);
+  const spec: FoliageSpec = { kind: 'pine', length: [0.8, 1.15], out: 0.55, up: 0.4, heart: 0.7 };
+  const leaves = new LeafBuilder();
+  // A cushion's floor: needles in its own shade, lying flat, or the sky shows through where no stone pine lets it.
+  const floor = (b: LeafBuilder, n: number, seg: number) => {
+    const up = V(0, 1, 0);
+    for (const k of cushions) {
+      const a0 = r.range(0, 6.3);
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (i / n) * Math.PI * 2 + r.range(-0.2, 0.2), g = V(Math.cos(a), 0, Math.sin(a));
+        const at = k.center.clone().addScaledVector(g, -0.18 * k.radius.x).add(V(0, r.range(-0.5, 0.1) * k.radius.y, 0));
+        b.spray({ kind: 'pine', base: at, grow: g, face: up, length: k.radius.x * r.range(1.15, 1.4), aspect: seg, segments: 1, id: r.next(), flip: r.chance(0.5) }, (_, along, out) => {
+          out.copy(g).multiplyScalar(0.5).add(up).normalize();
+          return 0.42 + 0.3 * along;
+        });
+      }
     }
-  }
-  const barkGeo = mergeParts(near);
-  // Canopy: a broad, nearly flat-topped mat of flattened clumps (gently domed), with a ragged
-  // rim; the underside is flat and in deep shade.
-  const clumps: THREE.BufferGeometry[] = [];
-  const cardSpecs: CardSpec[] = [];
-  const nc = Math.round(R * R * 0.75);
-  for (let i = 0; i < nc; i++) {
-    const rr = R * Math.sqrt(r.next()) * 0.9, a = r.range(0, Math.PI * 2);
-    const rn = rr / R;
-    const y = yb + cd * (0.5 + 0.16 * (1 - rn * rn)) + r.range(-0.12, 0.12);
-    const s = r.range(1.15, 1.75) * (R / 6.2);
-    const spec = { center: V(cc.x + Math.cos(a) * rr, y, cc.z + Math.sin(a) * rr), radius: V(s, r.range(0.8, 1.1) * cd * 0.26, s * r.range(0.85, 1.15)) };
-    clumps.push(clump({ ...spec, radius: spec.radius.clone().multiplyScalar(0.92), flatBottom: -0.3, seed: r.int(0, 9999), rough: 0.32 }, cc, crad));
-    cardSpecs.push(spec);
-  }
-  const ring = r.int(12, 16);
-  for (let i = 0; i < ring; i++) {
-    const a = (i / ring) * Math.PI * 2 + r.range(-0.12, 0.12);
-    const rr = R * r.range(0.86, 1.0);
-    const s = r.range(1.0, 1.5) * (R / 6.2);
-    const spec = { center: V(cc.x + Math.cos(a) * rr, yb + cd * r.range(0.36, 0.5), cc.z + Math.sin(a) * rr), radius: V(s, cd * 0.22, s) };
-    clumps.push(clump({ ...spec, radius: spec.radius.clone().multiplyScalar(0.92), flatBottom: -0.25, seed: r.int(0, 9999), rough: 0.35 }, cc, crad));
-    cardSpecs.push(spec);
-  }
-  const foliage = mergeParts(clumps);
-  const needles = leafCards(cardSpecs, cc, crad, { density: 1.7, size: [0.95, 1.45], reach: [0.8, 1.06], upBias: 0.8 }, r.int(1, 9999));
-  // Far LOD: a domed lens (about 0.3× as deep as it is wide) with a flattened, shaded underside —
-  // a central dome ringed by five lobes, so the rim is scalloped like the real crown rather than a
-  // ruled ellipse — on a trunk that keeps its full girth up to the split. Bark and foliage colours
-  // are baked into the vertex colours so the whole stand-in is one draw with a neutral material.
-  const lobes = [clump({ center: V(cc.x, yb + cd * 0.42, cc.z), radius: V(R * 0.64, cd * 0.62, R * 0.64), detail: 1, rough: 0.12, flatBottom: -0.35, seed: 3 }, cc, crad)];
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + r.range(-0.25, 0.25), rr = R * r.range(0.55, 0.62);
-    lobes.push(clump({ center: V(cc.x + Math.cos(a) * rr, yb + cd * r.range(0.3, 0.42), cc.z + Math.sin(a) * rr), radius: V(R * 0.42, cd * 0.48, R * 0.42), detail: 1, rough: 0.16, flatBottom: -0.35, seed: 10 + i }, cc, crad));
-  }
-  const farCanopy = bakeAlbedo(mergeParts(lobes), 'foliage_pine');
-  const farTrunk = bakeAlbedo(taperedTube([V(0, -0.3, 0), split, cc.clone().setY(yb + cd * 0.3)], [r0 * 1.1, r0, r0 * 0.7], 5, () => 0.85), 'bark', [1.25, 1.1, 1.0]);
+  };
+  floor(leaves, 6, 0.75);
+  foliage(leaves, cushions, cc, crad, spec, 30, 1, () => r.next());
+  const far = new LeafBuilder();
+  far.solid(bakeAlbedo(taperedTube([V(0, -0.3, 0), split.clone().multiplyScalar(0.5), split], [r0 * 1.1, r0 * 0.9, r0 * 0.7], 5, () => 0.85), 'bark', PINE_BARK));
+  for (const l of limbs) far.solid(bakeAlbedo(taperedTube([l[0], l[l.length - 1]], [r0 * 0.5, 0.09], 3, () => 0.7), 'bark', PINE_BARK));
+  floor(far, 2, 1.4);
+  foliage(far, cushions, cc, crad, spec, 3, 1, () => r.next(), 2.05, 0.85);
   return {
-    near: [{ geometry: barkGeo, material: 'bark', wind: 'tree' }, { geometry: foliage, material: 'foliage_pine', wind: 'tree' }, { geometry: needles, material: 'foliage_pine', wind: 'tree', cards: 'needle' }],
-    far: [{ geometry: mergeParts([farCanopy, farTrunk]), material: 'foliage_pine', wind: 'tree', baked: true }],
+    near: [{ geometry: mergeParts([...near, ...twigs].map((g) => tintGeometry(g, ...PINE_BARK)), 1, true), material: 'bark', wind: 'tree' }, { geometry: leaves.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: 'pine' }],
+    far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
     height: H,
     trunkRadius: r0,
     radius: R,
@@ -161,89 +180,59 @@ function umbrellaPine(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
 
 // ------------------------------------------------------------------ cypress
 
-function cypress(r: Rng, detail: 'near' | 'far'): THREE.BufferGeometry {
-  const H = r.range(9, 16), rmax = H * r.range(0.052, 0.068);
-  const rings = detail === 'near' ? 18 : 7, seg = detail === 'near' ? 10 : 6;
-  const pos: number[] = [], col: number[] = [];
-  const pts: THREE.Vector3[][] = [];
-  const seed = r.int(0, 9999);
-  for (let i = 0; i <= rings; i++) {
-    const t = i / rings;
-    const base = 0.62 + 0.38 * THREE.MathUtils.smoothstep(t, 0, 0.22);
-    const taper = t < 0.25 ? 1 : Math.pow((1 - t) / 0.75, 0.75);
-    const y = 0.5 + t * (H - 0.5);
-    const ring: THREE.Vector3[] = [];
-    for (let k = 0; k < seg; k++) {
-      const a = (k / seg) * Math.PI * 2;
-      const lump = detail === 'near' ? 1 + (noise3(Math.cos(a) * 1.3, y * 0.9, Math.sin(a) * 1.3, seed) - 0.5) * 0.45 : 1;
-      const rr = rmax * base * taper * lump;
-      ring.push(V(Math.cos(a) * rr, y, Math.sin(a) * rr));
-    }
-    pts.push(ring);
-  }
-  for (let i = 0; i < rings; i++) {
-    const c0 = 0.5 + 0.5 * (i / rings), c1 = 0.5 + 0.5 * ((i + 1) / rings);
-    for (let k = 0; k < seg; k++) {
-      const k1 = (k + 1) % seg;
-      const a = pts[i][k], b = pts[i][k1], c = pts[i + 1][k1], d = pts[i + 1][k];
-      pos.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z, a.x, a.y, a.z, d.x, d.y, d.z, c.x, c.y, c.z);
-      col.push(c0, c0, c0, c1, c1, c1, c0, c0, c0, c0, c0, c0, c1, c1, c1, c1, c1, c1);
-    }
-  }
-  // Bottom cap.
-  for (let k = 0; k < seg; k++) {
-    const a = pts[0][k], b = pts[0][(k + 1) % seg];
-    pos.push(0, 0.5, 0, a.x, a.y, a.z, b.x, b.y, b.z);
-    col.push(0.35, 0.35, 0.35, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  // Soften: blend normals with the radial direction.
-  const nor = g.getAttribute('normal') as THREE.BufferAttribute;
-  const p = new THREE.Vector3(), n = new THREE.Vector3();
-  const posA = g.getAttribute('position') as THREE.BufferAttribute;
-  for (let i = 0; i < nor.count; i++) {
-    p.fromBufferAttribute(posA, i);
-    n.fromBufferAttribute(nor, i);
-    const radial = V(p.x, 0.25 * rmax, p.z).normalize();
-    n.multiplyScalar(0.4).addScaledVector(radial, 0.6).normalize();
-    nor.setXYZ(i, n.x, n.y, n.z);
-  }
-  (g.userData as { height: number }).height = H;
-  (g.userData as { r: number }).r = rmax;
-  return g;
-}
+/** The flame's half width at height t (0..1): full from a fifth up, then drawn to a point. */
+const flame = (t: number) => (0.62 + 0.38 * THREE.MathUtils.smoothstep(t, 0, 0.22)) * (t < 0.25 ? 1 : Math.pow((1 - t) / 0.75, 0.75));
 
+/** A cypress is dense: sprays that all reach up, over a dark core that no light comes through. */
 function cypressModel(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
-  const seed = r.int(0, 1e6);
-  const near = cypress(new Rng(seed), 'near');
-  const far = cypress(new Rng(seed), 'far');
-  const H = (near.userData as { height: number }).height;
-  const trunk = taperedTube([V(0, -0.3, 0), V(0, 1.0, 0)], [0.16, 0.13], 6, () => 0.6);
-  // Scale-leaf sprays over the flame: spheres stacked up the cone, cards on their surfaces.
-  const rmax = (near.userData as { r: number }).r;
-  const specs: CardSpec[] = [];
-  for (let i = 0; i < 16; i++) {
-    const t = (i + 0.5) / 16;
-    const prof = (0.62 + 0.38 * THREE.MathUtils.smoothstep(t, 0, 0.22)) * (t < 0.25 ? 1 : Math.pow((1 - t) / 0.75, 0.75));
-    const rr = rmax * prof * 0.95;
-    if (rr < 0.06) continue;
-    specs.push({ center: V(0, 0.5 + t * (H - 0.5), 0), radius: V(rr, (H / 16) * 0.8, rr) });
-  }
+  r = new Rng(r.int(0, 1e6));
+  const H = r.range(9, 16), rmax = H * r.range(0.052, 0.068);
+  const seed = r.int(0, 9999);
   const crownC = V(0, H * 0.5, 0), crownR = V(rmax, H * 0.5, rmax);
-  const cards = leafCards(specs, crownC, crownR, { density: 4.5, size: [0.45, 0.7], reach: [0.82, 1.0] }, seed);
+  // The outline swells and narrows: whole boughs stand out from it.
+  const at = (y: number, a: number) => rmax * flame(y) * (0.8 + 0.44 * noise3(Math.cos(a) * 1.4 + 3, y * H * 0.55, Math.sin(a) * 1.4 + 3, seed));
+  const core = (rings: number, seg: number, k: number) => {
+    const c = MATERIAL_BASE.foliage_cypress.color;
+    const g = taperedTube(Array.from({ length: rings + 1 }, (_, i) => V(0, 0.45 + (i / rings) * (H * 0.96 - 0.45), 0)), Array.from({ length: rings + 1 }, (_, i) => rmax * flame(i / rings) * k + 0.01), seg, () => 1);
+    const col = new THREE.Color(c).multiplyScalar(0.42);
+    return tintGeometry(g, col.r, col.g, col.b);
+  };
+  const trunk = () => bakeAlbedo(taperedTube([V(0, -0.3, 0), V(0, 1.0, 0)], [0.17, 0.13], 6, () => 0.75), 'bark');
+  const skin = (b: LeafBuilder, n: number, len: number, seg: 1 | 2) => {
+    const p = new THREE.Vector3(), g = new THREE.Vector3(), f = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      // Even over the surface: as many at a height as it is wide there.
+      let t = r.next();
+      for (let k = 0; k < 6 && r.next() > flame(t); k++) t = r.next();
+      const a = i * 2.39996 + r.range(-0.5, 0.5), l = len * r.range(0.75, 1.25) * (0.55 + 0.45 * flame(t)), rr = at(t, a);
+      const deep = r.range(0.5, 0.8);
+      f.set(Math.cos(a), r.range(0.1, 0.4), Math.sin(a)).normalize();
+      // Foot in the dark, tip out: one sees the tips, not the feet, or the tree is shingled like a roof.
+      const lean = r.range(0.2, 0.42) * Math.min(1, 1.4 / len); // (the far tree's long ones closer in, or it bristles)
+      g.set(Math.cos(a) * lean + r.range(-0.2, 0.2), 1, Math.sin(a) * lean + r.range(-0.2, 0.2));
+      g.normalize();
+      f.addScaledVector(g, -f.dot(g)).normalize();
+      p.set(Math.cos(a) * rr * deep, 0.35 + t * (H - 0.45 - l), Math.sin(a) * rr * deep);
+      const own = 1.2 * r.range(0.92, 1.06) * (0.55 + 0.45 * ((deep - 0.5) / 0.3));
+      b.spray({ kind: 'cypress', base: p, grow: g, face: f, length: l, aspect: 0.42, segments: seg, id: r.next(), flip: r.chance(0.5) }, (q, along, out) => {
+        out.set(q.x, 0.22 * rmax, q.z).normalize();
+        return own * (0.6 + 0.5 * along) * (0.72 + 0.28 * t);
+      });
+    }
+  };
+  const near = new LeafBuilder();
+  near.solid(core(9, 7, 0.68));
+  near.solid(trunk());
+  skin(near, Math.round(H * rmax * 66), 1.02, 1);
+  const far = new LeafBuilder();
+  far.solid(core(5, 3, 0.72));
+  skin(far, 34, 2.55, 1);
   return {
-    near: [
-      { geometry: mergeParts([near]), material: 'foliage_cypress', wind: 'tree' },
-      { geometry: mergeParts([trunk]), material: 'bark', wind: 'tree' },
-      { geometry: cards, material: 'foliage_cypress', wind: 'tree', cards: 'needle' },
-    ],
-    far: [{ geometry: mergeParts([bakeAlbedo(far, 'foliage_cypress')]), material: 'foliage_cypress', wind: 'tree', baked: true }],
+    near: [{ geometry: near.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: 'cypress' }],
+    far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
     height: H,
     trunkRadius: 0.2,
-    radius: (near.userData as { r: number }).r,
+    radius: crownR.x,
   };
 }
 
@@ -257,18 +246,21 @@ interface BroadSpec {
   limbs: number;
   crownC: THREE.Vector3;
   crownR: THREE.Vector3;
-  clumps: number;
-  clumpR: [number, number];
-  /** 0 = clumps fill the crown, 1 = only on its shell. */
+  /** Bunches of leaves, and how big one is (m). */
+  bunches: number;
+  bunchR: [number, number];
+  /** 0 = bunches fill the crown, 1 = only on its shell. */
   shell: number;
   barkTint: [number, number, number];
-  foliage: MaterialId;
-  tint: [number, number, number];
   twinTrunk?: boolean;
   gnarl?: number;
-  /** Leaf cards over the crown: the pattern, card width range and cards per m² of clump surface. */
-  leaf: { kind: LeafKind; size: [number, number]; density: number };
+  leaf: FoliageSpec;
+  /** Sprays on a bunch, near and far. */
+  sprays: [number, number];
 }
+
+/** What a far bunch would need of sprays 1.9 times as long: with fewer they are longer yet, so they cover as much. */
+const FAR_SPRAYS = 5;
 
 function broadleaf(r: Rng, s: BroadSpec): Omit<TreeModel, 'species' | 'variant'> {
   const parts: THREE.BufferGeometry[] = [];
@@ -276,38 +268,66 @@ function broadleaf(r: Rng, s: BroadSpec): Omit<TreeModel, 'species' | 'variant'>
   const split = V(lean.x, s.splitH, lean.z);
   const g = s.gnarl ?? 0.1;
   const stems = s.twinTrunk ? 2 : 1;
+  const far = new LeafBuilder();
+  const limbs: THREE.Vector3[][] = [];
+  const turn = r.range(0, Math.PI);
   for (let k = 0; k < stems; k++) {
-    const off = stems > 1 ? V(Math.cos(k * Math.PI) * s.trunkR * 0.6, 0, Math.sin(k * Math.PI) * s.trunkR * 0.6) : V(0, 0, 0);
-    const path = bend(V(off.x, -0.3, off.z), split.clone().add(off.clone().multiplyScalar(0.5)), 5, V(r.range(-1, 1) * g * 3, 0, r.range(-1, 1) * g * 3));
-    parts.push(tintGeometry(taperedTube(path, radii(5, s.trunkR * (stems > 1 ? 0.75 : 1) * 1.15, s.trunkR * 0.6), 7, (t) => 0.6 + 0.4 * t, g * 3, r.int(0, 999)), ...s.barkTint));
+    const ka = turn + k * Math.PI;
+    const off = stems > 1 ? V(Math.cos(ka) * s.trunkR * 0.42, 0, Math.sin(ka) * s.trunkR * 0.42) : V(0, 0, 0);
+    // Two stems grown together: they lean apart as they rise instead of meeting again.
+    const top = split.clone().add(off.clone().multiplyScalar(stems > 1 ? 1.8 : 0));
+    const path = bend(V(off.x, -0.3, off.z), top, 5, V(r.range(-1, 1) * g * 1.6, 0, r.range(-1, 1) * g * 1.6));
+    const rad = radii(5, s.trunkR * (stems > 1 ? 0.78 : 1), s.trunkR * (stems > 1 ? 0.5 : 0.66));
+    rad[0] *= 1.35; // the foot spreads into the roots
+    rad[1] *= 1.05;
+    parts.push(tintGeometry(taperedTube(path, rad, 8, (t) => 0.7 + 0.3 * t, 0.12 + g * 2, r.int(0, 999)), ...s.barkTint));
+    if (!k) far.solid(bakeAlbedo(taperedTube([path[0], path[2], split], [s.trunkR * 1.15, s.trunkR * 0.95, s.trunkR * 0.7], 5, () => 0.85), 'bark', s.barkTint));
+    const from = top.clone().lerp(path[4], 0.45); // (inside the trunk's end, so no joint shows)
+    const mine = Math.max(2, Math.round(s.limbs / stems));
+    for (let i = 0; i < mine; i++) {
+      const a = (stems > 1 ? ka + ((i + 0.5) / mine - 0.5) * Math.PI * 1.1 : (i / mine) * Math.PI * 2) + r.range(-0.35, 0.35);
+      const reach = r.range(0.42, 0.68), up = r.range(-0.1, 0.5) + (i % 2 ? 0.12 : -0.08);
+      const end = V(s.crownC.x + Math.cos(a) * s.crownR.x * reach, s.crownC.y + up * s.crownR.y, s.crownC.z + Math.sin(a) * s.crownR.z * reach);
+      const l = bend(from, end, 4, V(r.range(-1, 1) * g * 3 + Math.cos(a) * 0.15 * s.crownR.x * 0.5, -0.04 * s.crownR.y, r.range(-1, 1) * g * 3 + Math.sin(a) * 0.15 * s.crownR.z * 0.5));
+      limbs.push(l);
+      parts.push(tintGeometry(taperedTube(l, radii(4, s.trunkR * (0.62 - 0.05 * i), Math.max(0.025, s.trunkR * 0.13), 0.8), 5, () => 0.8, 0.1, i), ...s.barkTint));
+      far.solid(bakeAlbedo(taperedTube([l[0], l[4]], [s.trunkR * 0.52, s.trunkR * 0.12], 3, () => 0.72), 'bark', s.barkTint));
+    }
+    // And one that goes on up the middle.
+    if (!k) {
+      const lead = bend(from, s.crownC.clone().add(V(r.range(-0.15, 0.15) * s.crownR.x, 0.5 * s.crownR.y, r.range(-0.15, 0.15) * s.crownR.z)), 4, V(r.range(-1, 1) * g * 3, 0, r.range(-1, 1) * g * 3));
+      limbs.push(lead);
+      parts.push(tintGeometry(taperedTube(lead, radii(4, s.trunkR * 0.6, Math.max(0.025, s.trunkR * 0.12), 0.8), 5, () => 0.8), ...s.barkTint));
+    }
   }
-  for (let i = 0; i < s.limbs; i++) {
-    const a = (i / s.limbs) * Math.PI * 2 + r.range(-0.4, 0.4);
-    const end = V(s.crownC.x + Math.cos(a) * s.crownR.x * 0.55, s.crownC.y + r.range(-0.2, 0.3) * s.crownR.y, s.crownC.z + Math.sin(a) * s.crownR.z * 0.55);
-    parts.push(tintGeometry(taperedTube(bend(split, end, 3, V(r.range(-1, 1) * g * 4, 0.3, r.range(-1, 1) * g * 4)), radii(3, s.trunkR * 0.55, 0.06), 5, () => 0.75), ...s.barkTint));
+  // The bunches: each the farthest from the others of a dozen tries, inside an outline that bulges here and draws in there.
+  const bunches: Cluster[] = [];
+  const seed = r.int(0, 9999);
+  const q = new THREE.Vector3();
+  for (let i = 0; i < s.bunches; i++) {
+    let best: THREE.Vector3 | null = null, bd = -1;
+    for (let k = 0; k < 12; k++) {
+      const dir = V(r.gauss(), r.gauss() * 0.85 + 0.2, r.gauss()).normalize();
+      const edge = 0.68 + 0.52 * noise3(dir.x * 1.7 + 5, dir.y * 1.7 + 5, dir.z * 1.7 + 5, seed);
+      const dist = (s.shell + (1 - s.shell) * Math.cbrt(r.next())) * edge;
+      const c = dir.multiply(s.crownR).multiplyScalar(dist * 0.86);
+      let d = 9;
+      for (const b of bunches) d = Math.min(d, q.copy(b.center).sub(s.crownC).sub(c).divide(s.crownR).length());
+      if (d > bd) { bd = d; best = c; }
+    }
+    const cr = r.range(s.bunchR[0], s.bunchR[1]);
+    bunches.push({ center: best!.add(s.crownC), radius: V(cr, cr * r.range(0.68, 0.88), cr) });
   }
-  const clumps: THREE.BufferGeometry[] = [];
-  const cardSpecs: CardSpec[] = [];
-  for (let i = 0; i < s.clumps; i++) {
-    const dir = V(r.gauss(), r.gauss() * 0.8 + 0.15, r.gauss()).normalize();
-    const dist = s.shell + (1 - s.shell) * Math.cbrt(r.next());
-    const c = s.crownC.clone().add(dir.multiply(s.crownR).multiplyScalar(dist * 0.78));
-    const cr = r.range(s.clumpR[0], s.clumpR[1]);
-    const rad = V(cr, cr * r.range(0.75, 0.95), cr);
-    clumps.push(clump({ center: c, radius: rad.clone().multiplyScalar(0.9), seed: r.int(0, 9999), rough: 0.3 }, s.crownC, s.crownR, s.tint));
-    cardSpecs.push({ center: c, radius: rad });
-  }
-  const cards = leafCards(cardSpecs, s.crownC, s.crownR, { density: s.leaf.density, size: s.leaf.size, tint: s.tint }, r.int(1, 9999));
-  // Far LOD: one lumpy crown on a trunk that keeps its girth to the split, colours baked (see pine).
-  const far = bakeAlbedo(clump({ center: s.crownC, radius: s.crownR.clone().multiplyScalar(0.92), detail: 2, rough: 0.22, seed: 5 }, s.crownC, s.crownR, s.tint), s.foliage);
-  const farTrunk = bakeAlbedo(taperedTube([V(0, -0.3, 0), split, s.crownC], [s.trunkR * 1.1, s.trunkR, s.trunkR * 0.6], 5, () => 0.8), 'bark', s.barkTint);
+  for (const b of grow(bunches, limbs, Math.max(0.022, s.trunkR * 0.14), r)) parts.push(tintGeometry(b, ...s.barkTint));
+  const leaves = new LeafBuilder();
+  foliage(leaves, bunches, s.crownC, s.crownR, s.leaf, s.sprays[0], 2, () => r.next());
+  foliage(far, bunches, s.crownC, s.crownR, s.leaf, s.sprays[1], 1, () => r.next(), 1.9 * Math.sqrt(FAR_SPRAYS / s.sprays[1]), 0.8);
   return {
     near: [
-      { geometry: mergeParts(parts), material: 'bark', wind: 'tree' },
-      { geometry: mergeParts(clumps), material: s.foliage, wind: 'tree' },
-      { geometry: cards, material: s.foliage, wind: 'tree', cards: s.leaf.kind },
+      { geometry: mergeParts(parts, 1, true), material: 'bark', wind: 'tree' },
+      { geometry: leaves.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: s.leaf.kind },
     ],
-    far: [{ geometry: mergeParts([far, farTrunk]), material: s.foliage, wind: 'tree', baked: true }],
+    far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
     height: s.H,
     trunkRadius: s.trunkR,
     radius: Math.max(s.crownR.x, s.crownR.z),
@@ -317,10 +337,10 @@ function broadleaf(r: Rng, s: BroadSpec): Omit<TreeModel, 'species' | 'variant'>
 function plane(r: Rng) {
   const H = r.range(14, 20);
   return broadleaf(r, {
-    H, trunkR: r.range(0.42, 0.55), splitH: r.range(3.2, 4.8), limbs: r.int(3, 4),
-    crownC: V(r.range(-0.6, 0.6), H * 0.64, r.range(-0.6, 0.6)), crownR: V(H * 0.36, H * 0.3, H * 0.36),
-    clumps: r.int(24, 32), clumpR: [1.8, 2.8], shell: 0.45, barkTint: [1.45, 1.42, 1.25], foliage: 'foliage_broad', tint: [1, 1.02, 0.95],
-    leaf: { kind: 'broad', size: [0.9, 1.3], density: 1.5 },
+    H, trunkR: r.range(0.42, 0.55), splitH: r.range(3.2, 4.8), limbs: r.int(4, 5),
+    crownC: V(r.range(-0.6, 0.6), H * 0.64, r.range(-0.6, 0.6)), crownR: V(H * 0.36, H * 0.33, H * 0.36),
+    bunches: r.int(42, 48), bunchR: [1.5, 2.1], shell: 0.5, barkTint: [2.9, 4.0, 4.7],
+    leaf: { kind: 'plane', length: [1.05, 1.42], out: 0.45, up: 0.05, droop: 0.22 }, sprays: [25, 3],
   });
 }
 
@@ -328,29 +348,29 @@ function olive(r: Rng) {
   const H = r.range(4.5, 6.5);
   return broadleaf(r, {
     H, trunkR: r.range(0.22, 0.32), splitH: r.range(1.1, 1.7), limbs: r.int(4, 5),
-    crownC: V(r.range(-0.4, 0.4), H * 0.62, r.range(-0.4, 0.4)), crownR: V(H * 0.5, H * 0.34, H * 0.5),
-    clumps: r.int(14, 20), clumpR: [0.9, 1.4], shell: 0.55, barkTint: [1.05, 1.0, 0.95], foliage: 'foliage_olive', tint: [1.05, 1.08, 1.05], twinTrunk: true, gnarl: 0.18,
-    leaf: { kind: 'olive', size: [0.55, 0.85], density: 2.0 },
+    crownC: V(r.range(-0.4, 0.4), H * 0.62, r.range(-0.4, 0.4)), crownR: V(H * 0.46, H * 0.36, H * 0.46),
+    bunches: r.int(24, 29), bunchR: [0.5, 0.8], shell: 0.5, barkTint: [1.9, 2.5, 3.1], twinTrunk: true, gnarl: 0.18,
+    leaf: { kind: 'olive', length: [0.5, 0.75], out: 0.5, up: 0.3, droop: 0.14, heart: 0.6 }, sprays: [18, 3],
   });
 }
 
 function laurel(r: Rng) {
   const H = r.range(5, 8);
   return broadleaf(r, {
-    H, trunkR: r.range(0.15, 0.22), splitH: r.range(1.0, 1.6), limbs: 3,
+    H, trunkR: r.range(0.15, 0.22), splitH: r.range(1.0, 1.6), limbs: 4,
     crownC: V(0, H * 0.55, 0), crownR: V(H * 0.28, H * 0.45, H * 0.28),
-    clumps: r.int(16, 22), clumpR: [0.9, 1.3], shell: 0.2, barkTint: [0.9, 0.85, 0.8], foliage: 'foliage_broad', tint: [0.72, 0.78, 0.7],
-    leaf: { kind: 'broad', size: [0.6, 0.9], density: 1.8 },
+    bunches: r.int(28, 34), bunchR: [0.6, 0.9], shell: 0.4, barkTint: [1.4, 1.85, 2.2],
+    leaf: { kind: 'laurel', length: [0.55, 0.8], out: 0.45, up: 0.3, droop: 0.08 }, sprays: [18, 3],
   });
 }
 
 function fig(r: Rng) {
   const H = r.range(4, 5.5);
   return broadleaf(r, {
-    H, trunkR: r.range(0.18, 0.25), splitH: r.range(0.7, 1.1), limbs: 4,
-    crownC: V(0, H * 0.6, 0), crownR: V(H * 0.55, H * 0.36, H * 0.55),
-    clumps: r.int(14, 18), clumpR: [1.0, 1.5], shell: 0.4, barkTint: [1.3, 1.3, 1.25], foliage: 'foliage_broad', tint: [1.0, 1.08, 0.9], twinTrunk: true, gnarl: 0.08,
-    leaf: { kind: 'broad', size: [0.8, 1.15], density: 1.6 },
+    H, trunkR: r.range(0.18, 0.25), splitH: r.range(0.7, 1.1), limbs: 6,
+    crownC: V(0, H * 0.6, 0), crownR: V(H * 0.52, H * 0.38, H * 0.52),
+    bunches: r.int(22, 26), bunchR: [0.65, 0.95], shell: 0.45, barkTint: [2.5, 3.5, 4.6], twinTrunk: true, gnarl: 0.1,
+    leaf: { kind: 'fig', length: [0.75, 1.0], out: 0.5, up: 0.15, droop: 0.16 }, sprays: [16, 3],
   });
 }
 
@@ -359,39 +379,34 @@ function fig(r: Rng) {
 function oleander(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   const H = r.range(2.0, 2.8);
   const stems: THREE.BufferGeometry[] = [];
-  const clumps: THREE.BufferGeometry[] = [];
-  const cc = V(0, H * 0.6, 0), cr = V(H * 0.5, H * 0.45, H * 0.5);
-  for (let i = 0; i < 6; i++) {
-    const a = r.range(0, Math.PI * 2);
-    const top = V(Math.cos(a) * H * 0.35, H * r.range(0.6, 0.85), Math.sin(a) * H * 0.35);
-    stems.push(taperedTube(bend(V(Math.cos(a) * 0.08, -0.1, Math.sin(a) * 0.08), top, 2, V(0, 0, 0)), [0.035, 0.028, 0.015], 4, () => 0.7));
+  const cc = V(0, H * 0.58, 0), cr = V(H * 0.5, H * 0.45, H * 0.5);
+  // Many stems from one foot, each with its bunches; the flowers stand at the ends of the outer ones.
+  const bunches: Cluster[] = [];
+  for (let i = 0; i < 13; i++) {
+    const a = i * 2.39996 + r.range(-0.3, 0.3), out = Math.sqrt((i + 0.5) / 13);
+    const top = V(Math.cos(a) * H * 0.42 * out, H * (0.9 - 0.42 * out * out) + r.range(-0.12, 0.12), Math.sin(a) * H * 0.42 * out);
+    stems.push(taperedTube(bend(V(Math.cos(a) * 0.12 * out, -0.1, Math.sin(a) * 0.12 * out), top, 2, V(Math.cos(a) * 0.08, 0, Math.sin(a) * 0.08)), [0.03, 0.022, 0.01], 3, () => 0.8));
+    const s = r.range(0.32, 0.44);
+    bunches.push({ center: top.clone().multiplyScalar(0.92), radius: V(s, s * 1.05, s) });
+    bunches.push({ center: V(top.x * 0.8, top.y * r.range(0.42, 0.62), top.z * 0.8), radius: V(s, s, s) });
   }
-  const cardSpecs: CardSpec[] = [];
-  for (let i = 0; i < 11; i++) {
-    const dir = V(r.gauss(), r.gauss() * 0.6 + 0.2, r.gauss()).normalize();
-    const c = cc.clone().add(dir.multiply(cr).multiplyScalar(0.6));
-    const s = r.range(0.45, 0.7);
-    clumps.push(clump({ center: c, radius: V(s * 0.8, s * 0.7, s * 0.8), seed: r.int(0, 9999), rough: 0.35 }, cc, cr, [0.62, 0.7, 0.6]));
-    cardSpecs.push({ center: c, radius: V(s, s * 0.85, s) });
+  const leaves = new LeafBuilder();
+  foliage(leaves, bunches, cc, cr, { kind: 'oleander', length: [0.5, 0.75], out: 0.5, up: 0.5, droop: 0.1 }, 9, 2, () => r.next());
+  const f = new THREE.Vector3(), grow = new THREE.Vector3();
+  for (let i = 0; i < 30; i++) {
+    const dir = V(r.gauss(), Math.abs(r.gauss()) * 0.9 + 0.25, r.gauss()).normalize();
+    const w = r.range(0.17, 0.26);
+    f.copy(dir).addScaledVector(V(r.gauss(), r.gauss(), r.gauss()), 0.2).normalize();
+    grow.set(-f.x * f.y, 1 - f.y * f.y, -f.z * f.y);
+    if (grow.lengthSq() < 0.01) grow.set(1, 0, 0);
+    grow.normalize();
+    const p = cc.clone().add(dir.clone().multiply(cr).multiplyScalar(r.range(0.82, 1.0))).addScaledVector(grow, -w / 2);
+    leaves.spray({ kind: 'flower', base: p, grow: grow.clone(), face: f.clone(), length: w, segments: 1, id: r.next() }, (_, __, out) => { out.copy(dir); out.y += 0.3; out.normalize(); return 1; });
   }
-  // Lance-shaped leaves in whorls over the crown: the clumps are only the dark inside.
-  const cards = leafCards(cardSpecs, cc, cr, { density: 4.2, size: [0.4, 0.58], tint: [0.8, 0.9, 0.78], reach: [0.95, 1.2] }, r.int(1, 9999));
-  // Flowers: small clusters on the crown surface; aHead = 1 lets the instance colour tint them.
-  const flowers: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 48; i++) {
-    const dir = V(r.gauss(), Math.abs(r.gauss()) * 0.8 + 0.2, r.gauss()).normalize();
-    const c = cc.clone().add(dir.multiply(cr).multiplyScalar(r.range(0.85, 1.05)));
-    const f = clump({ center: c, radius: V(0.085, 0.06, 0.085), detail: 0, rough: 0.2, seed: i }, cc, cr, [1.6, 1.6, 1.6]);
-    f.setAttribute('aHead', new THREE.Float32BufferAttribute(new Float32Array(f.getAttribute('position').count).fill(1), 1));
-    flowers.push(f);
-  }
-  const fl = mergeParts(flowers);
   return {
     near: [
-      { geometry: mergeParts(stems), material: 'bark', wind: 'shrub' },
-      { geometry: mergeParts(clumps), material: 'foliage_broad', wind: 'shrub' },
-      { geometry: cards, material: 'foliage_broad', wind: 'shrub', cards: 'olive' },
-      { geometry: fl, material: 'fabric_white', wind: 'shrub', heads: true },
+      { geometry: tintGeometry(mergeParts(stems, 1, true), 1.6, 1.9, 2.0), material: 'bark', wind: 'shrub' },
+      { geometry: leaves.build({ wind: true, heads: true }), material: 'foliage_leaves', wind: 'shrub', cards: 'oleander', heads: true },
     ],
     far: [],
     height: H,
@@ -401,48 +416,29 @@ function oleander(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
 }
 
 function reeds(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
-  const pos: number[] = [], col: number[] = [];
-  const n = r.int(28, 40);
+  // Canes (three-sided, straight, a little out from the foot) with their long leaves standing off them.
+  const b = new LeafBuilder();
+  const n = r.int(15, 20);
+  const cane = new THREE.Color(0x8d8a4e), face = new THREE.Vector3(), g = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    const a = r.range(0, Math.PI * 2), d = Math.sqrt(r.next()) * 0.7;
-    const bx = Math.cos(a) * d, bz = Math.sin(a) * d;
-    const h = r.range(1.6, 2.8);
-    const lean = V(bx * 0.4 + r.range(-0.2, 0.2), 0, bz * 0.4 + r.range(-0.2, 0.2));
-    const w = 0.035;
-    const segs = 3;
-    const ang = r.range(0, Math.PI);
-    const side = V(Math.cos(ang) * w, 0, Math.sin(ang) * w);
-    for (let k = 0; k < segs; k++) {
-      const t0 = k / segs, t1 = (k + 1) / segs;
-      const p0 = V(bx, t0 * h, bz).addScaledVector(lean, t0 * t0), p1 = V(bx, t1 * h, bz).addScaledVector(lean, t1 * t1);
-      const s0 = side.clone().multiplyScalar(1 - t0 * 0.8), s1 = side.clone().multiplyScalar(1 - t1 * 0.8);
-      const a0 = p0.clone().sub(s0), b0 = p0.clone().add(s0), a1 = p1.clone().sub(s1), b1 = p1.clone().add(s1);
-      pos.push(a0.x, a0.y, a0.z, b0.x, b0.y, b0.z, b1.x, b1.y, b1.z, a0.x, a0.y, a0.z, b1.x, b1.y, b1.z, a1.x, a1.y, a1.z);
-      const c0 = 0.5 + 0.6 * t0, c1 = 0.5 + 0.6 * t1;
-      col.push(c0, c0, c0 * 0.9, c0, c0, c0 * 0.9, c1, c1, c1 * 0.9, c0, c0, c0 * 0.9, c1, c1, c1 * 0.9, c1, c1, c1 * 0.9);
-    }
-    // Leaf blades sticking out.
-    for (let k = 0; k < 2; k++) {
-      const y = h * r.range(0.3, 0.75);
-      const la = r.range(0, Math.PI * 2);
-      const base = V(bx, y, bz).addScaledVector(lean, (y / h) ** 2);
-      const tip = base.clone().add(V(Math.cos(la) * 0.55, -0.15, Math.sin(la) * 0.55));
-      const sd = V(-Math.sin(la) * 0.04, 0.02, Math.cos(la) * 0.04);
-      pos.push(base.x - sd.x, base.y - sd.y, base.z - sd.z, base.x + sd.x, base.y + sd.y, base.z + sd.z, tip.x, tip.y, tip.z);
-      col.push(0.8, 0.85, 0.7, 0.8, 0.85, 0.7, 1.0, 1.0, 0.85);
+    const a = r.range(0, Math.PI * 2), d = Math.sqrt(r.next()) * 0.6;
+    const foot = V(Math.cos(a) * d, -0.05, Math.sin(a) * d);
+    const h = r.range(1.7, 2.8);
+    const top = foot.clone().add(V(foot.x * 0.5 + r.range(-0.25, 0.25), h, foot.z * 0.5 + r.range(-0.25, 0.25)));
+    b.solid(tintGeometry(taperedTube([foot, foot.clone().lerp(top, 0.5), top], [0.014, 0.011, 0.004], 3, (t) => 0.55 + 0.45 * t), cane.r, cane.g, cane.b));
+    for (let k = 0; k < 3; k++) {
+      const t = [0.28, 0.5, 0.66][k] + r.range(-0.06, 0.06), la = r.range(0, Math.PI * 2);
+      g.set(Math.cos(la) * 0.32, 1, Math.sin(la) * 0.32).normalize();
+      face.set(-Math.sin(la), r.range(-0.2, 0.3), Math.cos(la));
+      face.addScaledVector(g, -face.dot(g)).normalize();
+      const shade = 0.75 + 0.4 * t;
+      b.spray({ kind: 'oleander', base: foot.clone().lerp(top, t).addScaledVector(g, -0.1), grow: g.clone(), face: face.clone(), length: r.range(0.8, 1.15), aspect: 0.3, droop: 0.2, segments: 2, id: r.next(), flip: r.chance(0.5), tint: [1.45, 1.25, 0.9] }, (p, along, out) => {
+        out.set(p.x * 0.5, 0.8, p.z * 0.5).normalize();
+        return shade * (0.8 + 0.3 * along);
+      });
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  // Make normals mostly upward so the double-sided blades shade evenly.
-  const nor = g.getAttribute('normal') as THREE.BufferAttribute;
-  for (let i = 0; i < nor.count; i++) {
-    const v = V(nor.getX(i) * 0.4, 0.9, nor.getZ(i) * 0.4).normalize();
-    nor.setXYZ(i, v.x, v.y, v.z);
-  }
-  return { near: [{ geometry: mergeParts([twoSided(g)], 1), material: 'foliage_olive', wind: 'reed' }], far: [], height: 2.8, trunkRadius: 0, radius: 0.9 };
+  return { near: [{ geometry: b.build({ wind: true }), material: 'foliage_leaves', wind: 'reed', cards: 'oleander' }], far: [], height: 2.8, trunkRadius: 0, radius: 0.9 };
 }
 
 // ------------------------------------------------------------------ registry

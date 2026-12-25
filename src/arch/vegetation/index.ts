@@ -7,5 +7,6 @@ export { GrassField } from './Grass';
 export type { GrassOptions } from './Grass';
 export { VegetationSystem, vegetation } from './system';
 export { vegMaterial, windTime, windStrength } from './materials';
-export { ivy, vineCanopy, hedge } from './decor';
+export { bush, creeper, emitLeaves, hedge, ivy, tuft, vineCanopy, vineLeaves } from './decor';
+export { LeafBuilder } from './leaves';
 export { noise3, fbm2 } from './geom';

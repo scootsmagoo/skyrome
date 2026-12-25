@@ -15,11 +15,10 @@ describe('windProfile', () => {
     }
   });
 
-  it('gives leaf cards the same branch flutter as the clumps they sit on', () => {
+  it('swings the sprays on their stems near by, not on the far stand-ins', () => {
     const m = makeTree('plane', 0);
-    const clumps = m.near.find((p) => p.material.startsWith('foliage') && !p.cards)!;
-    const cards = m.near.find((p) => p.cards)!;
-    expect(windProfile(cards).flutter).toBe(windProfile(clumps).flutter);
-    expect(windProfile(cards).card).toBe(cards.cards);
+    expect(windProfile(m.near.find((p) => p.cards)!).card).toBe(true);
+    expect(windProfile(m.far[0]).card).toBeUndefined();
+    expect(windProfile(m.near.find((p) => p.material === 'bark')!).card).toBeUndefined();
   });
 });

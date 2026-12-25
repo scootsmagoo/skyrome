@@ -11,7 +11,8 @@ import { Rng } from '../../core/Rng';
 import { pergola } from '../../arch/fabric/awnings';
 import { Draw } from '../../arch/fabric/draw';
 import { groundIn, placeProp, type PropKind } from '../../arch/props/props';
-import { leafClump, vineCanopy } from '../../arch/vegetation/decor';
+import { emitLeaves, tuft, vineCanopy } from '../../arch/vegetation/decor';
+import { LeafBuilder, type LeafKind } from '../../arch/vegetation/leaves';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { MaterialId } from '../../gfx/materialIds';
 import { brokenWall } from './burnedShop';
@@ -72,10 +73,12 @@ class Ground {
     const { hw, depth: D } = this, e = 0.1;
     this.fence([[at - gap / 2, e], [-hw + e, e], [-hw + e, D - e], [hw - e, D - e], [hw - e, e], [at + gap / 2, e]], kind, h);
   }
-  /** Leaf lumps in one mesh. */
-  leaves(list: { x: number; y: number; z: number; r: number; h?: number }[], mat: MaterialId = 'foliage_broad') {
+  /** Plants (their middle at y, `r` wide and `h` high to each side) in one mesh. */
+  leaves(list: { x: number; y: number; z: number; r: number; h?: number }[], kind: LeafKind = 'fig') {
     if (!list.length) return;
-    this.d.geo(mergeGeometries(list.map((l, i) => leafClump(l.x, this.g(l.x, l.z) + l.y, l.z, l.r, l.h ?? l.r, l.r, i, true)), false)!, mat, 0, 0, 0, { uvScale: 1 });
+    const b = new LeafBuilder();
+    list.forEach((l, i) => tuft(b, l.x, this.g(l.x, l.z) + l.y - (l.h ?? l.r) * 0.9, l.z, l.r, (l.h ?? l.r) * 1.8, i, kind));
+    emitLeaves(this.d, b);
   }
   /** A bed of dug earth with its long side along x. */
   bed(x: number, z: number, w: number, l: number, h = 0.16) {
@@ -158,7 +161,7 @@ const DRAW: Record<Use, Drawing> = {
   hortus(G) {
     const { hw, depth: D, r, d } = G;
     G.round('wattle', 0.9, 1.3, hw > 4 ? -hw * 0.4 : 0);
-    const leaf: { x: number; y: number; z: number; r: number; h?: number }[] = [], tall: typeof leaf = [];
+    const leaf: { x: number; y: number; z: number; r: number; h?: number }[] = [], tall: typeof leaf = [], leeks: typeof leaf = [];
     rows(0.9, D - 0.5, 1.5).forEach((z, k) => {
       for (const [a, b] of hw > 3.4 ? [[-hw + 0.6, -0.35], [0.35, hw - 0.6]] : [[-hw + 0.6, hw - 0.6]]) {
         const w = b - a, x = (a + b) / 2, crop = (k + (a > 0 ? 1 : 0) + r.int(0, 1)) % 4;
@@ -171,12 +174,13 @@ const DRAW: Record<Use, Drawing> = {
             for (let t = 0; t < 4; t++) tall.push({ x: q + r.range(-0.1, 0.1), y: 0.3 + t * 0.38, z: z + r.range(-0.1, 0.1) * (4 - t), r: 0.24 - t * 0.03, h: 0.26 });
           }
           d.rod('bark', G.p(a + 0.3, 1.62, z), G.p(b - 0.2, 1.62, z), 0.018, 4);
-        } else if (crop === 2) for (let q = a + 0.25; q < b - 0.15; q += 0.3) for (const s of [-0.3, 0, 0.3]) leaf.push({ x: q, y: 0.3, z: z + s, r: 0.05, h: 0.24 });
+        } else if (crop === 2) for (let q = a + 0.25; q < b - 0.15; q += 0.3) for (const s of [-0.3, 0, 0.3]) leeks.push({ x: q, y: 0.3, z: z + s, r: 0.05, h: 0.24 });
         else if (r.chance(0.5)) for (let q = a + 0.3; q < b - 0.2; q += 0.4) leaf.push({ x: q, y: 0.2, z: z + r.range(-0.3, 0.3), r: r.range(0.08, 0.14), h: 0.1 });
       }
     });
-    G.leaves(leaf, 'foliage_olive');
-    G.leaves(tall);
+    G.leaves(leaf);
+    G.leaves(leeks, 'oleander');
+    G.leaves(tall, 'ivy');
     G.prop('dolium', hw - 0.75, 0.75, 0, { variant: 1 });
     G.prop('basket', (hw > 4 ? -hw * 0.4 : 0) + 1.1, 0.55, 1);
   },
@@ -339,7 +343,7 @@ const DRAW: Record<Use, Drawing> = {
     d.rod('wood_dark', G.p(-hw + 0.8, 1.9, D - 0.7), G.p(0.6, 0.1, D * 0.45), 0.09, 5);
     const weeds: { x: number; y: number; z: number; r: number; h: number }[] = [];
     for (let i = 0; i < 16; i++) { const e = r.chance(0.5); weeds.push({ x: e ? r.range(-hw + 0.7, hw - 0.6) : -hw + 0.75, y: 0.12, z: e ? D - 0.85 : r.range(1, D - 0.8), r: r.range(0.14, 0.3), h: r.range(0.15, 0.4) }); }
-    G.leaves(weeds, 'foliage_olive');
+    G.leaves(weeds, 'oleander');
   },
   /** A cooper of clay: big jars to be mended and sold, some on their sides, straw, sherds. */
   dolia(G) {
@@ -434,7 +438,7 @@ export function drawTerrace(b: MeshBuilder, t: Terrace, H: HeightFn) {
   });
   // The top follows the ground behind, a little lower at both ends and where a stone has gone.
   pts.forEach((p, i) => (p.top = Math.max(p.foot + 0.25, Math.min(p.uy - 0.02, p.foot + 1.15) - (i === 0 || i === n - 1 ? 0.22 : r.chance(0.2) ? 0.15 : 0))));
-  const leaf: THREE.BufferGeometry[] = [];
+  const leaf = new LeafBuilder();
   for (let i = 0; i + 1 < n; i++) {
     const a = pts[i], c = pts[i + 1], L = Math.hypot(c.x - a.x, c.z - a.z), rot = Math.atan2(-(c.z - a.z), c.x - a.x);
     const mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, foot = Math.min(a.foot, c.foot) - 0.3, top = (a.top + c.top) / 2;
@@ -449,11 +453,11 @@ export function drawTerrace(b: MeshBuilder, t: Terrace, H: HeightFn) {
       if (r.chance(0.12)) continue;
       if (t.crop === 'vines') {
         d.rod('wood', V(x, y - 0.1, z), V(x + 0.03, y + 1.35, z), 0.022, 4);
-        for (let k = 0; k < 4; k++) leaf.push(leafClump(x + r.range(-0.16, 0.16), y + 0.45 + k * 0.26, z + r.range(-0.14, 0.14), 0.27 - k * 0.02, 0.2, 0.25, k + i, true));
-      } else for (const s of [-0.18, 0.18]) leaf.push(leafClump(x + s, y + 0.1, z + r.range(-0.15, 0.15), r.range(0.15, 0.24), 0.15, r.range(0.15, 0.24), i, true));
+        for (let k = 0; k < 4; k++) tuft(leaf, x + r.range(-0.16, 0.16), y + 0.2 + k * 0.26, z + r.range(-0.14, 0.14), 0.27 - k * 0.02, 0.36, k + i * 7, 'plane');
+      } else for (const s of [-0.18, 0.18]) tuft(leaf, x + s, y - 0.03, z + r.range(-0.15, 0.15), r.range(0.15, 0.24), r.range(0.2, 0.32), i * 2 + (s > 0 ? 1 : 0), 'fig');
     }
   }
-  if (leaf.length) d.geo(mergeGeometries(leaf, false)!, t.crop === 'vines' ? 'foliage_broad' : 'foliage_olive', 0, 0, 0, { uvScale: 1 });
+  emitLeaves(d, leaf);
 }
 
 const lump = new THREE.IcosahedronGeometry(1, 1);

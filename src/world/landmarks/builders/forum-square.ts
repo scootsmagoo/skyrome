@@ -7,6 +7,7 @@
  * of Venus Cloacina with the Cloaca grate, the Servilian basin with Agrippa's hydra, and the
  * bronze shrine of Janus Geminus with its doors standing open for the coming Parthian war.
  */
+import { vineLeaves } from '../../../arch/vegetation/decor';
 import * as THREE from 'three';
 import { armoredEmperor, equestrian, togate } from '../../../arch/classical/statues';
 import type { MaterialId } from '../../../gfx/materialIds';
@@ -291,7 +292,7 @@ function lacusCurtius(p: Part) {
       [vx + 0.6, 0.0],
     ] as const) d.cyl('wood', x, 0.95, z, 0.05, 1.9, 6);
     d.box('wood', vx, 1.9, -0.25, 1.4, 0.06, 0.7);
-    d.ellipsoid('foliage_broad', vx, 1.95, -0.25, 0.8, 0.25, 0.45);
+    vineLeaves(d, vx - 0.85, -0.75, vx + 0.85, 0.25, 1.92, 5);
     d.cyl('bark', vx, 0.95, -0.25, 0.05, 1.9, 5);
   }
   p.spot('lacus-curtius', 'shrine', 0, y, -h + 0.5, 0);

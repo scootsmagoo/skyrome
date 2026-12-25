@@ -4,7 +4,7 @@ import './styles.css';
 import { Game } from './core/Game';
 import { DebugOverlay } from './dev/DebugOverlay';
 import { GraphicsGovernor } from './core/graphics';
-import { enableCompressedTextures } from './gfx/materials';
+import { enableCompressedTextures, setLeafAlphaToCoverage } from './gfx/materials';
 import { setInscriptionRenderer } from './arch/common/inscription';
 import { installChunkPatches } from './gfx/chunkPatches';
 import { installLodScale } from './gfx/lodScale';
@@ -12,7 +12,6 @@ import { animalClock, setCoatDetail } from './npc/animals';
 import { setNearMaterialDetail } from './gfx/textures/shaderPatch';
 import { sessionQuality } from './core/graphics';
 import { classicRequested, loadRealBodies } from './actors/avatar/real/RealBody';
-import { setLeafyCanopies } from './arch/vegetation/materials';
 import { setHairAlphaToCoverage } from './actors/avatar/real/head/hairConfig';
 import { GamepadSource } from './core/gamepad';
 import { TouchControls } from './ui/touch/TouchControls';
@@ -61,7 +60,7 @@ async function boot() {
   {
     const s = game.settings.data;
     const tier = s.graphics && s.graphics !== 'auto' ? s.graphics : s.graphicsApplied?.tier;
-    setLeafyCanopies(tier !== 'low');
+    setLeafAlphaToCoverage(s.antialias !== false && tier !== 'low');
     setHairAlphaToCoverage(s.antialias !== false && tier !== 'low'); // hair cards: alpha-to-coverage needs the MSAA target
   }
 

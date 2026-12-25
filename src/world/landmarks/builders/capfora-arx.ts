@@ -22,6 +22,7 @@ import { roofPrism, templeFar } from './capfora/far';
 import { S, relMatrix, spotAt, type CapSpot } from './capfora/frame';
 import { lampstand, plantTrees, torch, type TreeReq } from './capfora/life';
 import { altar, box, figure, footing, groundMin, inscription, post, span, stairsToGround, terrace } from './capfora/ornament';
+import { goose, type GoosePose } from './capfora/goose';
 import { PAINT, friezeRelief, paint } from './capfora/paint';
 
 // ------------------------------------------------------------------ ground cover
@@ -251,6 +252,8 @@ function buildVeiovis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
 
 // ------------------------------------------------------------------ Juno Moneta and the geese
 
+const GEESE: readonly GoosePose[] = ['stand', 'graze', 'alert', 'graze', 'sit', 'stand', 'graze'];
+
 const MONETA_SPEC = {
   order: 'tuscan' as const,
   plan: 'prostyle' as const,
@@ -281,7 +284,7 @@ function buildMoneta(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
   const pz = dz + 2;
   const pw = 6.5;
   const pd = 7;
-  const gy = g(px, pz);
+  const gy = Math.max(0.02, g(px, pz)); // on the precinct's paving, not in the ground beneath it
   span(b, 'dirt', px - pw / 2, gy - 0.2, pz - pd / 2, px + pw / 2, gy + 0.03, pz + pd / 2, undefined);
   // Wattle fence of posts and rails, a hut and a trough.
   for (const [x0, z0, x1, z1] of [
@@ -301,7 +304,7 @@ function buildMoneta(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
   span(b, 'tufa', px - pw / 2 + 0.4, gy, pz - 0.6, px - pw / 2 + 0.9, gy + 0.35, pz + 1.4, undefined, true);
   span(b, 'water', px - pw / 2 + 0.45, gy + 0.3, pz - 0.55, px - pw / 2 + 0.85, gy + 0.32, pz + 1.35, undefined);
   const rng = ctx.rng;
-  for (let i = 0; i < (detail === 'high' ? 11 : 6); i++) goose(b, TRS(px + rng.range(-pw / 2 + 0.6, pw / 2 - 0.6), gy + 0.03, pz + rng.range(-pd / 2 + 0.6, pd / 2 - 2.2), 0, rng.range(0, 6.28), 0), detail);
+  for (let i = 0; i < (detail === 'high' ? 11 : 6); i++) goose(b, TRS(px + rng.range(-pw / 2 + 0.6, pw / 2 - 0.6), gy + 0.03, pz + rng.range(-pd / 2 + 0.6, pd / 2 - 2.2), 0, rng.range(0, 6.28), 0), detail === 'high', GEESE[i % GEESE.length]);
   spots.push(spotAt('geese', 'npc', px - pw / 2 - 1.0, gy, pz - pd / 2 - 0.6, px, pz, { label: 'Keeper of the sacred geese' }));
   spots.push(spotAt('goose-pen', 'shrine', px, gy, pz - pd / 2 - 1.2, px, pz, { label: "Juno's sacred geese (they saved the Capitol from the Gauls)" }));
   // The old mint beside the temple: minting moved to the Caelian under Domitian; a strongroom remains.
@@ -374,27 +377,6 @@ function arxPrecinct(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
   for (const sx of [-1, 1]) lampstand(ctx, b, sx * 2.6, y, A.z0 + 1.2);
   spots.push(spotAt('arx-wall', 'vista', A.x1 - 1.4, y, 2, A.x1 + 40, 2, { label: 'The wall of the Arx: the Campus Martius and the bend of the Tiber below' }));
   spots.push(spotAt('arx-guard', 'npc', A.x0 + 1.5, y, A.gate[1] + 1.8, A.x0 - 5, A.gate[1] + 1.8, { label: 'Public slave guarding the Arx gate' }));
-}
-
-/** A white goose (≈ 50 triangles), facing −z, feet at y = 0. */
-function goose(b: MeshBuilder, at: THREE.Matrix4, detail: Detail) {
-  const seg = detail === 'high' ? 7 : 5;
-  const body = new THREE.SphereGeometry(0.22, seg, 4);
-  body.scale(0.85, 0.75, 1.35);
-  body.translate(0, 0.32, 0.05);
-  b.add(body, 'fabric_white', at);
-  const neck = new THREE.CylinderGeometry(0.035, 0.05, 0.32, 5);
-  neck.rotateX(0.35);
-  neck.translate(0, 0.55, -0.22);
-  b.add(neck, 'fabric_white', at);
-  const head = new THREE.SphereGeometry(0.06, 5, 4);
-  head.translate(0, 0.71, -0.29);
-  b.add(head, 'fabric_white', at);
-  const beak = new THREE.ConeGeometry(0.025, 0.1, 4);
-  beak.rotateX(-Math.PI / 2);
-  beak.translate(0, 0.7, -0.38);
-  b.add(beak, paint('#E08A2A', 0.6), at);
-  for (const sx of [-1, 1]) post(b, paint('#E08A2A', 0.6), sx * 0.07, 0, 0.05, 0.16, 0.015, at, 4);
 }
 
 function monetaFar(b: MeshBuilder) {

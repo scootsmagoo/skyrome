@@ -29,6 +29,7 @@ describe('material catalog', () => {
         expect(TEXTURE_STATS[r.set]).toBeDefined();
         for (const f of ['color.jpg', 'normal.jpg', 'arm.jpg']) expect(existsSync(join(root, 'public/textures', r.set, f))).toBe(true);
       }
+      if (r.leaf) expect(existsSync(join(root, 'public/textures/leaves/color.ktx2'))).toBe(true);
     }
   });
 

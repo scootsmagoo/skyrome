@@ -189,6 +189,16 @@
     "roughness": 0.5337,
     "ktx2": true
   },
+  "leaves": {
+    "source": "tools/leaf-atlas.py",
+    "albedo": [
+      0.09,
+      0.15,
+      0.04
+    ],
+    "roughness": 0.78,
+    "ktx2": true
+  },
   "wall_decal": {
     "source": "tools/wall-decals.py",
     "albedo": [

@@ -67,6 +67,7 @@ export const MATERIAL_IDS = [
   // decals on house walls (arch/fabric/stains.ts places them, textures/tools/wall-decals.py draws them)
   'wall_damage', // plaster lost, with the brick or tufa behind it
   'wall_stain', // runs of dirt under sills and cornices
+  'foliage_leaves', // cards cut out of the leaf atlas (arch/vegetation/leaves.ts, textures/tools/leaf-atlas.py)
 ] as const;
 
 export type MaterialId = (typeof MATERIAL_IDS)[number];
@@ -128,4 +129,5 @@ export const MATERIAL_BASE: Record<MaterialId, { color: number; roughness: numbe
   glow_fire: { color: 0xffa040, roughness: 1, emissive: 0xff8a2a },
   wall_damage: { color: 0xa47d64, roughness: 0.95 },
   wall_stain: { color: 0x342d26, roughness: 1 },
+  foliage_leaves: { color: 0x47602f, roughness: 0.78 }, // the atlas's mean
 };

@@ -40,7 +40,7 @@ export interface AddOptions {
   uvScale?: number;
   castShadow?: boolean;
   /** How open to the sky a point is (0.3..1), in the geometry's own frame: kept as the normal's length (world/landmarks/shelter.ts). */
-  shelter?: (p: THREE.Vector3) => number;
+  shelter?: (p: THREE.Vector3, i: number) => number;
 }
 
 /** One piece of a repeated object (see MeshBuilder.instance), in the object's own frame. */
@@ -114,9 +114,9 @@ export function masonryBox(geometry: THREE.BufferGeometry, matrix?: THREE.Matrix
   return Math.max(w, d) >= 0.6 && (h >= 2 || (h >= 1.2 && Math.max(w, d) >= 3));
 }
 
-function shelterOfPoints(g: THREE.BufferGeometry, f: (p: THREE.Vector3) => number): Float32Array {
+function shelterOfPoints(g: THREE.BufferGeometry, f: (p: THREE.Vector3, i: number) => number): Float32Array {
   const pos = g.getAttribute('position');
-  return Float32Array.from({ length: pos.count }, (_, i) => f(tmpPos.fromBufferAttribute(pos, i)));
+  return Float32Array.from({ length: pos.count }, (_, i) => f(tmpPos.fromBufferAttribute(pos, i), i));
 }
 
 function scaleNormals(g: THREE.BufferGeometry, k: Float32Array) {
