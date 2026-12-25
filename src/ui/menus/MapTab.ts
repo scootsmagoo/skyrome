@@ -43,7 +43,9 @@ export class MapTab implements MenuTab {
   private stage = h('div', { class: 'map-stage' });
   private card = h('div', { class: 'map-card sr-panel' });
   private legend = h('div', { class: 'map-legend sr-panel' });
-  private legendOpen = true;
+  /** On a phone held upright the list would cover the map: it opens on demand, and closes when a place is picked from it. */
+  private readonly narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+  private legendOpen = !this.narrow;
   private ro: ResizeObserver | null = null;
   private keysHeld = new HeldPanKeys();
   /** Releases can be missed while the window is in the background: forget held keys then. */
@@ -205,6 +207,7 @@ export class MapTab implements MenuTab {
     const r = this.renderer;
     if (!r) return;
     r.selected = l?.id ?? null;
+    if (l && this.narrow) this.legendOpen = false;
     if (l && fly) r.centerOn(l.x, l.z, Math.max(r.view.scale, 0.9));
     r.requestRender();
     this.renderCard();

@@ -5,6 +5,7 @@
  */
 import type { Game } from '../core/Game';
 import { h, keycap } from '../ui/dom';
+import { byDevice, TOUCH_NAMES } from '../ui/prompts';
 
 const SEEN_KEY = 'skyrome.welcomed';
 
@@ -17,6 +18,17 @@ const KEYS: [string[], string][] = [
   [['E'], 'talk to people, open things, take things'],
   [['V'], 'see through your own eyes, or from behind'],
   [['Esc'], 'pause · settings (Gore, Difficulty, Frame rate)'],
+];
+
+/** The same on a phone: the sides of the screen, then the buttons by the names they have on it. */
+const TOUCH: [string[], string][] = [
+  [['Left side'], 'put your thumb down and push, to walk'],
+  [['Right side'], 'drag, to look round'],
+  [[TOUCH_NAMES.interact!], 'talk to people, open things, take things'],
+  [[TOUCH_NAMES.readyWeapon!], 'draw your sword, or put it away'],
+  [[TOUCH_NAMES.attack!], 'hit somebody · hold it down to hit them harder'],
+  [[TOUCH_NAMES.block!], 'block · tap it just before a blow lands to parry'],
+  [['II'], 'pause · settings (Gore, Difficulty, Frame rate)'],
 ];
 
 export function shouldWelcome(search: string): boolean {
@@ -32,6 +44,7 @@ export function shouldWelcome(search: string): boolean {
 /** Show the card over `parent`; resolves when it is closed. */
 export function showWelcome(game: Game, parent: HTMLElement): Promise<void> {
   injectStyle();
+  const rows = byDevice(game, { keyboard: KEYS, gamepad: KEYS, touch: TOUCH });
   return new Promise((resolve) => {
     const close = () => {
       window.removeEventListener('keydown', onKey, true);
@@ -68,9 +81,9 @@ export function showWelcome(game: Game, parent: HTMLElement): Promise<void> {
         h(
           'div',
           { class: 'welcome-keys' },
-          ...KEYS.map(([keys, what]) => h('div', { class: 'welcome-row' }, h('span', { class: 'welcome-caps' }, ...keys.map((k) => keycap(k, 'sr-key-sm'))), h('span', {}, what))),
+          ...rows.map(([keys, what]) => h('div', { class: 'welcome-row' }, h('span', { class: 'welcome-caps' }, ...keys.map((k) => keycap(k, 'sr-key-sm'))), h('span', {}, what))),
         ),
-        h('div', { class: 'welcome-foot' }, begin, h('span', { class: 'welcome-hint' }, 'or press any key')),
+        h('div', { class: 'welcome-foot' }, begin, rows === KEYS ? h('span', { class: 'welcome-hint' }, 'or press any key') : null),
       ),
     );
     card.addEventListener('click', (e) => {
@@ -79,7 +92,6 @@ export function showWelcome(game: Game, parent: HTMLElement): Promise<void> {
     parent.appendChild(card);
     // A key already held from the page load shouldn't dismiss it at once.
     setTimeout(() => window.addEventListener('keydown', onKey, true), 250);
-    void game;
   });
 }
 
