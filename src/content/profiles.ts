@@ -22,14 +22,25 @@ export function tier(id: string, override: Partial<CombatProfile> = {}): CombatP
 
 /** §5.2: bout 1 — a nervous tiro who over-commits his power attacks (so the player learns to parry). */
 export const PULLUS_PROFILE: CombatProfile = archetype('murmillo', { tier: 'thug' }, {
-  name: 'Pullus · tiro', health: 45, stamina: 60, armor: 0, armorFamily: 'cloth', worn: [], weapon: 'rudis', shield: 'scutum',
-  skill: 15, poise: 30, reactionS: 0.45, blockSkill: 0.25, aggression: 0.5, yieldAt: 0.25, fleeAt: 0, loot: undefined,
+  name: 'Pullus · tiro', health: 60, stamina: 60, armor: 0, armorFamily: 'cloth', worn: [], weapon: 'rudis', shield: 'scutum',
+  skill: 15, poise: 60, reactionS: 0.45, blockSkill: 0.4, aggression: 0.5, yieldAt: 0.25, fleeAt: 0, loot: undefined,
 });
 
 /** §5.2: bout 2 — Auctus, thraex veteranus: low, hooking, a practice sica (ignores 25% of block). */
 export const AUCTUS_PROFILE: CombatProfile = archetype('thraex', { tier: 'thug' }, {
-  name: 'Auctus · thraex', health: 70, stamina: 90, armor: 10, armorFamily: 'cloth', worn: ['ocreae', 'manica-linea'], weapon: 'sica-lusoria', shield: 'parmula',
-  skill: 30, poise: 40, reactionS: 0.4, blockSkill: 0.35, aggression: 0.6, attackIntervalS: 1.4, yieldAt: 0.25, fleeAt: 0, loot: undefined,
+  name: 'Auctus · thraex', health: 90, stamina: 90, armor: 10, armorFamily: 'cloth', worn: ['ocreae', 'manica-linea'], weapon: 'sica-lusoria', shield: 'parmula',
+  skill: 40, poise: 80, reactionS: 0.4, blockSkill: 0.5, aggression: 0.6, attackIntervalS: 1.1, yieldAt: 0.25, fleeAt: 0, loot: undefined,
+});
+
+/**
+ * The two other regulars of the daily bout (life/jobs/lusio.ts). The plain archetype is a tiro who is down in three
+ * blows and four seconds; these have been at the school some years.
+ */
+export const URSIO_PROFILE: CombatProfile = archetype('hoplomachus', { tier: 'thug' }, {
+  name: 'Ursio · hoplomachus', health: 90, stamina: 90, skill: 45, poise: 90, reactionS: 0.35, blockSkill: 0.5, aggression: 0.6, attackIntervalS: 1.1, yieldAt: 0.25, fleeAt: 0, loot: undefined,
+});
+export const CALLINICUS_PROFILE: CombatProfile = archetype('secutor', { tier: 'thug' }, {
+  name: 'Callinicus · secutor', health: 90, stamina: 90, skill: 45, poise: 100, reactionS: 0.35, blockSkill: 0.5, aggression: 0.7, attackIntervalS: 1, yieldAt: 0.25, fleeAt: 0, loot: undefined,
 });
 
 /** §5.2: Mus, the ex-thraex who leads the knife-men (dun-taberna-collapsa). Cornered: never flees. */
@@ -116,11 +127,13 @@ export const REX_CLOACAE_PROFILE: CombatProfile = {
   armorFamily: 'padded',
   weapon: 'gladius',
   worn: ['thorax-coriaceus'],
-  skill: 60,
+  skill: 35,
   poise: 150,
-  reactionS: 0.25,
-  blockSkill: 0.5,
-  attackIntervalS: 1.6,
+  reactionS: 0.3,
+  blockSkill: 0.3,
+  // (the boss tier's 1.4 put a starting character down in four blows)
+  dmgMult: 1,
+  attackIntervalS: 2.3,
   tokensCost: 1,
   speedMult: 1,
   yieldAt: 0,

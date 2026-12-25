@@ -37,8 +37,10 @@
   // The quest: the third bout, the Ludus kit (rudis + scutum), then "Begin!".
   const BOUT = Number(window.__bout ?? 3);
   const FOE = ['npc-pullus', 'npc-auctus', 'npc-nereus'][BOUT - 1];
+  // (Successus only hands anything out to somebody on the roll: the quest first, or the bot fights without a shield.)
+  game.quests.start('lud-01-sacramentum', 'kit');
+  game.quests.setStage('lud-01-sacramentum', 'kit');
   game.events.emit('dialogue:node', { dialogueId: 'npc-successus', nodeId: 'issueScutum' });
-  game.quests.start('lud-01-sacramentum', 'bout' + BOUT);
   game.quests.setStage('lud-01-sacramentum', 'bout' + BOUT);
   game.events.emit('dialogue:node', { dialogueId: 'npc-asiaticus', nodeId: 'begin' + BOUT });
   game.settings.set('blockToggle', false);

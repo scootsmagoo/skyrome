@@ -135,8 +135,8 @@ const TIBICEN: Appearance = {
 /** Gemellus, as far as anybody by the grave will say. */
 const LATENS: Appearance = {
   sex: 'male', age: 'adult', build: 'average', height: 1.68, skin: '#c99a72',
-  hair: { style: 'cropped', color: '#2a1d14' }, beard: 'stubble',
-  garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#6b5236' }],
+  hair: { style: 'curly-short', color: '#2a1d14' }, beard: 'stubble',
+  garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#643c28' }],
   footwear: 'soleae',
 };
 const AQUARIUS: Appearance = {
@@ -192,7 +192,7 @@ function buildBier() {
   const g = new THREE.Group();
   g.name = 'funus-bier';
   const wood = new THREE.MeshStandardMaterial({ color: '#6b4d30', roughness: 0.9 });
-  const cloak = new THREE.MeshStandardMaterial({ color: '#6b5236', roughness: 1 });
+  const cloak = new THREE.MeshStandardMaterial({ color: '#643c28', roughness: 1 });
   const leaf = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const board = box(0.62, 0.05, 1.95, wood);
   g.add(board);

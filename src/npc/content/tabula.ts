@@ -56,7 +56,7 @@ const npcs: NpcDef[] = [
     appearance: {
       sex: 'male', age: 'adult', build: 'slight', height: 1.73, skin: '#b8865e',
       hair: { style: 'curly-short', color: '#1b1612' }, beard: 'short',
-      garments: [{ kind: 'tunica', color: '#d8cfbc' }, { kind: 'balteus', color: '#3b2a1c' }, { kind: 'paenula', color: '#5a4a3a' }],
+      garments: [{ kind: 'tunica', color: '#d8cfbc' }, { kind: 'balteus', color: '#3b2a1c' }, { kind: 'paenula', color: '#4f5a62' }],
       footwear: 'caligae', weapon: 'pugio',
     },
     combat: tier('civilian', { name: 'Courier', health: 45, weapon: 'pugio', skill: 30 }),

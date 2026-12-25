@@ -20,8 +20,8 @@ const npcs: NpcDef[] = [
     // Scripted only: beside the night cart at the start, dies at the gate (mq-01).
     appearance: {
       sex: 'male', age: 'adult', build: 'average', height: 1.68, skin: '#c99a72',
-      hair: { style: 'cropped', color: '#2a1d14' }, beard: 'stubble', // nine days on the road
-      garments: [{ kind: 'tunica', color: '#8e8a80' }, { kind: 'balteus', color: '#3b2a1c' }, { kind: 'paenula', color: '#6b5236' }],
+      hair: { style: 'curly-short', color: '#2a1d14' }, beard: 'stubble', // nine days on the road
+      garments: [{ kind: 'tunica', color: '#8e8a80' }, { kind: 'balteus', color: '#3b2a1c' }, { kind: 'paenula', color: '#643c28' }],
       footwear: 'caligae', weapon: 'pugio',
     },
     combat: tier('civilian', { name: 'Courier', health: 40, weapon: 'pugio', skill: 25, loot: 'body.npc-festus' }),
@@ -142,11 +142,11 @@ const npcs: NpcDef[] = [
     dialogue: 'npc-mus',
     // Talks first (dlg-mus); the encounter turns him hostile (dialogue 'attack' effect).
     disposition: 'neutral',
-    // A thraex thrown out of the Ludus for theft: torn left ear, a brown hood, the curved sica.
+    // A thraex thrown out of the Ludus for theft: a Thracian, red hair tied back, a dark hood, the curved sica.
     appearance: {
-      sex: 'male', age: 'adult', build: 'slight', height: 1.61, skin: '#b07d58',
-      hair: { style: 'cropped', color: '#1b1612' }, beard: 'none',
-      garments: [{ kind: 'tunica', color: '#9c4a3a' }, { kind: 'paenula', color: '#5a4632' }],
+      sex: 'male', age: 'adult', build: 'slight', height: 1.61, skin: '#cfa27e',
+      hair: { style: 'long-tied', color: '#7a4022' }, beard: 'short',
+      garments: [{ kind: 'tunica', color: '#9c4a3a' }, { kind: 'paenula', color: '#3c453a' }],
       footwear: 'barefoot', weapon: 'sica',
     },
     combat: MUS_PROFILE,
@@ -214,8 +214,8 @@ npcs.push(
     // Festus' twin: the same face, ink on his fingers, his brother's brown courier's cloak.
     appearance: {
       sex: 'male', age: 'adult', build: 'average', height: 1.68, skin: '#c99a72',
-      hair: { style: 'cropped', color: '#2a1d14' }, beard: 'stubble',
-      garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#6b5236' }],
+      hair: { style: 'curly-short', color: '#2a1d14' }, beard: 'stubble',
+      garments: [{ kind: 'tunica', color: '#d9d0bd' }, { kind: 'paenula', color: '#643c28' }],
       footwear: 'soleae',
     },
     barks: ['Is somebody with you?', 'I’ve this page to finish.', 'That’s spelt wrong.'],

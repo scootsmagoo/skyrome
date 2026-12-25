@@ -216,6 +216,16 @@ export function resolveQuays(quays: readonly TerrainQuay[], riverId: string, lin
   return out;
 }
 
+/** Whether a point (real m) lies along a stretch of stone quay, on the river's side or the land's: no reeds there. */
+export function quayTest(rivers: readonly { id: string; centerline: Parameters<typeof chain>[0] }[], quays: readonly TerrainQuay[]): (x: number, z: number) => boolean {
+  const lines = rivers.map((r) => ({ line: chain(r.centerline), qs: resolveQuays(quays, r.id, chain(r.centerline)) })).filter((l) => l.qs.length);
+  return (x, z) =>
+    lines.some(({ line, qs }) => {
+      const f = footOn(line, x, z);
+      return qs.some((q) => f.side === q.side && f.s > q.s0 - 6 && f.s < q.s1 + 6);
+    });
+}
+
 /** Ramp length (real m) over which a quay blends into the natural bank at each end. */
 export const QUAY_END_BLEND = 14;
 

@@ -433,6 +433,29 @@ describe('The Bath Thief', () => {
     expect(staged.has(BOY)).toBe(false);
   });
 
+  it('beaten by Nicanor, or gone off in the middle of it: the choice is there again', async () => {
+    const w = await world(14);
+    await known(w);
+    const again = () => {
+      expect(status(w, BATH)?.stage).toBe('choose');
+      expect(status(w, BATH)?.failed).toBeFalsy();
+      waitUntil(w, 14);
+      talk(w, NICANOR, 'I’m not asking');
+      close(w);
+      expect(status(w, BATH)?.stage).toBe('fight');
+    };
+    talk(w, NICANOR, 'I’m not asking');
+    close(w);
+    w.events.emit('actor:killed', { victimId: 'player', killerId: NICANOR });
+    again();
+    w.events.emit('actor:yielded', { actorId: 'player', byId: NICANOR });
+    again();
+    w.events.emit('save:loaded', { slot: 'auto' } as never);
+    again();
+    w.events.emit('actor:yielded', { actorId: NICANOR, byId: 'player' });
+    expect(status(w, BATH)?.stage).toBe('done-confront');
+  });
+
   it('(a) or a fistfight: yielding returns the cloak, a killing fails it', async () => {
     const w = await world(14);
     await known(w);

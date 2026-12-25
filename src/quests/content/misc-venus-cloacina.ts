@@ -22,9 +22,9 @@
  * reports those as 'actor:yielded'. His cache (`cista-regis-cloacae`) is a container the installer
  * places at the landing.
  */
-import { beat, fight, hint, say, spawnEnemy, stage, unstage } from '../../content/director';
+import { actorExists, beat, fight, hint, say, spawnEnemy, stage, unstage } from '../../content/director';
 import { REX_CLOACAE_PROFILE } from '../../content/profiles';
-import { addFoe, beatFoe, beatenCount } from '../../content/questkit';
+import { addFoe, beatFoe, beatenCount, foesGone } from '../../content/questkit';
 import { stageTicker } from '../../content/sequence';
 import type { Game } from '../../core/Game';
 import { placeThing, removeThing, thingPlaced, turnTo, walkable } from '../play';
@@ -175,7 +175,8 @@ export default defineQuest({
       if (e.locationId === 'shrine-venus-cloacina') watched(q);
       if (e.locationId === LANDING) {
         attend(q);
-        if (!grating(q.game)) descended(q);
+        if (q.stage === 'rex') backAtTheQuay(q);
+        else if (!grating(q.game)) descended(q);
       }
       if (e.locationId === 'dun-cloaca-maxima') descended(q);
     },
@@ -227,12 +228,23 @@ export default defineQuest({
   },
 });
 
+/** The player ran for it and has come back: whoever went in to wait for them is up on the quay again. */
+function backAtTheQuay(q: QuestContext) {
+  if (q.stage !== 'rex' || q.isObjectiveDone('boss') || !q.game.combat) return;
+  if (!q.isObjectiveDone('gang')) {
+    if (foesGone(q, 'gang')) gang(q);
+  } else if (!off && !actorExists(q.game, REX_ID)) {
+    delete q.vars.bossSpawned;
+    startBoss(q);
+  }
+}
+
 /** The three subjects (whoever is not down yet). */
 function gang(q: QuestContext) {
   const down = beatenCount(q, 'gang');
   let spawned = 0;
   GANG.slice(down).forEach((id, i) => {
-    const f = spawnEnemy(q.game, 'cloacarius', LANDING, { id, name: 'Cloacarius', tags: [QUEST_ID, 'cloacarius'], quest: QUEST_ID }, { x: (i - 1) * 3, z: 4 });
+    const f = spawnEnemy(q.game, 'cloacarius', LANDING, { id, name: 'The King’s man', tags: [QUEST_ID, 'cloacarius'], quest: QUEST_ID }, { x: (i - 1) * 3, z: 4 });
     addFoe(q, 'gang', f);
     if (f) spawned++;
   });

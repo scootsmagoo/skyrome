@@ -47,6 +47,7 @@ import { findSafeGround } from '../world/safeGround';
 import type { SafetyNet } from '../world/terrain/safety';
 import { AvatarCombatView, ActorBody } from './adapters';
 import { ChoiceView } from './choice';
+import { givesUp, kneelingWith, lotMenu } from './yieldMenu';
 import type { BoutOptions } from './ArenaBout';
 import { visualsFor, type EnemyOptions, type Opener } from './archetypes';
 import { Bodies } from './bodies';
@@ -247,6 +248,8 @@ export class CombatSystem implements System, PlayerCombatHost {
   surfaceAt: ((x: number, y: number, z: number) => Surface) | null = null;
   private yieldOffs = new Map<string, () => void>();
   private pendingChoice: { c: Combatant; at: number } | null = null;
+  /** Kneeling men the player means to take one at a time (yieldMenu.ts). */
+  private readonly singly = new Set<string>();
   /** People the player attacked who weren't enemies: when they kneel, no prompt pops up (E decides). */
   private readonly assaultVictims = new Set<string>();
   private lastStruck: { c: Combatant; at: number } | null = null;
@@ -1191,6 +1194,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     this.notices.length = 0;
     this.blackoutUntil = -1;
     this.pendingChoice = null;
+    this.singly.clear();
     if (this.core.bout && !this.core.bout.over) this.core.bout = null;
     if (!pc) return;
     for (const c of this.core.list) if (c !== pc && c.target === pc) this.core.disengage(c);
@@ -1237,6 +1241,18 @@ export class CombatSystem implements System, PlayerCombatHost {
   openYieldChoice(c: Combatant) {
     if (c.status !== 'yielded') return;
     const ui = this.game.ui;
+    const noArrest = canArrest({ factions: this.game.factions, night: () => this.core.env.night() }) ? null : 'You hold no mandate to arrest (Vigiles or Urban Cohorts rank, or a bounty contract).';
+    // Several of them on their knees: one menu for the lot. (A street's last mugger has his own; the arena goes man by man.)
+    const mine = (o: Combatant) => this.yieldOffs.has(o.id) && !this.singly.has(o.id) && !this.assaultVictims.has(o.id) && !o.tags.includes('street-danger') && !this.core.bout?.foes.has(o.id);
+    const lot = ui && mine(c) ? kneelingWith(c, this.core.list, mine) : [c];
+    if (ui && lot.length > 1) {
+      const m = lotMenu(lot, noArrest, (choice) => lot.forEach((o) => this.applyYieldChoice(o, choice)), () => {
+        for (const o of lot) this.singly.add(o.id);
+        this.pendingChoice = { c, at: this.game.elapsed + 0.15 };
+      });
+      ui.openDialogue(new ChoiceView(c.id, m.name, undefined, m.text, m.opts));
+      return;
+    }
     const bout = this.core.bout && this.core.bout.foes.has(c.id) ? this.core.bout : null;
     const choose = (choice: YieldChoice) => this.applyYieldChoice(c, choice);
     let text: string;
@@ -1249,16 +1265,15 @@ export class CombatSystem implements System, PlayerCombatHost {
         { text: bout.lusio ? 'Strike him down (the practice arms only knock him out)' : 'Iugula — finish him', act: () => choose('kill') },
       ];
     } else {
-      const arrest = canArrest({ factions: this.game.factions, night: () => this.core.env.night() });
       // The last of a street's muggers holds out the purse himself.
       const own = this.danger.surrender(c, () => choose('spare'));
-      text = own?.text ?? `${c.name} throws down the weapon and kneels. “All right! All right, I’ve stopped.”`;
+      text = own?.text ?? `${c.name} ${givesUp([c])}. “All right! All right, I’ve stopped.”`;
       opts = [
         ...(own?.opts ?? [
           { text: 'Spare him', act: () => choose('spare') },
           { text: 'Rob him', act: () => choose('rob') },
         ]),
-        { text: 'Arrest him', act: () => choose('arrest'), disabled: !arrest, reason: 'You hold no mandate to arrest (Vigiles or Urban Cohorts rank, or a bounty contract).' },
+        { text: 'Arrest him', act: () => choose('arrest'), disabled: noArrest !== null, reason: noArrest ?? undefined },
         { text: 'Kill him', act: () => choose('kill') },
       ];
     }
@@ -1288,6 +1303,12 @@ export class CombatSystem implements System, PlayerCombatHost {
     this.yieldOffs.get(e.actorId)?.();
     this.yieldOffs.delete(e.actorId);
     if (this.pendingChoice?.c.id === e.actorId) this.pendingChoice = null;
+    // Taken one at a time: the next man's turn.
+    if (this.singly.delete(e.actorId)) {
+      const next = this.core.list.find((o) => this.singly.has(o.id) && o.status === 'yielded');
+      if (next) this.pendingChoice = { c: next, at: g.elapsed + 0.4 };
+      else this.singly.clear();
+    }
     // An arrested foe is led away (the crime/NPC module may take over before then).
     if (c && e.choice === 'arrest' && this.spawned.has(c.id)) this.despawnAt.push({ c, at: g.elapsed + 2 });
     if (e.choice === 'rob' && purse > 0) g.events.emit('ui:notify', { text: `Took ${purse} denarii`, kind: 'item' });
@@ -1792,10 +1813,14 @@ export class CombatSystem implements System, PlayerCombatHost {
       const c = this.pendingChoice.c;
       this.pendingChoice = null;
       // Open at once unless someone else is still attacking the player, or the player is still
-      // swinging (then a moment after the last swing).
+      // swinging (then a moment after the last swing; and while the rest fight on, when they have done, so that
+      // everybody who kneels by then is asked about at once).
       const busy = this.core.list.some((o) => o.active && o.target === pc && o !== c);
-      if (pc && this.core.now - pc.lastAttackAt < 1) this.pendingChoice = { c, at: g.elapsed + 0.5 };
-      else if (!busy && c.status === 'yielded' && !g.ui?.top) this.openYieldChoice(c);
+      if (pc && c.status === 'yielded' && (this.core.now - pc.lastAttackAt < 1 || (busy && dist2D(c.position, pc.position) < 14))) this.pendingChoice = { c, at: g.elapsed + 0.5 };
+      else if (!busy && c.status === 'yielded') {
+        if (g.ui?.top) this.pendingChoice = { c, at: g.elapsed + 0.5 };
+        else this.openYieldChoice(c);
+      }
     }
     for (let i = this.despawnAt.length - 1; i >= 0; i--) {
       if (g.elapsed >= this.despawnAt[i].at) {

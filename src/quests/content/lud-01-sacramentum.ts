@@ -198,7 +198,7 @@ export default defineQuest({
   category: 'faction',
   faction: 'ludus-magnus',
   giver: 'npc-glaucus',
-  summary: 'Sign on at the gladiators’ school and fight three bouts with wooden swords. The last is against Nereus, who has a net.',
+  summary: 'Sign on at the gladiators’ school and fight three bouts with wooden swords. The last is against Nereus, the best man they have, and most people lose to him the first time.',
   stages: {
     start: {
       journal: 'They’ll let anybody fight at the Ludus Magnus: for money, as a guest, or for good, if you swear. I said I wanted to. Glaucus looked at my feet.',
@@ -224,7 +224,7 @@ export default defineQuest({
       next: 'bout3',
     },
     bout3: {
-      journal: 'It’s Nereus now. Thirty-one wins. The benches have filled up, and people have stopped being funny to me.',
+      journal: 'It’s Nereus now. Thirty-one wins. The benches have filled up, and people have stopped being funny to me. Auctus says most people need two goes at him.',
       objectives: [{ id: 'nereus', text: 'Fight Nereus (tell Asiaticus you are ready)', target: { kind: 'npc', id: 'npc-asiaticus' } }],
       next: 'missio',
     },

@@ -97,7 +97,7 @@ const npcs: NpcDef[] = [
     vendor: { stock: [{ id: 'libum', count: 12 }, { id: 'tus', count: 20 }, { id: 'lucerna', count: 6 }], denarii: 100 },
     trainer: { skill: 'religio', maxLevel: 40 },
     appearance: {
-      sex: 'male', age: 'old', build: 'slight', height: 1.62, skin: '#c99a72',
+      sex: 'male', age: 'old', build: 'slight', height: 1.58, skin: '#c99a72',
       hair: { style: 'receding', color: '#cfcbc4' }, beard: 'none',
       garments: [{ kind: 'tunica', color: '#f2eee4' }],
       footwear: 'soleae',
@@ -164,8 +164,8 @@ const npcs: NpcDef[] = [
     dialogue: 'npc-cerdo',
     disposition: 'friendly',
     appearance: {
-      sex: 'male', age: 'middle', build: 'heavy', height: 1.68, skin: '#c99a72',
-      hair: { style: 'cropped', color: '#8a8580' }, beard: 'none',
+      sex: 'male', age: 'middle', build: 'stocky', height: 1.61, skin: '#d3a07a',
+      hair: { style: 'bald', color: '#5a4636' }, beard: 'none',
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'toga', color: '#efe8d8' }],
       footwear: 'calcei',
     },
@@ -414,9 +414,9 @@ const npcs: NpcDef[] = [
       denarii: 150,
     },
     appearance: {
-      sex: 'male', age: 'middle', build: 'average', height: 1.66, skin: '#c99a72',
-      hair: { style: 'cropped', color: '#4a3424' }, beard: 'none',
-      garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#5e9a8a' }],
+      sex: 'male', age: 'middle', build: 'heavy', height: 1.64, skin: '#c99a72',
+      hair: { style: 'receding', color: '#4a3424' }, beard: 'none',
+      garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#b0603a' }],
       footwear: 'calcei',
     },
     barks: ['Would you be so very kind as to keep still?', 'Has anybody seen a grey thread?', 'It will drop, I do assure you. One gives it a day.', 'Please, please don’t sit down in it.'],

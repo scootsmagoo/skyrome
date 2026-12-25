@@ -257,7 +257,7 @@ const asiaticus = defineDialogue({
       choices: [{ text: 'Ready.', goto: 'begin2' }, { text: 'One moment.', end: true }],
     },
     ready3: {
-      text: (c) => `It’s Nereus. When the net goes round, get out sideways. If you’re in it, shield up, and pull. And if he puts a finger up, you stop, right there, whatever they’re shouting.${female(c) ? ' They’ve heard it’s a woman. They’ve brought cushions.' : ''}`,
+      text: (c) => `It’s Nereus. Most people lose the first time. It’s wood, you wake up, you come back. When the net goes round, get out sideways. If you’re in it, shield up, and pull. If he puts a finger up, you stop, whatever they’re shouting.${female(c) ? ' They’ve heard it’s a woman. They’ve brought cushions.' : ''}`,
       choices: [{ text: 'Ready.', goto: 'begin3' }, { text: 'One moment.', end: true }],
     },
     begin1: { text: 'Wait for the horn. …No, that’s a man selling eels. Wait. …That’s it!', end: true },

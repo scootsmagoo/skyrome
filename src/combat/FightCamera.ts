@@ -150,12 +150,14 @@ export class FightCamera {
     return (lock || this.shot) && Math.abs(beside) < FRAME.stance ? -beside : 0;
   }
 
-  /** After the camera has been placed: who stands in the way. */
+  /** After the camera has been placed: who stands in the way of a fight, or in the lens (also when all is quiet). */
   thin(dt: number) {
     const p = this.game.player;
-    const on = this.enabled && this.foe && p.viewMode === 'third' && !this.game.dialogue?.active;
-    if (!on && !this.fade.active) return;
-    const foe = on ? (this.game.actors?.get(this.foe!.id)?.root ?? null) : null;
+    if (!this.enabled || p.viewMode !== 'third' || this.game.dialogue?.active) {
+      if (this.fade.active) this.fade.clear();
+      return;
+    }
+    const foe = this.foe ? (this.game.actors?.get(this.foe.id)?.root ?? null) : null;
     this.fade.update(dt, this.game.camera.position, p.root, foe, this.game.actors?.all() ?? []);
   }
 

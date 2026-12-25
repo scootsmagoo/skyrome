@@ -487,6 +487,7 @@ export class NpcManager implements System {
       npc.brain?.script(this.life);
       this.directed.add(npc);
     }
+    this.unpose(npc);
     npc.brain?.scriptGo(x, z, speed, arrive);
     return true;
   }
@@ -510,9 +511,14 @@ export class NpcManager implements System {
 
   private posed = new Set<Npc>();
 
+  /** Held in place no longer: sent somewhere, given back, or drawn into a fight (a posed man stood there and was hit). */
+  private unpose(npc: Npc) {
+    if (this.posed.delete(npc) && !npc.dead) npc.canMove = true;
+  }
+
   /** Give a directed NPC back to normal life. */
   undirect(npc: Npc) {
-    if (this.posed.delete(npc) && !npc.dead) npc.canMove = true;
+    this.unpose(npc);
     if (!this.directed.delete(npc)) return;
     if (npc.scripted && !npc.dead) npc.brain?.release(this.life);
   }
@@ -1673,6 +1679,7 @@ export class NpcManager implements System {
         continue;
       }
       if (n.heldByCombat()) {
+        this.unpose(n);
         // The combat module owns fighters' movement (and the yielded, cowering and knocked out:
         // walked on by their schedule they slid along on their knees); fighters are solid. Those it
         // doesn't drive stay at rest (a stale speed kept their legs walking under the kneel).
