@@ -142,7 +142,7 @@ export function vineCanopy(d: Draw, w: number, l: number, y: number, rng: Rng) {
 
 /**
  * Clipped box hedge from (x0, z0) to (x1, z1), height h: leaf sprays laid like shingles over the top, the sides and the ends
- * of a dark core. A long one gets longer sprays, so it stays under some 240 of them (2 triangles each): the landmark builders
+ * of a dark core. A long one gets longer sprays, so it stays near 240 of them (2 triangles each), 420 at the very most: the landmark builders
  * have triangle budgets.
  */
 export function hedge(d: Draw, x0: number, z0: number, x1: number, z1: number, h: number, seed = 1, kind: LeafKind = 'laurel') {
@@ -153,8 +153,8 @@ export function hedge(d: Draw, x0: number, z0: number, x1: number, z1: number, h
   core.translate(cx, (h - inset) / 2, cz);
   b.core(core, 0.75);
   const area = 2 * h * (w + l) + w * l;
-  const L = Math.max(Math.min(0.36, h * 1.1), Math.sqrt((area * 3) / 240));
-  const n = Math.min(240, Math.ceil((area * 3) / (L * L)));
+  const L = Math.max(Math.min(0.36, h * 1.1), Math.min(0.7, Math.sqrt((area * 3) / 240)));
+  const n = Math.min(420, Math.ceil((area * 3) / (L * L)));
   const base = V(0, 0, 0), grow = V(0, 0, 0), face = V(0, 0, 0), soft = V(0, 0, 0);
   for (let i = 0; i < n; i++) {
     // A face by its share of the whole, then a place on it.
@@ -180,17 +180,17 @@ export function hedge(d: Draw, x0: number, z0: number, x1: number, z1: number, h
     base.addScaledVector(G.copy(grow).normalize(), -len * 0.5).addScaledVector(G.copy(soft).normalize(), -0.03);
     base.y = Math.max(0, Math.min(base.y, h + 0.03 - len * 0.72 * Math.max(0, grow.y)));
     const own = r.range(0.72, 0.96) * (0.62 + 0.38 * Math.min(1, y / h));
-    spray(b, kind, base, grow, face, len, r.next, soft, (k) => own * (0.8 + 0.22 * k), { aspect: 0.8 });
+    spray(b, kind, base, grow, face, len, r.next, soft, (k) => own * (0.8 + 0.22 * k), { aspect: Math.min(0.8, 0.4 / len) });
   }
   emitLeaves(d, b);
 }
 
 /** A round bush, `r` in radius (a rose in its bed, a laurel clipped into a ball): `n` sprays about a dark middle. */
 export function bush(b: LeafBuilder, x: number, y: number, z: number, rx: number, ry: number, n: number, seed: number, kind: LeafKind = 'laurel') {
-  const r = dice(seed), core = new THREE.OctahedronGeometry(1, 0).scale(rx * 0.72, ry * 0.72, rx * 0.72).translate(x, y, z);
+  const r = dice(seed), core = new THREE.OctahedronGeometry(1, 0).scale(rx * 0.5, ry * 0.5, rx * 0.5).translate(x, y, z);
   core.deleteAttribute('normal');
-  b.core(core, 0.75);
-  const dir = V(0, 0, 0), base = V(0, 0, 0), grow = V(0, 0, 0), face = V(0, 0, 0), L0 = Math.sqrt((9 * rx * (rx + 2 * ry)) / 3 / n) * 1.75;
+  b.core(core);
+  const dir = V(0, 0, 0), base = V(0, 0, 0), grow = V(0, 0, 0), face = V(0, 0, 0), L0 = Math.sqrt((9 * rx * (rx + 2 * ry)) / 3 / n) * 2.05;
   for (let i = 0; i < n; i++) {
     const v = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + r.range(-0.3, 0.3), s = Math.sqrt(1 - v * v), len = L0 * r.range(0.8, 1.2);
     dir.set(Math.cos(a) * s, v, Math.sin(a) * s);

@@ -61,4 +61,4 @@ export const stillLeafVertex = (src: string) => src
   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLfShade = length( normal );');
 export const stillLeafFragment = (src: string) => leafFragment(src)
   .replace('#include <common>', '#include <common>\nvarying float vLfShade;')
-  .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= clamp( vLfShade, 0.25, 1.0 ) * 1.25;');
+  .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= clamp( vLfShade, 0.25, 1.0 ) * 1.6;');

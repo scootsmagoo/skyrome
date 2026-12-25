@@ -205,15 +205,18 @@ function cypressModel(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
       let t = r.next();
       for (let k = 0; k < 6 && r.next() > flame(t); k++) t = r.next();
       const a = i * 2.39996 + r.range(-0.5, 0.5), l = len * r.range(0.75, 1.25) * (0.55 + 0.45 * flame(t)), rr = at(t, a);
-      const deep = r.range(0.62, 0.95);
+      const deep = r.range(0.5, 0.8);
       f.set(Math.cos(a), r.range(0.1, 0.4), Math.sin(a)).normalize();
-      g.set(Math.cos(a) * r.range(0.05, 0.4) + r.range(-0.22, 0.22), 1, Math.sin(a) * r.range(0.05, 0.4) + r.range(-0.22, 0.22));
-      g.addScaledVector(f, -f.dot(g)).normalize();
+      // Foot in the dark, tip out: one sees the tips, not the feet, or the tree is shingled like a roof.
+      const lean = r.range(0.2, 0.42);
+      g.set(Math.cos(a) * lean + r.range(-0.2, 0.2), 1, Math.sin(a) * lean + r.range(-0.2, 0.2));
+      g.normalize();
+      f.addScaledVector(g, -f.dot(g)).normalize();
       p.set(Math.cos(a) * rr * deep, 0.35 + t * (H - 0.45 - l), Math.sin(a) * rr * deep);
-      const own = 1.2 * r.range(0.92, 1.06) * (0.55 + 0.45 * ((deep - 0.62) / 0.33));
+      const own = 1.2 * r.range(0.92, 1.06) * (0.55 + 0.45 * ((deep - 0.5) / 0.3));
       b.spray({ kind: 'cypress', base: p, grow: g, face: f, length: l, aspect: 0.42, segments: seg, id: r.next(), flip: r.chance(0.5) }, (q, along, out) => {
         out.set(q.x, 0.22 * rmax, q.z).normalize();
-        return own * (0.92 + 0.12 * along) * (0.72 + 0.28 * t);
+        return own * (0.6 + 0.5 * along) * (0.72 + 0.28 * t);
       });
     }
   };

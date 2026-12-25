@@ -283,7 +283,7 @@ function buildMoneta(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
   const pz = dz + 2;
   const pw = 6.5;
   const pd = 7;
-  const gy = g(px, pz);
+  const gy = Math.max(0.02, g(px, pz)); // on the precinct's paving, not in the ground beneath it
   span(b, 'dirt', px - pw / 2, gy - 0.2, pz - pd / 2, px + pw / 2, gy + 0.03, pz + pd / 2, undefined);
   // Wattle fence of posts and rails, a hut and a trough.
   for (const [x0, z0, x1, z1] of [

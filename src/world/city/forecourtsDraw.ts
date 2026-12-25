@@ -45,7 +45,7 @@ export function drawPiece(b: MeshBuilder, p: Piece, H: HeightFn) {
       d.cyl('mud', 0, y + h + 0.03, 0, 0.31 * s, 0.03, 9, { shadow: false });
       d.rod('bark', { x: 0, y: y + h, z: 0 }, { x: 0.02, y: y + h + 0.5, z: 0 }, 0.03, 5);
       const b = new LeafBuilder();
-      bush(b, 0, y + h + 0.72, 0, 0.42 * s, 0.46 * s, 34, p.seed);
+      bush(b, 0, y + h + 0.72, 0, 0.42 * s, 0.46 * s, 44, p.seed);
       emitLeaves(d, b);
       d.solidCyl(0, y + h / 2 + 0.2, 0, 0.34 * s, h + 0.4);
       return;

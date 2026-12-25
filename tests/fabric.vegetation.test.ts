@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { Draw } from '../src/arch/fabric/draw';
+import { Rng } from '../src/core/Rng';
+import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { Forest } from '../src/arch/vegetation/Forest';
 import { GrassField } from '../src/arch/vegetation/Grass';
 import { noise3 } from '../src/arch/vegetation/geom';
+import { creeper, hedge, ivy, vineCanopy } from '../src/arch/vegetation/decor';
 import { foliage, LEAF_CELLS, LeafBuilder, type LeafKind } from '../src/arch/vegetation/leaves';
 import { TREE_SPECIES, TREE_VARIANTS, makeTree, type TreeSpecies } from '../src/arch/vegetation/species';
 
@@ -207,8 +211,8 @@ describe('leaves', () => {
     }
   });
 
-  it('a tree costs no more triangles than its lumps did, near or far', () => {
-    const most: Record<string, [number, number]> = { umbrella_pine: [3500, 600], cypress: [2700, 200], plane: [5800, 680], olive: [2800, 420], laurel: [3300, 420], fig: [2500, 360] };
+  it('a tree keeps to its triangles, near and far (the city has eleven thousand)', () => {
+    const most: Record<string, [number, number]> = { umbrella_pine: [3500, 430], cypress: [2100, 150], plane: [5800, 480], olive: [2800, 310], laurel: [3000, 280], fig: [2400, 300] };
     for (const [sp, [near, far]] of Object.entries(most)) for (let v = 0; v < TREE_VARIANTS; v++) {
       const m = makeTree(sp as TreeSpecies, v);
       const n = (ps: typeof m.near) => ps.reduce((k, p) => k + (p.geometry.index?.count ?? p.geometry.getAttribute('position').count) / 3, 0);
@@ -220,5 +224,54 @@ describe('leaves', () => {
   it('trunks stand and are as thick as they were (colliders, paths and saves depend on them)', () => {
     const r = (sp: TreeSpecies) => [0, 1].map((v) => +makeTree(sp, v).trunkRadius.toFixed(4));
     expect({ pine: r('umbrella_pine'), cypress: r('cypress'), plane: r('plane'), olive: r('olive'), laurel: r('laurel'), fig: r('fig') }).toEqual(TRUNKS);
+  });
+});
+
+describe('still greenery', () => {
+  const made = (draw: (d: Draw) => void) => {
+    const b = new MeshBuilder();
+    draw(new Draw(b).at(40, 3, -20, 0.7));
+    const m = b.build('g').children.filter((o) => (o as THREE.Mesh).isMesh) as THREE.Mesh[];
+    return m.find((o) => (o.material as THREE.Material).name === 'foliage_leaves')!.geometry;
+  };
+  const triangles = (g: THREE.BufferGeometry) => (g.index?.count ?? g.getAttribute('position').count) / 3;
+
+  it('the light on each leaf comes through the MeshBuilder as the length of its normal', () => {
+    const nor = made((d) => hedge(d, 0, 0, 6, 0.6, 0.8, 3)).getAttribute('normal');
+    const len = Array.from({ length: nor.count }, (_, i) => Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i)));
+    expect(Math.min(...len)).toBeGreaterThan(0.29);
+    expect(Math.max(...len)).toBeLessThanOrEqual(1.001);
+    // (all the same: the shade was lost on the way)
+    expect(Math.max(...len) - Math.min(...len)).toBeGreaterThan(0.3);
+  });
+
+  it('a hedge keeps to its clipped shape and its triangles, however long', () => {
+    for (const [l, h] of [[0.6, 0.38], [6, 0.8], [40, 1.1]]) {
+      const g = made((d) => hedge(d, -l / 2, -0.3, l / 2, 0.3, h, 5));
+      expect(triangles(g)).toBeLessThanOrEqual(l > 10 ? 852 : 492);
+      const b = bounds(g);
+      expect(b.min.y).toBeGreaterThan(3 - 0.3); // (the lowest leaves dip into the ground)
+      expect(b.max.y).toBeLessThan(3 + h + 0.35);
+    }
+  });
+
+  it('a creeper lies on its wall and does not come through it', () => {
+    const b = new MeshBuilder();
+    creeper(new Draw(b), 2.6, 2.6, 4);
+    const m = b.build('g').children.find((o) => ((o as THREE.Mesh).material as THREE.Material)?.name === 'foliage_leaves') as THREE.Mesh;
+    const box = bounds(m.geometry);
+    expect(box.max.z).toBeLessThan(0.12);
+    expect(box.min.z).toBeGreaterThan(-0.4);
+    expect(triangles(m.geometry)).toBeLessThan(420);
+  });
+
+  it('ivy and vines draw as many numbers from the Rng as ever (what a builder draws after them stays where it was)', () => {
+    const d = new Draw(new MeshBuilder()), a = new Rng(5), b = new Rng(5);
+    ivy(d, 0, 4, 0, 3, a);
+    for (let i = 0; i < Math.round(4 * 3 * 7) * 3; i++) b.next();
+    expect(a.next()).toBe(b.next());
+    vineCanopy(d, 3, 4, 2.4, a);
+    for (let i = 0; i < Math.round(3 * 4 * 1.6) * 5 + Math.round(3 * 4 * 0.25) * 2; i++) b.next();
+    expect(a.next()).toBe(b.next());
   });
 });
