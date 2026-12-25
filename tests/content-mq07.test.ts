@@ -633,10 +633,10 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(flag(w, 'mq07-silver-found')).toBe(true);
     });
 
-    it('a friend of Gratus’ is given another pound of pepper for him', () => {
+    it('a friend of Gratus’s is given another pound of pepper for him', () => {
       const w = leadWorld();
       const had = w.rpg.inventory.count('piper');
-      say(w, 'npc-malchus', 'Gratus’.', 'Somebody shot him');
+      say(w, 'npc-malchus', 'Gratus’s.', 'Somebody shot him');
       expect(w.rpg.inventory.count('piper')).toBe(had + 1);
       expect(stageOf(w)).toBe('names');
     });
@@ -1136,10 +1136,10 @@ describe('mq-07-aurum: The Eastern Gold', () => {
         expect(objective(w, 'lamp')).toMatchObject({ done: false });
         expect(flag(w, 'board:mardonius')).toBeFalsy();
         atShop(w);
-        finish(w, 'under Mardonius’ bed', 'You never sold them', pick);
+        finish(w, 'under Mardonius’s bed', 'You never sold them', pick);
         expect(flag(w, 'mq07-fuscus')).toBe(how);
         expect(flag(w, 'board:mardonius')).toBe(true);
-        expect(flag(w, 'board-how:mardonius')).toContain('Fuscus’ lamps');
+        expect(flag(w, 'board-how:mardonius')).toContain('Fuscus’s lamps');
       }
     });
 
@@ -1155,7 +1155,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
         expect(objective(w, 'home')).toBeUndefined();
         setFlag(w, 'mq07-supper');
         atShop(w);
-        if (how === 'told') finish(w, pick, 'Festus’ gate');
+        if (how === 'told') finish(w, pick, 'Festus’s gate');
         else finish(w, pick);
         expect(flag(w, 'mq07-told-house')).toBe(how);
       }

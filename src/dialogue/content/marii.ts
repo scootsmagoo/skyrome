@@ -180,7 +180,7 @@ const helpis = defineDialogue({
       ],
     },
     tryphon: {
-      text: 'He does copying for Tryphon, the bookshop by the statue of Vertumnus. There’s a back room. I went on the Nones, and Tryphon said he hadn’t seen him, and he wouldn’t look at me.',
+      text: 'He does copying for Tryphon, the bookshop by the statue of Vortumnus. There’s a back room. I went on the Nones, and Tryphon said he hadn’t seen him, and he wouldn’t look at me.',
       end: true,
     },
     g0: { text: 'Tryphon’s, by the statue. If he won’t come home, tell him his bed’s made up.', end: true },
@@ -249,7 +249,7 @@ const fuscus = defineDialogue({
       text: 'They paid the army on the Kalends. He’d have had it on him.',
       choices: [
         {
-          text: '(Give him the six denarii from Festus’ purse.)',
+          text: '(Give him the six denarii from Festus’s purse.)',
           if: searchedHim,
           enabled: (c) => c.denarii() >= 6,
           goto: 'f5g',

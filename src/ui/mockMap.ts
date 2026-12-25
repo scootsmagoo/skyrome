@@ -271,7 +271,7 @@ const LOCS: Loc[] = [
   ['baths-trajan', 'Baths of Trajan', 'Thermae Traiani', 960, -80, 'baths', false, 'Vast new baths on the Oppian, built over Nero’s Golden House.'],
   ['palace', 'Imperial Palace', 'Domus Augustana', 200, 480, 'palace', true, 'Domitian’s palace on the Palatine, now home to the Optimus Princeps.'],
   ['pantheon', 'Pantheon', 'Pantheum', -643, -647, 'temple', false, 'Struck by lightning and burned three years ago. Trajan’s builders are raising it anew.'],
-  ['theatre-marcellus', 'Theatre of Marcellus', 'Theatrum Marcelli', -412, 97, 'theatre', true, 'Augustus’ theatre, named for his nephew. Comedies, mimes and the occasional riot.'],
+  ['theatre-marcellus', 'Theatre of Marcellus', 'Theatrum Marcelli', -412, 97, 'theatre', true, 'Augustus’s theatre, named for his nephew. Comedies, mimes and the occasional riot.'],
   ['theatre-pompey', 'Theatre of Pompey', 'Theatrum Pompeii', -960, -300, 'theatre', false, 'Rome’s first stone theatre. Caesar died in the curia of its portico.'],
   ['porticus-minucia', 'Grain Portico', 'Porticus Minucia Frumentaria', -560, -300, 'market', false, 'Where citizens with a grain token collect the monthly dole.'],
   ['popina', 'Popina of the Four Winds', 'Popina IV Ventorum', 520, -380, 'tavern', true, 'Cheap wine, hot sausage and dice under the table. Mind your purse.'],

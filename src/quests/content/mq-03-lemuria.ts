@@ -212,10 +212,10 @@ export default defineQuest({
   latin: 'Fabae Lemurum',
   category: 'main',
   giver: 'npc-gratus',
-  summary: 'Festus’ tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
+  summary: 'Festus’s tablet is in a code that only his twin can read, and the twin is missing. Their parents sell lamps in the Velabrum. Somebody has to tell them.',
   stages: {
     start: {
-      journal: 'I have to go and tell Festus’ mother. The lamp shop is in the Velabrum, behind the Vicus Tuscus. Then I have to ask her where her other son is.',
+      journal: 'I have to go and tell Festus’s mother. The lamp shop is in the Velabrum, behind the Vicus Tuscus. Then I have to ask her where her other son is.',
       objectives: [{ id: 'go', text: 'Go to the house of the Marii in the Velabrum', target: { kind: 'location', id: 'insula-mariorum' } }],
       onEnter: (q) => {
         if (q.game.locations?.isInside?.('insula-mariorum')) q.completeObjective('go');
@@ -224,7 +224,7 @@ export default defineQuest({
     },
     family: {
       journal: 'They were still up. His mother, Helpis, was doing the floor.',
-      objectives: [{ id: 'tell', text: 'Tell Festus’ mother', target: { kind: 'npc', id: 'npc-helpis' } }],
+      objectives: [{ id: 'tell', text: 'Tell Festus’s mother', target: { kind: 'npc', id: 'npc-helpis' } }],
       next: 'rite',
     },
     rite: {
@@ -247,7 +247,7 @@ export default defineQuest({
       next: 'gemellus',
     },
     gemellus: {
-      journal: 'It was Gemellus, in his brother’s old cloak. He copies books for Tryphon, by the statue of Vertumnus at the Forum end of the Vicus Tuscus, and there is a back room to the shop.',
+      journal: 'It was Gemellus, in his brother’s old cloak. He copies books for Tryphon, by the statue of Vortumnus at the Forum end of the Vicus Tuscus, and there is a back room to the shop.',
       objectives: [{ id: 'key', text: 'Find Gemellus in Tryphon’s bookshop on the Vicus Tuscus', short: 'Find Gemellus in Tryphon’s bookshop', target: { kind: 'npc', id: 'npc-gemellus' } }],
       onEnter: (q) => {
         clearClues();

@@ -47,7 +47,7 @@ export default defineLife({
         greet: 'Morning. Stand still a minute, would you? They’re mine, they come in with me. They won’t hurt you, they only like to know who’s who.',
         again: ['Oh, they know you now. You can go like this with your hand, if you want to. Slowly.', 'I’ll be off at noon, whatever I’ve got left. It’s twelve miles, and they don’t like to be out after dark.'],
         topics: [
-          { ask: 'There’s a garland-seller with bees she says aren’t hers.', say: 'Are they the little dark ones? Then they’re mine! I was forty short, last market. You tell her to put her flowers down by the road about noon, and I’ll come past slowly, and they’ll get on.', once: true, if: (c) => c.flag('licinia-bees') === 'asked', effects: (c) => c.setFlag('licinia-bees', 'known') },
+          { ask: 'There’s a garland-seller with bees she says aren’t hers.', say: 'Are they the little dark ones? Then they’re mine! I was a dozen short, last market. You tell her to put her flowers down by the road about noon, and I’ll come past slowly, and they’ll get on.', once: true, if: (c) => c.flag('licinia-bees') === 'asked', effects: (c) => c.setFlag('licinia-bees', 'known') },
           { ask: 'How is the honey?', say: 'That’s thyme, the dark one, it catches you at the back. They don’t like that up on the Palatine, so I put a bit of clover with it. It’s the same bees.', once: true },
           { ask: 'Why every eighth day?', say: 'It always has been. My father came in on the market day, and his father did. If you came in on the day before, there’d be nobody here.', once: true },
         ],
@@ -110,11 +110,11 @@ export default defineLife({
       barks: ['Tunics! Good plain wool!', 'Hold that end! Hold that end!', 'Has anybody seen a brown one go by?'],
       shop: { vendor: 'pannarius', stock: stock(['tunica', 8], ['tunica-crassa', 5], ['fasciae', 4], ['pileus', 3]) },
       talk: {
-        greet: 'Catch that sleeve, would you? It’s this wind, off the river. I lost two of them this morning. They went over the theatre together, arm in arm.',
+        greet: 'Catch that sleeve, would you? It’s this wind, off the river. Two of them have gone already. They went over the theatre together, arm in arm.',
         again: ['Would you stand just there? You’re a good size, you keep it off.', 'Is that one of mine? Up there? On the god?'],
         topics: [
-          { ask: 'Why are you cheaper than the shops?', say: 'There’s no rent on a pole. They’ve got a roof on the Vicus Tuscus, and you pay for the roof. I did think about a roof, this morning.', once: true },
-          { ask: 'Where does the wool come from?', say: 'Hill sheep. My mother-in-law spins it, and my wife weaves it, and my wife’s sisters stand there and tell her how. I only do the pole.', once: true },
+          { ask: 'Why are you cheaper than the shops?', say: 'There’s no rent on a pole. They’ve got a roof on the Vicus Tuscus, and you pay for the roof. I did think about a roof, when it rained.', once: true },
+          { ask: 'Where does the wool come from?', say: 'Hill sheep. The old lady spins it, and my wife weaves it, and four other women stand there and tell her how. I only do the pole.', once: true },
           { ask: 'What’s the thick one?', say: 'That’s for winter, or if you work outside. It’s the only thing on here that hasn’t moved all day. Ten years, you’ll get out of that. You could keep a tent up with it.', once: true },
         ],
         news: 'Any news?',

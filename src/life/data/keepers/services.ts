@@ -68,7 +68,7 @@ export default defineLife({
       title: 'Bath attendant',
       barks: ['Hot baths! Hotter than up the road!', 'A quadrans! Not till the bell!', 'Who’s left a towel? It says Trajan’s on it.'],
       talk: {
-        greet: 'A quadrans, when the bell goes. That’s the eighth hour. It’s hotter here than it is up the road. A man came out this morning, and he’d only gone in to mend a tap, and he was the colour of a crab.',
+        greet: 'A quadrans, when the bell goes. That’s the eighth hour. It’s hotter here than it is up the road. We had a man go in to mend a tap, and he came out the colour of a crab.',
         again: ['Have you been up there? To Trajan’s? You can tell me. Was it lukewarm?', 'Not till the bell. You can stand by the wall, if you’re cold. It’s the wall with the furnace behind it. We don’t charge for the wall.'],
         topics: [
           { ask: 'Isn’t Trajan’s bigger?', say: 'It’s big, yes. We had a man come in here still wet, with his towel on. He’d gone in up there on the Ides, and he’d come out of a door, and he was in a library.', once: true },
@@ -90,7 +90,7 @@ export default defineLife({
       barks: ['Trajan’s baths! The big ones!', 'Stay where you are and shout!', 'A quadrans! At the bell!'],
       talk: {
         greet: 'Good day! A quadrans, at the eighth hour, when the bell goes! If you get lost in there, stay where you are, and shout. Somebody goes round at sunset.',
-        again: ['You found your way out, then! Well done! Which door was it?', 'Did you see a man in there with a sponge? He’s my brother-in-law. He went in on the Nones.'],
+        again: ['You found your way out, then! Well done! Which door was it?', 'Did you see a man in there with a sponge? He works here. He went in on the Nones.'],
         topics: [
           { ask: 'Is it really that big?', say: 'I’ve been on this door four years, and there’s a door at the far end that I’ve never got to. I set off once. I took bread. And then the bell went and I had to come back.', once: true },
           { ask: 'What’s in there?', say: 'Hot, warm, cold, the pool, two libraries. We get people in the library with nothing on. They came round a corner. They generally take down a book, and hold it.', once: true },
@@ -127,7 +127,7 @@ export default defineLife({
         greet: 'Name? …It doesn’t matter, I put them all down. You go in, you say good morning, and you come out. Don’t wait for him to say it back. He’s asleep.',
         again: ['Were you in before? You can’t come round twice. There’s one who does it with a different hat.', 'He’s still asleep. He’s sitting up, though. They’ve put a cushion behind him.'],
         topics: [
-          { ask: 'He’s asleep?', say: 'He gets up for it, and he gets dressed for it, and then he sits down. My mistress says it’s the sitting down that does it. Forty people have wished him good morning today, and he’s missed all of them.', once: true },
+          { ask: 'He’s asleep?', say: 'He gets up for it, and he gets dressed for it, and then he sits down. My mistress says it’s the sitting down that does it. Ninety people have wished him good morning today, and he’s missed all of them.', once: true },
           { ask: 'What do they get?', say: 'Twenty-five asses, in a hundred little coins. They used to get a dinner. They’ve asked could they have the money and not see him, but he says he’d miss the company.', once: true },
           { ask: 'Do I need a toga?', say: 'You do, for the door. If it’s only the front half that’s clean, go in forwards and come out backwards. Most of them do. It looks like respect.', once: true },
         ],

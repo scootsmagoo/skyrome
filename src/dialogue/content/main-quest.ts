@@ -681,7 +681,7 @@ const gratus = defineDialogue({
 
     // ---- the Lemuria night: he reads the warning and takes it for an address
     waitKey: { text: 'Have you got the brother? Is he outside? …Then what have you come for? I can’t read it any better than I could before.', end: true },
-    warn0: { text: 'Well? Did you find him? What does he say? Is it a name? Tell me it’s a name.', choices: [{ text: '(Show him Festus’ message.)', goto: 'warn1' }] },
+    warn0: { text: 'Well? Did you find him? What does he say? Is it a name? Tell me it’s a name.', choices: [{ text: '(Show him Festus’s message.)', goto: 'warn1' }] },
     warn1: { speaker: 'narrator', text: 'He holds it up close to the lamp. He reads the last line twice.', next: 'warn1b' },
     warn1b: {
       text: '“Warn Gratus.” That should go at the top! I’ve told him and told him, you put the name at the top, so that people know who it’s for.',
@@ -809,7 +809,7 @@ const mus = defineDialogue({
     bag3: { speaker: UNDER, text: 'My foot was cold. I said on the Nones that my foot was cold, and I was told there’d be socks.', next: 'p0' },
     p0: { text: 'Twenty denarii. That’s cheap, for a bag like that, I’ve been offered fifty. I’ve been offered… twenty. I’ll see about the sock.', choices: priceChoices },
     p2: { text: 'Twenty-five, then.', choices: [{ text: 'That’s more.', goto: 'p3' }] },
-    p3: { text: 'I’ve had thirty-one fights, and I don’t go down! I say a number, and then it goes up. Ask anybody in the Velabrum!', choices: priceChoices },
+    p3: { text: 'I’ve had twenty-six fights, and I don’t go down! I say a number, and then it goes up. Ask anybody in the Velabrum!', choices: priceChoices },
     p4: { text: 'There. And nobody had to get hurt, did they? You don’t know how near that was, for you.', next: 't0' },
     p5: { text: '…Thirty?', next: 'p5b' },
     p5b: { speaker: UNDER, text: 'Take it! Take the thirty! That’d do last week and most of this week!', next: 'p5c' },
@@ -828,7 +828,7 @@ const mus = defineDialogue({
     e1: { speaker: 'narrator', text: 'He gets up and does the stroke, twice, at nobody.', next: 'e2' },
     e2: { text: 'Bassus! Put your head out! Does that stick out? No, don’t look at me, look at the elbow!', next: 'e3' },
     e3: { speaker: UNDER, text: 'It does stick out, a bit. We have all noticed. We didn’t like to bring it up.', next: 'e4' },
-    e4: { text: 'Thirty-one fights! In front of thousands of people! And not one of them said!', choices: [{ text: 'He says he told you for eleven years.', goto: 'e5' }] },
+    e4: { text: 'Twenty-six fights! In front of thousands of people! And not one of them said!', choices: [{ text: 'He says he told you for eleven years.', goto: 'e5' }] },
     e5: { text: 'That was me? I thought he was shouting at Auctus! I used to feel sorry for Auctus!', next: 'e6' },
     e6: { text: '…Go on. Have your bag. Go on.', next: 't0' },
 
@@ -897,7 +897,7 @@ const verecundus = defineDialogue({
   start: () => 'idle',
   nodes: {
     idle: {
-      text: (c) => rotate(c, 'verecundusIdle', ['Nineteen purses since breakfast! It’s down on yesterday, I know, but yesterday was market day, and you have to take off a third for market day.', 'You can’t sit there! That’s eleven people I’ve had off those steps since it got light!', 'Have you lost something, or are you about to? If you’re about to, it’ll be over there, by the money-changers. I’ve had four there this morning, one after the other!', 'No wheels till sunset! Not you, him with the barrow! That’s six barrows!']),
+      text: (c) => rotate(c, 'verecundusIdle', ['Nineteen purses since breakfast! It’s down on yesterday, I know, but yesterday was market day, and you have to take off a third for market day.', 'You can’t sit there! That’s fourteen people I’ve had off those steps since it got light!', 'Have you lost something, or are you about to? If you’re about to, it’ll be over there, by the money-changers. I’ve had four there this morning, one after the other!', 'No wheels till sunset! Not you, him with the barrow! That’s six barrows!']),
       choices: [
         { text: 'I want to report a murder. At the Capena Gate.', if: (c) => completed(c, MQ1) && !c.flag('mq01-reported'), goto: 'report' },
         { text: 'My bag’s been stolen.', if: (c) => completed(c, MQ1) && asked('bag')(c), effects: ask('bag'), goto: 'bag1' },

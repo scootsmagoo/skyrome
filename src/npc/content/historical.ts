@@ -34,7 +34,7 @@ const npcs: NpcDef[] = [
     },
     barks: [
       'That was a chamber pot. That was a whole chamber pot.',
-      'Eleven flights. And the roof lets in.',
+      'Six flights. And the roof lets in.',
       'I was up at four to say good morning to him, and he said, who’s that?',
       'He had the turbot. We had the cabbage.',
       'Somebody’s trodden on my foot. Somebody in boots.',

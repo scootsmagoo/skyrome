@@ -565,7 +565,7 @@ export default defineQuest({
   stages: {
     start: {
       journal: 'Florus the cooper throws beans behind him at midnight, for his father. In the morning they’ve gone, and he’s not allowed to look. I said I’d look.',
-      objectives: [{ id: 'watch', text: 'Be at Florus’ door when he throws the beans (after midnight; T to wait)', short: 'Be at Florus’ door after midnight', target: { kind: 'location', id: HOUSE } }],
+      objectives: [{ id: 'watch', text: 'Be at Florus’s door when he throws the beans (after midnight; T to wait)', short: 'Be at Florus’s door after midnight', target: { kind: 'location', id: HOUSE } }],
       onEnter: (q) => {
         if (staged(q.game)) {
           leanTo(q.game);
@@ -601,7 +601,7 @@ export default defineQuest({
       next: 'done',
     },
     done: {
-      journal: 'I went up Florus’ stairs afterwards, and there was one black bean on every step. Nine of them. She’d picked up the lot. I watched her do it.',
+      journal: 'I went up Florus’s stairs afterwards, and there was one black bean on every step. Nine of them. She’d picked up the lot. I watched her do it.',
       onEnter: (q) => {
         tidy(q);
         if (staged(q.game)) leanTo(q.game);

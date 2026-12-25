@@ -204,7 +204,7 @@ export const GEMELLUS_AURUM: Record<string, DialogueNode> = {
   xl1b: { text: 'Yes. The copyist is, that’s me.', effects: (c) => c.setFlag('mq07-forty', true), choices: [{ text: 'You said it had the wrong name in it.', goto: 'xl2' }] },
   xl2: { text: 'It had. I told the man who’d brought it, and he said, copy it as it is, so I copied it exactly as it was.', next: 'xl2_2' },
     xl2_2: { text: 'He’d brought me an old letter of Caesar’s, so that I could get the hand from it. It took me two evenings. It was the best, I got it very nearly right.', choices: [{ text: 'Did you know what it was for?', goto: 'xl3' }] },
-  xl3: { text: 'It’s two as for a page. He gave me forty denarii for one page. So I didn’t know what it was for, but I knew that there was something for me not to know.', choices: [{ text: 'It went on the rent.', goto: 'xl4' }] },
+  xl3: { text: 'I told you that he paid me double. It’s two as for a page, and he gave me forty denarii. So I didn’t know what it was for, but I knew that there was something for me not to know.', choices: [{ text: 'It went on the rent.', goto: 'xl4' }] },
   xl4: { text: 'I told her that I’d had a good week. I believe that she has told everybody in the street.', choices: [
     { text: 'Why didn’t you say, when Festus wrote to you?', goto: 'xl5' },
   ] },
@@ -284,10 +284,10 @@ const sixth = defineDialogue({
   start: () => 'sl0',
   nodes: {
     sl0: { text: 'That’s mine! That’s one of my six! Five, I’ve got! Five! I’ve counted them every night! Where was it?', choices: [
-      { text: 'At the camp. It was under Mardonius’ bed.', goto: 'sl1' },
+      { text: 'At the camp. It was under Mardonius’s bed.', goto: 'sl1' },
       { text: 'Are you sure it’s yours?', goto: 'slSure' },
     ] },
-    slSure: { text: 'Thumb! There, on the handle! Look! That’s my thumb! Whose thumb do you think that is?', choices: [{ text: 'It was under Mardonius’ bed, at the camp.', goto: 'sl1' }] },
+    slSure: { text: 'Thumb! There, on the handle! Look! That’s my thumb! Whose thumb do you think that is?', choices: [{ text: 'It was under Mardonius’s bed, at the camp.', goto: 'sl1' }] },
     sl1: { speaker: 'narrator', look: HELPIS, text: 'Helpis stops sweeping.', next: 'sl2' },
     sl2: { text: 'Bought it, then! Good man!', choices: [{ text: 'It was one of the six on the stairs. You never sold them.', goto: 'sl3' }] },
     sl3: { text: 'He could have one like it! Anybody could! How do you know it was ever on my stairs?', choices: [
@@ -311,7 +311,7 @@ const sixth = defineDialogue({
     slDamp4: { to: HELPIS, text: 'It’s out!', next: 'slDamp5' },
     slDamp5: { speaker: HELPIS, to: 'npc', text: 'Go and see.', next: 'slDamp6' },
     slDamp6: { speaker: 'narrator', look: HELPIS, text: 'She waits until he has gone.', next: 'slDamp7' },
-    slDamp7: { speaker: HELPIS, text: (c) => (c.flag('mq07-supper') ? 'He was on the stairs, then. That night. …I gave him Festus’ bowl.' : 'He was on the stairs, then. That night. …He carried him. He had the back corner.'), next: 'slSpared' },
+    slDamp7: { speaker: HELPIS, text: (c) => (c.flag('mq07-supper') ? 'He was on the stairs, then. That night. …I gave him Festus’s bowl.' : 'He was on the stairs, then. That night. …He carried him. He had the back corner.'), next: 'slSpared' },
     slSpared: { speaker: HELPIS, text: 'Don’t you tell Fuscus. Either thing.', effects: (c) => c.setFlag('mq07-fuscus', 'spared'), end: true },
   },
 });
@@ -327,10 +327,10 @@ const homeAgain = defineDialogue({
       { text: 'He was the one who told them which gate.', goto: 'hoTell' },
       { text: 'He’s been sent away. For the couriers.', goto: 'hoLie' },
     ] },
-    hoTell: { text: 'Which gate what?', choices: [{ text: 'Festus’ gate.', goto: 'hoTell2' }] },
+    hoTell: { text: 'Which gate what?', choices: [{ text: 'Festus’s gate.', goto: 'hoTell2' }] },
     hoTell2: { speaker: 'narrator', look: 'npc', text: 'She has a bowl in one hand and the spoon in the other. She goes on holding them.', next: 'hoTell3' },
     hoTell3: { speaker: FUSCUS, text: 'He had the back corner. On the right. He kept it level.', next: 'hoTell4' },
-    hoTell4: { text: 'I gave him Festus’ bowl.', next: 'hoTold' },
+    hoTell4: { text: 'I gave him Festus’s bowl.', next: 'hoTold' },
     hoTold: { speaker: 'narrator', look: 'npc', text: 'She washes it. Then she washes it again.', effects: (c) => c.setFlag('mq07-told-house', 'told'), end: true },
     hoLie: { text: 'What, tonight? With nothing to eat?', next: 'hoLie2' },
     hoLie2: { speaker: FUSCUS, text: 'They never tell them. They never told Festus.', next: 'hoLied' },
@@ -375,8 +375,8 @@ export const MARDONIUS_AURUM: Record<string, DialogueNode> = {
   mdHub: { text: 'Go on, then.', choices: proofs() },
   mdThree: { text: 'Did I say that? …Dromo said nine. I ought to have said nine. It was such a good place for it.', choices: proofs() },
   mdLamp: { text: 'I only took it to see the step by. I’d come to see if it was… It ruined two letters. How does she live with them?', choices: proofs() },
-  mdBag: { text: 'I thought it was orders. Nails, forty! I thought, somebody’s being told something, and it isn’t me. So I copied it out for the chief, to see if he knew.', next: 'mdBag_2' },
-    mdBag_2: { text: 'He shut his door for a whole day over it. I’ve wanted to ask you since the funeral. …What is the pig?', choices: [
+  mdBag: { text: 'They showed me the list, that night, to see if I could read it. Nails, forty! I thought it was orders. I thought, somebody’s being told something, and it isn’t me. So I copied it out for the chief.', next: 'mdBag_2' },
+    mdBag_2: { text: 'He shut his door for a whole day over it. And I kept going back to your bag for the rest of it, and there’s one sock. I’ve had it inside out. …What is the pig?', choices: [
     { text: 'It’s a pig. It got out, and they ate it.', goto: 'mdPig' },
     { text: 'I’m not telling you.', goto: 'mdPigNo' },
   ] },
@@ -489,7 +489,7 @@ const malchus = defineDialogue({
         c.memory.met = true;
       },
       choices: [
-        { text: 'Gratus’. He bought four pounds off you.', goto: 'mGratus' },
+        { text: 'Gratus’s. He bought four pounds off you.', goto: 'mGratus' },
         { text: 'Nobody’s.', goto: 'mNobody' },
       ],
     },

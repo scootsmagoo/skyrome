@@ -332,7 +332,7 @@
     'npc-cassius-ursus': ['don’t want the baths', 'Help him with the lamps', 'Which of your Lions'],
     'mq07-eye': [B ? 'Look at the new one' : 'Look at Mardonius', B ? 'Cover the right' : 'Cover the left'],
     'npc-mardonius': ['Take it', '“Three, I heard', 'which gate', 'You carried him', 'Who told you', 'Get up', 'No.'],
-    'mq07-home': ['He was the one who', 'Festus’ gate'],
+    'mq07-home': ['He was the one who', 'Festus’s gate'],
   };
   const said = new Set();
   let sayT = 0;

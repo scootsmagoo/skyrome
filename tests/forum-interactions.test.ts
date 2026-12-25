@@ -10,7 +10,7 @@ import { LANDMARK_BY_ID } from '../src/data/atlas';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import type { Game, System } from '../src/core/Game';
 import type { LandmarkBuild, LandmarkBuilder, LandmarkContext, Spot } from '../src/world/landmarks/types';
-import { CONFIDENCE, FORUM_LOOKS, forumInteractions, readable } from '../src/world/landmarks/builders/forum-interactions';
+import { FORUM_LOOKS, forumInteractions, readable } from '../src/world/landmarks/builders/forum-interactions';
 import { FORUM_INSCRIPTIONS } from '../src/world/landmarks/builders/forum-data';
 import * as square from '../src/world/landmarks/builders/forum-square';
 import * as temples from '../src/world/landmarks/builders/forum-temples';
@@ -55,12 +55,11 @@ for (const b of ALL) for (const id of b.handles) built.set(id, b.build(context(i
 const spots: { landmark: string; spot: Spot }[] = [...built].flatMap(([landmark, r]) => (r.spots ?? []).map((spot) => ({ landmark, spot })));
 
 describe('forum readables', () => {
-  it('formats the Latin as carved, the English and the confidence grade', () => {
+  it('formats the Latin as carved and the English', () => {
     const r = readable('arch-titus', 'Arch of Titus')!;
     expect(r.title).toBe('Arch of Titus');
     expect(r.text).toContain('SENATVS / POPVLVSQVE · ROMANVS');
     expect(r.text).toContain('*The Senate and People of Rome to the Divine Titus');
-    expect(r.text).toContain(CONFIDENCE.A);
     expect(readable('no-such-text')).toBeNull();
   });
 
@@ -71,10 +70,12 @@ describe('forum readables', () => {
     expect(ids.size).toBeGreaterThanOrEqual(28);
   });
 
-  it('no grade leaks the wrong way: each text states which of A, B or C it is', () => {
+  it('how sure we are of a text is in the data, and never on the player’s screen', () => {
     for (const [id, t] of Object.entries(FORUM_INSCRIPTIONS)) {
       expect(['A', 'B', 'C']).toContain(t.conf);
-      expect(readable(id, 'x')!.text).toContain(`[${t.conf}]`);
+      const shown = readable(id, 'x')!.text;
+      expect(shown, id).not.toMatch(/\[[ABC]\]|\bCIL\b|reconstruct|\((AD )?\d+( BC)?\)/i);
+      if (t.note) expect(shown, id).not.toContain(t.note);
     }
     // the Column's dedication day is the game's choice (the acta board), not a surviving date
     expect(FORUM_INSCRIPTIONS['acta-diurna'].conf).toBe('C');
@@ -122,7 +123,7 @@ describe('forum interaction hook', () => {
     expect(reads[0].verb()).toBe('Read');
     reads.find((a) => a.id === 'forum:read:arch-titus')!.interact(game);
     expect(books).toHaveLength(1);
-    expect(books[0].text).toContain('[A]');
+    expect(books[0].text).not.toMatch(/\[[ABC]\]/);
     const look = added.find((a) => a.id === 'forum:look:arch-titus-vista')!;
     expect(look.verb()).toBe('Look');
     look.interact(game);

@@ -380,7 +380,7 @@ describe('use and read', () => {
     expect(inv.use('emplastrum')).toBe(false);
   });
 
-  it('a bandage stops bleeding (not an injury), half again as strong with Celsus’ Method; theriac with the perk grants immunity', () => {
+  it('a bandage stops bleeding (not an injury), half again as strong with Celsus’s Method; theriac with the perk grants immunity', () => {
     const { inv, sheet } = setup();
     sheet.vitals.inCombat = true;
     sheet.applyCondition('cruentus');

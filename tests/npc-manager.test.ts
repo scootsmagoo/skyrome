@@ -552,7 +552,7 @@ describe('people behind walls that went up round them', () => {
     expect(await lasts(3)).toBe(Infinity);
   });
 
-  it('the named too, to be put back in the street (Festus’ mother was walled into the house behind her shop)', async () => {
+  it('the named too, to be put back in the street (Festus’s mother was walled into the house behind her shop)', async () => {
     expect(await lasts(4, true)).toBeLessThan(4);
     expect(await lasts(3, true)).toBe(Infinity);
   });

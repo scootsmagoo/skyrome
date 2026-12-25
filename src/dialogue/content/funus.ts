@@ -92,7 +92,7 @@ export const FUSCUS_FUNUS: Record<string, DialogueNode> = {
   ga0: { speaker: 'narrator', look: TIBICEN, text: 'The flute-player starts up. You can hear people coming out of their doors to see.', effects: mark('stuck'), next: 'ga1' },
   ga1: { speaker: MARDONIUS, to: TIBICEN, text: 'Isn’t that the one they play at weddings?', next: 'ga1b' },
   ga1b: { speaker: TIBICEN, to: MARDONIUS, text: 'It’s the one I know. I did have another one, that my uncle taught me, and that’s a very sad one, but it goes down to a note I haven’t got on this.', next: 'ga2' },
-  ga2: { speaker: 'narrator', look: 'ox', text: 'Then you stop. There’s a cart coming in, and the oxen have their noses against Festus’ feet.', choices: [
+  ga2: { speaker: 'narrator', look: 'ox', text: 'Then you stop. There’s a cart coming in, and the oxen have their noses against Festus’s feet.', choices: [
     { text: 'Dromo?', if: home, goto: 'gt0' },
     { text: 'Dromo?', if: (c) => !home(c), goto: 'ga3' },
   ] },

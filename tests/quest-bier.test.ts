@@ -42,7 +42,7 @@ afterEach(() => dropBier());
 
 const me = () => s.player as unknown as { canMove: boolean; position: Vector3; yaw: number };
 
-describe('Festus’ bier', () => {
+describe('Festus’s bier', () => {
   it('goes when the player walks, stops when they stop, and is through the gate at the end', () => {
     let there = 0;
     expect(carryBier(s.game as Game, funus, 'in', () => there++)).toBe(true);

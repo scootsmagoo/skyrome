@@ -129,12 +129,12 @@ export const WALL_TEXTS: WallText[] = [
   {
     id: 't10-canis', at: 'tabernae-aemiliae', kind: 'dipinto', title: 'Painted on a pier of the shop row', source: 'CONTENT.md T10 [G]',
     latin: 'CANIS · MOLOSSA · NOMINE · HILARA\nABERRAVIT · A · D · VIII · ID · MAI\nQVI · EAM · REDVXERIT · AD · TONSTRINAM · TRYPHONIS\nIN · TABERNIS · BASILICAE · PAVLLI\nACCIPIET · HS · XX',
-    text: '“A Molossian bitch named Hilara went astray on the 8th day before the Ides of May. Whoever brings her back to Tryphon’s barber’s shop in the shops of the Basilica Paulli will receive 20 sesterces.”',
+    text: '“A Molossian bitch named Hilara went astray on the 8th day before the Ides of May. Whoever brings her back to Cinnamus’s barber’s shop in the shops of the Basilica Paulli will receive 20 sesterces.”',
   },
   // T11 — Fuscus' Lemuria tablet on his lararium (v0.2 interior)
   {
     id: 't11-fuscus', at: 'insula-mariorum', kind: 'tablet', title: 'A wax tablet on the lararium', source: 'CONTENT.md T11 [G]; Ovid, Fasti 5.429–44 [A]',
-    text: 'Midnight. Bare feet. No knots on you anywhere.\n\nMake the sign: thumb between the fingers.\n\nWash the hands at the basin.\n\nBeans: the BLACK ones, in the blue jar. NOT Helpis’ cooking beans.\n\nThrow them behind. Do not look back. Nine times:\n*haec ego mitto; his redimo meque meosque fabis.*\n\nWash again. Strike the bronze. Nine times:\n*Manes exite paterni.*\n\nThen look back. Not before. NOT BEFORE.',
+    text: 'Midnight. Bare feet. No knots on you anywhere.\n\nMake the sign: thumb between the fingers.\n\nWash the hands at the basin.\n\nBeans: the BLACK ones, in the blue jar. NOT Helpis’s cooking beans.\n\nThrow them behind. Do not look back. Nine times:\n*haec ego mitto; his redimo meque meosque fabis.*\n\nWash again. Strike the bronze. Nine times:\n*Manes exite paterni.*\n\nThen look back. Not before. NOT BEFORE.',
   },
   // ---- the walk from the Capena Gate: invented additions [G] for the golden path (the owner's "nothing to look at")
   { id: 't15-pier', at: 'capena-intus', kind: 'graffito', title: 'Scratched on the gate pier', latin: 'MADIDA · CAPENA · CAVE · STILLICIDIVM\nCAPITO · HIC · SEDET · ET · VIDET', text: '“The Capena Gate is dripping: beware the drip.” (Beneath, in another hand:) “Capito sits here and sees everything.”', source: 'addition [G]; Juvenal 3.11 (madidam Capenam)' },
@@ -171,7 +171,7 @@ export const SIGNS: Sign[] = [
   { at: 'taberna-armorum', latin: 'EVHODVS · ARMA · VENALIA · ET · REFECTA', english: 'Euhodus: arms for sale, and repaired', kind: 'sign', note: 'with a painted gladius' },
   { at: 'castor-strongroom', latin: 'LOCVLI · DEPOSITORVM', english: 'Deposit vaults', kind: 'plaque' },
   { at: 'temple-castor-pollux', latin: '', english: 'A black wool fillet hangs across the shut doors (the Lemuria).', kind: 'prop' },
-  { at: 'tabernae-aemiliae', latin: 'TONSTRINA · MENSA · HERMOGENIS · MEDICVS', english: 'Barber · Hermogenes’ table · Physician', kind: 'sign', note: 'a painted razor and mirror, a coin, a cupping vessel' },
+  { at: 'tabernae-aemiliae', latin: 'TONSTRINA · MENSA · HERMOGENIS · MEDICVS', english: 'Barber · Hermogenes’s table · Physician', kind: 'sign', note: 'a painted razor and mirror, a coin, a cupping vessel' },
   { at: 'seplasia-vici-tusci', latin: 'VNGVENTA · TVS · MYRRHA · NARDVS', english: 'Perfumes, incense, myrrh, nard', kind: 'sign' },
   { at: 'pistrinum-velabri', latin: 'PANIS · CALIDVS', english: 'Hot bread', kind: 'sign', note: 'a painted donkey turning a mill' },
   { at: 'fullonica-velabri', latin: 'FVLLONES · VLVLAMQVE · CANO · NON · ARMA · VIRVMQVE', english: 'I sing of fullers and the owl, not of arms and the man', kind: 'graffito', source: 'CIL IV 9131, from Pompeii [A]' },
@@ -183,7 +183,7 @@ export const SIGNS: Sign[] = [
   { at: 'circus-maximus', latin: 'PRASINA · VINCIT · / · VENETA · VINCIT', english: 'Green wins! / Blue wins!', kind: 'graffito', note: 'overwritten in turns on the arcades' },
   { at: 'astrologi-circi', latin: 'GENITVRAE · HIC · FIVNT', english: 'Nativities cast here', kind: 'dipinto', note: 'the next booth has a painted liver' },
   { at: 'miliarium-aureum', latin: '', english: 'Gilded bronze without legible letters (what it carried is unknown).', kind: 'prop' },
-  { at: 'column-trajan', latin: 'SENATVS · POPVLVSQVE · ROMANVS …', english: 'The Senate and People of Rome. The whole of it is in the Lexicon', kind: 'inscription', source: 'CIL VI 960 [A]' },
+  { at: 'column-trajan', latin: 'SENATVS · POPVLVSQVE · ROMANVS …', english: 'The Senate and People of Rome, to the Emperor, to show how high the hill was', kind: 'inscription', source: 'CIL VI 960 [A]' },
 ];
 
 /** The signs of §8.4 as readable texts too (shop signs, plaques, painted boards), placed at their places. */

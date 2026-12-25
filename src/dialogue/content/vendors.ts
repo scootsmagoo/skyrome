@@ -29,7 +29,7 @@ const euhodus = person({
   id: 'npc-euhodus',
   flow: true,
   greet: 'Come in, come in, feel the balance of that. It’s been a wonderful spring! You’re not from the aediles, are you? You’d say, if you were?',
-  again: ['Back again. I said so. I said, that one’ll be back for the long one! Don’t lean on that pile, it’s not tied.', 'You were looking at that one. You were. It’s got a bit of a bend, I won’t lie to you, but it’s a lovely bend, and it’s in just the right place!', 'Is it raining? They stick, in the rain. Not mine. Other people’s. That one does. Try this one!'],
+  again: ['Back again! I knew it, I knew you’d be back for the long one! Don’t lean on that pile, it’s not tied.', 'You were looking at that one. You were. It’s got a bit of a bend, I won’t lie to you, but it’s a lovely bend, and it’s in just the right place!', 'Is it raining? They stick, in the rain. Not mine. Other people’s. That one does. Try this one!'],
   topics: [
     { ask: 'Is it the war that’s good for business?', say: 'I’m dead against it. It’s a dreadful thing, all those poor young men, and every one of them wanting a shield. Hold your arm out. Look at that. You’re made for the long one!', once: true },
     { ask: 'Do you sell army plate?', say: 'Army plate? No. It’s against the law, I’d never touch it, I wouldn’t know where to get it! What size are you?', once: true },
@@ -86,7 +86,7 @@ function chresteNews(c: DialogueContext): string {
   if (notStarted(c, 'misc-lemuria-fabae') && lemuriaWindow(c)) out.push('You’ve a kind face, so I’ll tell you. It’s poor Florus, the cooper. He puts his beans out for the dead and they’re gone by morning, and he’s so upset that he’s stopped coming in for his dinner.');
   if (notStarted(c, 'misc-insula-nutans')) out.push('You’re a sensible person, my lovely, so don’t you ever rent off Prima’s landlord. There’s a crack you could put that nice hand in, and he’s put up one beam, and she’s still paying him the lot.');
   if (notStarted(c, 'misc-venus-cloacina')) out.push('Ianuarius was in, him that does the drains. Somebody’s been at the grating by Venus Cloacina, and he wants somebody brave to go down there with him. I thought of you straight away, my lovely.');
-  out.push(columnEve(c) ? 'They’re doing the Column tomorrow, and I’ve ordered forty loaves. You’ll come to me after, won’t you, my lovely? Bring your friends, if they’re all as nice as you. Two asses, with cheese.' : 'I had forty loaves in for the Column, my lovely, and then they all ran home. So it’s fried bread. It’s an as to you, and it’s two to anybody else.');
+  out.push(columnEve(c) ? 'They’re doing the Column tomorrow, and I’ve ordered thirty loaves. You’ll come to me after, won’t you, my lovely? Bring your friends, if they’re all as nice as you. Two asses, with cheese.' : 'I had thirty loaves in for the Column, my lovely, and then they all ran home. So it’s fried bread. It’s an as to you, and it’s two to anybody else.');
   out.push('Mules have gone up again, it’s the army buying them, and my oil man’s got to come on foot. So if the lentils are dry, it isn’t you, you’re perfect, it’s the oil.');
   return rotate(c, '_rumor', out);
 }
@@ -101,7 +101,7 @@ const chreste = defineDialogue({
       text: (c) =>
         !c.memory.met
           ? 'Sit down, my lovely, a face like yours wants a cup of something. It’s an as for the house wine, and two for the better, and you look to me like somebody who has the better.'
-          : rotate(c, '_hub', ['Not that stool, my lovely, that’s Bucco’s, I like him where I can see him till he’s paid. You have this one, it’s in the light. An as for the house, two for the better.', 'There you are! I said to the girl, where’s that one with the good shoulders? The sausage is two asses, and I’ve kept you a straight one.', 'Come in out of the road, you look worn out, and it suits you. The house wine’s an as, my lovely, and the stool’s free till noon.']),
+          : rotate(c, '_hub', ['Not that stool, my lovely, that’s Bucco’s, I like him where I can see him till he’s paid. You have this one, it’s in the light. An as for the house, two for the better.', 'There you are! I was only asking the girl, where’s that one with the good shoulders? The sausage is two asses, and I’ve kept you a straight one.', 'Come in out of the road, you look worn out, and it suits you. The house wine’s an as, my lovely, and the stool’s free till noon.']),
       effects: (c) => {
         c.memory.met = true;
       },
@@ -175,7 +175,7 @@ const philetus = defineDialogue({
       text: (c) =>
         !c.memory.met
           ? 'Hello, hello. Mind the step, I’ve just done the step. …Oh, that’s you, that is. That foot. Never mind, never mind, I’ll go over it!'
-          : rotate(c, '_open', ['Hello. Did you come up the side? Nobody ever comes up the side, and I’d done it specially!', 'Mind the bucket. I’ve had eleven across here since breakfast, and one of them had been standing in something, and he went all round Castor!', 'Hello, hello. I’ve done the step, I’ve done the rail, and now there’s a pigeon in with them again, and it’s sitting on Pollux!']),
+          : rotate(c, '_open', ['Hello. Did you come up the side? Nobody ever comes up the side, and I’d done it specially!', 'Mind the bucket. I’ve had a whole family across here since breakfast, and one of them had been standing in something, and he went all round Castor!', 'Hello, hello. I’ve done the step, I’ve done the rail, and now there’s a pigeon in with them again, and it’s sitting on Pollux!']),
       effects: (c) => {
         c.memory.met = true;
       },
@@ -236,11 +236,11 @@ const demetrius = person({
 const tryphon = person({
   id: 'npc-tryphon',
   flow: true,
-  greet: 'Morning, sit down, I shan’t be a minute, I was just telling him about my cousin’s boat, hold still, sir, and it sank, that’s what happened to it, and don’t turn round, I had one turn round this morning!',
+  greet: 'Morning, sit down, I shan’t be a minute, I was just telling him about my cousin’s boat, hold still, sir, and it sank, that’s what happened to it, and don’t turn round, I had one turn round!',
   again: ['Oh, good, you’ll know this, hold that cloth for me, would you, no, press, not on me, on him, who was it married that Blue, was it Paulla? I said it was Paulla!', 'You’re next, he’s only popping next door for a minute, it’s nothing, it’s an ear, you’ve got the other one, haven’t you, sir? And how’s your mother?', 'Sit down, sit down, don’t look at that, that’s from yesterday, now where was I, I was telling somebody something, was it you? It was about a goat!'],
   topics: [
-    { ask: 'Does he know he’s bleeding?', say: 'I’m going to tell him when I’ve done the other side, because if you tell them they look, and if they look they move, and then it’s the chin as well, and I’ve had three chins since the Nones!', once: true },
-    { ask: 'Do you get on with the doctor next door?', say: 'A lovely man, very quiet! I send him four or five a day, and he’s never once said thank you, so I went round and I said, I don’t want half, I just want to know you’ve noticed, and he wrote it down!', once: true },
+    { ask: 'Does he know he’s bleeding?', say: 'I’m going to tell him when I’ve done the other side, because if you tell them they look, and if they look they move, and then it’s the chin as well, and I’ve had three chins this week!', once: true },
+    { ask: 'Do you get on with the doctor next door?', say: 'A lovely man, very quiet! I send him four or five a day, and he’s never once said thank you, so I went round and told him, I don’t want half, I just want to know you’ve noticed, and he wrote it down!', once: true },
     { ask: 'Have you seen a lost dog?', say: 'That’s her on the notice, Hilara, it’s twenty sesterces, and she’s to come to me first because he can’t face it, poor man, he’s in here every day, and she won’t come to the name, but that’s the name!', if: (c) => !completed(c, 'mq-01-madida-capena'), once: true },
   ],
   news: 'What’s everybody saying?',
@@ -263,7 +263,7 @@ const cerdo = person({
   greet: 'HEAR, ROMANS! …You’re just there, aren’t you. I’m sorry. That’s as low as it goes.',
   again: ['LOST! …Sorry. Good day. LOST!', 'WHAT WAS THAT? …No, I can’t hear anything much before noon.', 'I went home for my dinner, and next door told me what we were having.'],
   topics: [
-    { ask: 'What does it cost to have something cried?', say: 'An as a time. TWO WITH A NAME IN IT. A man gave me four this morning to say he’s not looking for his wife.', once: true },
+    { ask: 'What does it cost to have something cried?', say: 'An as a time. TWO WITH A NAME IN IT. A man gave me four to say he’s not looking for his wife.', once: true },
     { ask: 'Doesn’t your wife mind?', say: 'She’s at her sister’s. It’s only for the nights, she says. She says I ASK HER THINGS.', once: true },
     { ask: 'Who was that you were arguing with?', say: 'That’s a poet. He stands at the front and puts my grammar right. I can’t go back and do it again! They’ve all walked past.', once: true },
   ],
@@ -285,7 +285,7 @@ const zethus = person({
   priority: 60,
   flow: true,
   greet: 'Good day. You are addressing one of the four ministers of the altar of this street. You will have noticed the toga. It has a border.',
-  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is a feast day today, so I am entirely within my rights. Anybody may ask to see the list. I carry the list.', 'Two people have asked me the way this morning, on account of the border, and I was able to direct them in my official capacity.']) : rotate(c, '_again', ['Strictly speaking, it is the day after a feast day. I take the view that the feast continues until one has been to bed, and I have not been to bed.', 'The cat is back on the altar. I have asked it to leave, twice, as minister. It has turned round, and I am treating that as a reply.'])),
+  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is a feast day today, so I am entirely within my rights. Anybody may ask to see the list. I carry the list.', 'Two people have asked me the way, on account of the border, and I was able to direct them in my official capacity.']) : rotate(c, '_again', ['Strictly speaking, it is the day after a feast day. I take the view that the feast continues until one has been to bed, and I have not been to bed.', 'The cat is back on the altar. I have asked it to leave, twice, as minister. It has turned round, and I am treating that as a reply.'])),
   topics: [
     { ask: 'Do you always wear that?', say: 'On feast days only, by law. I have been through the whole calendar, and if one includes the day before, for preparation, and the day after, one scarcely has occasion to take it off.', once: true },
     { ask: 'How do I pray here?', say: 'One extends the hand over the altar, so, and one asks. There is no charge. The benefit lasts an hour or two. Once in the day only, please, as the Lares have the entire street to see to.', effects: (c) => c.setFlag('lares-explained', true) },
@@ -304,7 +304,7 @@ const fortunata = person({
   greet: 'Hot cakes! …Hello, my dear. You turn it over before you pay, look, and if there’s a thumb on the bottom it’s one of mine. Hot cakes!',
   again: (c) =>
     c.flag('cake-thumb') === 'done'
-      ? rotate(c, '_again', ['Hot cakes. I did all that lot left-handed, so if he’s got any of those he’ll have to say it was Pollux! Hot cakes!', 'He’s had eleven people bring them back to him. Eleven. They all wanted to see the god’s hand. Hot cakes! Mind, they’re hot!'])
+      ? rotate(c, '_again', ['Hot cakes. I did all that lot left-handed, so if he’s got any of those he’ll have to say it was Pollux! Hot cakes!', 'He’s had fourteen people bring them back to him. Fourteen. They all wanted to see the god’s hand. Hot cakes! Mind, they’re hot!'])
       : rotate(c, '_again', ['Hot cakes! Mind, now, hold it by the leaf. Hot cakes! Who’s next? Is it you again?', 'Hot cakes! Not that one, my dear, somebody sat on that one. It was me, I was tired. Have this one. Hot cakes!']),
   topics: [
     { ask: 'Who else sells them?', say: 'Him with the keys, up at the temple. They buy it off me, and they give it to the god, and he has it out on the side step before it’s cold, for the same money! Hot cakes!', if: (c) => !c.flag('cake-thumb'), effects: (c) => c.setFlag('cake-thumb', 'heard') },
@@ -316,7 +316,7 @@ const fortunata = person({
   haggleSay: {
     pass: 'Go on, quick, have it, and I’ll say it was the flat one! Hot cakes!',
     fail: 'I can’t, my dear. She counts the tray when I get in, and then she counts the money, and then she counts the tray again! Hot cakes!',
-    done: 'I did you one this morning, my dear, and I’ve only got the one flat one! Hot cakes!',
+    done: 'I did you one already, my dear, and I’ve only got the one flat one! Hot cakes!',
   },
   bye: 'Goodbye.',
 });
@@ -333,7 +333,7 @@ const cerinthus = person({
   topics: [
     { ask: 'What’s in the vats?', say: 'Urine. I put jars out on the corner. People fill them.', once: true },
     { ask: 'There’s nothing on that big hook.', say: 'Senator’s toga. Vettius. Drying.', if: (c) => !c.flag('toga-known'), once: true },
-    { ask: 'But there’s nothing on it.', say: 'Drying elsewhere. …It rained. I said to Talarius, put it on, run to the corner. That’s nine days. He’s on the law court steps. He’s sitting on it.', if: (c) => !!c.memory['_once:t1'] && !c.flag('toga-known'), effects: (c) => c.setFlag('toga-known', true) },
+    { ask: 'But there’s nothing on it.', say: 'Drying elsewhere. …It rained. I said to Talarius, put it on, run to the corner. That was nine days ago. He’s on the law court steps. He’s sitting on it.', if: (c) => !!c.memory['_once:t1'] && !c.flag('toga-known'), effects: (c) => c.setFlag('toga-known', true) },
     { ask: 'They’ve asked him to come back and do another case.', say: 'In that toga? …I’ll go round and press it.', if: (c) => c.flag('toga-sat') === true, once: true },
   ],
   trade: { ask: 'What do you buy?', service: 'barter', haggle: false },
@@ -352,7 +352,7 @@ const zenon = person({
   topics: [
     { ask: 'What will happen tomorrow?', say: 'The sun will come up, and I have it from the Prefect’s office that I’m allowed to tell you so. Beyond that, I should first want to know who sent you.', once: true },
     { ask: 'Is it true the stars rule us?', say: 'Certainly not, and I’ve signed a paper that says so. An officer came to watch me sign it, and I’ll only say that I was not in the least surprised when he told me his birthday.', once: true },
-    { ask: 'Do you get on with him next to you?', say: 'I’ve nothing to say about his liver, except that he’s had it since the Nones. I used to read flies, in a small way, and I’ve had to give it up, as there are now more than anybody could honestly read.', once: true },
+    { ask: 'Do you get on with him next to you?', say: 'I’ve nothing to say about his liver, except that he’s had it a good many days. I used to read flies, in a small way, and I’ve had to give it up, as there are now more than anybody could honestly read.', once: true },
   ],
   choices: [
     // The nativity, 12 as, once a day (life data: services/vendors.ts).
@@ -374,7 +374,7 @@ function haruspicy(c: DialogueContext): string {
   const id = q?.tracked;
   const next = id ? q!.objectives(id).find((o) => o.active && !o.done && !o.optional) : undefined;
   if (!next) return 'It is blank! …No, no, that is excellent, a blank is excellent! You may go home! It is still two denarii!';
-  return `“${next.text}.” ${rotate(c, '_read', ['So it is written! All along the edge! What can it mean? No! Do not tell me!', 'Forty years I have done this, and I have never seen one so clear! It is usually only “beware”!', 'It said the very same words to another man this morning! …Or was that you?'])}`;
+  return `“${next.text}.” ${rotate(c, '_read', ['So it is written! All along the edge! What can it mean? No! Do not tell me!', 'Thirty years I have done this, and I have never seen one so clear! It is usually only “beware”!', 'It said the very same words to another man! …Or was that you?'])}`;
 }
 
 const arruns = person({
@@ -424,13 +424,13 @@ const fadia = person({
   greet: 'Don’t tell me, don’t tell me. Mules, and the Capena Gate, and somebody else’s breakfast, and you didn’t get any of it, you poor thing. Come in, and don’t touch the stoppers.',
   again: (c) => {
     const w = c.game.sky?.weather?.state;
-    if (w === 'rain' || w === 'storm') return 'Oh, wet wool, no, no, stand by the door, would you, dear, you’re getting into the nard, and it’s eleven denarii, and it never comes out.';
+    if (w === 'rain' || w === 'storm') return 'Oh, wet wool, no, no, stand by the door, would you, dear, you’re getting into the nard, and it’s twelve denarii, and it never comes out.';
     if (todaysFestivals(c.game).includes('fest-mercuralia')) return 'I’ve been to the spring, I’m soaked, and he’s let me off the whole year, so I can tell you anything I like till about noon. It’s all real! It’s straight from India, every drop!';
     return rotate(c, '_again', ['That’s the same tunic, isn’t it, dear? And you’ve been near a goat, and somebody you live with does a lot of frying.', 'You’ve come from the fuller’s, haven’t you? Don’t sit on anything, not the cushion, dear, just stand there where there’s a bit of air.', 'Quick, shut the door, there’s one trying to get in! That’s Licinia’s! They’re all of them Licinia’s!']);
   },
   topics: [
     { ask: 'Is that real nard?', say: 'You’ve a nose, haven’t you? Most people don’t ask. Come round here, and I’ll tell you, dear, because I can see that you’re discreet: it’s been two years on the same shelf as some.', once: true },
-    { ask: 'Licinia says these are your bees.', say: 'They come in here off her violets, and they walk about all over my stoppers, and they go home smelling of forty denarii, and then she sells the honey! And she says I should be grateful!', once: true },
+    { ask: 'Licinia says these are your bees.', say: 'They come in here off her violets, and they walk about all over my stoppers, and they go home smelling of twelve denarii, and then she sells the honey! And she says I should be grateful!', once: true },
     { ask: 'What are you writing?', say: 'It’s for the fifteenth, dear. You splash yourself at Mercury’s spring and he forgives you what you’ve told the customers, and I like to write it all out for him. I’ve only got as far as March.', if: (c) => !todaysFestivals(c.game).includes('fest-mercuralia'), once: true },
     { ask: 'Why aren’t you speaking to the barber?', say: 'I sold him rose oil, lovely stuff, two denarii the flask, for after a shave. And I went past last week, and I thought, I know that smell, and he was frying an egg in it!', once: true },
   ],
@@ -471,7 +471,7 @@ const hermogenes = person({
   again: ['There you are! I’ve kept the chair warm. I had a man in it an hour ago, but he’s gone to ask his brother.', 'Have a fig, they’re a present. That’s one fig. No, no, I only write it down so that I remember who my friends are.', 'How’s the family? Have you got one? You could have a very nice one, on two hundred.'],
   topics: [
     { ask: 'What do you charge on a loan?', say: 'One in the hundred, every month, it’s what the law allows. But don’t let’s talk about the end of it. Let’s have the beginning first. I’ve never seen anybody unhappy at the beginning.', once: true },
-    { ask: 'Do you lend to soldiers?', say: 'I love soldiers! I gave a boy fifty this morning, and he cried, and he’s off to the Danube on the Ides. I said, now, you write to me. I do need him to write to me.', once: true },
+    { ask: 'Do you lend to soldiers?', say: 'I love soldiers! I gave a boy fifty, and he cried, and he’s off to the Danube on the Ides. Now, you write to me, I told him. I do need him to write to me.', once: true },
     { ask: 'You look tired.', say: 'I was up all night with a friend. He can’t pay, poor man. So I sat with him. I sat on his step, and I said through the door, I’m not going anywhere.', once: true },
     { ask: 'Did he open the door?', say: 'He went out by the window! From the second floor, and he’s sixty! I sent him some figs.', if: (c) => !!c.memory['_once:t2'], once: true },
     { ask: 'Do senators borrow money?', say: 'Never! They have a friend. That box there’s all little notes from them, to their friend. I read them when I’m low.', once: true },

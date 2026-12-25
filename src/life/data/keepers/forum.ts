@@ -56,11 +56,11 @@ export default defineLife({
       },
       talk: {
         greet: 'Good day. Is it for a dinner, or for a funeral? It makes a difference to the quantity. If it’s a funeral, I would need to know how tall.',
-        again: ['Please don’t lean over the pepper. A gentleman leaned over the pepper this morning, and he’s still outside.', 'A man bought incense today for his brother, and an hour later he came back and bought it all again. I didn’t like to ask.'],
+        again: ['Please don’t lean over the pepper. That gentleman outside leaned over the pepper.', 'A man bought incense today for his brother, and an hour later he came back and bought it all again. I didn’t like to ask.'],
         topics: [
           { ask: 'What sells best?', say: 'Incense. It’s for the gods, or it’s for somebody’s uncle, and either way it goes by the pound. Pepper only sells to people who have a cook.', once: true },
           { ask: 'Is poppy safe?', say: 'A pinch, and you will sleep. Three, and they will not wake you. I ask who it’s for, and I write the name down, and I read the name back to them aloud.', once: true },
-          { ask: 'Where does it all come from?', say: 'The incense from Arabia, by camel. The pepper, from the far side of the Red Sea. That sack has been a year and a half on the road, and a customer told me this morning that it looked tired.', once: true },
+          { ask: 'Where does it all come from?', say: 'The incense from Arabia, by camel. The pepper, from the far side of the Red Sea. That sack has been a year and a half on the road, and I’ve been told that it looks tired.', once: true },
         ],
         news: 'Any news?',
       },
@@ -80,10 +80,10 @@ export default defineLife({
       },
       talk: {
         greet: 'Do come in. If you hear anything from behind the curtain, it’s a lady, and she’s quite comfortable. She has swallowed one.',
-        again: ['Nothing yet. Her maid has been reading to her.', 'She’s asking whether she may go home. I said, madam, by all means, and I shall come with you.'],
+        again: ['Nothing yet. Her maid has been reading to her.', 'She’s asking whether she may go home. By all means, madam, and I shall come with you.'],
         topics: [
           { ask: 'Why did she swallow it?', say: 'She wished to see if it was real. One rubs it on the teeth. One shouldn’t, at the same moment, be told a joke.', once: true },
-          { ask: 'What’s it worth?', say: 'Eleven hundred denarii. We’ve given her figs.', once: true },
+          { ask: 'What’s it worth?', say: 'Two thousand denarii. We’ve given her figs.', once: true },
           { ask: 'Why do pearls cost so much?', say: 'A man goes down for each of them, in the Persian Gulf, with a stone tied to his foot. Most days what he comes up with is an oyster.', once: true },
         ],
         news: 'Any news?',

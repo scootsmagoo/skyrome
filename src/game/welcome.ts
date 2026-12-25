@@ -9,14 +9,14 @@ import { h, keycap } from '../ui/dom';
 const SEEN_KEY = 'skyrome.welcomed';
 
 const KEYS: [string[], string][] = [
-  [['Click'], 'look around with the mouse (Esc lets go)'],
-  [['W', 'A', 'S', 'D'], 'walk · Shift sprints'],
-  [['F'], 'attack · hold for a power attack'],
-  [['Q'], 'block · tap just before a blow lands to parry'],
-  [['R'], 'draw or sheathe your sword'],
-  [['E'], 'talk, open, take'],
-  [['V'], 'first or third person'],
-  [['Esc'], 'pause, settings (Gore, Difficulty, Frame rate)'],
+  [['Click'], 'look round with the mouse (Esc gives it back)'],
+  [['W', 'A', 'S', 'D'], 'walk · Shift to run for it'],
+  [['F'], 'hit somebody · hold it down to hit them harder'],
+  [['Q'], 'block · tap it just before a blow lands to parry'],
+  [['R'], 'draw your sword, or put it away'],
+  [['E'], 'talk to people, open things, take things'],
+  [['V'], 'see through your own eyes, or from behind'],
+  [['Esc'], 'pause · settings (Gore, Difficulty, Frame rate)'],
 ];
 
 export function shouldWelcome(search: string): boolean {
@@ -63,7 +63,7 @@ export function showWelcome(game: Game, parent: HTMLElement): Promise<void> {
         h(
           'p',
           { class: 'welcome-text' },
-          'This is an early test build of Skyrome. It’s the 11th of May, an hour before dawn, and you’ve come in on the last wine cart. Talk to anybody. The gold marker shows you where to go next.',
+          'It’s the 11th of May, an hour before dawn, and you’ve come in on the last of the wine carts. Talk to anybody. The gold marker is where you’re going next. This is an early test build, and some of the city isn’t finished.',
         ),
         h(
           'div',

@@ -67,7 +67,7 @@ export default defineLife({
           price: AS,
           gate: { notFlag: 'hilara-returned' },
           effects: [{ kind: 'condition', id: 'tonsus' }, { kind: 'rumour' }],
-          result: ['That’s only the alum, it’s meant to sting, and the man before you, no, press, he told me this:', 'There, press on that, no, harder, and they’re all saying it this morning, everybody who’s been in:'],
+          result: ['That’s only the alum, it’s meant to sting, and the man before you, no, press, he told me this:', 'There, press on that, no, harder, and they’re all saying it, everybody who’s been in that chair:'],
         },
         {
           id: 'haircut-free',

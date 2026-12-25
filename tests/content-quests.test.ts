@@ -120,7 +120,7 @@ const setFlag = (w: World, name: string, v: number | string | boolean) => w.rpg.
 const objective = (w: World, q: string, id: string) => w.rpg.quests.objectives(q).find((o) => o.id === id);
 
 describe('mq-01-madida-capena: The Dripping Gate', () => {
-  it('starts at a new game; the cart talk sets up the danger → gate → ambush → Festus’ last words', () => {
+  it('starts at a new game; the cart talk sets up the danger → gate → ambush → Festus’s last words', () => {
     const w = world({ actors: ['npc-festus', 'npc-dromo'], interactions: true });
     const deaths = record(w.events, ['actor:killed']);
     expect(status(w, 'mq-01-madida-capena')).toMatchObject({ running: true, stage: 'start' });
@@ -402,7 +402,7 @@ describe('what happened in the road comes back at the house (mq-01 → mq-03)', 
     expect(w.rpg.dialogue.view!.text).toContain('It’s you again');
   });
 
-  it('the jar from his bag and Gratus’ money for the family can be handed over, once', () => {
+  it('the jar from his bag and Gratus’s money for the family can be handed over, once', () => {
     const w = dying('I’ll go and see her.', 'Close his eyes');
     w.rpg.inventory.addDenarii(100);
     w.rpg.quests.setStage('mq-02-tabella', 'done');
@@ -417,7 +417,7 @@ describe('what happened in the road comes back at the house (mq-01 → mq-03)', 
 });
 
 describe('mq-01: the opening conversation', () => {
-  it('opens Festus’ cart conversation by itself two seconds after a new game begins, but not on a quick start or a load', () => {
+  it('opens Festus’s cart conversation by itself two seconds after a new game begins, but not on a quick start or a load', () => {
     vi.useFakeTimers();
     try {
       const w = world({ actors: ['npc-festus'] });
@@ -972,7 +972,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
     }
   });
 
-  it('the house → Helpis → the midnight rite → two clues → Gemellus’ key → warn Gratus → “Tomorrow, the Column.”', () => {
+  it('the house → Helpis → the midnight rite → two clues → Gemellus’s key → warn Gratus → “Tomorrow, the Column.”', () => {
     vi.useFakeTimers();
     try {
       const w = lemuria();
@@ -1046,7 +1046,7 @@ describe('mq-03-lemuria: Beans for the Dead', () => {
       const before = w.rpg.inventory.denarii;
       v = talk(w, 'npc-gratus');
       expect(v!.nodeId).toBe('warn0');
-      pick(w, 'Show him Festus’ message');
+      pick(w, 'Show him Festus’s message');
       pick(w, 'Which one?');
       pick(w, 'Where will Caesar be standing?');
       pick(w, 'How high');

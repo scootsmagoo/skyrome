@@ -62,7 +62,7 @@ export const PERKS: PerkDef[] = [
   perk('mercatura', 'mercatura-fence', 'Receptator', 30, 'Fences pay you the full fence rate (70% instead of 50%).', { requiresSystem: 'fences' }),
   perk('mercatura', 'mercatura-nauticum', 'Faenus Nauticum', 50, 'Invest in a cargo: after 30 days +40% (80%) or a total loss (20%).', { requiresSystem: 'investments' }),
   perk('mercatura', 'mercatura-argentarius', 'Argentarius', 60, 'Vendor purses doubled; haggling +15.'),
-  perk('medicina', 'medicina-celsus', 'Celsus’ Method', 15, 'Bandages cure bleeding and heal 50% more.'),
+  perk('medicina', 'medicina-celsus', 'Celsus’s Method', 15, 'Bandages cure bleeding and heal 50% more.'),
   perk('medicina', 'medicina-dioscorides', 'Dioscorides', 30, 'Tasting an ingredient reveals two effects.', { requiresSystem: 'crafting' }),
   perk('medicina', 'medicina-theriaca', 'Theriac', 40, 'Brew theriac; immune to poison for 1 game hour after drinking it.', { requiresSystem: 'crafting' }),
   perk('medicina', 'medicina-soporificum', 'Soporific', 50, 'Brew knockout poison for weapons.', { requiresSystem: 'crafting' }),

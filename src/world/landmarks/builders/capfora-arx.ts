@@ -84,7 +84,7 @@ function buildAsylum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
       spotAt('cippus', 'inscription', x, y, z - 1.6, x, z, {
         label: 'Boundary stone of the Asylum',
         text,
-        gloss: 'The Asylum. Romulus said that anybody who’d run away from anywhere could come here and be safe, because he needed the people (Livy 1.8). They still come.',
+        gloss: 'The Asylum. Romulus said that anybody who’d run away from anywhere could come here and be safe, because he needed the people. They still come.',
       }),
     );
   }
@@ -241,7 +241,8 @@ function buildVeiovis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('dedication', 'inscription', 0, g(0, pf - count * 0.34 - 2.4), pf - count * 0.34 - 2.4, 0, pf, {
       label: 'Temple of Veiovis',
       text,
-      gloss: 'Sacred to Father Vediovis. He’s a young god, with arrows, and there’s a goat next to him. Some people call him the Jupiter of the dead. (Reconstructed text.)',
+      // The text is a reconstruction.
+      gloss: 'Sacred to Father Vediovis. He’s a young god, with arrows, and there’s a goat next to him. Some people call him the Jupiter of the dead.',
     }),
   );
   // On the forecourt the Asylum lays before the steps.
@@ -310,7 +311,7 @@ function buildMoneta(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
   roofPrism(b, 'roof_tile', mx - 3.8, mx + 3.8, dz - 3.3, dz + 5.3, 4.6, 1.1);
   box(b, 'bronze', mx, 1.25, dz - 3.04, 1.4, 2.4, 0.08, undefined);
   const text = inscription(b, ['MONETA'], 2.2, 0.5, T(mx, 3.4, dz - 3.06), 'carved');
-  spots.push(spotAt('old-mint', 'inscription', mx, 0.05, dz - 5, mx, dz - 3, { label: 'The old mint of Moneta', text, gloss: "Rome's coins were struck here beside Juno the Warner until Domitian moved the mint near the amphitheatre; 'money' and 'mint' both come from her name." }));
+  spots.push(spotAt('old-mint', 'inscription', mx, 0.05, dz - 5, mx, dz - 3, { label: 'The old mint of Moneta', text, gloss: 'They made the money here, next door to Juno, until Domitian moved the mint down by the Amphitheatre. People still call it after her: Moneta.' }));
 }
 
 /**
@@ -525,7 +526,8 @@ function buildBibulus(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('inscription', 'inscription', 0, 0, -d / 2 - 2.2, 0, -d / 2, {
       label: 'The Tomb of Bibulus',
       text,
-      gloss: 'To Gaius Poplicius Bibulus, son of Lucius, plebeian aedile, for his honour and virtue: by decree of the Senate and order of the People, a place for a monument, in which he and his descendants may be buried, was granted at public expense. (CIL VI 1319.)',
+      // CIL VI 1319.
+      gloss: 'To Gaius Poplicius Bibulus, son of Lucius, plebeian aedile, for his honour and virtue: by decree of the Senate and order of the People, a place for a monument, in which he and his descendants may be buried, was granted at public expense.',
     }),
   );
   spots.push(spotAt('via-lata', 'vista', 2.5, 0, -d / 2 - 4, 6, -40, { label: 'Start of the Via Flaminia' }));

@@ -161,7 +161,7 @@ export const BIBLE_SPOTS: LocationDef[] = [
   spot('tabernae-aemiliae', 'Shops of the Basilica Paulli', [135, 12], 8, { parent: 'basilica-aemilia', latin: 'tabernae', mapMarker: 'market' }),
   spot('basilica-julia-gradus', 'Steps of the Basilica Julia', [44, 44], 10, { parent: 'basilica-julia' }),
   spot('cloaca-grate-aemiliae', 'Drain Grate by the Basilica Paulli', [118, 22], 3),
-  spot('taberna-armorum', 'Euhodus’ Arms Shop', [478, 268], 6, { latin: 'arma venalia', mapMarker: 'shop', discoverable: true }),
+  spot('taberna-armorum', 'Euhodus’s Arms Shop', [478, 268], 6, { latin: 'arma venalia', mapMarker: 'shop', discoverable: true }),
   spot('compitum-acili', 'Crossroads Shrine of Acilius', [455, 125], 3, { latin: 'Compitum Acili', mapMarker: 'temple', discoverable: true }),
   spot('lacus-metae', 'Basin by the Meta Sudans', [530, 262], 3, { parent: 'meta-sudans' }),
   spot('ludus-cavea', 'Practice Arena of the Ludus Magnus', [875, 285], 22, { parent: 'ludus-magnus', mapMarker: 'arena' }),

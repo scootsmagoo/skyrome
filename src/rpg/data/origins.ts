@@ -43,7 +43,7 @@ export const ORIGINS: BackgroundDef[] = [
   },
   {
     id: 'hispanus', name: 'Hispanian from Baetica', latin: 'Hispanus', status: 'civis', since: 'v0.1', creationExtra: true,
-    description: 'You’re from Baetica, in Spain, and so is the Emperor. You’ve got a letter for a lady in Rome, and everyone at home has told you to mention the Emperor.',
+    description: 'You’re from Baetica, in Spain, and so is the Emperor. Everyone at home has told you to mention it.',
     skills: { blades: 10, rhetoric: 5, equitatio: 5 },
     traitId: 'trait-caesars-countryman', trait: 'Caesar’s countryman: +10 disposition with Baetican NPCs; Bilbilis-steel blades cost 20% less.', flags: ['trait-caesars-countryman'],
     kit: [{ id: 'tunica', equip: true }, { id: 'gladius', equip: true, condition: sig }],
@@ -76,7 +76,7 @@ export const ORIGINS: BackgroundDef[] = [
   },
   {
     id: 'veteranus', name: 'Veteran of Dacia', latin: 'Veteranus', status: 'civis', since: 'v0.1', creationExtra: false,
-    description: 'You fought in Dacia, and you were hurt, and they let you go early. They made you a citizen, and you’ve got it in bronze. Your old centurion’s in Rome. He’s got a much nicer house than a centurion has.',
+    description: 'You fought in Dacia, and you were hurt, and they let you go early. They made you a citizen, and gave you a bronze tablet to say so. It’s heavy, and you’ve carried it all the way.',
     skills: { shield: 10, blades: 5, 'heavy-armor': 5, athletics: -5 },
     traitId: 'trait-old-wound', trait: 'Old wound: Athletics −5 at the start, +20 poise; soldiers +10 disposition. You carry a bronze diploma.', flags: ['trait-old-wound'],
     kit: [{ id: 'tunica', equip: true }, { id: 'sagum', equip: true }, { id: 'caligae', equip: true }, { id: 'gladius', equip: true, condition: sig }, { id: 'scutum-ovale', equip: true, condition: 0.4 }, { id: 'galea-gallica', equip: true }, { id: 'diploma' }],

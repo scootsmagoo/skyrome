@@ -23,7 +23,7 @@ export default defineLife({
         greet: 'Would you keep your voice down? The boy’s copying, and he writes what he hears. We’ve sold a Martial with “shut that door” in the middle of it.',
         again: ['Quietly, please. He’s on the last page, and he’s already got “fish, two asses” in it.', 'There’s a man been reading that door-post since it got light. He’s nearly finished it, and then he’ll go home.'],
         topics: [
-          { ask: 'Why are the titles on the door-posts?', say: 'So that people can see what there is from the road. They do stop. We had nine of them this morning, all reading, and a cart couldn’t get by.', once: true },
+          { ask: 'Why are the titles on the door-posts?', say: 'So that people can see what there is from the road. They do stop. You get nine or ten of them, all reading, and then a cart can’t get by, and then it’s my fault.', once: true },
           { ask: 'Did anybody bring back the Martial?', say: 'He did, and I thought, here we go, but he wanted another one the same, for his brother. He says it’s the best poem in it.', once: true },
           { ask: 'What sells?', say: 'Anything short. I’ve a history of the Etruscans there in twenty books, by the emperor Claudius himself, and I’ve got it holding the shelf up.', once: true },
         ],

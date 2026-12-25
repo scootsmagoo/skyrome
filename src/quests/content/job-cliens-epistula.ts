@@ -84,7 +84,7 @@ export default defineJob(
     period: 'The morning salutatio and the client’s small services to his patron (Martial 3.7, Juvenal 1.95–126) [A]; the letter is invented [G]',
   },
   {
-    intro: 'Syrus, on the door at Vettius Rufinus’ house, gave me a letter to deliver. This time I looked at the name before I left.',
+    intro: 'Syrus, on the door at Vettius Rufinus’s house, gave me a letter to deliver. This time I looked at the name before I left.',
     pay: (q) => (ROUTES[Number(q.vars.variant) || 0]?.pay ?? 4) * AS,
     talk: {
       offer: 'He’s written a letter. He woke up, and he wrote it, and he’s gone off again. Have you got legs? The one it’s for pays for the walk.',
@@ -95,6 +95,6 @@ export default defineJob(
       steps: Object.fromEntries(ROUTES.map((r) => [r.id, { hail: r.hail, thanks: r.thanks }])),
     },
     done: 'The letter’s delivered, and to the person on the front of it.',
-    failed: 'It got dark and I still had the letter. Somebody came from the house and asked for it back. He was very nice about it.',
+    failed: 'It got dark and I still had the letter. Somebody came from the house and asked for it back. I had sat on it.',
   },
 );

@@ -159,7 +159,7 @@ export interface Pair {
 
 /** Names the herald calls ("Celadus the thraex, eleven fights, nine palms"). */
 export function introduce(g: Gladiator): string {
-  if (g.fights === 0) return `${g.name} ${ARMATURA_LATIN[g.armatura]}, a tiro on the sand for the first time`;
+  if (g.fights === 0) return `${g.name} ${ARMATURA_LATIN[g.armatura]}, and it’s his first time out`;
   return `${g.name} ${ARMATURA_LATIN[g.armatura]}, ${g.fights} fights, ${g.wins} palm${g.wins === 1 ? '' : 's'}`;
 }
 

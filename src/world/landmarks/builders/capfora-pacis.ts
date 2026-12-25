@@ -220,7 +220,8 @@ function buildPacis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       spotAt('dedication', 'inscription', 0, Y0, zc - 8, 0, zc, {
         label: 'The Temple of Peace',
         text,
-        gloss: 'To eternal Peace — the Emperor Caesar Vespasian Augustus, after the Jewish war (dedicated AD 75). (Reconstructed text.)',
+        // Dedicated AD 75; the text is a reconstruction.
+        gloss: 'To eternal Peace: the Emperor Caesar Vespasian Augustus, after the Jewish war.',
       }),
     );
   }
@@ -259,7 +260,8 @@ function buildPacis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       spotAt('forma-urbis', 'inscription', (x0 + x1) / 2, ys, hz - t - 6, (x0 + x1) / 2, hz - t, {
         label: 'A marble plan of the city',
         text: 'FORMA VRBIS',
-        gloss: 'A plan of Rome incised on marble slabs, ward by ward, every house and colonnade drawn in red. (Reconstructed: the plan that is known is a later one.)',
+        // A reconstruction: the plan that is known is a later one (Severan).
+        gloss: 'A plan of Rome, cut in marble, ward by ward, with every house and colonnade picked out in red. People come in to find their own stairs.',
       }),
     );
   }

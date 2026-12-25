@@ -440,7 +440,7 @@ const keeper = defineDialogue({
           : fate(c)
             ? 'They’ve had the seals off. There’s a man in there from the camp, counting. He’s been wrong twice.'
             : c.flag('mq06-porter') === 'paid'
-              ? 'There’s oil coming tomorrow, if you want it. It’s forty jars, and they’re sending me one man. He says there’s another one coming.'
+              ? 'There’s oil coming tomorrow, if you want it. It’s sixty jars, and they’re sending me one man. He says there’s another one coming.'
               : 'Mind your feet, there’s one coming through.',
       end: true,
     },
@@ -472,7 +472,7 @@ const foreman = defineDialogue({
     wLook4: { text: 'Sixty-one. …I can tell you the days. It’s still an as off. It was a good sack.', next: 'wStay' },
     // Good at it.
     wStay: {
-      text: 'I’ve had eleven men this month. One of them sat down on the second sack and told me about his father. Can you come tomorrow?',
+      text: 'I’ve had six men this month. One of them sat down on the second sack and told me about his father. Can you come tomorrow?',
       choices: [
         { text: 'No.', goto: 'wNo' },
         { text: 'Yes.', effects: (c) => { c.memory.tomorrow = true; }, goto: 'wYes' },
@@ -509,7 +509,7 @@ const other = defineDialogue({
       },
       choices: otherAsks(),
     },
-    oYes: { text: 'Then half of it’s yours, by rights! It’s eleven sits, to the Aemilia, if you do it properly. I’ve done my half, so you have the sack, and I’ll walk in front and say mind your backs!', effects: (c) => { if (!c.hasItem(SILVER)) c.giveItem(SILVER); }, end: true },
+    oYes: { text: 'Then half of it’s yours, by rights! It’s seven sits, to the Aemilia, if you do it properly. I’ve done my half, so you have the sack, and I’ll walk in front and say mind your backs!', effects: (c) => { if (!c.hasItem(SILVER)) c.giveItem(SILVER); }, end: true },
     oWhat: { text: 'Wheat! It’s on the sack! It’s the small kind, it runs about in there, you can hear it. He’s ever so careful of it, for wheat. I’ve to say how many knots there were.', choices: otherAsks() },
     oMonth: { text: 'Here! I take him one of these over, and I sit down, and by the time I’ve sat down properly it’s too late to start on anything else. Why, has he said something?', choices: [
       { text: 'He waits at the gate for you till dark.', goto: 'oGate' },

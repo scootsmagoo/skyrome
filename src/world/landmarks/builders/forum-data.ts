@@ -5,6 +5,7 @@
  *
  * Inscription confidence: [A] the text survives (CIL), [B] attested in substance (coins, ancient
  * authors), [C] a plausible reconstruction for the game. Never present [C] texts as fact in the codex.
+ * `conf` and `note` are for us: the player is shown the Latin and the English and nothing else.
  */
 import { LANDMARK_BY_ID, ROADS } from '../../../data/atlas';
 
@@ -250,7 +251,7 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'temple-saturn': {
     latin: ['L Plancus L F Cos Imp Iter De Manib'],
-    english: 'Lucius Plancus, son of Lucius, consul, twice hailed imperator, (built this) from the spoils of war.',
+    english: 'Lucius Plancus, son of Lucius, consul, twice hailed imperator, built this from the spoils of war.',
     conf: 'A',
     note: 'CIL VI 1316, a stone found in the Forum below the Capitol. Plancus rebuilt the temple from war booty after 42 BC (his epitaph at Gaeta, CIL X 6087, says so too).',
   },
@@ -303,7 +304,7 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'fornix-fabianus': {
     latin: ['Q Fabius Q F Maxsumus', 'Aed Cur Rest'],
-    english: 'Quintus Fabius Maximus, son of Quintus, curule aedile, restored (it).',
+    english: 'Quintus Fabius Maximus, son of Quintus, curule aedile, restored it.',
     conf: 'A',
     note: 'CIL VI 1303–1304 (the 57 BC restoration by the grandson of the builder).',
   },
@@ -337,19 +338,19 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'lacus-curtius-naevius': {
     latin: ['L Naevius L F', 'Surdinus Pr'],
-    english: 'Lucius Naevius Surdinus, son of Lucius, praetor (paved this).',
+    english: 'Lucius Naevius Surdinus, son of Lucius, praetor, paved this.',
     conf: 'A',
     note: 'CIL VI 37068, bronze letters set in the travertine paving (Augustan). The same man’s other stone, CIL VI 1468, on the back of the Curtius relief, says which praetor: inter civis et peregrinos.',
   },
   'lacus-juturnae-puteal': {
     latin: ['M Barbatius Pollio Aed Cur', 'Iuturnai Sacrum Rest'],
-    english: 'Marcus Barbatius Pollio, curule aedile, restored (this) sacred to Juturna.',
+    english: 'Marcus Barbatius Pollio, curule aedile, restored this, sacred to Juturna.',
     conf: 'A',
     note: 'CIL VI 36807, on the marble well-head of the spring.',
   },
   'regia-fasti': {
     latin: ['Fasti Consulares', 'L Iunius M F Brutus', 'L Tarquinius Egeri F Collatinus', 'P Valerius Vol F Poplicola'],
-    english: 'The list of consuls: Lucius Junius Brutus, Lucius Tarquinius Collatinus, Publius Valerius Poplicola (509 BC)…',
+    english: 'The list of consuls: Lucius Junius Brutus, Lucius Tarquinius Collatinus, Publius Valerius Poplicola…',
     conf: 'C',
     note: 'The Augustan Fasti were inscribed on the Regia or on the Arch of Augustus (debated).',
   },
@@ -373,13 +374,13 @@ export const FORUM_INSCRIPTIONS: Record<string, InscriptionText> = {
   },
   'acta-diurna': {
     latin: ['Acta Diurna', 'A D V Id Mai', 'Lemuria Aedes Clausae', 'Cras Imp Traianus Columnam', 'in Foro Suo Dedicabit'],
-    english: 'The Daily Acts. The fifth day before the Ides of May (11 May). Lemuria: the temples are shut. Tomorrow the Emperor Trajan dedicates the Column in his Forum.',
+    english: 'The Daily Acts. The 11th of May. Lemuria: the temples are shut. Tomorrow the Emperor Trajan dedicates the Column in his Forum.',
     conf: 'C',
     note: 'The board and its wording are the game\'s. The dedication of the Column in 113 is attested [A] (Fasti Ostienses, with the rededication of the Temple of Venus Genetrix on 12 May [A]), but its exact day is uncertain, some place it on 18 May, so a dedication tomorrow is the game\'s choice [C]. Temples shut on the Lemuria (9, 11, 13 May): Ovid, Fasti 5.485–6 [A].',
   },
   'tabernae-aemiliae-notice': {
-    latin: ['Canis Molossa Nomine Hilara', 'Aberravit A D VIII Id Mai', 'Qui Eam Reduxerit Ad Tonstrinam Tryphonis', 'In Tabernis Basilicae Paulli', 'Accipiet HS XX'],
-    english: 'A Molossian bitch named Hilara went astray on the 8th day before the Ides of May (8 May). Whoever brings her back to Tryphon\'s barber\'s shop in the shops of the Basilica Paulli will receive 20 sesterces.',
+    latin: ['Canis Molossa Nomine Hilara', 'Aberravit A D VIII Id Mai', 'Qui Eam Reduxerit Ad Tonstrinam Cinnami', 'In Tabernis Basilicae Paulli', 'Accipiet HS XX'],
+    english: 'A Molossian bitch named Hilara went astray on the 8th of May. Whoever brings her back to the barber\'s shop of Cinnamus in the shops of the Basilica Paulli will receive 20 sesterces.',
     conf: 'C',
     note: 'CONTENT.md T10 (a rad-vicus seed).',
   },

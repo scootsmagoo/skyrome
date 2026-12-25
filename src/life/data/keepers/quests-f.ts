@@ -100,7 +100,7 @@ export default defineLife({
         ],
         nodes: {
           urnaOffer: {
-            text: 'She’s this wide! Two handles, and eleven days’ work. She stood out here in the front where people could see her, with the sun on her, and at the fourth hour I came out and she wasn’t there.',
+            text: 'She’s this wide! Two handles, and a fortnight’s work. She stood out here in the front where people could see her, with the sun on her, and at the fourth hour I came out and she wasn’t there.',
             choices: [
               { text: 'How do you lose a pot that size?', goto: 'urnaAsk' },
               { text: 'I’ll look for her.', goto: 'urnaAccept' },
@@ -271,7 +271,7 @@ export default defineLife({
         again: ['Mind the lamps. They’re my aunt’s.', 'Are you stopping? You can move that, it’s only my uncle’s.', 'It’s a bit full just now. We’ve had a wedding.'],
         topics: [
           { ask: 'What do you buy?', say: 'Buy? I look after things. People have to go away, or there’s been a fire, and they say, Crispina, you’ve got a doorway. I give them a little something so they needn’t worry.' },
-          { ask: 'How many cousins have you got?', say: 'Ooh. Forty? There’s some I’ve only met the once, in the dark.' },
+          { ask: 'How many cousins have you got?', say: 'Ooh. Thirty? There’s some I’ve only met the once, in the dark.' },
         ],
         news: 'Anything I should hear?',
         bye: 'Goodbye.',
@@ -336,7 +336,7 @@ export default defineLife({
         bye: 'Goodbye.',
         topics: [
           { ask: 'What do people put?', say: 'They come in with a poem. I tell them the price, and it’s “Here lies Marcus.” I did one last week that was just “Well.”' },
-          { ask: 'You do curses as well?', say: 'On lead. It’s softer, I do it sitting down. There’s a man who’s had the same neighbour done eleven times. I give him a discount on the name.' },
+          { ask: 'You do curses as well?', say: 'On lead. It’s softer, I do it sitting down. There’s a man who’s had the same neighbour done every year since Domitian. I give him a discount on the name.' },
           { ask: 'Do they work?', say: 'I spelled one wrong once, and a man in Ostia had to go to bed.' },
         ],
         choices: [

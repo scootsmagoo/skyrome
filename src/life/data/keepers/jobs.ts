@@ -77,7 +77,7 @@ export default defineLife({
         again: ['Still down. I’ve tried singing. She opened one eye.', 'She’s up! …No. She was only getting comfortable.'],
         topics: [
           { ask: 'Is she ill?', say: 'She’s not ill, she’s stopped. She’s been nine years going round with a cloth on her eyes. I think she thinks she was going somewhere. I think she thinks she’s got there.', once: true },
-          { ask: 'What will you do?', say: 'There’s a boy pushing. He’s done eleven times round, and he’s asked me if he can lie down with her.', once: true },
+          { ask: 'What will you do?', say: 'There’s a boy pushing. He’s done twice round, and he’s asked me if he can lie down with her.', once: true },
           { ask: 'What do you bake?', say: 'Round loaves, eight cuts, an as. And the inns have theirs by the basket. They’re waiting for it now, the inns. They’ll all be stood at their doors, looking up the road.', once: true },
         ],
         news: 'Any news?',

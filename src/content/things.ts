@@ -40,7 +40,7 @@ export const THINGS: Thing[] = [
 
   // ---- dist-capitolium
   t('temple-jupiter-capitolinus', 'vista', 'The gilded roof', 'It burned down twice in twelve years, and Domitian built it again with gold on the roof. People say that the gilding cost twelve thousand talents. In the morning you can see it from outside the walls.', 'Plutarch Publicola 15 [A]; Suetonius Dom. 5 [A]'),
-  t('asylum', 'note', 'Romulus’ refuge', 'Romulus had a city and nobody to live in it. So he said that anyone who was running away from something could come here, and they did. It’s the dip between the two tops of the hill.', 'Livy 1.8 [A]'),
+  t('asylum', 'note', 'Romulus’s refuge', 'Romulus had a city and nobody to live in it. So he said that anyone who was running away from something could come here, and they did. It’s the dip between the two tops of the hill.', 'Livy 1.8 [A]'),
   t('temple-juno-moneta', 'note', 'The warning of the geese', 'When the Gauls climbed the cliff at night, the dogs slept and Juno’s geese didn’t. That was five hundred years ago. There are still geese kept at the public cost, and they’re still not friendly.', 'Livy 5.47; Pliny NH 10.51 (the contract for the geese’s food) [A]'),
   t('tarpeian-rock', 'note', 'The cliff for traitors', 'They used to throw traitors off here. Nobody’s been thrown off for years. People come up, and look over, and take one step back, and then ask someone else if they’ve looked over.', 'Livy 6.20, Dionysius 7.35 [A]'),
 
@@ -49,7 +49,7 @@ export const THINGS: Thing[] = [
   t('domus-augustana', 'note', 'Where Caesar lives', 'The emperor lives in here. They say he eats what everybody eats, and walks down to the Forum on his own feet. The back of it looks over the Circus, and there’s a way through to his box.', 'Pliny Panegyricus 24, 49 [A]; the box passage [P]'),
   t('domus-tiberiana', 'note', 'The old palace', 'The old palace. It’s been Tiberius’s, and Caligula’s, and Nero’s, and nobody’s pulled it down, they’ve only built on the end of it. There’s a library in there now.', 'Tacitus Hist. 1.27 [A]'),
   t('casa-romuli', 'note', 'The hut of Romulus', 'A hut, made of sticks and straw. It’s supposed to be Romulus’s own. When it burns down or falls in, the priests mend it with the same sort of straw, and nothing about it may be improved.', 'Dionysius 1.79, Vitruvius 2.1.5 [A]'),
-  t('temple-apollo-palatinus', 'note', 'Augustus’ Apollo', 'Augustus built it after Actium, on a bit of his own garden that had been struck by lightning. There are fifty marble sisters round the portico, and a library on each side of it.', 'Suetonius Aug. 29, Propertius 2.31 [A]'),
+  t('temple-apollo-palatinus', 'note', 'Augustus’s Apollo', 'Augustus built it after Actium, on a bit of his own garden that had been struck by lightning. There are fifty marble sisters round the portico, and a library on each side of it.', 'Suetonius Aug. 29, Propertius 2.31 [A]'),
   t('temple-magna-mater', 'note', 'The black stone', 'The goddess is a black stone, and she came here by ship from Asia during the war with Hannibal. Her priests are from the East as well. A Roman citizen isn’t allowed to be one.', 'Livy 29.10, 29.14; Dionysius 2.19 [A]'),
 
   // ---- dist-fora-imperialia
@@ -73,7 +73,7 @@ export const THINGS: Thing[] = [
   t('colosseum', 'vista', 'A hundred days of games', 'Titus opened it, with games every day for a hundred days. There are seats for about fifty thousand. The awning’s worked by sailors, from the fleet at Misenum, who live on the hill at the back.', 'Suetonius Titus 7; Dio 66.25; Martial Spect. [A]'),
   t('meta-sudans', 'note', 'The Sweating Post', 'It’s a fountain, and it’s shaped like the post that the chariots turn round, and the water comes out all over it, like sweat. That’s what it’s called, the Sweating Post. Gladiators wash in it, and they aren’t supposed to.', 'the Meta Sudans, archaeology [A]; the gladiators and the fans [G]'),
   t('ludus-magnus', 'inscription', 'The Great School', 'The emperor’s own school for gladiators. There’s a passage under the road, straight into the amphitheatre. Someone’s scratched on the wall below the name: “I would rather be a baker.”', 'Domitian’s Ludus Magnus, archaeology [A]; the graffito [G]', 'LVDVS · MAGNVS'),
-  t('baths-titus', 'note', 'Titus’ little baths', 'Titus had these built in a hurry, to be ready when the amphitheatre was. They’re small, and they’re hot. People will tell you to keep hold of your cloak, and then ask if you’re using that peg.', 'Suetonius Titus 7; Martial Spect. 2.7 [A]; the reputation [G]'),
+  t('baths-titus', 'note', 'Titus’s little baths', 'Titus had these built in a hurry, to be ready when the amphitheatre was. They’re small, and they’re hot. People will tell you to keep hold of your cloak, and then ask if you’re using that peg.', 'Suetonius Titus 7; Martial Spect. 2.7 [A]; the reputation [G]'),
   t('curiae-veteres', 'note', 'The old assembly halls', 'There were thirty old wards of Rome, and they used to meet here. When a new hall was built for them, twenty-six moved. The other four had asked the gods, and the gods had said to stay. So they’re still here.', 'Festus 180L (the four that would not move), Varro LL 5.155 [A]'),
 
   // ---- dist-circus-maximus
@@ -96,7 +96,7 @@ export const THINGS: Thing[] = [
 
   // ---- dist-forum-holitorium
   t('forum-holitorium', 'note', 'The vegetable market', 'The vegetable market. There are three small temples in it, all in a row, for Janus, Juno, and Hope. The stalls have got as close to them as they can, and one of them’s using a column to hang garlic on.', 'Livy 21.62 (Hope), 34.53 (Juno); Tacitus Ann. 2.49 (Janus) [A]'),
-  t('theatre-marcellus', 'vista', 'Augustus’ theatre', 'Augustus named it after his nephew, Marcellus, who had died at nineteen. It holds about fifteen thousand. There are shops in the arches underneath, and you can hear them through the quiet parts.', 'Suetonius Aug. 29; Dio 43.49 [A]'),
+  t('theatre-marcellus', 'vista', 'Augustus’s theatre', 'Augustus named it after his nephew, Marcellus, who had died at nineteen. It holds about fifteen thousand. There are shops in the arches underneath, and you can hear them through the quiet parts.', 'Suetonius Aug. 29; Dio 43.49 [A]'),
   t('temple-aesculapius', 'note', 'The island shaped like a ship', 'There was a plague, so they sent to Greece for the god of healing, and he came as a snake. When the ship got here, the snake swam to the island. They’ve built the end of it into the shape of a ship. The sick sleep in the porch.', 'Livy 10.47, Suetonius Claud. 25 [A]'),
   t('temple-janus-holitorium', 'note', 'Janus in the market', 'The temple of Janus, with the two faces. A sailor won a battle with Carthage, and he paid for it. It’s next to a cabbage stall. One of the faces has had that view for three hundred and seventy years.', 'Tacitus Ann. 2.49 (Gaius Duilius, after Mylae, 260 BC) [A]; the stall [G]'),
   t('temple-spes', 'note', 'The temple of Hope', 'The temple of Hope. It was struck by lightning, and then it burned, and then it burned again, and every time they’ve built it back in the same place.', 'Livy 21.62; Tacitus Ann. 2.49 [A]'),

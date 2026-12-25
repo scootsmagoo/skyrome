@@ -410,3 +410,19 @@ asks for it in its report.
 | Festus's invitation | "My brother won't mind. Keep left under the arch, it leaks." | Ch. 1 |
 | The list | the exact words at the top of section 3 | Ch. 1 |
 | Rufa keeps the inn at Aricia. Hermogenes' seal ring is a dolphin. Fuscus's lamps leave a ring of oil | | here |
+
+**After the last read (25 December).** One person read everything in one go. Two things to keep to from here:
+
+* **Funny numbers.** Every writer had reached for "eleven" on their own (and "nine", and "forty"). Eleven now belongs to Avitus's
+  debt, Asclepiodotus, Glaucus, Gratus's men and the cobbler's shoes; nine to Dromo, the swords and the beans; forty to the nails and the copyist. Anywhere else,
+  use another number, or none.
+* **Mardonius and the list.** The list was never in the bag when he took it out: the Mouse had sold it. He was *shown* it that night,
+  copied it for Pudens, and went back to the bag three times to look for the rest.
+* **The map's card** showed the atlas's builder's notes, sources and "FLAG" included. It has its own words now (`src/content/mapNotes.ts`).
+* **People in the street have six ways of talking** (`voiceOf` in `src/content/folk/topics.ts`): curt, will not stop, frightened, boastful,
+  bored, kind. A new topic wants an answer from each, not one answer for all of them. Go easy on "he said, and I said", "this
+  morning", and a cousin or a brother-in-law as the authority for everything.
+* **Nothing of ours on the player's screen**: no [A]/[B]/[C], no CIL numbers, no "reconstructed", no AD and BC in brackets on a stone. That
+  goes in the data's `conf` and `note`, or in a comment beside the text.
+* **One spelling**: Festus’s, Gratus’s, Augustus’s, in objectives and names of places too.
+* **The barber is Cinnamus** (id `npc-tryphon`, unchanged). The Tryphon people talk about is the bookseller.

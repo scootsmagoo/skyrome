@@ -394,7 +394,7 @@ export default defineQuest({
   summary: 'Hilara is lost. She’s the size of a calf, so somebody must have seen her.',
   stages: {
     start: {
-      journal: 'There’s a notice up in the Forum. A Molossian called Hilara has run away, and Tryphon the barber will give twenty sesterces for her. They feed strays at the starting gates of the Circus. I’ll ask there.',
+      journal: 'There’s a notice up in the Forum. A Molossian called Hilara has run away, and Cinnamus the barber will give twenty sesterces for her. They feed strays at the starting gates of the Circus. I’ll ask there.',
       objectives: [{ id: 'ask', text: 'Ask about a big lost dog at the starting gates of the Circus', short: 'Ask about the dog at the Circus', target: { kind: 'npc', id: FUSCUS } }],
       next: 'hunt',
     },
@@ -409,12 +409,12 @@ export default defineQuest({
       },
     },
     follow: {
-      journal: 'She’s had the sausage, and now she’s coming too. I mustn’t run. Tryphon’s in the shops of the Basilica Paulli.',
-      objectives: [{ id: 'bring', text: 'Bring Hilara to Tryphon the barber, and don’t run', short: 'Bring Hilara to Tryphon', target: { kind: 'npc', id: TRYPHON } }],
+      journal: 'She’s had the sausage, and now she’s coming too. I mustn’t run. The barber’s in the shops of the Basilica Paulli.',
+      objectives: [{ id: 'bring', text: 'Bring Hilara to Cinnamus the barber, and don’t run', short: 'Bring Hilara to the barber', target: { kind: 'npc', id: TRYPHON } }],
       onEnter: setup,
     },
     done: {
-      journal: 'Hilara’s home. I got twenty sesterces, and free shaves from Tryphon for life. I’ve seen his customers’ chins.',
+      journal: 'Hilara’s home. I got twenty sesterces, and free shaves from Cinnamus for life. I’ve seen his customers’ chins.',
       onEnter: (q) => {
         q.setFlag('hilara-returned', true);
         dropPack(q.game);

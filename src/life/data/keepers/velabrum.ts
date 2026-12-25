@@ -45,7 +45,7 @@ export default defineLife({
       },
       talk: {
         greet: 'Good day. Would you show me the hands? …Both sides. …You’ve had an egg. I’m so sorry. If you’d hold them up by your ears, you may look.',
-        again: ['And how are the hands today? …May I? …No.', 'A lady sat on that bale this morning with a peach. We’re not saying anything about it until my partner has had his dinner.'],
+        again: ['And how are the hands today? …May I? …No.', 'A lady has sat on that bale with a peach. We’re not saying anything about it until my partner has had his dinner.'],
         topics: [
           { ask: 'Where does silk come from?', say: 'The Seres, at the far end of everything. I was taught that they comb it off the trees. There’s a Syrian who says that it comes out of worms. I’ve asked him not to say so in front of customers.', once: true },
           { ask: 'Who buys it?', say: 'Ladies. Gentlemen, for ladies. One gentleman, last week, for himself, and he looked very well, and we were all of us extremely careful what we said.', once: true },

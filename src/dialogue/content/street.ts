@@ -47,8 +47,8 @@ const capito = person({
     { ask: 'Have you got an as?', say: 'Me? Is it as bad as that? With those boots? Well, here, take it, it’s got a bit of a bend in it. And that’s a lend. I know your feet, now.', if: (c) => !c.flag('capito-lent'), effects: (c) => { c.setFlag('capito-lent', 'owing'); c.receive(1 / 16); } },
     { ask: '(Give him back his as.)', say: 'That’s the one! That’s the same one, with the bend in it! I said to that wall, that left heel’ll be back.', if: (c) => c.flag('capito-lent') === 'owing' && c.denarii() >= 1 / 16, effects: (c) => { if (c.pay(1 / 16)) { c.setFlag('capito-lent', 'paid'); c.changeDisposition(8); } } },
     { ask: 'Did you know him, the man who was killed?', say: 'That was Helpis’s boy, with the good sandals, he always stopped. He said there was a bed at theirs if I was ever stuck. I’ve been meaning to go round. It’d be eight years now that he’s been saying it.', if: (c) => completed(c, MQ1), once: true },
-    { ask: 'Did you see what happened here this morning?', say: 'I got down behind the wall there and kept my head in. So it was feet. Boots, boots, boots, and then one with no shoes on at all, and he went by me on his toes, off towards the Circus.', if: (c) => completed(c, MQ1) || stage(c, MQ1) === 'dying', effects: (c) => c.setFlag('clue-hooded-fighter', true), once: true },
-    { ask: 'How long have you been sitting here?', say: 'Eight years, since my wife’s sister got married and they needed the bed. You get to know a wall. It’s warm till noon, that one, and you mustn’t lean on it after, and never on that brick.', once: true },
+    { ask: 'Did you see what happened here?', say: 'I got down behind the wall there and kept my head in. So it was feet. Boots, boots, boots, and then one with no shoes on at all, and he went by me on his toes, off towards the Circus.', if: (c) => completed(c, MQ1) || stage(c, MQ1) === 'dying', effects: (c) => c.setFlag('clue-hooded-fighter', true), once: true },
+    { ask: 'How long have you been sitting here?', say: 'Eight years, since they needed the bed for somebody else. You get to know a wall. It’s warm till noon, that one, and you mustn’t lean on it after, and never on that brick.', once: true },
     { ask: 'What did the army give you?', say: 'A chair! They did, a folding one, for sitting on, when I came out, with my number on the bottom. It was the only thing I ever had that was good for this knee. My brother-in-law’s got it.', once: true },
     { ask: 'Does it always leak?', say: 'That’s nothing, that’s only the drip. In the winter it comes down there like a rope, and I move over to that side, and then the carts splash me. Have you got an as?' },
   ],
@@ -91,7 +91,7 @@ const mancinus = person({
   id: 'npc-mancinus',
   flow: true,
   greet: 'You’ve just caught us. We’re just off! Aren’t we? We’re off up the Esquiline, me and him, any minute now. He’s only getting his breath.',
-  again: ['Any minute now. He’s got that look. I said to him this morning, today’s the day, and he didn’t say no!', 'You should have been here just now. He moved an ear. This one. I’d got the basket on my back and everything!', 'Would you come round this side? Only he can see you there, and he’ll think that’s why we’re not going. There. Come on, lad! …Well, that’s him thinking about it.'],
+  again: ['Any minute now. He’s got that look. I told him, today’s the day, and he didn’t say no!', 'You should have been here just now. He moved an ear. This one. I’d got the basket on my back and everything!', 'Would you come round this side? Only he can see you there, and he’ll think that’s why we’re not going. There. Come on, lad! …Well, that’s him thinking about it.'],
   topics: [
     { ask: 'Where are you going?', say: 'The Esquiline! I’ve got customers up there, lovely people, they’ll be wondering where I am. He just stopped here for a rest. It was six years ago in March, and you could see that he needed it.', once: true },
     { ask: 'What have you been selling them since?', say: 'Well, nothing, up there! But I’ve picked up some very nice ones down here, while we’ve been waiting. It’s a good spot. I’d never have found it by myself.', if: (c) => !!c.memory['_once:t0'], once: true },
@@ -128,17 +128,17 @@ const cornix = person({
   id: 'npc-cornix',
   flow: true,
   greet: 'IT’S THE WHEEL! I know it’s the wheel! Tell them down the back there that I know it’s the wheel!',
-  again: (c) => (c.flag('cornix-wheel') ? 'I’m going! I’m going, stop pushing! I’ve only got to get my breath, I thought that was my leg under there!' : rotate(c, '_again', ['That’s eleven of you now! And the last one had never even seen a cart! He asked me if it was meant to have two!', 'It was only the one wheel when I started! Now there’s a crack in the other, and that’s from people leaning on it to tell me about this one! GO ROUND! GO ROUND BY THE CIRCUS!'])),
+  again: (c) => (c.flag('cornix-wheel') ? 'I’m going! I’m going, stop pushing! I’ve only got to get my breath, I thought that was my leg under there!' : rotate(c, '_again', ['That’s another one of you! And the last one had never even seen a cart! He asked me if it was meant to have two!', 'It was only the one wheel when I started! Now there’s a crack in the other, and that’s from people leaning on it to tell me about this one! GO ROUND! GO ROUND BY THE CIRCUS!'])),
   topics: [
     { ask: 'It’s the wheel.', say: 'Nine! You’re the ninth! What do you think I’m doing down here, looking for my mother?', if: (c) => !c.flag('cornix-wheel'), once: true },
-    { ask: 'What have you got in there?', say: (c) => (columnEve(c) ? 'A foot! Marble, a left one! The rest of him went up to the new Forum on the Nones, and the emperor’s coming to look at him tomorrow, and he’s standing up there on a brick!' : 'A foot! Marble, a left one! The rest of him’s up at the new Forum, and the emperor walked right past him, and he was standing on a brick! And nobody’s paid me!'), once: true },
+    { ask: 'What have you got in there?', say: (c) => (columnEve(c) ? 'A foot! Marble, a left one! The rest of him went up to the new Forum last week, and the emperor’s coming to look at him tomorrow, and he’s standing up there on a brick!' : 'A foot! Marble, a left one! The rest of him’s up at the new Forum, and the emperor walked right past him, and he was standing on a brick! And nobody’s paid me!'), once: true },
     { ask: 'I thought carts had to be out by sunrise.', say: 'I did come in at night! I came in at night, like it says, and then it got light! What was I meant to do about that? GO ROUND!', once: true },
-    { ask: 'Do you know a carter called Dromo?', say: 'Dromo? He went past me at the milestone that morning with his mules flat out! Nine years I’ve known those mules, and I’d never seen all their feet off the ground!', if: (c) => completed(c, MQ1), once: true },
+    { ask: 'Do you know a carter called Dromo?', say: 'Dromo? He went past me at the milestone that morning with his oxen running! Running! I’ve known those oxen since they were bought, and I’d never seen all their feet off the ground!', if: (c) => completed(c, MQ1), once: true },
   ],
   choices: [{ text: '(Get your shoulder under the axle.)', if: (c) => !c.memory.wheelDone && !c.flag('cornix-wheel'), check: { skill: 'athletics', difficulty: 10, pass: 'lifted', fail: 'dropped' } }],
   nodes: {
     lifted: { speaker: 'narrator', text: 'The cart comes up. The wheel goes on. Neither of you says anything until the pin is in.', effects: (c) => { c.receive(2); c.memory.wheelDone = true; c.setFlag('cornix-wheel', true); }, next: 'lifted2' },
-    lifted2: { text: 'Two denarii! Take it! It’s what the fine would have been! Only don’t go telling them you did it on your own, because I’ve been shouting all morning that it can’t be done!' },
+    lifted2: { text: 'Two denarii! Take it! It’s what the fine would have been! Only don’t go telling them you did it on your own, because I’ve been shouting all day that it can’t be done!' },
     dropped: sees('The cart comes up a hand’s breadth, and goes down again. Something inside it breaks off and rolls.', 'dropped2'),
     dropped2: { text: 'That was a toe. THAT WAS A TOE! How many does he need? From below, would you count?' },
   },
@@ -157,8 +157,8 @@ const trophimus = person({
   greet: 'Do come in, you needn’t give your name, it’s only what it’s for. I’m making a table of it, look, all the prayers down that side, and whether it worked down this side. It’s going to be extremely long.',
   again: (c) => {
     const asked = c.flag('trophimus-ask');
-    if (asked === 'money' || asked === 'life') return rotate(c, '_again', ['Ah, now, you’re one of mine! Did you get it? Not yet? Then I put a little circle, and when it comes I fill the circle in. Do tell me on the day, if you can.', 'Still an empty circle? Don’t be discouraged, there’s a lady who waited eleven years, and then it was twins!']);
-    return rotate(c, '_again', ['Another cough this morning, that’s five, and four of the five have cleared up! I’m rather excited about the coughs. I don’t want to say anything too soon.', 'Mind the ink! I’ve just ruled up a new sheet for “lost property”. It was all in with “husbands”, and it was making the husbands look much better than they are.']);
+    if (asked === 'money' || asked === 'life') return rotate(c, '_again', ['Ah, now, you’re one of mine! Did you get it? Not yet? Then I put a little circle, and when it comes I fill the circle in. Do tell me on the day, if you can.', 'Still an empty circle? Don’t be discouraged, there’s a lady who waited till she was forty-six, and then it was twins!']);
+    return rotate(c, '_again', ['Another cough, that’s five, and four of the five have cleared up! I’m rather excited about the coughs. I don’t want to say anything too soon.', 'Mind the ink! I’ve just ruled up a new sheet for “lost property”. It was all in with “husbands”, and it was making the husbands look much better than they are.']);
   },
   topics: [
     { ask: 'What are you writing?', say: 'Everything that people ask them for! I thought, nobody’s ever counted. People have been asking for hundreds of years, and nobody has ever once written down how often it works!', once: true },
@@ -198,10 +198,10 @@ const latinus = person({
   greet: 'My friend. My dear friend. You haven’t, by any chance, about your person, seen a shoe? A left one, yellow? I am ruined without it. I cannot do The Husband!',
   again: (c) =>
     c.flag('latinus-shoe') === 'returned'
-      ? rotate(c, '_again', ['Ah. My wife. My dear, will you be stopping for the second house? The last one had no feeling, he worked in lead!', 'Did you hear them? Did you hear them this morning? A man had to be helped to the kerb. He was weeping. He begged me to stop, and I would not!'])
-      : rotate(c, '_again', ['Any news? Of the shoe? No, don’t tell me, I see it in your face. I read faces, you know. It’s my living.', 'I went on this morning with a sandal. A sandal, my friend, like an amateur. I could hear them not laughing. It’s a noise like a tide going out!']),
+      ? rotate(c, '_again', ['Ah. My wife. My dear, will you be stopping for the second house? The last one had no feeling, he worked in lead!', 'Did you hear them? Did you hear them, just now? A man had to be helped to the kerb. He was weeping. He begged me to stop, and I would not!'])
+      : rotate(c, '_again', ['Any news? Of the shoe? No, don’t tell me, I see it in your face. I read faces, you know. It’s my living.', 'I went on with a sandal. A sandal, my friend, like an amateur. I could hear them not laughing. It’s a noise like a tide going out!']),
   topics: [
-    { ask: 'What’s the husband?', say: 'He comes home, and he finds a man’s shoe under his bed. It’s my masterpiece. And since the Nones he looks, and there’s nothing there, and they say to me, “Oh, Latinus, it’s so sad now!”', if: (c) => c.flag('latinus-shoe') !== 'returned', once: true },
+    { ask: 'What’s the husband?', say: 'He comes home, and he finds a man’s shoe under his bed. It’s my masterpiece. And now he looks, and there’s nothing there, and they say to me, “Oh, Latinus, it’s so sad now!”', if: (c) => c.flag('latinus-shoe') !== 'returned', once: true },
   ],
   answers: [{ text: 'Is this it?', if: (c) => c.flag('latinus-shoe') === 'bought', goto: 'shoe' }],
   choices: [
@@ -219,7 +219,7 @@ const latinus = person({
     shoe2: { text: 'Why does it smell of sausage? No. Don’t tell me. It’s an artist’s shoe, it has lived. Stand there. Don’t do anything at all, you’re wonderful, you’re the wife!', effects: (c) => c.setFlag('latinus-shoe', 'returned'), next: 'play' },
     play: {
       speaker: 'narrator',
-      text: 'He comes home. He whistles. He bends down, and he finds the shoe. He looks at you. So do eleven other people.',
+      text: 'He comes home. He whistles. He bends down, and he finds the shoe. He looks at you. So does everybody at the counter.',
       choices: [
         { text: 'It isn’t mine.', goto: 'notMine' },
         { text: 'It’s your shoe.', goto: 'yours' },
@@ -228,7 +228,7 @@ const latinus = person({
     },
     notMine: { speaker: 'A woman in the crowd', text: 'That’s what I said!', next: 'laugh' },
     yours: sees('He looks at the shoe. He looks at his feet, and counts them. He is so relieved that he kisses you on both cheeks and goes to work.', 'laugh'),
-    ceiling: sees('There isn’t a ceiling. Eleven people look up to see what you’re looking at, and he puts the shoe on his head and looks up as well.', 'laugh'),
+    ceiling: sees('There isn’t a ceiling. Everybody looks up to see what you’re looking at, and he puts the shoe on his head and looks up as well.', 'laugh'),
     laugh: { text: 'Eight asses. Four for you, my dear, four for me. You have a gift. You stood there like a door! What are you doing tomorrow?', effects: (c) => { c.receive(4 * AS); c.changeDisposition(8); } },
   },
   bye: 'Goodbye.',
@@ -241,11 +241,11 @@ const caunea = person({
   again: (c) => (c.flag('fig-leaf') === 'done' ? rotate(c, '_again', ['Have you had one? They’re pork! They’re lovely! He’s looking over. Don’t wave. Oh, well, you’ve waved now.', 'He’s asked if I’ve any bigger ones. Leaves. He came right over here to ask. He’d washed his hands. Did you see that? Is he looking?']) : rotate(c, '_again', ['What’s he doing now? Is he bending down? He’s bending down. That’s another one. That’s sixteen!', 'He goes for the big ones, look, he’s stepping over the little ones. There. He’s got it. He’s wiping it on his apron. He thinks I’m doing my figs.'])),
   topics: [
     { ask: 'Buy figs. (2 as.)', say: 'Twelve for two, my dear, hold your hands out, ten, eleven, twelve, is he looking? and there’s one over, eat that one first, it won’t wait.', if: (c) => c.denarii() >= 2 * AS, effects: (c) => buy(c, 2 * AS, 'ficus', 2) },
-    { ask: 'He is, yes.', say: 'I knew it! That’s fifteen since the Kalends! They drop off my baskets, and he’s there before they’ve stopped moving, and then he tells people that the leaf’s free!', if: (c) => !c.flag('fig-leaf'), once: true, effects: (c) => { c.memory.leaf = true; } },
+    { ask: 'He is, yes.', say: 'I knew it! That’s fifteen! They drop off my baskets, and he’s there before they’ve stopped moving, and then he tells people that the leaf’s free!', if: (c) => !c.flag('fig-leaf'), once: true, effects: (c) => { c.memory.leaf = true; } },
     { ask: 'It’s only a leaf.', say: 'It isn’t only a leaf! You watch him with a customer. There. See? He’d have to put it straight in her hand, wouldn’t he? Hot! Now is it only a leaf?', if: (c) => !c.flag('fig-leaf'), once: true, effects: (c) => { c.memory.leaf = true; } },
     { ask: 'What would you take for them?', say: 'For the leaves? I’d say an as each. That’s what I’d say, if he came over here and asked me like a person. Is he coming over? No. He’s doing his onions.', if: (c) => !!c.memory.leaf && !c.flag('fig-leaf'), effects: (c) => c.setFlag('fig-leaf', 'asked') },
     { ask: 'He says you can have a sausage.', say: 'Does he? Did he say that? What was his face doing when he said it? …In a leaf?', if: (c) => c.flag('fig-leaf') === 'offered', effects: (c) => c.setFlag('fig-leaf', 'done') },
-    { ask: 'Is Caunea your name?', say: 'That’s the basket, my dear! It says where the figs are from. I’m Fulvia. Only don’t shout it, there’s eleven years of people round here who’d not know who you meant.', once: true },
+    { ask: 'Is Caunea your name?', say: 'That’s the basket, my dear! It says where the figs are from. I’m Fulvia. Only don’t shout it, there’s a whole street of people round here who’d not know who you meant.', once: true },
     { ask: 'Are you for the Greens or the Blues?', say: 'Whichever’s buying! They throw them at each other, look, you can see on the wall there. It’s a very good week, a race week.', once: true },
   ],
   bye: 'Goodbye.',
@@ -255,7 +255,7 @@ const niger = person({
   id: 'npc-niger',
   flow: true,
   greet: 'It’s pork. Before you say anything. It’s pork, it’s been pork since I opened, and it’ll be pork tomorrow!',
-  again: (c) => rotate(c, '_again', c.flag('fig-leaf') === 'done' ? ['She had two. She stood there and ate it, and she came back and had another one. And she never once asked me what was in it!', 'Pork. Pork. I saw your face. You were going to do the face!'] : ['Pork. Pork. I saw you coming, I saw your face, you were going to do the face!', 'My own brother did it this morning. The wink. He was there when I bought the pig. He was holding the rope!']),
+  again: (c) => rotate(c, '_again', c.flag('fig-leaf') === 'done' ? ['She had two. She stood there and ate it, and she came back and had another one. And she never once asked me what was in it!', 'Pork. Pork. I saw your face. You were going to do the face!'] : ['Pork. Pork. I saw you coming, I saw your face, you were going to do the face!', 'My own brother does it. The wink. He was there when I bought the pig. He was holding the rope!']),
   topics: [
     { ask: 'Buy a sausage. (2 as.)', say: (c) => rotate(c, '_buy', ['There you are, and the leaf’s free. What are you looking inside it for? What do you think’s in there, a collar? It’s pork!', 'Mind, it spits. That’s fat. That’s what pork does!', 'You see? You’ve come back. You’d not come back if it was cat! Would you tell people that? Would you just tell one person?']), if: (c) => c.denarii() >= 2 * AS, effects: (c) => buy(c, 2 * AS, 'botulus') },
     { ask: 'No, but what’s in it?', say: 'Pork, and pepper, and a bit of rue, and then they all go like that at me, with the one eye. What do they think I’ve got back here? I know the pig. I know the man who had the pig!', once: true },
@@ -278,7 +278,7 @@ const lucrio = person({
     { ask: 'I’m for the Greens.', say: 'Yes! I knew it! I knew it when you came round the corner! Get over here, and when he looks round, shout, and wave your arms about, and be more than one person!', effects: (c) => c.setFlag('circus-leaning', 'prasina'), if: (c) => c.flag('circus-leaning') !== 'prasina' },
     { ask: 'I’m for the Blues.', say: 'What? And you walked up to me and said that? To my face? In front of my wall? …You can hold the chalk. But you’re not writing anything!', effects: (c) => c.setFlag('circus-leaning', 'veneta'), if: (c) => c.flag('circus-leaning') !== 'veneta' },
     { ask: 'I just like the horses.', say: 'The horses? Oh, the horses! That Hierax, with his ears! Don’t! I’ll cry! He’s the same about them, Sabellus is, he goes all quiet!', once: true },
-    { ask: 'What if he stopped rubbing it out?', say: 'Stopped? Why, what’s the matter with him? He’s not ill, is he? He looked all right this morning! Did he say something to you?', once: true },
+    { ask: 'What if he stopped rubbing it out?', say: 'Stopped? Why, what’s the matter with him? He’s not ill, is he? He looked all right when he got here! Did he say something to you?', once: true },
   ],
   nodes: {
     wall: { speaker: 'narrator', text: 'GREENS WINN, in letters as high as your knee.', choices: [{ text: 'There’s an N too many.', goto: 'spell' }, { text: 'It looks fine to me.', goto: 'fine' }] },
@@ -292,7 +292,7 @@ const sabellus = person({
   id: 'npc-sabellus',
   flow: true,
   greet: (c) => (hourNow(c) >= 13.18 && hourNow(c) < 14.37 ? 'He’s gone home for his supper. I ought to be rubbing it out, really, while there’s nobody about. But he’s taken such trouble over that G, and I thought that I might leave it up until the morning.' : 'I’m not going to rub it out until he has spelled it properly. I’ve told him so, quite kindly. It has to be right first, and then I’ll rub it out, and then he can go home, and so can I.'),
-  again: ['He has taken one N away, you see, so he does listen. It was the N in GREENS. But we’ll get there. I think that shouting only confuses him.', 'I’ve washed this rag, and I’ve boiled it, and it’s still green, and my wife won’t have it in the house. I’m afraid that some of our own people have begun to ask me about it.', 'There were some very nice ones round the other side, but of course you can’t see them now, because I did them this morning. I mean that I did them off.'],
+  again: ['He has taken one N away, you see, so he does listen. It was the N in GREENS. But we’ll get there. I think that shouting only confuses him.', 'I’ve washed this rag, and I’ve boiled it, and it’s still green, and my wife won’t have it in the house. I’m afraid that some of our own people have begun to ask me about it.', 'There were some very nice ones round the other side, but of course you can’t see them now, because I’ve done them. I mean that I’ve done them off.'],
   topics: [
     { ask: 'Why does it matter how he spells it?', say: 'Because it’s me that they see with the rag, isn’t it? They come round that corner, and there’s the wall, and there’s me. And I should hate anybody to think that I’d taught him.', once: true },
     { ask: 'Why don’t you write one of your own?', say: 'I did do one, in March. BLUES WIN. I was rather pleased with it. And he came along, and he just stood and looked, and I could see that he was reading it. So I took it down again myself.', once: true },
@@ -316,7 +316,7 @@ const chaerea = person({
   ],
   topics: [
     { ask: 'Couldn’t you buy another copy?', say: 'On eight asses a month from each, when I see it? One pays me in eggs. One has told me that his father’s dead, and I buy my bread from his father. Sit down, Quintus. I haven’t said which one.', if: (c) => !!c.memory.goat, once: true, effects: (c) => c.setFlag('chaerea-unpaid', true) },
-    { ask: 'Was there any milk this morning?', say: 'There was a jar of it on the step, with a cloth over it, tied. I have not mentioned it to her. I returned the jar, washed, with the cloth folded. I think that was correct? Marcus, was it correct?', if: (c) => c.flag('goat-vinegar') === 'given', once: true },
+    { ask: 'Was there any milk?', say: 'There was a jar of it on the step, with a cloth over it, tied. I have not mentioned it to her. I returned the jar, washed, with the cloth folded. I think that was correct? Marcus, was it correct?', if: (c) => c.flag('goat-vinegar') === 'given', once: true },
   ],
   nodes: {
     beach: { text: 'After the beach they have dinner. That is a perfectly good question, and that is the answer to it.', choices: [{ text: 'And after dinner?', goto: 'dinner' }] },
@@ -355,7 +355,7 @@ const dorcas = person({
   id: 'npc-dorcas',
   flow: true,
   greet: 'Stand still. Not you, my dear, her. Stand still, or you’ll have it over! Good morning. She’s in one of her moods, and she’s had my sleeve.',
-  again: (c) => (c.flag('goat-vinegar') === 'given' ? rotate(c, '_again', ['Eat your hay. She’s ever so much better, bless her. That’s my shawl. That’s not hay, that’s my shawl!', 'Leave that alone, it’s somebody’s! Not you, my dear, you carry on. She’s herself again, she’s had two notices off that wall this morning.']) : rotate(c, '_again', ['Don’t you pull me! Oh, she’s pulling. Hold her horn, would you? The other one. She doesn’t like that one touched.', 'Come away from that wall! It’s got writing on it, and she can’t leave writing alone, not since she’s had a taste of it. Good morning, my dear.'])),
+  again: (c) => (c.flag('goat-vinegar') === 'given' ? rotate(c, '_again', ['Eat your hay. She’s ever so much better, bless her. That’s my shawl. That’s not hay, that’s my shawl!', 'Leave that alone, it’s somebody’s! Not you, my dear, you carry on. She’s herself again, she’s had two notices off that wall already.']) : rotate(c, '_again', ['Don’t you pull me! Oh, she’s pulling. Hold her horn, would you? The other one. She doesn’t like that one touched.', 'Come away from that wall! It’s got writing on it, and she can’t leave writing alone, not since she’s had a taste of it. Good morning, my dear.'])),
   topics: [
     { ask: 'A cup of milk, please.', say: (c) => (c.flag('goat-vinegar') === 'given' ? 'Drink it here, my dear, I want the cup back. The first jar’s gone. It went to somebody. I’m not saying who it went to. Stand still!' : 'There isn’t any, my dear, and I’m sorry. She’s not given a drop since she had that book. Look at her. Look at her eye.'), effects: (c) => { if (c.flag('goat-vinegar') === 'given') c.game.player?.sheet?.vitals?.restore('stamina', 30); else c.memory.book = true; } },
     { ask: 'What book?', say: 'The schoolmaster’s. He went and left it on a wall, where anybody could eat it, and now he wants paying for the book. And who’s going to pay me for her? It had ink on it!', if: (c) => !!c.memory.book && c.flag('goat-vinegar') !== 'given', once: true, effects: (c) => c.setFlag('goat-ill', true) },
@@ -412,7 +412,7 @@ const aufidia = person({
   id: 'npc-aufidia',
   flow: true,
   greet: 'Good morning! Gaius, put it back, it’s for the god. I’m so sorry, he’s had his breakfast, he’s had a very big breakfast, he’s a growing boy, he’s doing wonderfully with his lessons. Put it back!',
-  again: (c) => (c.flag('aufidia-fees') === 'told' ? rotate(c, '_again', ['My husband’s stopping with his brother for a few days. He thinks it’s till the Ides! Gaius, not with your fingers. I’m very well, thank you, I’ve never felt better, I’ve moved the bed!', 'Gaius, the god can see you! And so can I! And so can this nice person, and what are they going to think of us?']) : rotate(c, '_again', ['Gaius, the god can see you! And so can I! And so can this nice person, and what are they going to think of us?', 'That’s the third cake I’ve bought this morning, and look at it, it’s got a bite out of it, and I shall have to turn it round so that he gets the good side. Gaius!'])),
+  again: (c) => (c.flag('aufidia-fees') === 'told' ? rotate(c, '_again', ['My husband’s stopping with his brother for a few days. He thinks it’s till the Ides! Gaius, not with your fingers. I’m very well, thank you, I’ve never felt better, I’ve moved the bed!', 'Gaius, the god can see you! And so can I! And so can this nice person, and what are they going to think of us?']) : rotate(c, '_again', ['Gaius, the god can see you! And so can I! And so can this nice person, and what are they going to think of us?', 'That’s the third cake I’ve bought, and look at it, it’s got a bite out of it, and I shall have to turn it round so that he gets the good side. Gaius!'])),
   topics: [
     { ask: 'May I have a cake for the shrine?', say: 'Oh, have half of this one, do, there’s plenty! Put it straight on the altar, and don’t walk about with it, or he’ll have it off you. He’s so quick! His teacher must be delighted.', if: (c) => !c.flag('aufidia-cake'), effects: (c) => { c.giveItem('libum'); c.setFlag('aufidia-cake', true); }, once: true },
     { ask: 'What are you asking for?', say: 'It’s for my husband. He’s such a good man, and it’s only the dice. I did ask last year as well, but I didn’t bring anything with me, and I think that they were a little hurt.', once: true },
@@ -459,7 +459,7 @@ const licinia = person({
   topics: [
     { ask: 'Why have you got so many?', say: (c) => (columnEve(c) ? 'Eighty of them, for the Column, by tonight! He stood there and he said it, eighty! I’ve been up all night, and my mother’s been doing leaves, and she’s eighty herself!' : 'Eighty, they said, for the Column! And when I’d done them, they said that they’d said eighteen! I was up all night! I had my mother doing leaves!'), once: true },
     { ask: 'What are you flapping at?', say: 'Bees! And they’re not mine, whatever she’s told you! They come for Fadia’s bottles, and then they come here for a sit down, and I had a widow stung the other day, in the middle of choosing!', once: true, effects: (c) => { if (!c.flag('licinia-bees')) c.setFlag('licinia-bees', 'asked'); } },
-    { ask: 'I know whose bees they are. She’ll walk past slowly, about noon.', say: 'Walk past slowly? And they just go with her? I’ve been hitting them with a wreath since the Nones! I’ve sold that wreath!', if: (c) => c.flag('licinia-bees') === 'known', effects: (c) => c.setFlag('licinia-bees', 'done') },
+    { ask: 'I know whose bees they are. She’ll walk past slowly, about noon.', say: 'Walk past slowly? And they just go with her? I’ve been hitting them with a wreath! I’ve sold that wreath!', if: (c) => c.flag('licinia-bees') === 'known', effects: (c) => c.setFlag('licinia-bees', 'done') },
     { ask: 'Who’s that man waiting?', say: 'He had two off me, one for his wife and one for another lady, and I wrote the cards. I may have got them the wrong way round. He hasn’t said anything. He’s just stood there, looking at me, with leaves on him.', once: true },
     { ask: 'Who’s the statue?', say: 'That’s Vortumnus. He can turn himself into anything he likes, they say, and that’s what he’s picked. People hang things on him. I sell a lot of the small ones, for the arm.', once: true },
   ],

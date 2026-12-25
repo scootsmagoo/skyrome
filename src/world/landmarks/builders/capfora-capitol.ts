@@ -128,7 +128,7 @@ function buildJOM(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots: C
     spotAt('dedication', 'inscription', 0, 0, front - 4, 0, front, {
       label: 'The dedication of the Capitolium',
       text,
-      gloss: 'To Jupiter Best and Greatest: the Emperor Caesar, son of the deified Vespasian, [ — ] Augustus Germanicus, restored (this temple). Domitian inscribed only his own name (Suetonius, Dom. 5); since his memory was condemned in 96 it has been cut away, leaving a scar in the bronze letters.',
+      gloss: 'To Jupiter Best and Greatest: the Emperor Caesar, son of the deified Vespasian, [ — ] Augustus Germanicus, restored (this temple). It was Domitian, and he only put his own name on it. The Senate had that taken off. You can see where the letters were.',
     }),
   );
   const st = res.stairTop.clone().add(new THREE.Vector3(0, 0, dz));
@@ -273,7 +273,8 @@ function areaCapitolina(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
       spotAt('fornix-scipionis', 'inscription', sx, foreY, zc, e, zc, {
         label: 'The Arch of Scipio',
         text,
-        gloss: 'Publius Cornelius Scipio Africanus, son of Publius. Before he left for the war against Antiochus (190 BC) he set up an arch on the Capitol facing the road up, with seven gilded statues and two horses, and two marble basins in front of it (Livy 37.3). The text is a reconstruction.',
+        // 190 BC: Livy 37.3; the text is a reconstruction.
+        gloss: 'Publius Cornelius Scipio Africanus, son of Publius. He put this up before he left for the war in Asia. There are seven gilded statues on it, and two horses, and the two marble basins in front are his as well.',
       }),
     );
     spots.push(spotAt('votive-seller', 'stall', F.x0 + 2.2, foreY, F.z1 - 2.2, F.x0 + 6, F.z1 - 5, { label: 'Seller of votive figurines, incense and garlands' }));
@@ -356,7 +357,7 @@ function areaCapitolina(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
       spotAt('tabulae-aeneae', 'inscription', xw - 2.6, 0.4, -32.4, xw, -32.4, {
         label: 'Bronze tablets behind the Temple of Fides',
         text,
-        gloss: "Copied and checked from the bronze tablet that is fixed at Rome on the Capitol, on the wall behind the temple of the Faith of the Roman People. The veterans' discharge diplomas used to end with these words, and the old originals still hang here by the hundred, beside laws and treaties. The new ones go up behind the temple of the deified Augustus.",
+        gloss: "Copied and checked from the bronze tablet that is fixed at Rome on the Capitol, on the wall behind the temple of the Faith of the Roman People. It's what they put at the bottom of a soldier's discharge. There are hundreds of them here, with a name on each, and the new ones go up behind the temple of Augustus.",
       }),
     );
   }
@@ -471,7 +472,7 @@ function buildTonans(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots
     spotAt('bells', 'inscription', 0, 0.05, sf - 5, 0, sf, {
       label: 'The bells of Jupiter the Thunderer',
       text,
-      gloss: "Augustus built this temple after lightning grazed his litter in Spain and killed the slave lighting his way. When Capitoline Jupiter complained in a dream that it stole his worshippers, Augustus hung bells on its gable, as on a doorkeeper's house (Suetonius, Aug. 29, 91).",
+      gloss: 'Augustus built this after lightning missed him, in Spain, and killed the slave who was carrying the light. Then the other Jupiter, the big one next door, came to him in a dream and said that he was losing trade. So Augustus hung bells on this one, as you would for a doorkeeper.',
     }),
   );
   spots.push(spotAt('altar', 'shrine', 0, 0.05, sf - 1.5, 0, sf + 3, { label: 'Altar of Jupiter Tonans' }));

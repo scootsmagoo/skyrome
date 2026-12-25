@@ -24,13 +24,6 @@ import { FORUM_INSCRIPTIONS, type InscriptionText } from './forum-data';
 
 // ---------------------------------------------------------------- texts
 
-/** What the reader sees about a confidence grade. */
-export const CONFIDENCE: Record<InscriptionText['conf'], string> = {
-  A: '[A] The text survives, on the stone or in the ancient sources.',
-  B: '[B] Attested in substance: the wording is reconstructed.',
-  C: '[C] The game\'s own wording: no ancient text is known.',
-};
-
 /** Titles of the readable things whose spot id is not a landmark's id. */
 const TITLES: Record<string, string> = {
   'rostra-duilius': 'Column of Duilius',
@@ -52,13 +45,15 @@ const TITLES: Record<string, string> = {
   'porticus-margaritaria': 'Sign of the Pearl-Sellers\' Arcade',
 };
 
-/** The title and the book text of a readable spot, or null when the id has no text. Pure. */
+/**
+ * The title and the book text of a readable spot, or null when the id has no text. Pure. The player reads the
+ * stone and what it says; how sure we are of the wording (`conf`) and why (`note`) stay in forum-data.ts.
+ */
 export function readable(id: string, landmarkName?: string): { title: string; text: string } | null {
   const t = FORUM_INSCRIPTIONS[id];
   if (!t) return null;
   const latin = t.latin.length ? `${t.latin.map((l) => latinize(l)).join(' / ')}\n\n` : '';
-  const note = t.note ? `\n\n${t.note}` : '';
-  return { title: TITLES[id] ?? landmarkName ?? id, text: `${latin}*${t.english}*\n\n${CONFIDENCE[t.conf]}${note}` };
+  return { title: TITLES[id] ?? landmarkName ?? id, text: `${latin}*${t.english}*` };
 }
 
 export interface Look {

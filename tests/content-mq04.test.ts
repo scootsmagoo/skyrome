@@ -490,7 +490,7 @@ describe('mq-04-columna: One Hundred Feet', () => {
     pick(w, 'Get up.');
     close(w);
     expect(w.despawned).toEqual(['npc-bitus']);
-    expect(notices(notes)).toContain('Pudens’ men come up, and take Bitus down the stair.');
+    expect(notices(notes)).toContain('Pudens’s men come up, and take Bitus down the stair.');
     expect(status(w, Q)!.stage).toBe('aftermath');
   });
 

@@ -173,7 +173,7 @@ const ENTRY: Vec3 = { x: 0, y: 0.05, z: 1.3 };
 
 export const armsCell: NamedCell = {
   id: ARMS,
-  name: 'Euhodus’ Arms Shop',
+  name: 'Euhodus’s Arms Shop',
   latin: 'Arma venalia',
   at: ARMS,
   slot: 3,

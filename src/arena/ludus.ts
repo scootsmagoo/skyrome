@@ -21,7 +21,7 @@ const NEAR = 75;
 /** The doctor calls time after this long (s). */
 const TIME = 50;
 
-const DOCTOR = ['Again! Shield up, tiro!', 'Feet! Where are your feet?', 'You parry with the eyes!', 'Enough. Water, then again.', 'Better. Now do it without thinking.', 'Who taught you that? Forget it.'];
+const DOCTOR = ['Again! Shield up! Up! That’s your knee!', 'Feet! Where are your feet?', 'Don’t look at me. He’s over there.', 'Enough. Water, then again.', 'That was better. What did you do? …No, that was him.', 'Who taught you that? …I did not.'];
 
 interface Spar {
   pair: Pair;

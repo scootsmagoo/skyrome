@@ -24,9 +24,9 @@ export default defineLife({
         greet: 'Beans and pork, two asses, and that pot’s not been empty since the Dacian games. You don’t wash it. You’d only be throwing it away.',
         again: ['You want it off the top, or from the bottom? The bottom’s older.', 'Eat up, there’s a man waiting for that spoon. He’s been very good about it.'],
         topics: [
-          { ask: 'What’s in the pot?', say: 'Beans, spelt, there’s a bone, there’s an onion. That’s what I put in. One of the grooms had a ring in his this morning. It’s not mine. I’ve asked round.', once: true, effects: (c) => c.setFlag('bean-ring', 'asked') },
+          { ask: 'What’s in the pot?', say: 'Beans, spelt, there’s a bone, there’s an onion. That’s what I put in. There was a ring in somebody’s. It’s not mine. I’ve asked round.', once: true, effects: (c) => c.setFlag('bean-ring', 'asked') },
           { ask: 'It’s the fortune-teller’s ring.', say: 'Is it? Well, she might have said! She’s come over here and looked in that pot every day since March, and I thought she liked the beans!', once: true, if: (c) => c.flag('bean-ring') === 'known', effects: (c) => c.setFlag('bean-ring', 'told') },
-          { ask: 'Is it always this crowded?', say: 'Race days I can’t get out from behind here. This morning it’s only grooms, and the man who rakes the sand. They all eat standing up, as if somebody’s about to blow a horn.', once: true },
+          { ask: 'Is it always this crowded?', say: 'Race days I can’t get out from behind here. Other days it’s only grooms, and the man who rakes the sand. They all eat standing up, as if somebody’s about to blow a horn.', once: true },
         ],
         news: 'Any news?',
       },
@@ -58,7 +58,7 @@ export default defineLife({
         topics: [
           { ask: 'How do the lots work?', say: 'You pull out a stick, and there’s something cut on it, and I say it to you slowly. There’s forty. There were forty-one, only a dog went off with “a long journey”.', once: true },
           { ask: 'Somebody found a ring in the beans, across the road.', say: 'Is it a snake, with one green eye? That’s mine! I lost it in March! I’ve been telling that man for two months that he’d come into gold, so that he’d look!', once: true, if: (c) => c.flag('bean-ring') === 'asked', effects: (c) => c.setFlag('bean-ring', 'known') },
-          { ask: 'Who comes to you?', say: 'Girls, about a man, and men, about a horse. I had a girl this morning about a horse, and I’d said he was tall and dark before I’d noticed.', once: true },
+          { ask: 'Who comes to you?', say: 'Girls, about a man, and men, about a horse. I had a girl in about a horse, and I’d said that he was tall and dark before I’d noticed.', once: true },
         ],
         news: 'Any news?',
       },
@@ -88,7 +88,7 @@ export default defineLife({
       },
       talk: {
         greet: 'If you drop it, it’s yours. That’s the rule. That shelf there, that’s all other people’s.',
-        again: ['Hands behind your back, if it’s only looking.', 'We had a wedding party in this morning, eleven of them. I’ve had to put up another shelf.'],
+        again: ['Hands behind your back, if it’s only looking.', 'We get wedding parties. They bring the grandmothers. I’ve had to put up another shelf.'],
         topics: [
           { ask: 'Why do you keep the broken ones?', say: 'They’ve been paid for! That jug belongs to a priest. That’s a whole dinner service, that’s a lady at Ostia’s. She sneezed.', once: true },
           { ask: 'Where do you fire your pots?', say: 'Up the valley, past the tombs. It’s clay from across the river, and the brickmakers get first pick of it, and I get what they’ve walked on.', once: true },

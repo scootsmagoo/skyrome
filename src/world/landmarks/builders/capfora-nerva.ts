@@ -293,7 +293,7 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
     spotAt('arachne-frieze', 'inscription', xSE + 4, Y0, 0, xSE, 0, {
       label: 'The frieze of Arachne',
       text: 'MINERVA · ARACHNE',
-      gloss: "Women spin, weave and card wool under Minerva's eye; in one panel the goddess punishes Arachne, the Lydian weaver who dared to challenge her (Ovid, Met. 6). Domitian's favourite goddess presides over his forum, finished by Nerva.",
+      gloss: 'Women spinning and weaving, and Minerva, who’s come to see how they’re getting on. The one on the ground is Arachne. She said that she was better at it than Minerva, and she was.',
     }),
   );
   spots.push(spotAt('passers-by', 'npc', 0, floorAt(-20), -20, 0, 20, { label: 'Traffic of the Argiletum crossing the forum' }));
@@ -373,7 +373,8 @@ function buildMinerva(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('dedication', 'inscription', 0, Y0, sf.z - 5, 0, sf.z, {
       label: 'Dedication of the Temple of Minerva',
       text,
-      gloss: 'The Emperor Nerva Caesar Augustus, pontifex maximus, in his second year of tribunician power, twice hailed imperator, proconsul, three times consul, father of his country, built the temple of Minerva (AD 97).',
+      // AD 97.
+      gloss: 'The Emperor Nerva Caesar Augustus, pontifex maximus, in his second year of tribunician power, twice hailed imperator, proconsul, three times consul, father of his country, built the temple of Minerva.',
     }),
   );
   spots.push(spotAt('altar', 'shrine', 0, Y0, sf.z - 1.5, 0, sf.z + 5, { label: 'Altar of Minerva' }));

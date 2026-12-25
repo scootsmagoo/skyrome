@@ -108,7 +108,7 @@ const capitoNight = defineDialogue({
       choices: [{ text: 'What did he say?', goto: 'nNote3' }],
     },
     nNote3: { speaker: FUSCUS, text: 'About time, he said! About time!', choices: [{ text: 'I need some lamps. Ones you can spare.', goto: 'nSpare' }] },
-    nSpare: { speaker: FUSCUS, text: 'Lamps! By the kiln! There’s forty there I’m not happy with! What for?', choices: [{ text: 'The stairs.', goto: 'nStairs' }, { text: 'There’s a man coming to kill me.', goto: 'nKill' }] },
+    nSpare: { speaker: FUSCUS, text: 'Lamps! By the kiln! There’s a whole shelf there I’m not happy with! What for?', choices: [{ text: 'The stairs.', goto: 'nStairs' }, { text: 'There’s a man coming to kill me.', goto: 'nKill' }] },
     nStairs: { speaker: FUSCUS, text: 'Stairs! Good! Nobody ever lights those stairs! Take six! In the middle, where he’ll see them! In the middle!', next: 'nLamps' },
     nKill: { speaker: FUSCUS, text: 'What, here? Over my shop?', choices: [{ text: 'Up the stairs, when the lights are out.', goto: 'nKill2' }] },
     nKill2: { speaker: FUSCUS, text: 'There’s no light on those stairs! He’ll break his neck! Six! Take six!', next: 'nLamps' },
@@ -442,7 +442,7 @@ const hub = (): DialogueChoice[] => [
   { text: 'You’ve got him here. Ask him.', if: (c) => c.flag('bitus-fate') === 'spared' && notAsked('bitus')(c), effects: asking('bitus'), goto: 'bitusCell' },
   { text: 'Did you know there’d be men waiting for Festus?', if: (c) => notAsked('knew')(c) && !c.flag('mq01-reported'), effects: asking('knew'), goto: 'tKnew' },
   // (Verecundus' clue, if you reported it to him.)
-  { text: 'You had Festus’ body before the watch had sent to tell you.', if: (c) => notAsked('knew')(c) && !!c.flag('mq01-reported'), effects: asking('knew'), goto: 'tKnew' },
+  { text: 'You had Festus’s body before the watch had sent to tell you.', if: (c) => notAsked('knew')(c) && !!c.flag('mq01-reported'), effects: asking('knew'), goto: 'tKnew' },
   { text: 'What do you want me for?', goto: 'offer' },
 ];
 
@@ -533,6 +533,11 @@ export const PUDENS_TABULA: Record<string, DialogueNode> = {
 
 // ------------------------------------------------------------------ the board (opened by the quest, on Pudens)
 
+// The four men who have worked on it. They have no names here: the list has eaten two of their nights.
+const OLD_CLERK = 'The oldest of the four';
+const TALL_CLERK = 'The tall one';
+const INKY_CLERK = 'The one with ink on his chin';
+
 const seen = (c: DialogueContext, v: string) => {
   if (!c.flag(LIST_FLAG)) c.setFlag(LIST_FLAG, v);
 };
@@ -549,11 +554,11 @@ const list = defineDialogue({
   npcs: [],
   start: () => 'l0',
   nodes: {
-    l0: { speaker: 'narrator', text: 'There are twelve small tablets on the table, tied to each other with red thread. All the threads go to one in the middle. The one in the middle is your shopping list.', next: 'l1' },
-    l1: { text: 'This is what Festus was carrying. It’s taken four men two days.', choices: listChoices() },
-    l2: { text: 'Forty long ones. That’s swords, we’re all agreed about that.', next: 'l2_2' },
-    l2_2: { text: 'The blue thread will be so that they know each other in the dark.', next: 'l2_3' },
-    l2_3: { text: 'The foot is the foot of something. I’ve had a man go and stand at the foot of nearly everything.', next: 'lPigNo' },
+    l0: { speaker: 'narrator', text: 'Twelve small tablets, all tied by red thread to one in the middle. The one in the middle is your shopping list. Four men stand behind it. None of them has shaved.', next: 'l1' },
+    l1: { text: 'This is what Festus was carrying. These four have been two days on it. They’ve been very good.', choices: listChoices() },
+    l2: { speaker: OLD_CLERK, text: 'Nails, forty, long ones. That’s swords, sir. We’re all agreed about swords.', next: 'l2_2' },
+    l2_2: { speaker: INKY_CLERK, text: 'And they wear the blue thread, so they’ll know each other in the dark. Only you can’t see blue in the dark! I said that! I said it last night!', next: 'l2_3' },
+    l2_3: { speaker: TALL_CLERK, text: 'I’m the foot. It’s the foot of something, so I go and stand at it, and see who comes. I’ve done six hills and the Column. A woman gave me some soup.', next: 'lPigNo' },
     lPigNo: { text: 'I don’t let them work on the pig after dark.', choices: listChoices() },
     lFish: { text: 'There are two hundred and eleven men who sell fish in Rome. I’ve six of them across the yard.', choices: [{ text: 'What have they said?', goto: 'lFish2' }] },
     lFish2: { text: 'That it was fresh.', choices: listChoices() },
@@ -575,7 +580,7 @@ const list = defineDialogue({
         { text: 'It’s a pig.', goto: 'lJust' },
       ],
     },
-    lJust: { text: 'My third man said that. He’s gone back to the stables.', choices: listChoices() },
+    lJust: { text: 'There was a fifth man here who said that. He’s gone back to the stables.', choices: listChoices() },
     lShop: { text: 'And who goes there?', choices: [{ text: 'Anybody. They sell wine.', goto: 'lShop2' }] },
     lShop2: { text: 'Anybody at all.', next: 'lTwoMen' },
     lAte: { text: 'Who ate it?', choices: [{ text: 'The Silver Pig. It was a feast day.', goto: 'lAte2' }] },
@@ -586,10 +591,13 @@ const list = defineDialogue({
     lQuiet: { text: 'You’ve gone a bad colour. …No? Well, if anything comes to you.', effects: (c) => seen(c, 'quiet'), choices: [{ text: 'Where did you get it?', goto: 'lCopy' }] },
 
     // ---- and what it leaves you asking
-    lCopy: { text: 'It was on this table, the morning after Festus. Copied out fair, in our ink.', choices: [{ text: 'Who by?', goto: 'lCopy2' }] },
-    lCopy2: { text: 'I asked in the yard. Nobody had left it.', next: 'lGroups' },
-    lGroups: { text: 'There are four lots of them, as far as I can see, and three in each. Begin where you like. I’d begin with the money.', next: 'lEnd' },
-    lEnd: { speaker: 'narrator', text: 'He turns the tablets round, so that you can read them.', end: true },
+    lCopy: { text: 'It was on this table, the morning after Festus. Somebody had copied it out, in our ink. So that’s somebody in this camp.', choices: [{ text: 'Who by?', goto: 'lCopy2' }] },
+    lCopy2: { text: 'I asked in the yard. Nobody had left it. …This thread doesn’t go to anything. Which of you tied this?', next: 'lThread' },
+    lThread: { speaker: INKY_CLERK, text: 'Not me, sir! I do a bow!', next: 'lThread2' },
+    lThread2: { speaker: OLD_CLERK, text: 'It was like that when I sat down, sir. I thought it was to do with the pig.', next: 'lThread3' },
+    lThread3: { text: 'Leave it on. It can go to whoever copied this.', next: 'lGroups' },
+    lGroups: { text: 'There are four lots of them, and three men in each. Start with the ones who pay, or the ones who bring the gold in. The other two can wait.', next: 'lEnd' },
+    lEnd: { speaker: 'narrator', text: 'He sends the four men to bed. Then he turns the tablets round, so that you can read them.', end: true },
   },
 });
 

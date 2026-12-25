@@ -184,7 +184,7 @@ export const FESTIVAL_BARKS: Record<string, BarkLine[]> = {
     day('Stand clear! There’s a beam coming down!'),
     day('If it’s dawn, we’ll have to be up in the night.'),
     day('Garlands for tomorrow! They’ll keep if you wet them!'),
-    day('There’s a stair inside it, my cousin says. A hundred and eighty-five steps.'),
+    day('There’s a stair inside it. A hundred and eighty-five steps. No, you can’t.'),
     day('Have they finished? There’s still a man up there with a brush.'),
   ],
 };
@@ -196,10 +196,10 @@ export const REACTION_BARKS: Record<string, BarkLine[]> = {
   'formal-dress': [day('Mind out, let them through.'), day('That’s a good bit of wool.')],
   armed: [any('Put that away!'), day('Somebody fetch a soldier!')],
   bounty: [any('Is that the one? On the board?'), any('Don’t look round. Keep walking.')],
-  'courier-news': [day('Did you hear? There was a courier killed, at the Capena Gate. This morning.'), day('Right there in the road. And there were people about.')],
+  'courier-news': [day('Did you hear? There was a courier killed, at the Capena Gate.'), day('Right there in the road. And there were people about.')],
   'ludus-guest': [day('You’re the new one at the school, aren’t you?'), day('Does it hurt? The wooden ones?')],
   'nereus-beaten': [day('Is it true about Nereus? That he went down, at practice?'), day('That’s the one who beat Nereus! With the wooden sword!')],
-  'brawl-winner': [day('That’s the one from the fountain. With the fists.'), day('My cousin was there. He says he helped.')],
+  'brawl-winner': [day('That’s the one from the fountain. With the fists.'), day('Everybody says they were there. There wasn’t the room.')],
 };
 
 export interface BarkContext {
