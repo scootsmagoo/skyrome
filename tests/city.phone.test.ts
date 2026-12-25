@@ -5,8 +5,12 @@
 import { expect, it } from 'vitest';
 import * as atlas from '../src/data/atlas';
 import { buildHeightmap } from '../src/world/terrain/heightmap';
-import { landmarkPads } from '../src/world/rome/buildRome';
-import { planCommons } from '../src/world/city/commons';
+import { landmarkPads, storyPlaces } from '../src/world/rome/buildRome';
+import { planOpenGround } from '../src/world/city/commons';
+import { houseFronts, planPieces } from '../src/world/city/forecourtPieces';
+import { layoutBlock } from '../src/world/city/massing';
+import { MeshBuilder } from '../src/gfx/MeshBuilder';
+import { streetWork } from '../src/world/city/roads';
 import { wholeCity } from '../src/world/city/index';
 import { scaleBounds } from '../src/world/city/plan';
 
@@ -15,8 +19,23 @@ it('plans a phone\'s city to the end, with its open ground', () => {
   const hm = buildHeightmap({ ...atlas, bounds: atlas.CITY_BOUNDS } as never, { spacing: 2, pads });
   const { plan } = wholeCity(atlas, hm, { bounds: scaleBounds(b, 450), detourRoads: true });
   expect(plan.blocks.length).toBeGreaterThan(100);
-  const c = planCommons(plan);
-  expect(c.plots.length).toBeGreaterThan(5);
+  const H = (x: number, z: number) => hm.heightAt(x, z), places = storyPlaces();
+  const c = planOpenGround(plan, places);
+  expect(c.grounds.length).toBeGreaterThan(20);
+  const lots = plan.blocks.filter((q) => q.kind === 'built' || q.walled).flatMap((q) => layoutBlock(q, H).lots);
+  const { pieces, plots } = planPieces(plan, { clear: places, busy: [], fronts: houseFronts(lots) });
+  expect(pieces.length).toBeGreaterThan(200);
+  for (const p of [...pieces, ...plots]) expect(Number.isFinite(p.x + p.z + p.rot)).toBe(true);
+  // Every street cell is laid, those at the plan's edge too, and every point of it is one.
+  const work = streetWork(plan, H, [{ minX: -1e4, minZ: -1e4, maxX: 1e4, maxZ: 1e4 }], 128);
+  for (const w of work.cells.values()) {
+    const m = new MeshBuilder();
+    for (const it of w.items) it(m);
+    m.build('cell').traverse((o) => {
+      const p = (o as { geometry?: { getAttribute(n: string): { array: ArrayLike<number> } } }).geometry?.getAttribute('position');
+      if (p) for (let i = 0; i < p.array.length; i++) if (!Number.isFinite(p.array[i])) throw new Error(`no number in cell ${w.key}`);
+    });
+  }
   expect([...c.worn.values()].every(Number.isFinite)).toBe(true);
   for (const p of c.plots) expect(Number.isFinite(p.x + p.z + p.rot)).toBe(true);
 }, 60000);

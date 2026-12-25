@@ -15,7 +15,7 @@ import { leafClump, vineCanopy } from '../../arch/vegetation/decor';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { MaterialId } from '../../gfx/materialIds';
 import { brokenWall } from './burnedShop';
-import { plotPoint, type Plot, type Rock, type Terrace, type Use } from './commons';
+import { plotPoint, type Fence, type Plot, type Rock, type Terrace, type Use } from './commons';
 import type { TreeSpot } from './vegetation';
 
 type HeightFn = (x: number, z: number) => number;
@@ -401,6 +401,12 @@ export function drawPlot(b: MeshBuilder, plot: Plot, H: HeightFn) {
   const [cx, cz] = plotPoint(plot, 0, plot.d / 2);
   const d = new Draw(b).at(plot.x, H(cx, cz), plot.z, plot.rot);
   DRAW[plot.use](new Ground(d, H, plot.w, plot.d, new Rng(plot.seed)));
+}
+
+/** A yard's fence along the street. */
+export function drawFence(b: MeshBuilder, f: Fence, H: HeightFn) {
+  const o = f.line[Math.floor(f.line.length / 2)], d = new Draw(b).at(o[0], H(o[0], o[1]), o[1]);
+  new Ground(d, H, 0, 0, new Rng(f.seed)).fence(f.line.map((p) => [p[0] - o[0], p[1] - o[1]] as const), f.kind, f.kind === 'stone' ? 1.05 : 1.15);
 }
 
 /** The trees of the plots that have any. */

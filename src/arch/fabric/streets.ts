@@ -429,7 +429,7 @@ export function pointAt(pts: Vec2[], s: number): { p: Vec2; t: Vec2 } {
   return { p: pts[0], t: [1, 0] };
 }
 
-function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[]) {
+function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[], shadow = castsShadow(mat)) {
   if (!arr.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
@@ -441,7 +441,7 @@ function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[
       if (k < 1) n.setXYZ(i, n.getX(i) * k, n.getY(i) * k, n.getZ(i) * k);
     }
   }
-  b.add(g, mat, undefined, { castShadow: castsShadow(mat) });
+  b.add(g, mat, undefined, { castShadow: shadow });
 }
 
 function addCollider(b: MeshBuilder, arr: number[]) {
@@ -566,8 +566,12 @@ export interface ConformOpts {
   ground?: GroundGrid | null;
   /** The convex pieces of the surfaces that win this place, near a box: the sheet is cut away inside them. */
   cut?: CutFn | null;
+  /** Is the ground beside paved too? There an apron stays stone to its edge: a strip of earth between two pavings is nobody's. */
+  stone?: ((x: number, z: number) => boolean) | null;
   /** Open edges that get no skirt: seams where the same surface goes on in the next piece or cell. */
   seam?: ((a: SV, b: SV) => boolean) | null;
+  /** Does something stand or lie at this point that hides the foot of an edge beside it (a wall, more paving)? No skirt there. */
+  hidden?: ((x: number, z: number) => boolean) | null;
   /** Skirts under the open edges (default true). */
   skirts?: boolean;
   /** An open edge no higher than this over the drawn ground gets no skirt (default SKIRT_MIN; −1: every open edge). */
@@ -761,6 +765,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   const H = sheet.H;
   const tol = o.tol ?? CONFORM_TOL;
   const grid = o.ground ?? null;
+  if (o.stone) for (const v of new Set(sheet.tris.flatMap((t) => [t.a, t.b, t.c]))) if (v.e > 0 && o.stone(v.x, v.z)) v.e *= 0.2;
   // Plan points get small integer ids (exact x, z), and an edge the pair of its ends' ids: no strings.
   const xzIds = new Map<number, Map<number, number>>();
   let nextXz = 0;
@@ -1263,6 +1268,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       const mx = (u.x + v.x) / 2, mz = (u.z + v.z) / 2;
       const hu = G(u.x, u.z), hv = G(v.x, v.z), hm = G(mx, mz);
       if (Math.max(yu - hu, yv - hv, (yu + yv) / 2 - hm) <= skirtMin) continue;
+      if (o.hidden?.(mx + e.nx * 0.5, mz + e.nz * 0.5)) continue;
       const g = Math.min(hu, hv, hm) - SKIRT_DEPTH;
       if (yu <= g && yv <= g) continue;
       quadFacing(arr(e.mat), u.x, u.z, v.x, v.z, g, g, yu, yv, e.nx, e.nz);
@@ -1283,7 +1289,8 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       colTri(a, c, dd);
     }
   }
-  for (const [mat, a] of byMat) addTris(b, mat, a, EARTH_MATS.has(mat) ? earthOf.get(mat) : undefined);
+  // (a kerb's shadow is a hand wide and nobody misses it, but every kerb was drawn again for it)
+  for (const [mat, a] of byMat) addTris(b, mat, a, EARTH_MATS.has(mat) ? earthOf.get(mat) : undefined, false);
   if (colIdx.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(colVerts, 3));

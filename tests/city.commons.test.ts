@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { gameFixture } from './city.fixture';
-import { MIN_AREA, planCommons, plotPoint, type Plot, type Use } from '../src/world/city/commons';
+import { MIN_AREA, planOpenGround, plotPoint, type Plot, type Use } from '../src/world/city/commons';
 import { drawPlot, drawRock, drawTerrace } from '../src/world/city/commonsDraw';
 import { Draw } from '../src/arch/fabric/draw';
 import { compoundWall } from '../src/arch/fabric/enclosure';
+import { storyPlaces } from '../src/world/rome/buildRome';
+import { PAVE_MAX_GRADE } from '../src/world/city/forecourts';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { cityPavedAt, streetJoins, streetWork } from '../src/world/city/roads';
 import { landmarkPaved } from '../src/world/city/landmarkPaving';
@@ -15,7 +17,7 @@ import { CONTAINERS, routePoint } from '../src/content/containers';
 
 const { hm, plan } = gameFixture();
 const H = (x: number, z: number) => hm.heightAt(x, z);
-const com = plan.commons ??= planCommons(plan); // (as buildCity does it)
+const com = planOpenGround(plan, storyPlaces()); // (as buildCity does it)
 const g = plan.grid;
 
 /** How far (x, z) is outside a plot, m (0 = on it). */
@@ -29,27 +31,30 @@ describe('open ground', () => {
   it('leaves next to no stretch over 150 m² without a use', () => {
     const idle = com.grounds.filter((o) => Math.hypot(o.x - 26, o.z) > 125 && !o.plots && !o.slope);
     expect(com.grounds.length).toBeGreaterThan(60);
-    expect(com.grounds.every((o) => o.area >= MIN_AREA)).toBe(true);
+    expect(com.grounds.every((o) => o.area >= MIN_AREA || (o.area >= 24 && o.steep >= 0.7))).toBe(true); // (a small bank is dressed too)
     expect(idle.map((o) => [Math.round(o.x), Math.round(o.z), Math.round(o.area)]).filter((o) => o[2] > 400)).toEqual([]);
     expect(idle.length).toBeLessThanOrEqual(6);
   });
 
   it('keeps plots, terraces and rocks on the open ground, off streets, houses and the story\'s squares', () => {
     const at = (x: number, z: number) => g.index(x, z);
-    const ok = (x: number, z: number) => { const i = at(x, z); return i >= 0 && (g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !plan.kept!.has(i) && !landmarkPaved(x, z); };
+    // (A bank too steep to pave is dressed whoever's it is: a story square's back, a monument's side.)
+    const bank = (i: number) => Math.hypot(plan.hy[i + 1] - plan.hy[i - 1], plan.hy[i + g.nx] - plan.hy[i - g.nx]) / (2 * g.cell) > PAVE_MAX_GRADE;
+    const ok = (x: number, z: number) => { const i = at(x, z); return i >= 0 && !plan.forecourts!.paved[i] && (bank(i) || ((g.cls[i] === K.SCRAP || g.cls[i] === K.STEEP) && !plan.kept!.has(i))) && !landmarkPaved(x, z); };
     for (const p of com.plots) for (let a = -p.w / 2; a <= p.w / 2; a += 1) for (let b = 0; b <= p.d; b += 1) {
       const [x, z] = plotPoint(p, a, b);
       expect(ok(x, z), `${p.use} ${x},${z}`).toBe(true);
     }
     for (const t of com.terraces) for (const [x, z] of t.line) expect(ok(x, z)).toBe(true);
     for (const r of com.rocks) expect(ok(r.x, r.z)).toBe(true);
+    for (const f of com.fences) for (const [x, z] of f.line) expect(ok(x, z)).toBe(true);
   });
 
   it('does not repeat a use close by while another fits', () => {
     const uses = new Map<Use, number>();
     for (const p of com.plots) uses.set(p.use, (uses.get(p.use) ?? 0) + 1);
-    expect(uses.size).toBeGreaterThanOrEqual(7);
-    expect(Math.max(...uses.values())).toBeLessThanOrEqual(com.plots.length / 3);
+    // (most of the trades stand on the paving now: city.bare.test.ts)
+    expect(Math.max(...uses.values())).toBeLessThanOrEqual(2);
     const twins = com.plots.filter((p, i) => com.plots.some((q, k) => k < i && q.use === p.use && Math.hypot(p.x - q.x, p.z - q.z) < 60));
     expect(twins.length).toBe(0);
   });

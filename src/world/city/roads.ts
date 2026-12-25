@@ -25,7 +25,9 @@ import type { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { Polygon, Vec2 } from '../../arch/fabric/types';
 import { KERB } from '../../core/traversal';
 import { LIFT } from './datum';
-import { K, distToPoly, polyBounds, pointInPoly } from './raster';
+import { fbm2 } from '../../arch/vegetation/geom';
+import { courtSquares, layForecourts } from './forecourts';
+import { K, distToPoly, offsetPoly, polyBounds, pointInPoly } from './raster';
 import { flightHeights, inRects, rectsBounds, type Bounds, type CityPlan, type PlanRoad, type PlanStreet, type PlanPiazza, type RetainingRun } from './plan';
 import type { HeightFn } from './massing';
 import type { LampDef } from './life';
@@ -490,9 +492,9 @@ export class PavingIndex {
 
   /**
    * The convex pieces, overlapping the box, of every surface that outranks `order` (never `self`):
-   * with `cores`, only the cores (no aprons) of those of its own rank.
+   * with `cores`, only the cores (no aprons) of those of its own rank ('all': of every rank).
    */
-  convs(minX: number, minZ: number, maxX: number, maxZ: number, order: number, self = -1, cores = false): Conv[] {
+  convs(minX: number, minZ: number, maxX: number, maxZ: number, order: number, self = -1, cores: boolean | 'all' = false): Conv[] {
     const B = PavingIndex.B;
     const out: Conv[] = [];
     let seen: Set<number> | null = null;
@@ -511,7 +513,7 @@ export class PavingIndex {
             if (seen.has(id)) continue;
             seen.add(id);
           }
-          const core = cores && Math.floor(s.order / 1e6) === rank ? s.core : null;
+          const core = cores === 'all' || (cores && Math.floor(s.order / 1e6) === rank) ? s.core : null;
           for (const c of core ?? this.piecesOf(s)) if (c.maxX >= minX && c.minX <= maxX && c.maxZ >= minZ && c.minZ <= maxZ) out.push(c);
         }
       }
@@ -665,9 +667,11 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     return pts.length >= 2 && inArea(mid[0], mid[1]);
   };
   /** Conform options of the surface registered as `id`: cut where an outranking surface lies. */
+  const stone = (x: number, z: number) => { const i = plan.grid.index(x, z); return i >= 0 && !!plan.forecourts?.paved[i]; };
+  const hidden = (x: number, z: number) => { const i = plan.grid.index(x, z), c = i < 0 ? K.OUTSIDE : plan.grid.cls[i]; return i >= 0 && (!!plan.forecourts?.paved[i] || c === K.FREE || c === K.LANDMARK); };
   const conformOf = (id: number): ConformOpts => {
     const order = pave.order(id);
-    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop };
+    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop, stone, hidden };
   };
 
   // ---- junction squares
@@ -756,6 +760,8 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           const dips = (mouths.get(ri) ?? []).filter((m) => m.s > p0 - m.w && m.s < p1 + m.w).map((m) => ({ s: m.s - p0, side: m.side, w: m.w }));
           // Registered by what it draws (the same cross-sections), so what it outranks is cut round it exactly.
           const spec = roadPieceSpec(road, c, pts, capStart, capEnd, dips, {}, c === 'open' && besideSquare(plan, pts, (road.carriage + road.sidewalk) / 2 + LANE_APRON + 0.6));
+          // (between houses a footpath is cobbled with the ground beside it, forecourts.ts)
+          if (spec.roadMaterial === 'dirt' && pts.filter((p) => stone(p[0], p[1])).length * 2 > pts.length) spec.roadMaterial = 'cobbles';
           const id = inArea(mid[0], mid[1]) ? pave.addPieces(RANK.road, streetFootprint(spec), streetFootprint(spec, true)) : -1;
           if (id >= 0) capped.push({ id, spec });
           add(mid[0], mid[1], T(`road:${road.id}:${c}`, (bld) => buildStreet(bld, { ...spec, conform: conformOf(id) }, H)));
@@ -1069,6 +1075,19 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     spec.apronStart = start;
     spec.apronEnd = end;
   }
+  // ---- the forecourts: what lies between the sidewalks and the walls runs in under both (forecourts.ts)
+  if (plan.forecourts) {
+    const under = new PavingIndex();
+    for (const l of plan.landmarkPolys) {
+      const p = offsetPoly(l.poly, -0.35);
+      if (p.length >= 3) under.add(RANK.block, p as Vec2[], 0);
+    }
+    const cut: ConformOpts['cut'] = (a, b, c, d) => [...pave.convs(a, b, c, d, 0, -1, 'all'), ...under.convs(a, b, c, d, 0)];
+    for (const box of courtSquares(plan)) {
+      const g = plan.grid;
+      add(g.x0 + ((box[0] + box[1]) / 2) * g.cell, g.z0 + ((box[2] + box[3]) / 2) * g.cell, T('forecourts', (b) => layForecourts(b, plan, H, box, { cut, ground, drop })));
+    }
+  }
   pave.pack();
 
   return { cells, junctions, spots, runs, lamps, carts, stairPaths };
@@ -1236,13 +1255,16 @@ export const COVER_MAX_GRADE = 0.4;
 
 /** The verge: from the last worn cell the mark falls by VERGE_FALL per metre, over VERGE m (so grass thins out into earth, never stops at a line). */
 export const VERGE = 7, VERGE_FALL = 0.045;
+/** Beside a garden wall and out in the country few feet leave the road: the grass comes in this many times as fast, unevenly. */
+export const GREEN_FALL = 4.5;
 
 /**
  * THE rule of what the ground is, everywhere in and round the town (docs/modules/city.md "Who owns the ground"):
  *
  *   the terrain owns the ground: trodden earth in the town, grass outside it, gravel or slabs on a monument's own pad;
  *   a street, a crossing or a square is laid on it (streetWork) and is one material from edge to edge;
- *   nothing else lays ground: no yard, scrap, margin or alley has a sheet of its own.
+ *   what lies between the sidewalks and the walls in town is paved by the plan's cells (forecourts.ts), and runs out under the earth;
+ *   nothing else lays ground: no yard, garden or alley has a sheet of its own.
  *
  * This is the terrain's half: how built-up each spot is (`Terrain.markTown`). 1 on the town's own ground
  * (yards, scraps, alleys, the strips beside the streets), a little less in the thin quarters and round the
@@ -1254,22 +1276,28 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   const c2 = 2 * g.cell;
   const n = g.cls.length;
   const mark = new Float32Array(n);
-  for (let iz = 1; iz < g.nz - 1; iz++) {
-    for (let i = iz * g.nx + 1; i < (iz + 1) * g.nx - 1; i++) {
+  for (let iz = 2; iz < g.nz - 2; iz++) {
+    for (let i = iz * g.nx + 2; i < (iz + 1) * g.nx - 2; i++) {
       const cls = g.cls[i];
       if (cls === K.MARGIN || cls === K.PLAZA) mark[i] = 0.94;
       else if (COVER.has(cls) || cls === K.ROAD) {
         const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
         const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
         if (block && block.kind !== 'built') continue;
-        mark[i] = gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
+        // Behind the houses: trodden where people go, weeds where they do not.
+        const back = block && ![1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx].some((k) => g.cls[i + k] !== K.FREE);
+        mark[i] = cls === K.WALL ? 0.8 : back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
       }
     }
   }
   // The verge, outwards: two sweeps of a chamfer.
-  const d1 = VERGE_FALL * g.cell, d2 = d1 * Math.SQRT2, nx = g.nx;
+  const nx = g.nx;
+  const green = (i: number) => g.cls[i] === K.GARDEN || g.cls[i] === K.OUTSIDE;
   const pull = (i: number, a: number, b: number, c: number, d: number) => {
-    const v = Math.max(mark[a] - d1, mark[b] - d1, mark[c] - d2, mark[d] - d2);
+    // (the first step off the road is trodden like any other)
+    const fast = green(i) ? GREEN_FALL * (0.55 + 0.9 * fbm2((i % nx) * 0.21, Math.floor(i / nx) * 0.21, 44)) : 1, d1 = VERGE_FALL * g.cell;
+    const at = (n: number, step: number) => mark[n] - d1 * step * (green(n) ? fast : 1);
+    const v = Math.max(at(a, 1), at(b, 1), at(c, Math.SQRT2), at(d, Math.SQRT2));
     if (v > mark[i]) mark[i] = v;
   };
   for (let iz = 1; iz < g.nz - 1; iz++) for (let i = iz * nx + 1; i < (iz + 1) * nx - 1; i++) pull(i, i - 1, i - nx, i - nx - 1, i - nx + 1);

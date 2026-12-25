@@ -250,6 +250,8 @@ export interface CityPlan {
   kept?: ReadonlySet<number>;
   /** What is on the open ground between the blocks (commons.ts), once it has been planned. */
   commons?: import('./commons').Commons;
+  /** The ground paved between the kerbs and the walls (forecourts.ts), once it has been planned. */
+  forecourts?: import('./forecourts').Forecourts;
   stats: Record<string, number>;
 }
 

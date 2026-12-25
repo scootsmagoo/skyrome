@@ -20,6 +20,8 @@ import { terrainProfile, type TerrainProfile } from '../terrain/profile';
 import { releaseBuildCaches } from '../../gfx/release';
 import { uploadWaitingNow } from '../city/uploadNow';
 import { lite } from '../../gfx/mobileLite';
+import { CONTAINERS, routePoint } from '../../content/containers';
+import { CONTENT_LOCATIONS } from '../../content/places';
 
 declare module '../../core/Game' {
   interface Game {
@@ -183,7 +185,7 @@ export async function buildRome(game: Game, opts: BuildRomeOptions = {}) {
   await buildWater(game, atlas, hm);
   await buildBridges(game, atlas, hm);
   report(f + 0.02, 'Building the insulae');
-  await buildCity(game, atlas, hm, { extent, onProgress: (x, label) => report(f + 0.02 + 0.08 * x, label) });
+  await buildCity(game, atlas, hm, { extent, places: storyPlaces(), onProgress: (x, label) => report(f + 0.02 + 0.08 * x, label) });
   // Grass, trees, stones and kerbs on the open ground, after everything built on it.
   dressTerrain(game);
   f += 0.1;
@@ -229,3 +231,13 @@ function expand(b: { minX: number; maxX: number; minZ: number; maxZ: number }, m
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/** Where the content puts people, quests and strongboxes (game m): no street furniture stands there. */
+export function storyPlaces(): [number, number][] {
+  const at = new Map(CONTENT_LOCATIONS.map((l) => [l.id, [l.position.x, l.position.z] as const]));
+  const boxes = CONTAINERS.flatMap((c) => {
+    const o = typeof c.at === 'string' ? at.get(c.at) : routePoint(c.at);
+    return o ? [[o[0] + (c.dx ?? 0), o[1] + (c.dz ?? 0)] as [number, number]] : [];
+  });
+  return [...[...at.values()].map(([x, z]) => [x, z] as [number, number]), ...boxes];
+}
