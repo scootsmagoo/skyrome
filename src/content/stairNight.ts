@@ -46,9 +46,9 @@ const AT = {
   lamps: { x: 0, y: 1.52, z: 5.2 },
   landing: { x: 0, y: 3.23, z: 8.5 },
   doorway: { x: 1.25, y: 3.23, z: 9.09 },
-  // the last of the landing, in line with the doorway; and a step inside, where he can be seen from the room
+  // the last of the landing, in line with the doorway; and inside, clear of the open door leaf (it hid half his face)
   corner: { x: 0, y: 3.23, z: 9.09 },
-  threshold: { x: 1.95, y: 3.23, z: 9.09 },
+  threshold: { x: 2.75, y: 3.23, z: 9.09 },
   room: { x: 2.9, y: 3.23, z: 9.3 },
   bedside: { x: 5.0, y: 3.23, z: 9.5 },
   bed: { x: 5.97, y: 3.85, z: 10.6 },
