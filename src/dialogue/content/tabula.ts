@@ -50,7 +50,7 @@ const called = (c: DialogueContext) => {
 
 const FUSCUS = 'npc-marius-fuscus';
 const FLORUS = 'npc-florus';
-/** The man from Brundisium, and the one who came after him (the camera's names for them: content/stairNight.ts). */
+/** The man from Brundisium (the camera's name for him: content/stairNight.ts). */
 const LODGER = 'npc-brundisinus';
 
 // ------------------------------------------------------------------ the foot of the stairs, 12 May
