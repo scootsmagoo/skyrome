@@ -37,6 +37,7 @@ export const QUEST_ITEMS: ItemDef[] = [
   q('quest-tessera-mucaporis', 'Bone Token', 'tessera ossea', 'A bone counter, from a game. Somebody’s scratched a curved sword on it, and MVCAPOR.', { icon: '◆', tags: ['clue'] }),
   // mq-06-sacculus, The Purse (docs/STORY.md chapter 6).
   q('quest-saccus-frumenti', 'Sack of Wheat', 'saccus frumenti', 'It says wheat on it. You can’t run with it or jump.', { icon: '◫', tags: ['heavy', 'carry:sack'] }),
+  q('quest-saccus-argenti', 'Another Sack of Wheat', 'saccus frumenti', 'It says wheat on it. It’s a small sort of wheat, and it clinks. You can’t run with it or jump.', { icon: '◫', tags: ['heavy', 'carry:sack'] }),
   q('quest-rationes-euhodi', 'Page from Euhodus’s Ledger', 'pagina rationum', '“To P. A., at Agrippa’s, in wheat sacks: 200 sicae, 6 bows, 300 arrows. Paid through H.” On the back somebody has drawn a horse.', { icon: '▤', tags: ['clue'] }),
   q('quest-tabulae-lyci', 'Lycus’s Tablets', 'tabellae', '“Silver, by weight. Silver, by weight. Silver, by weight.” It is every Nones since March. If you hold it to the light there is a name beside each one.', { icon: '▭', tags: ['clue'] }),
   q('quest-chartae-aviti', 'Avitus’s Papers', 'chartae', 'Everything he paid for, and what he thinks it should have cost. “To M. Ulpius Chrysogonus, of the chancery, for the fine hand: 2,000 sesterces.”', { icon: '▤', tags: ['clue'] }),

@@ -27,6 +27,10 @@ export interface GridLike {
   /** `lineWalkable` for a body (clear of walls to either side): the leads use it when the grid has it. */
   lineClear?(ax: number, az: number, bx: number, bz: number): boolean;
   findPath(ax: number, az: number, bx: number, bz: number, maxExpand?: number): { x: number; z: number }[] | null;
+  /** The nearest walkable ground within `maxR` m (`reachableOnly`: that the last flood from the player got to). */
+  nearestWalkable?(x: number, z: number, maxR?: number, out?: { x: number; z: number }, reachableOnly?: boolean): { x: number; z: number } | null;
+  /** Metres to walk to (x, z) from a point near it, Infinity where the search did not get to. */
+  walks?(x: number, z: number, maxCells: number): (px: number, pz: number) => number;
   /** Can the player walk there (by the grid's last labelling), and can that labelling be trusted within `r` m of a point? */
   reachable?(x: number, z: number): boolean;
   settled?(x: number, z: number, r: number): boolean;
@@ -49,6 +53,8 @@ export interface PlanWorld {
   /** A cell's walking route in the world (entrance to far end). */
   cellRoute(cell: string): readonly P3[];
   doors(): readonly DoorLink[];
+  /** Nothing as high as a face stands between (x, z) and the objective: a desk may, a wall may not. */
+  faces?(x: number, z: number, goal: P3): boolean;
 }
 
 export interface Leg {
@@ -73,6 +79,8 @@ export const PLAN = {
   /** Within this plan distance (m) with both ends on the built grid, the grid's own A* is used. */
   gridHop: 90,
   gridExpand: 7000,
+  /** An objective nobody can walk to is walked up to within this (m): less than what a prompt reaches. */
+  besideGoal: 2.5,
   /** Street nodes within this (m) of the player may start the route (the best one wins). */
   entryReach: 45,
   /** A node the grid says cannot be walked to from the player (behind a court's wall) starts it only if the others are this much worse (m): more than any way round a wall. */
@@ -83,6 +91,9 @@ export const PLAN = {
   exitBlocked: 4,
   /** …and one whose line the grid cannot judge yet (not built there). */
   exitUnknown: 1.5,
+  /** No exit has a clear line (a court with one gate): how far it really is to walk is searched for, over so many cells, for exits this near (m). */
+  walkCells: 6000,
+  walkReach: 60,
   /** Walking off the street graph costs this times its straight length (it may cross a block). */
   offGraph: 1.35,
   /** With no node that near, the nearest one within this (m). */
@@ -192,6 +203,20 @@ function nearest3(r: readonly P3[], p: P3): number {
   return best;
 }
 
+/** The nearest ground the player can walk to that looks onto a boxed-in objective: across his desk, not through the back wall of his room. */
+function facing(world: PlanWorld, b: P3): { x: number; z: number } | null {
+  const { grid, faces } = world;
+  if (!grid?.nearestWalkable || !faces) return null;
+  for (let r = 0.5; r <= PLAN.besideGoal; r += 0.5)
+    for (let k = 0; k < 16; k++) {
+      const x = b.x + Math.sin((k * Math.PI) / 8) * r;
+      const z = b.z + Math.cos((k * Math.PI) / 8) * r;
+      const n = grid.nearestWalkable(x, z, 0, { x: 0, z: 0 }, true);
+      if (n && faces(n.x, n.z, b)) return n;
+    }
+  return null;
+}
+
 /** Outside: the grid for short hops, else the street graph with a walkable lead at each end. */
 export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOut?: number[]): PlanStatus {
   const { router, grid } = world;
@@ -207,7 +232,12 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
       out.push(b.x, b.y, b.z);
       return 'streets';
     }
-    const p = grid.findPath(a.x, a.z, b.x, b.z, PLAN.gridExpand);
+    let p = grid.findPath(a.x, a.z, b.x, b.z, PLAN.gridExpand);
+    if (!p) {
+      // The spot itself is boxed in (a man behind his desk): to the nearest ground that is walked to.
+      const n = world.faces ? facing(world, b) : grid.nearestWalkable?.(b.x, b.z, PLAN.besideGoal, { x: 0, z: 0 }, true);
+      if (n) p = grid.findPath(a.x, a.z, n.x, n.z, PLAN.gridExpand);
+    }
     if (p) {
       for (const q of p) out.push(q.x, NaN, q.z);
       out.push(b.x, b.y, b.z);
@@ -217,11 +247,22 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
   const clear = (ax: number, az: number, bx: number, bz: number) => (grid!.lineClear ? grid!.lineClear(ax, az, bx, bz) : grid!.lineWalkable(ax, az, bx, bz));
   // Exits are ranked by a clear line to the objective (the grid there, once built, knows the walls).
   const goalGrid = gridAt(b.x, b.z);
-  const exitCost = goalGrid && router ? (k: number) => (!gridAt(router.x[k], router.z[k]) ? PLAN.exitUnknown : clear(router.x[k], router.z[k], b.x, b.z) ? 1 : PLAN.exitBlocked) : undefined;
+  const lineCost = (k: number) => (!gridAt(router!.x[k], router!.z[k]) ? PLAN.exitUnknown : clear(router!.x[k], router!.z[k], b.x, b.z) ? 1 : PLAN.exitBlocked);
+  let exitCost = goalGrid && router ? lineCost : undefined;
+  let exitReach: number = PLAN.exitReach;
+  if (exitCost && router && grid!.walks && !router.within(b.x, b.z, PLAN.exitReach, []).some((k) => lineCost(k) === 1)) {
+    // None of them looks onto the objective: go by the walk from each, and by gates farther off.
+    const walk = grid!.walks(b.x, b.z, PLAN.walkCells);
+    exitReach = PLAN.walkReach;
+    exitCost = (k) => {
+      const w = walk(router.x[k], router.z[k]);
+      return w < Infinity ? Math.max(1, w / Math.max(1, Math.hypot(router.x[k] - b.x, router.z[k] - b.z))) : PLAN.exitBlocked * 2;
+    };
+  }
   // Entries behind a wall the player cannot get round are no way to start.
   const { x: X0, z: Z0 } = router ?? { x: [], z: [] };
   const entryCost = grid?.reachable && grid.settled?.(a.x, a.z, PLAN.entryReach) ? (k: number) => (grid.reachable!(X0[k], Z0[k]) ? 0 : PLAN.entryWalled) : undefined;
-  let nodes = router && !router.empty ? router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach: PLAN.exitReach, exitCost, entryCost }) : null;
+  let nodes = router && !router.empty ? router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost, entryCost }) : null;
   if (router && !router.empty && !nodes) {
     // The objective's street is cut off from the player's (an island of the graph): go to the
     // nearest point of the player's network instead, and straight on from there.
@@ -242,7 +283,7 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
       if (k < 0) break;
       const [p, q] = [nodes[k], nodes[k + 1]];
       router.cut(p, q);
-      const again = router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach: PLAN.exitReach, exitCost, entryCost });
+      const again = router.routeBetween(a.x, a.z, b.x, b.z, PLAN.entryReach, PLAN.offGraph, PLAN.nodeReach, 60000, { exitReach, exitCost, entryCost });
       if (!again || !again.length) {
         // No other way: keep the link (the walk finds its way round, or the stall replan does).
         router.uncut(p, q);

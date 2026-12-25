@@ -139,6 +139,17 @@ happens in all of them is in `docs/STORY.md`.
 > **You:** A hundred denarii.
 > **Primigenius:** What do you have to carry?
 
+*Then the other one comes out of the gate with a sack, and sits down at the temple of Castor.*
+
+> **Primigenius:** That's him! That's the other one! …Where's he going with that?
+> **Vitalis:** Oh, it's you! You're the other one! I said to him, there's another one coming, and I've said it so long that I'd stopped looking!
+> **You:** I'm the other one.
+> **Vitalis:** Then half of it's yours, by rights! It's eleven sits, to the Aemilia, if you do it properly. I've done my half, so you have the sack.
+
+*Afterwards:*
+
+> **Primigenius:** I've stood here till dark, every night since March, with a lamp out, in case he couldn't find the gate. […] Is he all right? He isn't ill?
+
 ## 8. The other two names
 
 | Old | New |
@@ -294,25 +305,4 @@ happens in all of them is in `docs/STORY.md`.
 
 ---
 
-## Who sounds like what: the people these chapters add
-
-To go with the table in `story-edit-2026-12.md`, section 5.
-
-| Who | How long | How it goes | Never |
-|---|---|---|---|
-| **Aebutius** (the camp gate) | 15 to 30 words | Saw it himself, or knows somebody who did. Pleased to be asked | Keeps a thing to himself |
-| **The man from Brundisium** | 15 to 40 | Sorry about the noise, the oil, the blanket | Complains |
-| **Primigenius** | Runs on, 25 to 45 | Thirty years on the gate, and the men they send him | Leaves a story out |
-| **Felix** | One breath, "and then", "and he says" | A boy who tells you everything | *(Once: "Nothing. It's quicker.")* |
-| **Lycus** | 20 to 40, with "sorry" | Would like it to be right, and to have been told so | Guesses |
-| **Dasius** (night porter) | Whispers and yelps | Everything proves the hawk | Looks at you |
-| **Callistus** | Polite, long | "I'm so sorry", "I'm sure" | Believes them. Says so |
-| **Avitus** | Sums | Interrupts himself with a lower number | Rounds up |
-| **Euhodus** | Sells | The confession is a sale | Asks why you want to know |
-| **Hermogenes** | Exact, hurt | The rule, the date, the amount | Lets four thousand and eleven be four thousand |
-| **Malchus** | Bursts of praise, all "!" | Who'd like that? How's your mother? | Refuses anybody |
-| **Hilarus** | Breaks off to sneeze, and doesn't | Pepper has ruined his nose and his dinners | Finishes first time |
-| **Asclepiodotus** | Full sentences, no contractions when he is proud | Nine years at Alexandria | Admits that it might be a pig |
-| **Cassius Ursus** | A statement, then the correction of it | Has never told a lie, and it takes some keeping up | Lets a thing stand that is nearly true |
-| **Zenon** | Like a man with a lawyer: long, hedged, nothing admitted | Not to have said it | Puts it down and looks at something else |
-| **Modestus** | 20 to 35, frightened, friendly | Has nobody told you either? | Knows |
+How the people of these chapters talk is in `story-edit-2026-12.md`, section 5, with everybody else.

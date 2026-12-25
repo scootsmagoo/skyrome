@@ -181,7 +181,7 @@ describe('mq-05-tabula: The Board', () => {
   it('starts when the Column is done; Pudens said tomorrow, so the camp is shut on 12 May', () => {
     const w = summonsWorld();
     expect(w.rpg.quests.state(Q)!.journal.at(-1)!.text).toContain('Caelian');
-    expect(objective(w, 'camp')!.target).toEqual({ kind: 'location', id: 'peregrina-gate-front' });
+    expect(objective(w, 'bed')!.target).toEqual({ kind: 'location', id: 'insula-mariorum' });
     expect(w.steps).toBe(0);
     expect(flag(w, 'mq05-camp-open')).toBe(false);
     expect(opening(w, 'npc-custos-peregrinus')).toContain('Come tomorrow');
@@ -314,6 +314,15 @@ describe('mq-05-tabula: The Board', () => {
     expect(opening(w, 'npc-pudens')).toContain('Which of them would you like first');
   });
 
+  it('he stands between you and the board: spoken to again, he shows you it', () => {
+    const w = pudensWorld();
+    talk(w, 'npc-pudens', 'knife-man’s tablet', 'in front of the whole Forum', 'What do you want me for?', 'All right.');
+    close(w);
+    expect(talk(w, 'npc-pudens')!.nodeId).toBe('tBoard');
+    close(w);
+    expect(w.rpg.dialogue.view!.text).toContain('your shopping list');
+  });
+
   it('a spared Bitus is in the cell: Pudens mentions him, and he says where Mucapor trains', () => {
     const w = pudensWorld({ spared: true });
     expect(w.staged.some((s) => s.id === 'npc-bitus-vinctus')).toBe(true);
@@ -365,10 +374,30 @@ describe('mq-05-tabula: The Board', () => {
       expect(w.spawned[0].opts).toMatchObject({ id: SICARIUS, npc: SICARIUS });
     }
 
-    it('is optional: the bed is an objective beside the camp', () => {
+    it('is the one thing to do until first light; then the camp is, for whoever never went to bed', () => {
       const w = summonsWorld();
-      expect(objective(w, 'bed')).toMatchObject({ optional: true, done: false });
-      expect(objective(w, 'camp')).toMatchObject({ done: false });
+      expect(objective(w, 'bed')).toMatchObject({ done: false, target: { kind: 'location', id: 'insula-mariorum' } });
+      expect(objective(w, 'camp')).toBeUndefined();
+      setHour(w, 4);
+      expect(objective(w, 'camp')).toBeUndefined();
+      setHour(w, 6);
+      // First in the list, so it is the one the HUD follows.
+      expect(w.rpg.quests.objectives(Q).map((o) => o.id)).toEqual(['camp', 'bed']);
+    });
+
+    it('over in the small hours, the next thing is the bed again, and the camp at first light', () => {
+      const w = nightWorld('somewhere else');
+      use(w, 'mq05-light');
+      untilLodger(w);
+      pick(w, 'coming up here to kill me', 'Now.', 'Get in the bed', 'Leave your boots on');
+      close(w);
+      untilKiller(w);
+      w.events.emit('actor:killed', { victimId: SICARIUS, killerId: 'player' });
+      give(w, TABLET);
+      expect(w.rpg.quests.objectives(Q).filter((o) => o.active && !o.done).map((o) => o.id)).toEqual(['rest']);
+      setHour(w, 6);
+      expect(objective(w, 'gate')).toMatchObject({ done: false });
+      expect(objective(w, 'rest')).toMatchObject({ done: true });
     });
 
     it('everything set, and the lodger finds it all; put back, it is there for the man with the knife', () => {

@@ -316,6 +316,23 @@ Limits are per screen (200 characters). A long speech is two or three screens ru
 | **Chreste** | Flatters, 15 to 30 words | "My lovely", "a face like yours", and then the price | Lowers the price of something else | Says a price without a compliment |
 | **Capito** | Talks as long as you stand there | From the ground up: boots, knees, the wall, the weather | Asks for the coin again | Hurries, or says thank you |
 | **Tryphon** | Sells, and won't stop to breathe | Every answer turns into a book he happens to have | Recommends a longer one | Lets a customer finish |
+| **Aebutius** (the camp gate) | 15 to 30 words | Saw it himself, or knows somebody who did. Pleased to be asked | Remembers more of it | Keeps a thing to himself |
+| **The man from Brundisium** | 15 to 40 | Sorry about the noise, the oil, the blanket | Offers to go back down | Complains |
+| **Primigenius** | Runs on, 25 to 45 | Thirty years on the gate, and the men they send him | Counts the men who went before you | Leaves a story out |
+| **Felix** | One breath, "and then", "and he says" | A boy who tells you everything | Tells you that as well | *(Once: "Nothing. It's quicker.")* |
+| **Lycus** | 20 to 40, with "sorry" | Would like it to be right, and to have been told so | Says it again, with the source | Guesses |
+| **Dasius** (night porter) | Whispers and yelps | Everything proves the hawk | Yelps | Looks at you |
+| **Vitalis** (the other porter) | 10 to 30, all exclamation | Delighted by you, by the step, by the weather. Everything is somewhere to sit | Tells you which step | Is ashamed. Hurries |
+| **Callistus** | Polite, long | "I'm so sorry", "I'm sure" | More polite, and one step back | Believes them. Says so |
+| **Avitus** | Sums | Interrupts himself with a lower number | Offers less, then more | Rounds up |
+| **Euhodus** | Sells | The confession is a sale | Sells you something else | Asks why you want to know |
+| **Hermogenes** | Exact, hurt | The rule, the date, the amount | More exact | Lets four thousand and eleven be four thousand |
+| **Malchus** | Bursts of praise, all "!" | Who'd like that? How's your mother? | Louder, and gives something away | Refuses anybody |
+| **Hilarus** | Breaks off to sneeze, and doesn't | Pepper has ruined his nose and his dinners | Feels a sneeze coming | Finishes first time |
+| **Asclepiodotus** | Full sentences, no contractions when he is proud | Nine years at Alexandria | Longer words | Admits that it might be a pig |
+| **Cassius Ursus** | A statement, then the correction of it | Has never told a lie, and it takes some keeping up | Corrects the correction | Lets a thing stand that is nearly true |
+| **Zenon** | Like a man with a lawyer: long, hedged, nothing admitted | Not to have said it | Has never been in the room | Puts it down and looks at something else |
+| **Modestus** | 20 to 35, frightened, friendly | Has nobody told you either? | Asks you | Knows |
 | **The player** | 1 to 12 words | See below | | Is sarcastic about grief |
 
 - **No button.** If the speech stands without its last sentence, cut the last sentence. Most scenes should end because

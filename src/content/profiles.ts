@@ -77,10 +77,11 @@ export const DACIAN_KNIFE_PROFILE: CombatProfile = tier('thug', {
 /**
  * mq-06 (docs/STORY.md chapter 6): the two knife-men Avitus keeps in his counting-room, "men of the Mouse's sort":
  * street thugs with a sica, a little tougher than the Column's pair (the player is about level 4 here). They
- * fight to the death (no yielding, no running, no poison). Spawn them with `spawnEnemyAt(g, 'grassator', pos, { profile: AVITUS_KNIFE_PROFILE, ... })`.
+ * fight to the death (no yielding, no running, no poison). At skill 38 two together could kill a level 4 character in five
+ * seconds; Mardonius's two on the cave's stair (mq-07) are the same men by trade. Spawn them with `spawnEnemyAt(g, 'grassator', pos, { profile: AVITUS_KNIFE_PROFILE, ... })`.
  */
 export const AVITUS_KNIFE_PROFILE: CombatProfile = tier('thug', {
-  name: 'Avitus’s knife-man', health: 55, armor: 2, armorFamily: 'cloth', worn: ['tunica', 'cucullus'], weapon: 'sica', skill: 38,
+  name: 'Avitus’s knife-man', health: 48, armor: 2, armorFamily: 'cloth', worn: ['tunica', 'cucullus'], weapon: 'sica', skill: 28,
   yieldAt: 0, fleeAt: 0, loot: 'thug',
 });
 

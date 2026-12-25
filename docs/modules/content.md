@@ -49,7 +49,7 @@ Dev switches: `?scene=rome&quick=1` (no menus), `&hour=5.5`, `&at=<landmark id>`
 | NpcDefs | `src/npc/content/` `main-quest`, `ludus`, `misc-quests`, `vendors`, `romans`, `historical`, `law`, `corridor` (76 NPCs) |
 | Places, hours, the golden path | `src/content/places.ts` (landmarks, bible spots, contract spots, street stations), `hours.ts` (Roman hours, `shift()`, `entryAt()`), `route.ts` (`onPath(d, side)`) |
 | Conversation kit | `src/content/people.ts` (`person()`: greeting, topics, news, trade, one Rhetoric check) and `talk.ts` (quest conditions, rumors) |
-| Scenes played with the body (Chapters 5 to 7) | `src/content/stairNight.ts` (setting the lamp shop's stairs in the dark; an 'insula-stair' cell behind a door of its own), `porterDay.ts` (five sacks, three of them too heavy), `caveRite.ts` (the rite in the Mithras cave: crouch, stand, turn, keep still). Each keeps its state in its quest's vars and is made again on 'save:loaded' |
+| Scenes played with the body (Chapters 5 to 7) | `src/content/stairNight.ts` (setting the lamp shop's stairs in the dark; an 'insula-stair' cell behind a door of its own), `porterDay.ts` (five sacks, three of them too heavy), `otherOne.ts` (Avitus's silver on its way across the Forum: followed, or carried), `lampShop.ts` (scenes at the lamp shop's table: polled, they call the player in from the street), `caveRite.ts` (the rite in the Mithras cave: crouch, stand, turn, keep still). Each keeps its state in its quest's vars and is made again on 'save:loaded' |
 | Quest helpers | `src/content/director.ts` (spawn, fight, examine points, scripted deaths, moving actors), `questkit.ts`, `profiles.ts` (stat blocks of Mus, Pullus, Auctus, Nereus, the Rex, the mq-01 pair) |
 | Texts and landmark things | `src/content/texts.ts` (the bible's T1 to T13, 9 more along the walk, the §8.4 signs; `bookViewFor`), `things.ts` (a note, inscription or vista at each of the 54 landmarks of the nine districts) |
 | Barks and vignettes | `src/content/barks.ts` (districts, archetypes, festivals, reactions), `vignettes.ts` (28 scenes with casts and lines) |
@@ -130,7 +130,7 @@ Flags set (global, saved): `festus-dead`, `mus-has-satchel`, `festus-mentioned-t
 `rixa-side`, `threw-first-punch`, `rixa-outcome`, `fabae`, `florus-feeds-family`, `nutans-bribed`,
 `nutans-collapsed`, `nutans-collapse-pending`, `dento-order`, `callistus-fled`, `rex-cloacae-fate`,
 `hideout-known`, `circus-leaning`, `lares-explained`. `hideout-known` (the knife-men's burned taberna, which reveals the
-hidden objective of mq-01) is set by Chreste's rumour, Primigenius, Hilarus the lamp-tender, the vigiles' night talk and the
+hidden objective of mq-01) is set by Chreste's rumour, Restitutus, Hilarus the lamp-tender, the vigiles' night talk and the
 citizens' gossip; Capito and Dromo give the "hooded fighter" clue instead.
 
 ### Node ids the quests listen to
@@ -221,7 +221,7 @@ is about to speak, and does nothing when they are too far off; `keepTalk(game, i
 (`'denarius'`/`'as'`), `festus-family-known`. Set for later chapters: `festus-owned-up`, `helpis-told` (`'quick'`/`'truth'`/`'asked'`), `letter-given`,
 `jar-given`, `marii-paid`, `festus-coin-lie`, `festus-purse` (`'returned'`/`'lied'`), `fuscus-told`.
 
-**Tryphon's bookshop** (`tryphon.ts`): a real shop room on the Vicus Tuscus. `taberna-tryphonis` is before its door; Gemellus is staged on the stool behind the table while he hides (mq-03, mq-07).
+**Tryphon's bookshop** (`tryphon.ts`): a real shop room on the Vicus Tuscus. `taberna-tryphonis` is before its door; Gemellus is staged on the stool behind the table while he hides (mq-03, mq-07). A phone plans a smaller city with other houses: where the shop is not in it (`shopStands`) there is no board and no stool, and he sits on the pavement before the place (`pavementBefore`).
 
 New events (declared in `director.ts` and `install.ts`): `content:interact` (an examine point was used),
 `content:beat` (a staged beat other modules may act on), `content:missio`, `content:read`, `content:opened`.

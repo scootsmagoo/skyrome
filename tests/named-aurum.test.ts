@@ -67,7 +67,7 @@ describe('the four cells of chapter 7', () => {
     const fronts = Object.fromEntries(NAMED_FRONTS.map((f) => [f.id, f]));
     const pip = fronts['front:piperataria-bay'];
     expect(pip).toBe(piperatariaFront);
-    expect(pip.spot).toBe('piperataria-malchus');
+    expect(pip.spot).toBe('piperataria-bay');
     expect(pip.owner).toEqual({ id: 'npc-malchus', name: 'Malchus' });
     expect(pip.lock!.tier).toBe('mediocris');
     expect(isLocked(pip.lock, undefined, 10)).toBe(false);
@@ -236,7 +236,10 @@ describe('who is in the cells', () => {
 
   it('each person is placed at a place of their cell, and has a definition (with a dialogue for the two who talk)', () => {
     const byId = new Map(aurumNpcs.map((n) => [n.id, n]));
-    for (const [cell, members] of Object.entries(CELL_CAST)) {
+    for (const [cell, all] of Object.entries(CELL_CAST)) {
+      // (those with a day of their own in the street are fetched: tests/lamp-shop.test.ts)
+      const members = all.filter((m) => !m.fetch);
+      if (!members.length) continue;
       for (const m of members) {
         expect(Object.keys((cells as Record<string, { places?: object }>)[cell].places!), m.npc).toContain(m.place);
         expect(byId.has(m.npc), m.npc).toBe(true);

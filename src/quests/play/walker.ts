@@ -17,6 +17,7 @@ interface PopulationView {
   direct?(npc: Npc, x: number, z: number, speed: number, arrive?: number): boolean;
   undirect?(npc: Npc): void;
   nav?: { snap?(x: number, z: number, r?: number): Point };
+  grid?: { ready(x: number, z: number): boolean; walkable(x: number, z: number): boolean; lineClear(ax: number, az: number, bx: number, bz: number): boolean } | null;
 }
 
 export const populationOf = (game: Game) => game.population as unknown as PopulationView | undefined;
@@ -30,6 +31,34 @@ export function body(game: Game, npcId: string): Npc | null {
 /** The nearest walkable point to `p` (the point itself without a nav grid). */
 export function walkable(game: Game, p: Point, r = 4): Point {
   return populationOf(game)?.nav?.snap?.(p.x, p.z, r) ?? p;
+}
+
+/**
+ * Room for `n` people round `from`, all in the same open space as it (never beyond a wall of a narrow place): in a
+ * clear line from it, 2 to 5 m off, apart from each other and from the player, the far side from the player first.
+ * Fewer than `n` when there is no room; null without a built nav grid.
+ */
+export function roomRound(game: Game, from: Point, n: number): Point[] | null {
+  const grid = populationOf(game)?.grid;
+  if (!grid?.ready(from.x, from.z)) return null;
+  const p = game.player?.position;
+  const all: (Point & { score: number })[] = [];
+  for (const r of [2.2, 3.2, 4.2, 5]) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const at = { x: from.x + Math.sin(a) * r, z: from.z + Math.cos(a) * r };
+      const off = p ? Math.hypot(at.x - p.x, at.z - p.z) : 9;
+      if (off < 1.6 || !grid.walkable(at.x, at.z) || !grid.lineClear(from.x, from.z, at.x, at.z)) continue;
+      all.push({ ...at, score: Math.min(off, 4) - r * 0.6 });
+    }
+  }
+  all.sort((a, b) => b.score - a.score);
+  const out: Point[] = [];
+  for (const c of all) {
+    if (out.length >= n) break;
+    if (out.every((o) => Math.hypot(o.x - c.x, o.z - c.z) > 1.4)) out.push({ x: c.x, z: c.z });
+  }
+  return out;
 }
 
 export class Walker {

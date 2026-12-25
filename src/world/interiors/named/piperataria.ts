@@ -22,8 +22,8 @@ import { drawChests, locationOf, placeSpots, type NamedCell } from './common';
 import { streetExit, type FrontSpec } from './front';
 
 export const PIPERATARIA_BAY = 'piperataria-bay';
-/** The world place before the door (where Malchus stands by day). */
-export const PIPERATARIA_SPOT = 'piperataria-malchus';
+/** The world place before the door (Malchus stands by day a step to one side, `piperataria-malchus`). */
+export const PIPERATARIA_SPOT = 'piperataria-bay';
 export const PIPERATARIA_FRONT = 'front:piperataria-bay';
 
 export const HX = 2.7; // half width

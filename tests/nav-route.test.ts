@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/core/Game';
 import { QuestRoute } from '../src/nav/QuestRoute';
+import { NavGrid } from '../src/ai/life/navgrid';
+import { FakeWorld } from './npc-fakes';
 import { cellLeg, doorChain, doublesBack, planRoute, streetLeg, type DoorLink, type GridLike, type Leg, type PlanWorld } from '../src/nav/plan';
 import { Polyline, closest } from '../src/nav/polyline';
 import { StreetRouter } from '../src/nav/streetRouter';
@@ -242,6 +244,67 @@ describe('planner', () => {
     expect(line.n).toBe(2);
   });
 
+  it('to a court with its gate on the far side: by the street the gate is on, not the one behind the wall', () => {
+    const w = new FakeWorld();
+    // A court (x 40..80, z 12..44) with a gate in its north wall at x 58..62; a street either side.
+    w.wall(40, 12, 80, 13);
+    w.wall(40, 12, 41, 44);
+    w.wall(79, 12, 80, 44);
+    w.wall(40, 43, 58, 44);
+    w.wall(62, 43, 80, 44);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(60, 30);
+    grid.buildAll();
+    const nodes: { id: number; x: number; z: number }[] = [];
+    const edges: [number, number, number][] = [];
+    for (const z of [0, 60]) for (let x = -120; x <= 120; x += 20) nodes.push({ id: nodes.length, x, z });
+    for (let i = 0; i < 12; i++) edges.push([i, i + 1, 4], [i + 13, i + 14, 4]);
+    edges.push([0, 13, 4], [12, 25, 4]);
+    const router = new StreetRouter({ nodes, edges });
+    const goal = { x: 60, y: 0, z: 18 };
+    const walk = grid.walks(goal.x, goal.z, 6000);
+    expect(walk(60, 60)).toBeGreaterThan(41);
+    expect(walk(60, 60)).toBeLessThan(48);
+    expect(walk(60, 0)).toBeGreaterThan(90);
+    const line = new Polyline();
+    const way: number[] = [];
+    streetLeg({ ...noDoors, router, grid }, { x: -118, y: 0, z: 1 }, goal, line, way);
+    expect(nodes[way[way.length - 1]].z).toBe(60);
+    // The last stretch goes in by the gate.
+    let gate = false;
+    for (let i = 1; i < line.n; i++) {
+      const [z0, z1] = [line.z(i - 1), line.z(i)];
+      if (z0 >= 43.5 && z1 < 43.5) gate = Math.abs(line.x(i - 1) + ((line.x(i) - line.x(i - 1)) * (z0 - 43.5)) / (z0 - z1) - 60) < 2;
+    }
+    expect(gate).toBe(true);
+  });
+
+  it('out of a court with its gate on the far side: starts from the street the gate is on when the near one cannot be walked to', () => {
+    const w = new FakeWorld();
+    // The same court, but the street behind it is walled off for the whole of the built grid.
+    w.wall(-60, 12, 180, 13);
+    w.wall(40, 12, 41, 44);
+    w.wall(79, 12, 80, 44);
+    w.wall(40, 43, 58, 44);
+    w.wall(62, 43, 80, 44);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(60, 30);
+    grid.buildAll();
+    grid.flood(60, 18, 1e6);
+    const nodes: { id: number; x: number; z: number }[] = [];
+    const edges: [number, number, number][] = [];
+    for (const z of [0, 60]) for (let x = -120; x <= 120; x += 20) nodes.push({ id: nodes.length, x, z });
+    for (let i = 0; i < 12; i++) edges.push([i, i + 1, 4], [i + 13, i + 14, 4]);
+    edges.push([0, 13, 4], [12, 25, 4]);
+    const router = new StreetRouter({ nodes, edges });
+    const line = new Polyline();
+    const way: number[] = [];
+    streetLeg({ ...noDoors, router, grid }, { x: 60, y: 0, z: 18 }, { x: -118, y: 0, z: 1 }, line, way);
+    expect(nodes[way[0]].z).toBe(60);
+    // The first stretch goes out by the gate, not through the wall at z = 12.
+    for (let i = 1; i < line.n && line.z(i - 1) < 59; i++) expect(line.z(i)).toBeGreaterThan(12.9);
+  });
+
   it('draws a blocked link round on the grid, and cuts a walled one for another way', () => {
     // A 6 x 2 street grid 20 m apart; the link 2-3 (z = 0, x 40..60) is blocked on the grid.
     const router = new StreetRouter(gridGraph(6, 2));
@@ -407,6 +470,83 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(r.stats.plans).toBe(2);
   });
 
+  it('goes round a house whose walls came in after the route was drawn', () => {
+    const { game, player } = fakeGame(gridGraph(10, 10));
+    const w = new FakeWorld();
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(50, 50);
+    grid.buildAll();
+    (game as unknown as { population: unknown }).population = { grid };
+    player.position.x = 50;
+    player.position.z = 30;
+    const r = new QuestRoute(game, () => goalAt(50, 75));
+    run(r, 3);
+    expect(r.stats.plans).toBe(1);
+    expect(r.legs[0].line.n).toBe(2); // straight there, over open ground
+    // The block streams in: until the grid is told, it is open ground still.
+    w.wall(40, 48, 60, 56);
+    run(r, 3);
+    expect(r.stats.plans).toBe(1);
+    grid.changed(38, 46, 62, 58);
+    for (let i = 0; i < 4; i++) grid.build(1); // (looked at a few frames on)
+    grid.buildAll();
+    run(r, 1.5);
+    expect(r.stats.linkReplans).toBe(1);
+    const l = r.legs[0].line;
+    // Round the end of the house (x 40..60), not through it.
+    for (let i = 0; i < l.n; i++) if (l.z(i) > 40 && l.z(i) < 60) expect(l.x(i) < 40 || l.x(i) > 60).toBe(true);
+    expect(l.n).toBeGreaterThan(3);
+    run(r, 5);
+    expect(r.stats.linkReplans).toBe(1);
+  });
+
+  it('to a man boxed in behind his desk: up to the desk, round by the door of his room, not through its wall', () => {
+    const w = new FakeWorld();
+    // A room 12 × 12 m open to the south; in it a desk and a chest shut in the corner where he stands.
+    w.wall(44, 44, 56, 45);
+    w.wall(44, 44, 45, 56);
+    w.wall(55, 44, 56, 56);
+    w.wall(50, 47, 55, 48);
+    w.wall(50, 45, 51, 48);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(50, 50);
+    grid.buildAll();
+    grid.flood(50, 30, 1e6);
+    const b = { x: 52.5, y: 0, z: 46.5, cell: null };
+    expect(grid.findPath(50, 30, b.x, b.z, 7000)).toBeNull();
+    const legs: Leg[] = [];
+    const s = planRoute({ router: new StreetRouter(gridGraph(10, 10)), grid, cellRoute: () => [], doors: () => [] }, { x: 50, y: 0, z: 30, cell: null }, b, legs);
+    expect(s).toBe('streets');
+    const l = legs[0].line;
+    expect([l.x(l.n - 1), l.z(l.n - 1)]).toEqual([b.x, b.z]);
+    expect(l.z(l.n - 2)).toBeGreaterThan(48);
+    expect(l.length).toBeGreaterThan(30);
+  });
+
+  it('to a man between a deep desk and the back wall of his room: before the desk, though the street behind him is nearer', () => {
+    const w = new FakeWorld();
+    w.wall(44, 44, 56, 45);
+    w.wall(44, 44, 45, 56);
+    w.wall(55, 44, 56, 56);
+    // The desk, 1.6 m deep, right across the corner he stands in; the street behind is 1.5 m from him.
+    w.wall(50, 46.2, 55, 47.8);
+    w.wall(50, 45, 51, 47.8);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(50, 50);
+    grid.buildAll();
+    grid.flood(50, 30, 1e6);
+    const b = { x: 53, y: 0, z: 45.5, cell: null };
+    const world = { router: new StreetRouter(gridGraph(10, 10)), grid, cellRoute: () => [], doors: () => [] };
+    const last = (faces?: (x: number, z: number) => boolean) => {
+      const legs: Leg[] = [];
+      planRoute({ ...world, faces }, { x: 50, y: 0, z: 30, cell: null }, b, legs);
+      return legs[0].line.z(legs[0].line.n - 2);
+    };
+    expect(last()).toBeLessThan(44); // (outside, behind his back)
+    // The desk is low, the wall (z 44..45) is not.
+    expect(last((_x, z) => z > 45)).toBeGreaterThan(47.8);
+  });
+
   it('replans once when the grid knows which streets can be walked to from here', () => {
     const { game } = fakeGame(gridGraph(10, 10));
     let settled = false;
@@ -422,7 +562,7 @@ describe('QuestRoute (replanning and back-off)', () => {
 
   it('replans when the player pushes for 3 s without gaining, and cuts the link they are stuck on', () => {
     const { game, player } = fakeGame(gridGraph(10, 10));
-    (game as unknown as { input: unknown }).input = { down: (a: string) => a === 'forward' };
+    (game as unknown as { input: unknown }).input = { moveAxes: () => ({ x: 0, z: -0.7 }) };
     const r = new QuestRoute(game, () => goalAt(178, 181));
     run(r, 0.3);
     const l = r.legs[0].line;
@@ -433,11 +573,47 @@ describe('QuestRoute (replanning and back-off)', () => {
     run(r, 3.2);
     expect(r.stats.stallReplans).toBeGreaterThanOrEqual(1);
     expect(r.stats.cuts).toBe(1);
+    // A minute later it is tried again: that may have been somebody standing in the way.
+    const cut = (r as unknown as { stallCuts: unknown[] }).stallCuts;
+    expect(cut.length).toBe(1);
+    (game as unknown as { input: unknown }).input = { moveAxes: () => ({ x: 0, z: 0 }) };
+    run(r, 61);
+    player.position.x += 30;
+    run(r, 2);
+    expect(cut.length).toBe(0);
+  });
+
+  it('leads to a room whose street door is hung on its front: the way in is the way out, backwards', () => {
+    const { game } = fakeGame(gridGraph(10, 10));
+    const door = { x: 100, y: 0, z: 101 };
+    const room = { id: 'shop', doors: [{ id: 'shop:out', from: 'shop', at: { x: 0, y: 0, z: 1 }, to: { interior: null, position: () => door } }] };
+    (game as unknown as { interiors: unknown }).interiors = {
+      current: () => null,
+      cellAt: () => null,
+      all: () => [room],
+      toWorld: (_: string, v: { x: number; y: number; z: number }) => ({ x: v.x + 100, y: v.y - 100, z: v.z + 90 }),
+      routeWorld: () => [],
+    };
+    const r = new QuestRoute(game, () => ({ ...goalAt(100, 92), y: -100, target: { kind: 'location', id: 'interior:shop:table' } }));
+    run(r, 1);
+    expect(r.status).toBe('direct'); // (the room has no walking lines)
+    expect(r.legs.map((l) => [l.cell, l.door])).toEqual([[null, 'into:shop'], ['shop', null]]);
+    expect(r.legs[0].line.x(r.legs[0].line.n - 1)).toBeCloseTo(100);
+    expect(r.legs[0].line.z(r.legs[0].line.n - 1)).toBeCloseTo(101);
+    // The door is hung when the player is near enough for its wall to stand: the route's end goes to it.
+    const grid: GridLike = { ready: () => true, lineWalkable: () => true, findPath: () => null };
+    (game as unknown as { population: unknown }).population = { grid };
+    door.x = 104;
+    run(r, 1.5);
+    expect(r.stats.doorReplans).toBe(1);
+    expect(r.legs[0].line.x(r.legs[0].line.n - 1)).toBeCloseTo(104);
+    run(r, 5);
+    expect(r.stats.doorReplans).toBe(1);
   });
 
   it('does not take the street out for a passer-by who stands in it', () => {
     const { game, player } = fakeGame(gridGraph(10, 10));
-    Object.assign(game, { input: { down: (a: string) => a === 'forward' }, physics: { overlapSphere: () => [{}] } });
+    Object.assign(game, { input: { moveAxes: () => ({ x: 0, z: -1 }) }, physics: { overlapSphere: () => [{}] } });
     const r = new QuestRoute(game, () => goalAt(178, 181));
     run(r, 0.3);
     const l = r.legs[0].line;

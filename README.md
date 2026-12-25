@@ -322,6 +322,7 @@ node scripts/boot-check.mjs           # after npm run build: does the built game
 npm run typecheck
 npm run check:controls                # real key presses in Chromium and WebKit, all three presets
 node scripts/golden-path.mjs          # a bot plays Act I from the cart to the Column
+node scripts/play-through.mjs         # a mortal player walks Chapters 5 to 7 (--touch --size 390x844 for a phone)
 node scripts/perf-budget.mjs          # fails if a fixed view gets slower or heavier
 node scripts/shot.mjs --scene rome --query "at=subura&hour=21"   # a screenshot into .shots/
 ```
@@ -380,7 +381,7 @@ The game is designed to be fully playable on a Mac trackpad, so every mouse acti
 
 ### Phones and controllers
 
-- **Phones.** Touch controls appear by themselves: a movement stick on the left (drag anywhere else to look), and Attack, Block, Dodge, Jump, Use, Draw, Run, Sneak, View and Lock buttons on the right, with Pause, Menu and Map on the left. The lockpicking screen has Lift, Slide and Leave buttons. The iPhone 15 Pro in Safari is the tested phone. Phones get a lighter build of the world (smaller textures, less detail far away), and memory is still tight.
+- **Phones.** Touch controls appear by themselves: a movement stick on the left (drag anywhere else to look), and Attack, Block, Dodge, Jump, Use, Draw, Run, Sneak, View and Lock buttons on the right, with Pause, Menu, Map and Wait on the left. The lockpicking screen has Lift, Slide and Leave buttons. The iPhone 15 Pro in Safari is the tested phone. Phones get a lighter build of the world (smaller textures, less detail far away), and memory is still tight.
 - **Controllers.** Xbox and PlayStation pads work in Chrome, Safari (on the iPhone too) and Firefox: the sticks move and look, the triggers and face buttons fight, and the d-pad and A/B drive the menus. Prompts on screen switch to the pad's buttons when you pick it up.
 
 ### Fighting and the law

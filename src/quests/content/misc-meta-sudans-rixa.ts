@@ -10,7 +10,7 @@
  *   start   take a side, calm them (Rhetoric), or walk away                  → rixa | done-peace | done-walked
  *   rixa    knock out or make yield the other side's three brawlers (fists), or hit them into the basin; at two
  *           down the wife and sister comes for her oil and the third gives up (content/fountain-fight.ts) → after | after (beaten)
- *   after   the watch arrives: Verecundus before sunset, Primigenius after   → done
+ *   after   the watch arrives: Verecundus before sunset, Restitutus after   → done
  *
  * A rixa is non-lethal by rule: fists and the caestus always knock out. Drawing a blade turns it into
  * assault (crime 'vis', bounty 40) and fails the quest; so does killing anyone. So the player's belt comes off too

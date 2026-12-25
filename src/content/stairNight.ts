@@ -19,6 +19,7 @@ import { placeProp } from '../arch/props';
 import type { Game } from '../core/Game';
 import { MeshBuilder } from '../gfx/MeshBuilder';
 import type { Appearance } from '../actors/appearance';
+import { setTalkMark } from '../dialogue/cast';
 import type { QuestContext } from '../quests/types';
 import { skipTime } from '../rpg/clock';
 import { cellLamps, enterThroughDoor } from '../world/interiors/generic';
@@ -45,12 +46,24 @@ const AT = {
   lamps: { x: 0, y: 1.52, z: 5.2 },
   landing: { x: 0, y: 3.23, z: 8.5 },
   doorway: { x: 1.25, y: 3.23, z: 9.09 },
+  // the last of the landing, in line with the doorway; and inside, clear of the open door leaf (it hid half his face)
+  corner: { x: 0, y: 3.23, z: 9.09 },
+  threshold: { x: 2.75, y: 3.23, z: 9.09 },
   room: { x: 2.9, y: 3.23, z: 9.3 },
   bedside: { x: 5.0, y: 3.23, z: 9.5 },
   bed: { x: 5.97, y: 3.85, z: 10.6 },
   helpis: { x: 2.4, y: 3.23, z: 8.2 },
-  fuscus: { x: 0.2, y: 3.23, z: 9.5 },
+  // (in the room, not on the landing: nobody could see him round the jamb)
+  fuscus: { x: 2.5, y: 3.23, z: 10.4 },
+  florus: { x: 1.8, y: 3.23, z: 9.1 },
 } as const satisfies Record<string, P>;
+
+/** Who comes up afterwards, and which way they face. */
+export const HOUSEHOLD = {
+  helpis: { id: 'npc-helpis', heading: 0.9 },
+  fuscus: { id: 'npc-marius-fuscus', heading: 2.2 },
+  florus: { id: 'npc-florus', heading: Math.PI / 2 },
+} as const;
 
 type Trap = 'lamps' | 'beans' | 'pot';
 const TRAPS: { id: Trap; varName: 'setLamps' | 'setBeans' | 'setPot'; at: P; up: number; verb: string; label: string; again: string }[] = [
@@ -118,6 +131,7 @@ export class StairNight {
   private readonly props = new Map<Trap, THREE.Object3D>();
   private readonly untick: () => void;
   private figures: Tableau | null = null;
+  private offMark: (() => void) | null = null;
   /** Seconds in this phase, and the beats of it that have run. */
   private t = 0;
   private readonly done = new Set<string>();
@@ -147,6 +161,7 @@ export class StairNight {
     this.offs.clear();
     for (const o of this.props.values()) o.removeFromParent();
     this.props.clear();
+    this.offMark?.();
     this.figures?.dispose();
     this.figures = null;
     this.lights(true);
@@ -204,7 +219,7 @@ export class StairNight {
       this.addFigure('lodger', AT.bed, -Math.PI / 2, 'sleep');
     } else if (where === 'under') this.figures?.remove('lodger');
     else {
-      const to = this.world(AT.foot);
+      const to = this.world(AT.corner);
       if (to) this.figures?.walk('lodger', to, 1.6);
     }
     this.enterPhase('second');
@@ -273,9 +288,13 @@ export class StairNight {
     if (this.downUntil > this.t) return;
     const p = g.player?.position;
     const close = !!a && !!p && Math.hypot(p.x - a.position.x, p.z - a.position.z) < 1.5 && Math.abs(p.y - a.position.y) < 1.2;
-    if (at > AT.landing.z - 0.35 || close || this.t > 45) {
-      if (!close && at > AT.landing.z - 0.35) this.lodgerMeets('pot', 'Sorry.');
-      if (this.downUntil > this.t) return;
+    // Up: on through the doorway into the room (on the landing the jamb hides him).
+    const up = at > AT.landing.z - 0.35;
+    const x = a ? this.local(a.position)?.x ?? 0 : Infinity;
+    if (up && a && at > AT.corner.z - 0.25) this.once('in', 0, () => this.walkLodger());
+    if (up && x > AT.doorway.x - 0.45) this.lodgerMeets('pot', 'Sorry.');
+    if (this.downUntil > this.t) return;
+    if ((up && x > AT.threshold.x - 0.3) || close || this.t > 45) {
       this.enterPhase('meet');
       const v = g.dialogue?.start(LODGER, { dialogueId: 'mq05-lodger' });
       if (!v) this.settle();
@@ -283,7 +302,7 @@ export class StairNight {
   }
 
   private walkLodger() {
-    const to = this.world(AT.landing);
+    const to = this.world(this.done.has('in') ? AT.threshold : AT.corner);
     if (to) this.figures?.walk('lodger', to, 1.1, 'stand');
   }
 
@@ -320,7 +339,12 @@ export class StairNight {
     const g = this.q.game;
     const capito = this.q.flag('mq05-capito');
     const down = this.q.flag('mq05-lodger') === 'down';
-    this.once('gone', 6, () => down && this.figures?.remove('lodger'));
+    // Out of the door first, then down.
+    this.once('down', 1.4, () => {
+      const to = this.world(AT.foot);
+      if (down && to) this.figures?.walk('lodger', to, 1.6);
+    });
+    this.once('gone', 7, () => down && this.figures?.remove('lodger'));
     this.once('coin', RESET_S, () => {
       this.sound('coin.clink', AT.foot);
       if (capito === 'shout') say(g, 'Capito', 'THAT’S AN AS! ONE AS!', 3);
@@ -372,9 +396,10 @@ export class StairNight {
     // He finds you by walking into you; and a pot on the head tells him somebody is up.
     if (p && Math.hypot(p.x - c.position.x, p.z - c.position.z) < 1.5 && Math.abs(p.y - c.position.y) < 1.4) return this.found();
     if (this.done.has('hit:pot')) return this.found();
-    // Across the landing, in at the door, to the bed.
+    // Across the landing, square to the door (cut across, he stood three seconds against the jamb), in, to the bed.
     if (!c.march) {
       if (at.x < 1 && at.z < AT.landing.z - 0.8) this.march(AT.landing);
+      else if (at.x < 1 && Math.abs(at.z - AT.doorway.z) > 0.25) this.march({ ...AT.doorway, x: 0.35 });
       else if (at.x < 1) this.march({ ...AT.room, z: AT.doorway.z });
       else if (at.x < 4.4) this.march(AT.bedside);
       else this.atTheBed();
@@ -421,12 +446,11 @@ export class StairNight {
     }
   }
 
-  /** The household comes up, when it is over: Helpis and Fuscus on the landing. */
-  gather() {
-    const g = this.q.game;
-    for (const [id, at, h] of [['npc-helpis', AT.helpis, 0.6], ['npc-marius-fuscus', AT.fuscus, 1.6]] as const) {
-      const p = this.world(at);
-      if (p) stage(g, id, p, h, 'stand');
+  /** The household comes up, when it is over: Helpis and Fuscus; and Florus, when he is heard on the stairs. */
+  gather(who: readonly ('helpis' | 'fuscus' | 'florus')[] = ['helpis', 'fuscus']) {
+    for (const k of who) {
+      const p = this.world(AT[k]);
+      if (p) stage(this.q.game, HOUSEHOLD[k].id, p, HOUSEHOLD[k].heading, 'stand');
     }
   }
 
@@ -511,6 +535,8 @@ export class StairNight {
     if (!p || !this.q.game.scene) return false;
     try {
       this.figures ??= new Tableau(this.q.game);
+      // The camera looks for the man himself, who is nobody the town knows.
+      this.offMark ??= setTalkMark(this.q.game, LODGER, { actor: `tableau:${id}` });
       return !!this.figures.add({ id, appearance: LODGER_LOOK, x: p.x, y: p.y, z: p.z, heading, loop });
     } catch (err) {
       console.warn('[content] stair figure', err);

@@ -161,6 +161,10 @@ export class SaveSystem implements System {
     const g = this.game;
     if (g.dialogue?.active) return 'You cannot save during a conversation';
     if (g.player?.sheet?.vitals.inCombat) return 'You cannot save in combat';
+    // Dead, or about to be: every load of such a save would be the same death over again.
+    const sheet = g.player?.sheet as { vitals: { dead: boolean; health: { current: number } }; pendingDamage?(): number } | undefined;
+    if (sheet?.vitals.dead) return 'You cannot save now';
+    if (sheet && (sheet.pendingDamage?.() ?? 0) >= sheet.vitals.health.current) return 'See to your wounds before you save';
     // A fall: airborne and dropping faster than a jump's descent.
     const body = g.player as { grounded?: boolean; velocity?: { y: number } } | undefined;
     if (body?.grounded === false && (body.velocity?.y ?? 0) < -4) return 'You cannot save while falling';

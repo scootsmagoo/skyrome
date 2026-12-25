@@ -59,6 +59,8 @@ export const ROUTE = {
   stallLink: 4,
   /** …and only when the player moved less than this (m) over the stall (stuck, not wandering beside the route). */
   stallStuck: 1.5,
+  /** A link cut so is tried again after this long (s): it may have been a person standing in a gateway. */
+  cutFor: 60,
   /** The route's links are looked at again this often (s) as the grid builds round them (a blocked one replans). */
   linkCheck: 1,
 };
@@ -77,7 +79,7 @@ export class QuestRoute implements System {
   along = 0;
   /** Where the player is (null = outside, else the cell id), as of the last check. */
   place: string | null = null;
-  readonly stats = { plans: 0, failures: 0, lastMs: 0, maxMs: 0, gridReplans: 0, stallReplans: 0, linkReplans: 0, cuts: 0 };
+  readonly stats = { plans: 0, failures: 0, lastMs: 0, maxMs: 0, gridReplans: 0, stallReplans: 0, linkReplans: 0, doorReplans: 0, cuts: 0 };
 
   /** Street routes wanted (else doors only). */
   private full = true;
@@ -103,6 +105,7 @@ export class QuestRoute implements System {
   private floodAtPlan = true;
   private judgedAtPlan: Judged[] = [];
   private lastLinkCheck = -Infinity;
+  private readonly stallCuts: { a: number; b: number; until: number }[] = [];
   private readonly c = closest();
   private readonly world: PlanWorld;
 
@@ -114,6 +117,13 @@ export class QuestRoute implements System {
       router: null,
       grid: null,
       cellRoute: (cell) => this.game.interiors?.routeWorld(cell) ?? [],
+      faces: (x, z, goal) => {
+        const physics = this.game.physics;
+        const dx = goal.x - x;
+        const dz = goal.z - z;
+        const d = Math.hypot(dx, dz);
+        return d < 0.1 || !physics?.raycast?.({ x, y: goal.y + 1.5, z }, { x: dx / d, y: 0, z: dz / d }, d, Layer.World);
+      },
       doors: () => this.doors(),
     };
   }
@@ -224,6 +234,13 @@ export class QuestRoute implements System {
     }
     if (grid && this.clock - this.lastLinkCheck >= ROUTE.linkCheck) {
       this.lastLinkCheck = this.clock;
+      if (this.doorMoved()) {
+        // A named room's door is hung on the wall behind its place when the player is near enough for the wall to
+        // stand: until then the route ends at the place, and the door may be a house further along.
+        this.stats.doorReplans++;
+        this.plan(p, place, false);
+        return;
+      }
       if (this.linkNowBlocked(grid)) {
         // The city's colliders came in round a link ahead: the grid now finds it blocked (drawn round, or cut).
         this.stats.linkReplans++;
@@ -239,6 +256,15 @@ export class QuestRoute implements System {
       this.stats.stallReplans++;
       this.plan(p, place, false);
     }
+  }
+
+  /** Is the door the first leg ends at somewhere else than when it was planned? */
+  private doorMoved(): boolean {
+    const leg = this.legs[0];
+    if (!leg?.door?.startsWith('into:') || !leg.line.n) return false;
+    const at = this.doors().find((d) => d.id === leg.door)?.at;
+    const n = leg.line.n - 1;
+    return !!at && Math.hypot(at.x - leg.line.x(n), at.z - leg.line.z(n)) > 0.7;
   }
 
   /** How the grid finds each stretch of the first leg's line. */
@@ -266,8 +292,9 @@ export class QuestRoute implements System {
 
   /** Has the player pushed along the route for `ROUTE.stall` s without gaining on it? (Checked every `ROUTE.every`.) */
   private stalled(off: number, p: P3): boolean {
-    const input = this.game.input;
-    const pushing = !!input && (input.down('forward') || input.down('back') || input.down('left') || input.down('right'));
+    // (the axes, not the keys: a thumbstick pushes too)
+    const m = this.game.input?.moveAxes();
+    const pushing = !!m && Math.hypot(m.x, m.z) > 0.2;
     if (!pushing || off > ROUTE.offRoute || this.along > this.stallAlong + ROUTE.stallGain) {
       this.stallT = 0;
       this.stallAlong = this.along;
@@ -293,12 +320,19 @@ export class QuestRoute implements System {
       const d = segDist(x, z, r.x[ns[k]], r.z[ns[k]], r.x[ns[k + 1]], r.z[ns[k + 1]]);
       if (d < bd) ((bd = d), (best = k));
     }
-    if (best >= 0 && r.cut(ns[best], ns[best + 1])) this.stats.cuts++;
+    if (best >= 0 && r.cut(ns[best], ns[best + 1])) {
+      this.stats.cuts++;
+      this.stallCuts.push({ a: ns[best], b: ns[best + 1], until: this.clock + ROUTE.cutFor });
+    }
   }
 
   private plan(p: P3, place: string | null, moving: boolean) {
     const t0 = performance.now();
     this.world.router = this.full ? this.streets() : null;
+    while (this.stallCuts.length && this.stallCuts[0].until <= this.clock) {
+      const c = this.stallCuts.shift()!;
+      this.router?.uncut(c.a, c.b);
+    }
     this.world.grid = this.full ? (this.game.population?.grid ?? null) : null;
     let status: PlanStatus;
     try {
@@ -355,6 +389,7 @@ export class QuestRoute implements System {
     if (g !== this.routerSource) {
       this.routerSource = g;
       this.router = new StreetRouter(g);
+      this.stallCuts.length = 0;
     }
     return this.router;
   }
@@ -365,7 +400,10 @@ export class QuestRoute implements System {
     if (!it) return [];
     const out: DoorLink[] = [];
     for (const def of it.all()) {
-      for (const d of def.doors ?? []) {
+      const doors = def.doors ?? [];
+      // A named room's street door is hung on the front of its house, not listed here: the way in is the way out, backwards.
+      const hung = !doors.some((d) => d.from === null && d.to.interior === def.id);
+      for (const d of doors) {
         const at = typeof d.at === 'function' ? d.at(this.game) : d.at;
         const to = typeof d.to.position === 'function' ? d.to.position(this.game) : d.to.position;
         if (!at || !to) continue;
@@ -374,6 +412,7 @@ export class QuestRoute implements System {
         if (!atW || !exitW) continue;
         // A locked door is still the way (the quest opens it); the route leads to it.
         out.push({ id: d.id, from: d.from, to: d.to.interior, at: { x: atW.x, y: atW.y, z: atW.z }, exit: { x: exitW.x, y: exitW.y, z: exitW.z } });
+        if (hung && d.from === def.id && d.to.interior === null) out.push({ id: `into:${def.id}`, from: null, to: def.id, at: { x: exitW.x, y: exitW.y, z: exitW.z }, exit: { x: atW.x, y: atW.y, z: atW.z } });
       }
     }
     return out;

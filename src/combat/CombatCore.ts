@@ -309,6 +309,8 @@ export class CombatCore {
       c.bleeds = c.bleeds.filter((t) => t > now);
       if (c.bleeds.length && c.active) this.dealDamage(c.lastHitBy ? (this.get(c.lastHitBy) ?? null) : null, c, 2 * c.bleeds.length * dt, { bleed: true });
     }
+    // Dead of an open cut or a poison that runs on the character sheet: down, like anyone killed by a blow.
+    if (c.isPlayer && c.active && c.vitals.dead) this.kill(c, c.lastHitBy ? (this.get(c.lastHitBy) ?? null) : null);
     if (c.status === 'ko' && now >= c.koUntil) this.wake(c);
     if (c.status !== 'active') {
       if (c.guardActive) this.setGuardActive(c, false);

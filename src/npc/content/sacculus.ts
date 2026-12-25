@@ -1,6 +1,6 @@
 /**
  * The people of mq-06-sacculus, "The Purse" (docs/STORY.md chapter 6), from 13 May AD 113: the keeper of the Horrea
- * Agrippiana on the Vicus Tuscus, Euhodus's shop boy, the warehouse's night porter, the banker Hermogenes's clerk,
+ * Agrippiana on the Vicus Tuscus, Euhodus's shop boy, the warehouse's other porter and its night porter, the banker Hermogenes's clerk,
  * and Sextus Pinarius Avitus, the army's grain contractor.
  *
  * Their places are the Horrea Agrippiana's spots (builders/forum-velia.ts, content/places.ts: agrippiana-gate,
@@ -62,6 +62,23 @@ const npcs: NpcDef[] = [
     },
     barks: ['He says the string’s extra.', 'I’m on arrows this week. I was on helmets.', 'I wasn’t sitting down.'],
     tags: ['puer', 'servus'],
+  },
+  {
+    id: 'npc-baiulus-alter',
+    name: 'Vitalis',
+    title: 'The other porter',
+    // No home and no schedule: he is on his way across the Forum with a sack, or sitting down (content/otherOne.ts).
+    dialogue: 'npc-baiulus-alter',
+    disposition: 'friendly',
+    // Broad, rested and brown from the steps he sits on.
+    appearance: {
+      sex: 'male', age: 'adult', build: 'heavy', height: 1.8, skin: '#a87650',
+      hair: { style: 'curly-short', color: '#3a2a1c' }, beard: 'stubble',
+      garments: [{ kind: 'tunica-short', color: '#9a7a4e' }],
+      footwear: 'soleae',
+    },
+    barks: ['I’m only sitting down.', 'Have you tried that step? Have you tried it in the morning?'],
+    tags: ['plebs', 'baiulus'],
   },
   {
     id: 'npc-ianitor-horreorum',

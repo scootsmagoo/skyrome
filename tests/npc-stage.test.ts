@@ -83,12 +83,16 @@ describe('NpcManager.stage', () => {
     h.pop.spawnNamed(h.game.npcs!.get('qa-gratus')!, 2, -2, 0);
     const n = h.pop.get('qa-gratus')!;
     const solid = [] as boolean[];
+    const talks = [] as boolean[];
     for (const s of ['none', 'fighting', 'kneeling', 'fighting', 'none'] as const) {
       state = s;
       h.run(0.5);
       solid.push(n.isSolid);
+      talks.push(n.interactable.enabled!());
     }
     expect(solid).toEqual([false, true, false, true, false]);
+    // (on his knees it is combat's question that is asked, not his conversation over again)
+    expect(talks).toEqual([true, false, false, false, true]);
   });
 
   it('keeps the point through the schedule: the NPC does not walk to their place 30 m east', async () => {

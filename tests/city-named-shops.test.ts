@@ -6,6 +6,13 @@ import { fillUnits } from '../src/world/city/fill';
 import { layoutBlock } from '../src/world/city/massing';
 import { CONTENT_LOCATIONS } from '../src/content/places';
 import { syncMusHideout } from '../src/content/install';
+import * as atlas from '../src/data/atlas';
+import { pavementBefore, shopStands } from '../src/content/tryphon';
+import { wholeCity } from '../src/world/city/index';
+import { scaleBounds } from '../src/world/city/plan';
+import { signedDistPoly } from '../src/world/city/raster';
+import { landmarkPads } from '../src/world/rome/buildRome';
+import { buildHeightmap } from '../src/world/terrain/heightmap';
 import { gameFixture } from './city.fixture';
 
 describe('named shops', () => {
@@ -25,6 +32,28 @@ describe('named shops', () => {
       const loc = CONTENT_LOCATIONS.find((l) => l.id === s.id)!;
       expect(Math.hypot(door.position.x - loc.position.x, door.position.z - loc.position.z)).toBeLessThan(1);
     }, 60_000);
+});
+
+describe('Tryphon’s shop on this device', () => {
+  it('stands in the whole city; on a phone, whose smaller plan deals the houses out differently, nobody is seated where it does not', () => {
+    const { hm, plan } = gameFixture();
+    expect(shopStands(plan, (x, z) => hm.heightAt(x, z))).toBe(true);
+    const c = atlas.CORE_BOUNDS;
+    const pads = landmarkPads({ minX: c.minX - 150, maxX: c.maxX + 150, minZ: c.minZ - 150, maxZ: c.maxZ + 150 });
+    const low = buildHeightmap({ ...atlas, bounds: atlas.CITY_BOUNDS } as never, { spacing: 2, pads });
+    const phone = wholeCity(atlas, low, { bounds: scaleBounds(c, 450) }).plan;
+    const s = NAMED_SHOPS[0];
+    const H = (x: number, z: number) => low.heightAt(x, z);
+    const seats = phone.blocks
+      .filter((b) => b.kind === 'built' && b.outline.some(([x, z]) => Math.hypot(x - s.x, z - s.z) < 60))
+      .flatMap((b) => [...fillUnits(b, layoutBlock(b, H), 'full', H)].flatMap((u) => u.spots))
+      .filter((p) => p.kind === 'workshop' && p.tag === s.kind && Math.hypot(p.position.x - s.sit.x, p.position.z - s.sit.z) < 0.6);
+    expect(shopStands(phone, H)).toBe(seats.length > 0);
+    // He is out on the pavement then, by the place, not on a wall or behind it.
+    const p = pavementBefore(phone);
+    expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeLessThan(5);
+    expect(phone.blocks.filter((b) => (b.kind === 'built' || b.walled) && signedDistPoly(p.x, p.z, b.outline) < 0.6).map((b) => b.id)).toEqual([]);
+  }, 60_000);
 });
 
 describe('Gemellus on his stool', () => {

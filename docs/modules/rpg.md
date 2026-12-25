@@ -188,7 +188,7 @@ that `installRpg` registers. A quest has `stages` (journal text, objectives with
 `hidden`, `optional`, marker targets, `onEnter`, `end`, auto-`next`), `triggers` (handlers that may
 start it), `on` (handlers while it runs; any GameEvent), `rewards` (denarii, items, XP, skill XP,
 `skillXp` levels, reputation, `rank`), `autoStart`, `listenBeforeStart`, `repeatable`. Handlers get a
-`QuestContext` (`start`, `setStage`, `progress`, `completeObjective`, `reveal`, `complete`, `fail`,
+`QuestContext` (`start`, `setStage`, `progress`, `completeObjective`, `reveal`, `hide` (a hidden objective, off the list again), `complete`, `fail`,
 `giveReward`, `vars`, flags, other quests' state). `game.quests` exposes `status`, `objectives`,
 `markers()` (with `registerResolver(kind, fn)` for NPC positions), `track`, `list()` for the journal,
 and save/restore. `src/quests/content/_example.ts` is a complete example ("The Scribe's Letter").
@@ -219,9 +219,11 @@ A save file is `{ format, saveVersion, generatorVersion, worldSeed, gameTime, me
 `devotion` (the player), `quests` (quest states), `factions` (faction states), `entityDeltas`
 (world deltas), `crime`, `barter`, `dialogue`, `locations`, `time`. Slots: 10 manual
 (`saveNew`, `manualSlots`), 3 rotating autosaves, 1 quicksave (input actions `quickSave` /
-`quickLoad`). Saving is blocked in combat, in dialogue and while falling (`addBlocker` adds more).
+`quickLoad`). Saving is blocked in combat, in dialogue, while falling, and while an open cut or a poison is going to kill the player (every load would be the same death); `addBlocker` adds more.
 Autosaves fire on quest stages (at most every 120 s, deferred until saving is allowed), every 10
-real minutes, and on `save:request` (emit it for sleep/wait and interior changes). An autosave
+real minutes, and on `save:request` (emit it for sleep/wait and interior changes). A quest that sends the
+player across the city to a fight asks for one at the door (`saveBefore`, `src/quests/play/save.ts`: Avitus's
+counting-room, the cave of Mithras). An autosave
 picks its slot, saves and advances the rotation in one queued operation. Storage is IndexedDB with
 a localStorage fallback, every access in try/catch, and `navigator.storage.persist()` is requested.
 An IndexedDB write counts only when its transaction commits, so a quota abort falls back. The

@@ -230,6 +230,14 @@ describe('TalkCamera', () => {
     expect(w.by('other').heading).toBe(2);
     expect(w.by('npc').looking).toBeNull();
   });
+  it('shows the figure a scene put up for the one the conversation belongs to', () => {
+    const w = world();
+    const off = setTalkMark(w.game as never, 'npc', { actor: 'other' });
+    w.say('npc');
+    w.run(1);
+    expect(w.shown()).toEqual(['other']);
+    off();
+  });
   it('leaves the feet of somebody with their hands full where they are', () => {
     const w = world();
     const off = setTalkMark(w.game as never, 'other', { actor: 'other', fixed: true });

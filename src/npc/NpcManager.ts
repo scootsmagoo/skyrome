@@ -119,6 +119,8 @@ const NAMED_DESPAWN = 140;
 const LEVEL_GAP = 4;
 /** A named NPC never appears more than this far above or below the terrain (m): no roofs. */
 const NAMED_MAX_LIFT = 2.5;
+/** …and one whose own room is not walked to waits until the grid is known this far round it (m). */
+const NAMED_ROUND = 30;
 const SPAWN_MIN = 20;
 /** Unseen people farther than this behind the camera are recycled toward the view… */
 const RECYCLE_BEHIND = 12;
@@ -576,7 +578,7 @@ export class NpcManager implements System {
     if (Math.hypot(n.position.x - st.x, n.position.z - st.z) > 0.3 || Math.abs(n.position.y - y) > 1) n.teleport({ x: st.x, y: y + 0.03, z: st.z }, st.heading);
     // A posed NPC is scripted, and the default prompt is off for scripted NPCs: keep Talk on.
     if (!this.stagedTalk.has(n)) this.stagedTalk.set(n, n.interactable.enabled ?? (() => true));
-    n.interactable.enabled = () => !n.dead && !n.hostile && !n.isFighting();
+    n.interactable.enabled = () => !n.dead && !n.hostile && !n.heldByCombat();
     return this.pose(n, st.loop, st.heading);
   }
 
@@ -1151,20 +1153,25 @@ export class NpcManager implements System {
    */
   namedSpawnPoint(loc: { x: number; z: number; radius: number }): { x: number; z: number } | null {
     const g = this.grid;
-    if (!g.ready(loc.x, loc.z)) return null;
+    // (not looked at yet reads as out of reach: the cook on the Island stood in the river)
+    if (!g.ready(loc.x, loc.z) || !g.settled(loc.x, loc.z, 6)) return null;
+    // The place itself is not walked to (yet): a room whose way in, round the other side, is not built. The nearest
+    // ground that is would be the far side of its wall (Pudens stood behind his office), so wait until all round it is known.
     const hm = this.game.heightmap;
+    const low = (x: number, z: number) => {
+      const y = g.heightAt(x, z);
+      return y !== null && (!hm || (Math.abs(y - hm.heightAt(x, z)) <= NAMED_MAX_LIFT && !(y < hm.waterLevelY)));
+    };
+    const own = g.nearestWalkable(loc.x, loc.z, 5, { x: 0, z: 0 });
+    if (own && low(own.x, own.z) && !g.reachable(own.x, own.z) && !g.settled(loc.x, loc.z, NAMED_ROUND)) return null;
     // Several people share a spot (the Ludus regulars all drill at the arena centre): spread them.
     const jitter = Math.max(2.5, Math.min(4, loc.radius));
     for (const [r, tries] of [[5, 8], [12, 3], [25, 1]] as const) {
-      // Not looked at yet reads as out of reach: further off only once it is known (the cook on the Island stood in the river).
-      if (r > 5 && !g.settled(loc.x, loc.z, 5)) return null;
       for (let i = 0; i < tries; i++) {
         const j = i === 0 ? 0 : jitter;
         const c = g.nearestWalkable(loc.x + (this.rng.next() - 0.5) * j, loc.z + (this.rng.next() - 0.5) * j, r, { x: 0, z: 0 }, true);
         if (!c || !g.reachable(c.x, c.z) || this.occupied(c.x, c.z)) continue;
-        const y = g.heightAt(c.x, c.z);
-        if (y === null) continue;
-        if (hm && (Math.abs(y - hm.heightAt(c.x, c.z)) > NAMED_MAX_LIFT || y < hm.waterLevelY)) continue;
+        if (!low(c.x, c.z)) continue;
         return c;
       }
     }

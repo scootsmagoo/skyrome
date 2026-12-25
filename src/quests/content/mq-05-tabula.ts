@@ -30,7 +30,7 @@ import type { IdleLoop } from '../../actors/Actor';
 import type { Game } from '../../core/Game';
 import { BOARD_FLAG } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, streetPoint, unstage } from '../../content/director';
-import { currentNight, goUp, LIGHT, STAIR_CELL, StairNight, stairFoot, trapId } from '../../content/stairNight';
+import { currentNight, HOUSEHOLD, goUp, LIGHT, STAIR_CELL, StairNight, stairFoot, trapId } from '../../content/stairNight';
 import { SICARIUS_PROFILE } from '../../content/profiles';
 import { giveItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
@@ -139,6 +139,11 @@ function campOpen(q: QuestContext): boolean {
 function syncOpen(q: QuestContext) {
   const open = campOpen(q);
   if (q.flag(CAMP_OPEN_FLAG) !== open) q.setFlag(CAMP_OPEN_FLAG, open);
+  if (q.stage === 'summons' && (open || q.vars.nightOver)) q.reveal('camp');
+  if (q.stage === 'gate' && open) {
+    q.reveal('gate');
+    q.completeObjective('rest');
+  }
 }
 
 /** At the gate while the camp is shut: say when to come (once per visit). */
@@ -185,7 +190,7 @@ function placeStairs(q: QuestContext) {
   const foot = stairFoot(g);
   if (foot && (q.stage === 'summons' || q.stage === 'night' || q.stage === 'search' || q.stage === 'gate')) mark(g, STAIRS, () => foot, 1.1, 'Go up', 'The stairs over the lamp shop');
   else unmark(g, STAIRS);
-  if (q.stage === 'gate' && q.flag(NIGHT_FLAG) === 'stairs') mark(g, BED, () => g.interiors?.toWorld?.(STAIR_CELL, { x: 5, y: 3.3, z: 9.8 }) ?? null, 0.6, 'Lie down', q.flag('mq05-lodger') === 'bed' ? 'The floor by the bed' : 'Festus’s bed');
+  if (q.stage === 'gate') mark(g, BED, () => g.interiors?.toWorld?.(STAIR_CELL, { x: 5, y: 3.3, z: 9.8 }) ?? null, 0.6, 'Lie down', q.flag('mq05-lodger') === 'bed' ? 'The floor by the bed' : 'Festus’s bed');
   else unmark(g, BED);
 }
 
@@ -232,7 +237,7 @@ function household(q: QuestContext) {
 
 /** Helpis and Fuscus go back to their shop when the player has left the stairs. */
 function householdDown(g: Game) {
-  for (const id of ['npc-helpis', 'npc-marius-fuscus']) {
+  for (const { id } of Object.values(HOUSEHOLD)) {
     const n = g.population?.get?.(id);
     if (!n || g.interiors?.cellAt?.(n.position) !== STAIR_CELL) continue;
     unstage(g, id);
@@ -243,6 +248,8 @@ function householdDown(g: Game) {
 /** To first light. */
 function lieDown(q: QuestContext) {
   const g = q.game;
+  // Nobody sleeps before the house has been up to see.
+  if (q.flag('mq05-night') === 'stairs' && !q.vars.householdUp && g.interiors?.current?.() === STAIR_CELL) return household(q);
   const sheet = g.player?.sheet;
   const hours = (5.6 - hourOf(g) + 24) % 24;
   if (!sheet || hours > 14) return;
@@ -408,8 +415,9 @@ const summons: QuestStageDef = {
   journal:
     'Pudens wants to see me tomorrow, at the couriers’ camp on the Caelian. First light. He said it in front of the whole Forum. Until then there’s a bed for me over the lamp shop. It was Festus’s, and it’s shorter than I am.',
   objectives: [
-    { id: 'bed', text: 'Get some sleep, over the lamp shop', optional: true, target: { kind: 'location', id: 'insula-mariorum' } },
-    { id: 'camp', text: 'Go to the camp on the Caelian at first light', target: { kind: 'location', id: GATE } },
+    // Not shown until the camp opens (syncOpen), or until the night has gone wrong: before that there is one thing to do.
+    { id: 'camp', text: 'Go to the camp on the Caelian', hidden: true, target: { kind: 'location', id: GATE } },
+    { id: 'bed', text: 'Go to bed, over the lamp shop', target: { kind: 'location', id: 'insula-mariorum' } },
   ],
   onEnter: (q) => {
     // mq-04 ended after midnight, or the date is already past 12 May: "tomorrow" is today.
@@ -429,6 +437,8 @@ const nightStage: QuestStageDef = {
   objectives: [
     { id: 'stairs', text: 'Set the stairs over the lamp shop', optional: true, target: { kind: 'location', id: 'insula-mariorum' } },
     { id: 'light', text: 'Put out the light, and wait', target: { kind: 'location', id: 'insula-mariorum' } },
+    // (nothing to walk to: no marker)
+    { id: 'dark', text: 'Stay up here in the dark until he comes', hidden: true },
   ],
   onEnter: (q) => {
     q.vars.nightPhase = 'set';
@@ -467,7 +477,11 @@ const search: QuestStageDef = {
 const gate: QuestStageDef = {
   journal:
     'He had a tablet in his belt. THE NEW ONE. AT THE LAMPS, OR BEFORE THE CAMP. That’s me. It’s red wax, and there’s a horseman with a spear stamped on the frame. It’s the same as the one Festus carried.',
-  objectives: [{ id: 'gate', text: 'Get into the camp on the Caelian: show the guard Gratus’s token', target: { kind: 'npc', id: 'npc-custos-peregrinus' } }],
+  // One thing at a time: the camp is shut until first light, so until then the marker is on the bed (syncOpen).
+  objectives: [
+    { id: 'gate', text: 'Get into the camp on the Caelian: show the guard Gratus’s token', hidden: true, target: { kind: 'npc', id: 'npc-custos-peregrinus' } },
+    { id: 'rest', text: 'Lie down until first light, over the lamp shop', target: { kind: 'location', id: 'insula-mariorum' } },
+  ],
   onEnter: (q) => {
     stageNow(q);
     syncOpen(q);
@@ -575,16 +589,23 @@ export default defineQuest({
       // Capito knows what he is to do: up you go.
       if (e.dialogueId === 'mq05-capito' && q.flag('mq05-capito')) startNight(q);
       if (e.dialogueId === 'mq05-list' && q.flag(LIST_FLAG)) boardSeen(q);
+      // He stands between you and it: asked, he has said "come round to this side", and that is as good as looking.
+      if (e.dialogueId === 'npc-pudens' && q.vars.cameRound) {
+        q.vars.cameRound = false;
+        lookAtBoard(q);
+      }
     },
     'time:hour': (q, e) => {
       if (e.hour === 0) stepCalendar(q);
       syncOpen(q);
     },
     'dialogue:node': (q, e) => {
+      if (e.dialogueId === 'mq05-after' && e.nodeId === 'a10f') currentNight(q.game)?.gather(['florus']);
       if (e.dialogueId === 'npc-custos-peregrinus' && e.nodeId === 'gateEnd') {
         passGate(q);
         afterIn(q, 1.2, () => openMardonius(q));
       }
+      if (e.dialogueId === 'npc-pudens' && e.nodeId === 'tBoard') q.vars.cameRound = true;
       if (e.dialogueId === 'npc-pudens' && q.stage === 'pudens') {
         if (e.nodeId === 'offer') {
           q.completeObjective('pudens');
@@ -607,7 +628,10 @@ export default defineQuest({
       if (e.id === BOARD_EXAMINE) lookAtBoard(q);
       else if (e.id === STAIRS) useStairs(q);
       else if (e.id === BED) lieDown(q);
-      else if (e.id === LIGHT || (['lamps', 'beans', 'pot'] as const).some((t) => trapId(t) === e.id)) currentNight(q.game)?.use(e.id);
+      else if (e.id === LIGHT || (['lamps', 'beans', 'pot'] as const).some((t) => trapId(t) === e.id)) {
+        currentNight(q.game)?.use(e.id);
+        if (e.id === LIGHT) q.reveal('dark');
+      }
     },
     'actor:killed': (q, e) => {
       if (base(e.victimId) !== SICARIUS) return;

@@ -27,8 +27,10 @@ import { howFlag } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, unstage } from '../../content/director';
 import { AVITUS_KNIFE_PROFILE } from '../../content/profiles';
 import { giveItem, hasItem } from '../../content/questkit';
+import { LAMP_SHOP_TARGET, lampShop, nearLampShop, sceneOver, type ShopScene } from '../../content/lampShop';
 import { CaveRite, RITE_PLACE, currentRite, ritePlace } from '../../content/caveRite';
 import { Sequence, stageTicker } from '../../content/sequence';
+import { saveBefore } from '../play';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 import { holdCast } from '../../world/interiors/named/cast';
 
@@ -48,8 +50,6 @@ const LAMP = 'mq07-lamp-box';
 const HELPIS = 'npc-helpis';
 const FUSCUS = 'npc-marius-fuscus';
 const HILARUS = 'Hilarus';
-/** The lamp shop (content/places.ts). */
-const HOME = 'insula-mariorum';
 
 /** The cells (world/interiors/named) and their spots. */
 const BAY = 'piperataria-bay';
@@ -202,7 +202,11 @@ function ensurePoll(q: QuestContext) {
         acc -= 0.5;
         if (!q.running) return;
         stageNow(q);
+        comeHome(q);
         if (q.stage === 'feast') mayDie(g);
+        // (the last of the three may be proven down there, and his two on the stair are the next thing)
+        const next = q.stage === 'feast' || (q.stage === 'names' && unmasked(q, 'mercator-piperis') && unmasked(q, 'asclepiodotus'));
+        if (next && !q.flag('mq07-mardonius-fate') && feastHours(hourOf(g))) saveBefore(q, CAVE);
       },
     }),
   );
@@ -290,7 +294,7 @@ function feastArrive(q: QuestContext) {
     KNIVES.forEach((id, i) => {
       const s = spotOf(g, CAVE, `stair-${i + 1}`);
       if (!s) return;
-      spawnEnemyAt(g, 'grassator', s.position, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'mardonius-knife'], aggro: 25 });
+      spawnEnemyAt(g, 'grassator', s.position, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'mardonius-knife'], aggro: 25, opener: i ? 'delayed-power' : undefined });
     });
     q.vars.knivesSpawned = true;
     say(g, 'Cassius Ursus', 'There’s two on my stair with knives. They haven’t been asked either.', 5);
@@ -342,36 +346,24 @@ function startRite(q: QuestContext) {
 
 // ------------------------------------------------------------------ the lamp shop
 
-/** Somebody the lamp shop's scenes need is standing by the player; then the conversation opens by itself. */
-function atHome(q: QuestContext, key: 'supper' | 'lamp' | 'home', npc: string, dialogueId: string, bring?: string) {
-  const g = q.game;
-  if (q.vars.homeScene) return;
-  const shop = g.locations?.get(HOME)?.position;
-  const p = g.player?.position;
-  if (!shop || !p) return;
-  q.vars.homeScene = key;
-  if (bring) stage(g, bring, { x: shop.x + 1.2, y: shop.y ?? 0, z: shop.z + 1 }, Math.atan2(p.x - shop.x - 1.2, p.z - shop.z - 1), 'sit');
-  const off = () => {
-    q.vars.homeScene = '';
-    if (bring) unstage(g, bring);
-  };
-  const open = () => {
-    const at = g.player?.position;
-    // Gone again before it had begun: it will keep.
-    if (!at || Math.hypot(at.x - shop.x, at.z - shop.z) > 14) return off();
-    if (g.dialogue?.active || g.paused || g.combat?.isInCombat?.('player')) return later(q, 1.5, open);
-    if (!g.dialogue?.start(npc, { dialogueId })) off();
-  };
-  later(q, 1.5, open);
+/** What is waiting indoors at the lamp shop, if anything. One thing at a time. */
+function atTable(q: QuestContext): ShopScene | null {
+  if (q.stage === 'names' && q.flag('mq07-lamp') && !q.flag('mq07-fuscus')) return { key: 'lamp', dialogueId: 'mq07-lamp', npc: FUSCUS, call: ['Marius Fuscus', 'You! What’s that you’ve got? Inside! Where I can see it!'] };
+  if (q.stage === 'names' && !unmasked(q, 'mardonius') && !q.flag('mq07-supper') && supperHours(hourOf(q.game)))
+    return { key: 'supper', dialogueId: 'mq07-supper', npc: MARDONIUS, guest: { npc: MARDONIUS, place: 'kiln', loop: 'sit', off: 'paenula' }, call: ['Marius Fuscus', 'You! In! It’s on the table! There’s company!'] };
+  if (q.stage === 'report' && q.flag('mq07-supper') && !q.flag('mq07-fuscus') && !q.flag('mq07-told-house')) return { key: 'home', dialogueId: 'mq07-home', npc: HELPIS, call: ['Helpis', 'It’s on the table.'] };
+  return null;
 }
 
-/** What is waiting at the lamp shop, if anything. One thing at a time. */
+/** Polled: the shop's scenes, and when supper is for somebody who has come too early for it. */
 function comeHome(q: QuestContext) {
-  const h = hourOf(q.game);
-  const him = unmasked(q, 'mardonius');
-  if (q.stage === 'names' && q.flag('mq07-lamp') && !q.flag('mq07-fuscus')) return atHome(q, 'lamp', FUSCUS, 'mq07-lamp');
-  if (q.stage === 'names' && !him && !q.flag('mq07-supper') && supperHours(h)) return atHome(q, 'supper', MARDONIUS, 'mq07-supper', MARDONIUS);
-  if (q.stage === 'report' && q.flag('mq07-supper') && !q.flag('mq07-fuscus') && !q.flag('mq07-told-house')) return atHome(q, 'home', HELPIS, 'mq07-home');
+  const g = q.game;
+  const near = nearLampShop(g);
+  if (near && q.stage === 'names' && !q.vars.earlyHint && !q.flag('mq07-supper') && !unmasked(q, 'mardonius') && !supperHours(hourOf(g))) {
+    q.vars.earlyHint = true;
+    hint(g, 'There’s supper when it gets dark. Press T to wait.');
+  }
+  lampShop(q, atTable(q));
 }
 
 /** Mardonius draws: he fights the player, and yields when beaten (the yield panel decides). */
@@ -418,15 +410,15 @@ const names: QuestStageDef = {
   journal:
     'His name’s Malchus. He sells pepper, and he’d like to be friends. There’s one sack I wasn’t to sit on. He pays five hundred to somebody he calls the Lion, and it goes down as presents.',
   objectives: [
-    { id: 'malchus', text: 'Find out what’s in the sack you weren’t to sit on', target: { kind: 'npc', id: MALCHUS } },
+    { id: 'malchus', text: 'Find out what’s in the sack you weren’t to sit on', short: 'See what’s in Malchus’s sack', target: { kind: 'npc', id: MALCHUS } },
     { id: 'chaldaean', text: 'See Malchus’s astrologer, on the Clivus Victoriae', hidden: true, target: { kind: 'location', id: 'asclepiodotus-door' } },
     { id: 'cipher', text: 'Show Gemellus the star table', hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } },
     { id: 'lion', text: 'Find out who the Lion is', target: { kind: 'npc', id: 'npc-pudens' } },
     { id: 'cave', text: 'Ask Cassius Ursus, in the cave under the Subura', hidden: true, target: { kind: 'location', id: 'mithraeum-door' } },
     { id: 'box', text: 'Mardonius has had your bag out three times. See where he sleeps, in the couriers’ barracks', short: 'See where Mardonius sleeps', optional: true, hidden: true, target: { kind: 'location', id: 'peregrina-barracks-door' } },
-    { id: 'lamp', text: 'Take the lamp home to Fuscus', optional: true, hidden: true, target: { kind: 'location', id: HOME } },
+    { id: 'lamp', text: 'Take the lamp home to Fuscus', optional: true, hidden: true, target: LAMP_SHOP_TARGET },
     { id: 'forty', text: 'Ask Gemellus about the forty', optional: true, hidden: true, target: { kind: 'npc', id: 'npc-gemellus' } },
-    { id: 'supper', text: 'Be home for supper, over the lamp shop, when it gets dark', optional: true, target: { kind: 'location', id: HOME } },
+    { id: 'supper', text: 'Be home for supper, at the lamp shop, when it gets dark', optional: true, target: LAMP_SHOP_TARGET },
   ],
   onEnter: (q) => {
     ensurePoll(q);
@@ -452,7 +444,7 @@ const feast: QuestStageDef = {
   journal:
     'It was Mardonius. He had the back corner of the bier, on the right, with the nail in it. He and the pepper man and the astrologer have supper together in a cave under the Subura, when it’s dark, with a lot of soldiers. I can go if I behave.',
   objectives: [
-    { id: 'feast', text: 'Go down to the cave under the Subura when it’s dark', target: { kind: 'location', id: 'mithraeum-door' } },
+    { id: 'feast', text: 'Go down to the cave under the Subura when it’s dark', short: 'Go down to the cave when it’s dark', target: { kind: 'location', id: 'mithraeum-door' } },
     { id: 'rite', text: 'Take your place on the bench, and do what the others do', hidden: true, target: { kind: 'location', id: 'mithraeum-door' } },
     { id: 'confront', text: 'Speak to Mardonius', hidden: true, target: { kind: 'npc', id: MARDONIUS } },
   ],
@@ -469,7 +461,7 @@ const report: QuestStageDef = {
     'He said it was only the time they wanted. Pudens told two people what road Festus was on, to see if there’d be anybody at the gate, and Mardonius was one of the two. I’d like to hear Pudens say it.',
   objectives: [
     { id: 'report', text: 'Go and see Pudens', target: { kind: 'npc', id: 'npc-pudens' } },
-    { id: 'home', text: 'Helpis is expecting Mardonius to supper', optional: true, hidden: true, target: { kind: 'location', id: HOME } },
+    { id: 'home', text: 'Helpis is expecting Mardonius to supper', optional: true, hidden: true, target: LAMP_SHOP_TARGET },
   ],
   onEnter: (q) => {
     ensurePoll(q);
@@ -489,7 +481,7 @@ const done: QuestStageDef = {
     unstage(g, CHALDAEAN);
     stopPoll(g);
     const purse = ['pinarius-avitus', 'euhodus', 'hermogenes'].every((id) => q.flag(`board:${id}`) === true);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Eastern Gold', subtitle: purse ? 'That’s two of the four' : 'That’s one of the four', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Eastern Gold', subtitle: purse ? 'That’s two of the four' : 'That’s one of the four. Ask Pudens for the next', duration: 7 });
   },
   end: 'complete',
 };
@@ -587,14 +579,8 @@ export default defineQuest({
       if (id === MARDONIUS && q.stage === 'feast') decided(q, 'killed');
     },
     // Waited at home until it got dark: supper comes to you.
-    'time:hour': (q) => {
-      const shop = q.game.locations?.get(HOME)?.position;
-      const p = q.game.player?.position;
-      if (shop && p && Math.hypot(p.x - shop.x, p.z - shop.z) < 14) comeHome(q);
-    },
     'location:entered': (q, e) => {
       if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees people by day. Press T to wait until morning.');
-      if (e.locationId === HOME) comeHome(q);
       stageNow(q);
     },
     // Beaten and carried off to the Tiber Island: the knife-men don't wait for a second round (as after a load).
@@ -610,15 +596,14 @@ export default defineQuest({
     'dialogue:ended': (q, e) => {
       const key = q.vars.homeScene;
       if (!key || e.dialogueId !== `mq07-${key}`) return;
-      q.vars.homeScene = '';
-      if (key === 'supper') unstage(q.game, MARDONIUS);
+      sceneOver(q, true);
     },
     'save:loaded': (q) => {
       // Staging, the poll, the interactions and the knife-men are not saved: put back what this stage needs.
       const g = q.game;
       unmark(g);
       currentRite(g)?.dispose();
-      q.vars.homeScene = '';
+      q.vars.homeScene = q.vars.shopGuest = '';
       ensurePoll(q);
       if (q.stage === 'feast' && q.vars.knivesSpawned && !q.flag('mq07-knives-dead') && !KNIVES.some((id) => actorExists(g, id))) q.setFlag('mq07-knives-dead', true);
       reveal(q);

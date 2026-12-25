@@ -179,7 +179,7 @@ export const CONTAINERS: ContainerSpec[] = [
 
   // ---- owned, indoors (placed when the interior exists)
   { id: 'ctn-cista-primae', kind: 'cista-insulae', at: 'insula-nutans-cenaculum', table: 'chest.common', owner: 'npc-prima', ownerName: 'Iulia Prima', interior: true },
-  { id: 'ctn-cista-mariorum', kind: 'cista-insulae', at: 'insula-mariorum', table: 'chest.common', owner: 'npc-marius-fuscus', ownerName: 'Marius Fuscus', interior: true },
+  { id: 'ctn-cista-mariorum', kind: 'cista-insulae', at: 'insula-mariorum', dx: 2.55, dz: 4.3, table: 'chest.common', owner: 'npc-marius-fuscus', ownerName: 'Marius Fuscus', interior: true },
   { id: 'ctn-cista-tuccii', kind: 'cista-insulae', at: 'insula-tuccii', table: 'chest.common', owner: 'npc-florus', ownerName: 'Tuccius Florus', interior: true },
   { id: 'ctn-cista-abdetis', kind: 'cista-insulae', at: 'insula-nutans-tectum', table: 'chest.common', owner: 'npc-syri-nutans', ownerName: 'Abdes', interior: true },
   { id: 'ctn-arca-armorum', kind: 'arca-tabernae', at: 'taberna-armorum', dx: 3.35, dz: 5.5, table: 'strongbox', owner: 'npc-euhodus', ownerName: 'Euhodus', key: 'clavis-arcae-euhodi', interior: true }, // key-only: he never leaves the shop, so it can't be got at (STORY.md)

@@ -91,7 +91,7 @@ The UI **emits** `ui:modal {open, id}`.
 and facing the camera, above the dialogue panel. It **cuts**, never swings, and never sooner than `TALK_CAMERA.hold` (2 s) after the last cut.
 - Who: `DialogueNode.speaker`; `to` says whom they address (default: the player), so that the two face each other; `look` shows somebody or
   something else (a stage direction). Names are 'npc', 'player', an actor's id, a person's name within 12 m, or a mark a staged scene has put up:
-  `setTalkMark(game, 'ox', { at, size, from })` (`src/dialogue/cast.ts`; `src/content/funus.ts` uses it). The narrator without a `look` leaves the camera where it is.
+  `setTalkMark(game, 'ox', { at, size, from })` (`src/dialogue/cast.ts`; `src/content/funus.ts` uses it); a scene's own figure stands in for a person with `{ actor }`, also for the one the conversation belongs to (`stairNight.ts`). The camera takes the height of a head at the cut: whoever is made to get up needs a second before they speak. The narrator without a `look` leaves the camera where it is.
 - Where: 2 m off (then 1.6, 2.5, 1.25), a little to one side of the line of their eyes (`shot`): not in a wall, nothing solid between (both cheeks are tested, and staged things that
   have no collider give a `solid` radius to `setTalkMark`), nobody's head beside the speaker's. If somebody still stands within 1.5 m of the lens or in front of the speaker they are hidden until the next cut. The lens follows the distance and the panel's height (`frame`), so a face is never less than a tenth or more than a third of the picture.
   The player's own figure is left out of pictures of other people. Nobody over 14 m away is framed.

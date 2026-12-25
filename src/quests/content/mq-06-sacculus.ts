@@ -21,13 +21,19 @@
  * the warehouse's spots exist, and on 'save:loaded'.
  */
 import * as THREE from 'three';
+import { Draw } from '../../arch/fabric/draw';
+import { placeProp } from '../../arch/props';
+import { MeshBuilder } from '../../gfx/MeshBuilder';
 import type { Game } from '../../core/Game';
 import { howFlag } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, unstage } from '../../content/director';
 import { AVITUS_KNIFE_PROFILE } from '../../content/profiles';
+import { goneHome, onScale, otherLoaded, otherTalked, theOtherOne } from '../../content/otherOne';
+import { LAMP_SHOP_TARGET, lampShop, sceneOver } from '../../content/lampShop';
 import { giveItem, hasItem } from '../../content/questkit';
 import { currentPorterDay, FALLEN, PILE, PorterDay, PUT_DOWN, SACK_ITEM } from '../../content/porterDay';
 import { Sequence, stageTicker } from '../../content/sequence';
+import { body, placeThing, removeThing, roomRound, saveBefore, stealthOf, walkable } from '../play';
 import { defineQuest, type QuestContext, type QuestStageDef } from '../types';
 
 export const QUEST_ID = 'mq-06-sacculus';
@@ -37,6 +43,7 @@ const KNIVES = ['sica-aviti-1', 'sica-aviti-2'];
 const KNIFE_KIND = 'grassator';
 const DRACHM = 'quest-drachma-parthica';
 const PAPERS = 'quest-chartae-aviti';
+const PAGE = 'quest-rationes-euhodi';
 const SACKS = 'mq06-sacks';
 const CHEST = 'mq06-chest';
 
@@ -45,7 +52,6 @@ const GATE = 'agrippiana-gate';
 const BAYS = 'agrippiana-bays';
 const OFFICE = 'agrippiana-office';
 const CAMP = 'castra-peregrina';
-const HOME = 'insula-mariorum';
 const KEEPER = 'npc-horrearius';
 const CALLISTUS = 'npc-callistus';
 
@@ -55,6 +61,8 @@ const HOW: Record<string, string> = {
   ledger: 'There’s a page of his order-book, with a horse on the back.',
   drachm: 'He gave me a price for a Parthian coin before he’d picked it up.',
   lycus: 'His clerk writes the names in, but very small.',
+  followed: 'I walked behind his silver all the way there. It went in a wheat sack, and it stopped to sit down.',
+  carried: 'I carried his silver there myself. He weighed it, and told me what was still owing.',
   bays: 'Three of his sacks were heavier than wheat.',
 };
 
@@ -120,15 +128,19 @@ function startPorter(q: QuestContext) {
 }
 
 /** Primigenius comes to look at them, and pays. */
-function paidOff(q: QuestContext) {
+function paidOff(q: QuestContext, up = false) {
   const g = q.game;
   if (q.flag('mq06-porter') !== 'hired') return;
   if (g.dialogue?.active || g.paused) return later(q, 1.5, () => paidOff(q));
   const bays = where(g, BAYS);
   const p = g.player?.position;
   // He is not going to shout it across the yard: he comes over, if the player is still by the sacks.
-  if (bays && p && Math.hypot(p.x - bays.x, p.z - bays.z) < 9) stage(g, KEEPER, { x: bays.x + 1.8, y: bays.y, z: bays.z }, Math.atan2(p.x - bays.x - 1.8, p.z - bays.z), 'stand');
-  else {
+  if (bays && p && Math.hypot(p.x - bays.x, p.z - bays.z) < 9 && !up) {
+    stage(g, KEEPER, { x: bays.x + 1.8, y: bays.y, z: bays.z }, Math.atan2(p.x - bays.x - 1.8, p.z - bays.z), 'stand');
+    // A moment to be up off his bench: the camera takes the height of his head when he begins to speak.
+    return later(q, 1.2, () => paidOff(q, true));
+  }
+  if (!up) {
     const k = g.actors?.get?.(KEEPER)?.position;
     if (k && p && Math.hypot(p.x - k.x, p.z - k.z) > 6) return later(q, 1.5, () => paidOff(q));
   }
@@ -140,31 +152,66 @@ function later(q: QuestContext, seconds: number, fn: () => void) {
   new Sequence(q.game).at(seconds, () => q.running && fn()).start();
 }
 
+// ------------------------------------------------------------------ two of them, with your hands
+
+const LOOKING = new Set(['lead', 'names']);
+
+/** The other porter crosses the Forum with Avitus's silver, once the five sacks are in (content/otherOne.ts). */
+function otherOne(q: QuestContext) {
+  const wanted = LOOKING.has(q.stage) && q.flag('mq06-porter') === 'paid' && !unmasked(q, 'hermogenes') && (!!q.vars.other || (hourOf(q.game) >= 7 && hourOf(q.game) < 15));
+  theOtherOne(q, wanted, { weighed: (how) => unmask(q, 'hermogenes', how, 'Hermogenes', 'hermogenes') });
+}
+
+const BOOK = 'mq06-book';
+const EUHODUS = 'npc-euhodus';
+let bookOut: { game: Game; unwatch: () => void } | null = null;
+
+/** Euhodus's order-book is on a stool a step behind him. Out of his sight it can be had for nothing; in it, for twelve. */
+function orderBook(q: QuestContext) {
+  const g = q.game;
+  const him = body(g, EUHODUS);
+  const p = g.player?.position;
+  const wanted = LOOKING.has(q.stage) && !unmasked(q, 'euhodus') && !!him && !!p && Math.hypot(him.position.x - p.x, him.position.z - p.z) < 40;
+  if (bookOut && (!wanted || bookOut.game !== g)) {
+    bookOut.unwatch();
+    bookOut = null;
+    removeThing(BOOK);
+  }
+  if (!wanted || bookOut || !him) return;
+  const h = him.heading;
+  const at = walkable(g, { x: him.position.x - Math.sin(h) * 1.7 + Math.cos(h) * 1.3, z: him.position.z - Math.cos(h) * 1.7 - Math.sin(h) * 1.3 }, 1.5);
+  bookOut = { game: g, unwatch: stealthOf(g).watch({ npcId: EUHODUS, street: true }) };
+  placeThing(g, {
+    id: BOOK, at, heading: h, object: orderBookModel, height: 0.65, reach: 2.2, verb: 'Tear a page out of', label: 'Euhodus’s order-book', detail: () => 'The one with a horse on the back', illegal: () => true,
+    use: () => {
+      const seen = stealthOf(g).seen(EUHODUS);
+      if (seen && seen.level >= 35) return void g.dialogue?.start(EUHODUS, { dialogueId: 'mq06-caught' });
+      if (!hasItem(q, PAGE)) giveItem(q, PAGE);
+      // Somebody will be blamed for it.
+      if (!q.flag('mq06-felix')) q.setFlag('mq06-felix', 'took');
+      unmask(q, 'euhodus', 'ledger', 'Tiberius Claudius Euhodus', 'euhodus');
+    },
+  });
+}
+
+/** A stool with a stack of papyrus on it, tied down one side with string. */
+function orderBookModel(): THREE.Object3D {
+  const b = new MeshBuilder();
+  const d = new Draw(b);
+  placeProp(d, 'stool', 0, 0, 0, 0, { collide: false });
+  for (let i = 0; i < 5; i++) d.box('fabric_white', (i % 2) * 0.012, 0.475 + i * 0.012, (i % 3) * 0.008, 0.24, 0.01, 0.3, { ry: (i - 2) * 0.03 });
+  d.box('wood_dark', -0.1, 0.54, 0, 0.012, 0.012, 0.31);
+  return b.build('mq06:order-book');
+}
+
 // ------------------------------------------------------------------ the count at the lamp shop
 
 const COUNTING = new Set(['names', 'avitus', 'report']);
 
-/** Callistus is at the lamp shop, by day, until he has counted it. */
+/** Callistus is indoors at the lamp shop, by day, until he has counted it (content/lampShop.ts). */
 function countHeads(q: QuestContext) {
-  const g = q.game;
-  if (q.flag('mq06-heads') || q.vars.counting || !COUNTING.has(q.stage) || !daytime(hourOf(g))) return;
-  const shop = where(g, HOME);
-  const p = g.player?.position;
-  if (!shop || !p) return;
-  q.vars.counting = true;
-  stage(g, CALLISTUS, { x: shop.x + 1.2, y: shop.y, z: shop.z + 1 }, Math.atan2(p.x - shop.x - 1.2, p.z - shop.z - 1), 'stand');
-  const open = () => {
-    const at = g.player?.position;
-    if (q.flag('mq06-heads')) return;
-    // Gone again before he had begun: he will be there the next time.
-    if (!at || Math.hypot(at.x - shop.x, at.z - shop.z) > 14) {
-      q.vars.counting = false;
-      return;
-    }
-    if (g.dialogue?.active || g.paused || g.combat?.isInCombat?.('player')) return later(q, 1.5, open);
-    if (!g.dialogue?.start(CALLISTUS, { dialogueId: 'mq06-heads' })) q.vars.counting = false;
-  };
-  later(q, 1.5, open);
+  const waiting = !q.flag('mq06-heads') && COUNTING.has(q.stage) && daytime(hourOf(q.game));
+  lampShop(q, waiting ? { key: 'heads', dialogueId: 'mq06-heads', npc: CALLISTUS, guest: { npc: CALLISTUS, place: 'count', loop: 'stand' }, call: ['Capito', 'He’s in there. The landlord. He’s got a sheet.'] } : null);
 }
 
 /** Put this stage's people and interactions where they belong. False until the spots exist. */
@@ -206,7 +253,12 @@ function ensurePoll(q: QuestContext) {
         acc += dt;
         if (acc < 0.5) return;
         acc -= 0.5;
-        if (q.running && q.vars.staged !== q.stage) stageNow(q);
+        if (!q.running) return;
+        if (q.vars.staged !== q.stage) stageNow(q);
+        countHeads(q);
+        otherOne(q);
+        orderBook(q);
+        if (q.stage === 'avitus' && !q.flag('mq06-avitus-fate')) saveBefore(q, OFFICE);
       },
     }),
   );
@@ -257,17 +309,20 @@ function warn(q: QuestContext) {
   if (q.flag('mq05-told-mardonius') === true) later(q, 6.2, () => say(q.game, who, 'And there was a man from the Caelian here yesterday, a very nice man, he made me laugh. He wanted to know what you look like.', 5));
 }
 
-/** The two knife-men come out of the back room, either side of the counting-room. */
+/** The two knife-men come out of the back room, either side of the counting-room; the second lets the first begin. */
 function spawnKnives(q: QuestContext) {
   const g = q.game;
   if (q.vars.knivesSpawned || q.flag('mq06-knives-dead')) return;
   const p = where(g, OFFICE) ?? (g.player?.position ? new THREE.Vector3(g.player.position.x, g.player.position.y, g.player.position.z) : null);
   if (!p) return;
   const h = facing(g, p, BAYS);
+  // His counting-room is a pocket four metres wide: they stand where there is room, not in its walls.
+  const room = roomRound(g, p, KNIVES.length);
   KNIVES.forEach((id, i) => {
     const side = i === 0 ? 1 : -1;
-    const at = { x: p.x + Math.cos(h) * side * 2.2 - Math.sin(h) * 1.5, y: p.y, z: p.z - Math.sin(h) * side * 2.2 - Math.cos(h) * 1.5 };
-    spawnEnemyAt(g, KNIFE_KIND, at, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'avitus-knife'], aggro: 30 });
+    const free = room?.[i] ?? room?.[0];
+    const at = free ? { x: free.x, y: p.y, z: free.z } : { x: p.x + Math.cos(h) * side * 2.2 - Math.sin(h) * 1.5, y: p.y, z: p.z - Math.sin(h) * side * 2.2 - Math.cos(h) * 1.5 };
+    spawnEnemyAt(g, KNIFE_KIND, at, { id, name: 'Hired knife', profile: AVITUS_KNIFE_PROFILE, quest: QUEST_ID, tags: [QUEST_ID, 'avitus-knife'], aggro: 30, opener: i ? 'delayed-power' : undefined });
   });
   q.vars.knivesSpawned = true;
 }
@@ -309,10 +364,15 @@ const names: QuestStageDef = {
   journal:
     'He’s called Sextus Pinarius Avitus. He has three bays at the back, with his own seal on them over Primigenius’s, which has hurt Primigenius. Euhodus comes to see him, who sells swords on the Sacred Way, and a banker called Hermogenes from the Basilica Aemilia. That’s all three names. Primigenius thinks I’m the porter.',
   objectives: [
+    // Only while they last, and then before everything else.
+    { id: 'load', text: 'Take the next sack from the pile at the gate', short: 'Take a sack from the gate', hidden: true, target: { kind: 'location', id: GATE } },
+    { id: 'sacks', text: 'Carry the sacks into Avitus’s bay, right at the back', short: 'Carry the sacks into Avitus’s bay', count: 5, hidden: true, target: { kind: 'location', id: BAYS } },
+    { id: 'scale', text: 'Put the sack down on the banker’s scale', hidden: true, target: { kind: 'npc', id: 'npc-hermogenes' } },
+    { id: 'other', text: 'See where the other porter is going with that sack', short: 'See where the other porter is going', hidden: true, target: { kind: 'npc', id: 'npc-baiulus-alter' } },
     { id: 'euhodus', text: 'Find out what Euhodus sold Avitus', target: { kind: 'npc', id: 'npc-euhodus' } },
     { id: 'hermogenes', text: 'Find out what Hermogenes changes for him', target: { kind: 'npc', id: 'npc-hermogenes' } },
     { id: 'bays', text: 'See inside Avitus’s bays at the warehouse (they need a porter)', target: { kind: 'location', id: BAYS } },
-    { id: 'heads', text: 'Look in at the lamp shop: Callistus is counting heads for the rent', optional: true, target: { kind: 'location', id: HOME } },
+    { id: 'heads', text: 'Look in at the lamp shop: Callistus is counting heads for the rent', optional: true, target: LAMP_SHOP_TARGET },
     drachmObjective,
   ],
   onEnter: (q) => {
@@ -364,11 +424,12 @@ const done: QuestStageDef = {
     unstage(g, AVITUS);
     unstage(g, CALLISTUS);
     unstage(g, KEEPER);
+    goneHome(q);
     currentPorterDay(g)?.dispose();
     g.player?.inventory?.remove?.(SACK_ITEM, 1);
     stopPoll(g);
     const gold = ['mercator-piperis', 'asclepiodotus', 'mardonius'].every((id) => q.flag(`board:${id}`) === true);
-    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Purse', subtitle: gold ? 'That’s two of the four' : 'That’s one of the four', duration: 7 });
+    g.events.emit('ui:banner', { kind: 'generic', label: 'Act II', title: 'The Purse', subtitle: gold ? 'That’s two of the four' : 'That’s one of the four. Ask Pudens for the next', duration: 7 });
   },
   end: 'complete',
 };
@@ -400,7 +461,9 @@ export default defineQuest({
         if (d === 'npc-euhodus' && n === 'eConfessEnd') unmask(q, 'euhodus', 'arrow', 'Tiberius Claudius Euhodus', 'euhodus');
         if (d === 'npc-euhodus' && n === 'ePage') q.setFlag(howFlag('euhodus'), HOW.ledger);
         if (d === 'npc-puer-euhodi' && n === 'fLedger') unmask(q, 'euhodus', 'ledger', 'Tiberius Claudius Euhodus', 'euhodus');
+        if ((d === 'npc-hermogenes' || d === 'npc-lycus') && n === 'scale') onScale(q);
         if (d === 'npc-hermogenes' && n === 'hgOthers') unmask(q, 'hermogenes', 'drachm', 'Hermogenes', 'hermogenes');
+        if (d === 'mq06-caught' && n === 'cPage') unmask(q, 'euhodus', 'ledger', 'Tiberius Claudius Euhodus', 'euhodus');
         if (d === 'npc-lycus' && n === 'lTablets') unmask(q, 'hermogenes', 'lycus', 'Hermogenes', 'hermogenes');
       }
       if (d === 'npc-avitus' && q.stage === 'avitus') {
@@ -414,7 +477,8 @@ export default defineQuest({
       }
     },
     'dialogue:ended': (q, e) => {
-      if (e.dialogueId === 'mq06-heads') unstage(q.game, CALLISTUS);
+      if (e.dialogueId === 'mq06-heads') sceneOver(q, false);
+      if (e.dialogueId === 'npc-baiulus-alter') otherTalked(q);
       if (e.dialogueId === 'mq06-foreman' && q.flag('mq06-porter') === 'paid') {
         currentPorterDay(q.game)?.dispose();
         unstage(q.game, KEEPER);
@@ -458,7 +522,6 @@ export default defineQuest({
     },
     'location:entered': (q, e) => {
       if (e.locationId === CAMP && q.stage === 'report' && !daytime(hourOf(q.game))) hint(q.game, 'Pudens sees people by day. Press T to wait until morning.');
-      if (e.locationId === HOME) countHeads(q);
       stageNow(q);
     },
     // Beaten and carried off to the Tiber Island: the knife-men don't wait for a second round (as after a load).
@@ -470,7 +533,8 @@ export default defineQuest({
       const g = q.game;
       unmark(g);
       ensurePoll(q);
-      q.vars.counting = false;
+      q.vars.homeScene = q.vars.shopGuest = '';
+      otherLoaded(q);
       currentPorterDay(g)?.dispose();
       startPorter(q);
       if (q.flag('mq06-porter') === 'hired' && Number(q.vars.sacksIn ?? 0) >= 5) later(q, 3, () => paidOff(q));

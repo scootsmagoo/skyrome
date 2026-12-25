@@ -377,7 +377,8 @@ export const CONTENT_SPOTS: LocationDef[] = [
   // before the centre, the standing places 2.2 m out, between two columns of the colonnade and clear of the dealers' tables; the door
   // is hung by world/interiors/named/front.ts on the wall behind the spot), the clerk a few metres along, the couriers' barracks door
   // in the north face of the first east barrack block of the Castra Peregrina (camp frame: the block's face 31 m before the centre).
-  { id: 'piperataria-malchus', name: 'Malchus’s bay', position: atLandmark('horrea-piperataria', 14.2, 10.1), radius: 3, discoverable: false, parent: 'horrea-piperataria' },
+  // (Malchus stands a step to one side of his door: before it, his Talk took the door's Enter)
+  { id: 'piperataria-malchus', name: 'Malchus’s bay', position: atLandmark('horrea-piperataria', 14.2, 11.5), radius: 3, discoverable: false, parent: 'horrea-piperataria' },
   { id: 'piperataria-clerk', name: 'The clerk’s table', position: atLandmark('horrea-piperataria', 14.2, 5.9), radius: 2, discoverable: false, parent: 'horrea-piperataria' },
   { id: 'peregrina-barracks-door', name: 'The couriers’ barracks', position: atLandmark('castra-peregrina', 32.6, 14), radius: 3, discoverable: false, parent: 'castra-peregrina' },
   // The Subura's cave of Mithras and the Chaldaean's flat on the Clivus Victoriae: places on the streets (doors hung on the wall behind).

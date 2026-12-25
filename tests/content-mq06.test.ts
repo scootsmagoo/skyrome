@@ -541,6 +541,8 @@ describe('mq-06-sacculus: The Purse', () => {
       say(w, 'npc-avitus', ...FACE, 'No.');
       expect(w.spawned.map((s) => s.opts.id)).toEqual(KNIVES);
       expect(w.spawned.every((s) => s.archetype === 'grassator' && s.opts.quest === Q)).toBe(true);
+      // One begins, the other lets him.
+      expect(w.spawned.map((s) => s.opts.opener)).toEqual([undefined, 'delayed-power']);
       expect(stageOf(w)).toBe('avitus');
       // While they fight, he waits; and he is not asked twice for the fight.
       expect(opening(w, 'npc-avitus')).toContain('I’ve paid');
@@ -737,6 +739,8 @@ describe('mq-06-sacculus: The Purse', () => {
       expect(stageOf(w)).toBe('names');
       return w;
     };
+    /** What the HUD says: the first open objective that is not optional. */
+    const next = (w: World) => w.rpg.quests.objectives(Q).find((o) => o.active && !o.done && !o.optional)?.id;
     const all = (w: World) => {
       for (let i = 0; i < 5; i++) {
         carry(w, 9, true);
@@ -744,6 +748,26 @@ describe('mq-06-sacculus: The Purse', () => {
         if (i === 0) day(w).use(PUT_DOWN);
       }
     };
+
+    it('while he carries, the list says which end of the walk is next, and nothing else', () => {
+      const w = porterWorld();
+      expect(next(w)).toBe('load');
+      carry(w, 9, true);
+      expect(next(w)).toBe('sacks');
+      day(w).use(PUT_DOWN);
+      expect(next(w)).toBe('sacks');
+      day(w).use(PUT_DOWN);
+      expect(next(w)).toBe('load');
+      expect(objective(w, 'sacks')).toBeUndefined();
+      carry(w, 9, true);
+      expect(objective(w, 'sacks')!.count).toBe(1);
+      for (let i = 1; i < 5; i++) {
+        if (i > 1) carry(w, 9, true);
+        day(w).use(PUT_DOWN);
+      }
+      expect(objective(w, 'sacks')!.done).toBe(true);
+      expect(['load', 'sacks']).not.toContain(next(w));
+    });
 
     it('the first sack is always put down in the wrong place, and has to be moved', () => {
       const w = porterWorld();
@@ -1017,3 +1041,280 @@ function baysByPorterOnly(w: World) {
   setHour(w, 23);
   say(w, 'npc-ianitor-horreorum', 'This is for looking up');
 }
+
+// ------------------------------------------------------------------ with your hands: the other porter, the order-book
+
+/** People with a body, who walk straight at their goal; the clock runs, the player is wherever `each` puts them. */
+function bodies(w: World) {
+  const g = w.game as unknown as Record<string, unknown>;
+  const all = new Map<string, ReturnType<typeof person>>();
+  function person(id: string, x: number, z: number) {
+    const n = {
+      id, name: id, dead: false, ambient: false, scripted: false, talking: false, isFighting: () => false,
+      position: new Vector3(x, 0, z), heading: 0,
+      mover: { active: false, speed: 0, goal: new Vector3(), arrive: 1 },
+      brain: { arrived: false, scriptStand(_l: string | null, face: number | null) { n.mover.active = false; if (face !== null) n.heading = face; } },
+    };
+    all.set(id, n);
+    return n;
+  }
+  const player = w.game.player as unknown as { position: Vector3; velocity: Vector3; id: string };
+  player.velocity = new Vector3();
+  player.id = 'player';
+  Object.assign(g.population as object, {
+    get: (id: string) => all.get(id),
+    near: () => [],
+    stage: (id: string, x: number, z: number) => (person(id, x, z), true),
+    direct: (n: ReturnType<typeof person>, x: number, z: number, speed: number, arrive = 1) => {
+      Object.assign(n.mover, { active: true, speed, arrive });
+      n.mover.goal.set(x, 0, z);
+      n.brain.arrived = false;
+      return true;
+    },
+    undirect: () => {},
+    despawn: (n: { id: string }) => void all.delete(n.id),
+  });
+  const walls = { blocked: false };
+  Object.assign(g, { physics: { raycast: () => (walls.blocked ? {} : null), groundHeight: () => 0 } });
+  const run = (s: number, each?: () => void) => {
+    for (let t = 0; t < s; t += 0.1) {
+      each?.();
+      for (const n of all.values()) {
+        const m = n.mover;
+        if (!m.active) continue;
+        const dx = m.goal.x - n.position.x;
+        const dz = m.goal.z - n.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d <= m.arrive) (m.active = false), (n.brain.arrived = true);
+        else {
+          n.heading = Math.atan2(dx, dz);
+          n.position.x += (dx / d) * Math.min(d, m.speed * 0.1);
+          n.position.z += (dz / d) * Math.min(d, m.speed * 0.1);
+        }
+      }
+      w.step(1, 0.1);
+    }
+  };
+  return { all, player, walls, run, person };
+}
+
+describe('a save at Avitus’s door', () => {
+  it('is asked for once, when the player comes there', () => {
+    const w = namesWorld();
+    euhodusByArrow(w);
+    hermogenesByDrachm(w);
+    baysByPorter(w);
+    const b = bodies(w);
+    const asked: string[] = [];
+    w.events.on('save:request', (e) => asked.push(e.reason));
+    const door = w.game.locations.get('agrippiana-office')!.position;
+    b.player.position.set(door.x + 60, 0, door.z);
+    b.run(1);
+    expect(asked).toEqual([]);
+    b.player.position.set(door.x + 10, 0, door.z);
+    b.run(1);
+    b.player.position.set(door.x + 60, 0, door.z);
+    b.run(1);
+    b.player.position.set(door.x + 10, 0, door.z);
+    b.run(1);
+    expect(asked).toEqual(['fight']);
+  });
+});
+
+describe('the other porter', () => {
+  const leg = (w: World) => Number(w.rpg.quests.state(Q)!.vars.otherLeg);
+  const VITALIS = 'npc-baiulus-alter';
+  const SILVER = 'quest-saccus-argenti';
+  const at = (w: World, id: string) => w.game.locations.get(id)!.position;
+  /** The five sacks are in and paid, and the player is at the gate: he comes out. */
+  function out() {
+    const w = namesWorld();
+    const b = bodies(w);
+    w.rpg.quests.flags.set('mq06-porter', 'paid');
+    b.player.position.copy(at(w, 'agrippiana-gate') as Vector3);
+    b.walls.blocked = true; // (nobody sees anybody, unless a test says so)
+    b.run(1);
+    return { w, b, he: () => b.all.get(VITALIS) };
+  }
+  /** Fifteen metres behind him. */
+  const after = (b: ReturnType<typeof bodies>, d = 15) => () => {
+    const n = b.all.get(VITALIS);
+    if (!n) return;
+    const at = { x: n.position.x - Math.sin(n.heading) * d, z: n.position.z - Math.cos(n.heading) * d };
+    if (!n.mover.active) return void b.player.velocity.set(0, 0, 0);
+    b.player.position.set(at.x, 0, at.z);
+    b.player.velocity.set(Math.sin(n.heading) * 1.7, 0, Math.cos(n.heading) * 1.7);
+  };
+
+  it('comes out when the sacks are in, and not before', () => {
+    const w = namesWorld();
+    const b = bodies(w);
+    b.player.position.copy(at(w, 'agrippiana-gate') as Vector3);
+    b.run(2);
+    expect(b.all.has(VITALIS)).toBe(false);
+    w.rpg.quests.flags.set('mq06-porter', 'paid');
+    b.run(1);
+    expect(b.all.has(VITALIS)).toBe(true);
+    expect(objective(w, 'other')).toMatchObject({ done: false });
+    expect(w.subtitles.some((s) => s.speaker === 'Primigenius' && s.text.includes('the other one'))).toBe(true);
+  });
+
+  it('followed unseen, he sits down three times and leads to Hermogenes', () => {
+    const { w, b } = out();
+    b.run(600, after(b));
+    expect(w.subtitles.filter((s) => s.speaker === 'The other porter').map((s) => s.text.split('.')[0])).toEqual(expect.arrayContaining(['That’s one', 'Two', 'Three']));
+    expect(flag(w, 'mq06-other')).toBe('followed');
+    expect(flag(w, 'board:hermogenes')).toBe(true);
+    expect(flag(w, 'board-how:hermogenes')).toContain('walked behind his silver');
+    expect(objective(w, 'hermogenes')!.done).toBe(true);
+    expect(objective(w, 'other')!.done).toBe(true);
+    // Primigenius would like to know, once.
+    say(w, 'npc-horrearius', 'He thinks that you like it', 'He’s very well');
+    expect(w.rpg.dialogue.start('npc-horrearius')!.nodeId).not.toBe('hOther1');
+    close(w);
+  });
+
+  it('seen, he takes the player for the other one; the sack is theirs, and goes on the banker’s table', () => {
+    const { w, b } = out();
+    b.walls.blocked = false;
+    b.run(20, after(b, 2));
+    expect(w.rpg.dialogue.view!.nodeId).toBe('o0');
+    talk_on(w, 'I’m the other one.');
+    close(w);
+    expect(has(w, SILVER)).toBe(true);
+    expect(objective(w, 'other')).toBeUndefined();
+    expect(objective(w, 'scale')).toMatchObject({ done: false });
+    expect(w.placed.some((p) => p.id === 'thing:mq06-scales')).toBe(true);
+    b.player.position.copy(at(w, 'tabernae-aemiliae') as Vector3);
+    w.placed.find((p) => p.id === 'thing:mq06-scales')!.interact(w.game);
+    b.run(20);
+    expect(has(w, SILVER)).toBe(false);
+    expect(flag(w, 'mq06-other')).toBe('carried');
+    expect(flag(w, 'board-how:hermogenes')).toContain('carried his silver');
+  });
+
+  it('with the banker or his clerk before the table, the sack goes down through them', () => {
+    for (const who of ['npc-lycus', 'npc-hermogenes']) {
+      const { w, b } = out();
+      b.walls.blocked = false;
+      b.run(20, after(b, 2));
+      talk_on(w, 'I’m the other one.');
+      close(w);
+      b.player.position.copy(at(w, 'tabernae-aemiliae') as Vector3);
+      w.rpg.dialogue.start(who);
+      talk_on(w, '(Put the sack on the scale.)');
+      close(w);
+      b.run(20);
+      expect(has(w, SILVER)).toBe(false);
+      expect(flag(w, 'mq06-other')).toBe('carried');
+      w.rpg.dialogue.start(who);
+      expect(w.rpg.dialogue.view!.choices.some((c) => c.text.includes('sack'))).toBe(false);
+      close(w);
+    }
+  });
+
+  it('seen and sent on, he can be walked behind in the open', () => {
+    const { w, b } = out();
+    b.walls.blocked = false;
+    b.run(20, after(b, 2));
+    talk_on(w, 'Don’t let me stop you.');
+    close(w);
+    b.run(600, after(b, 3));
+    expect(flag(w, 'mq06-other')).toBe('followed');
+  });
+
+  it('lost, he is by again an hour later', () => {
+    const { w, b, he } = out();
+    const told: string[] = [];
+    w.events.on('rpg:notify', (e) => told.push(e.text));
+    b.player.position.set(-900, 0, -900);
+    b.run(30);
+    expect(he()).toBeUndefined();
+    expect(told.some((n) => n.includes('in an hour'))).toBe(true);
+    expect(objective(w, 'other')).toBeUndefined();
+    b.player.position.copy(at(w, 'agrippiana-gate') as Vector3);
+    b.run(3);
+    expect(he()).toBeUndefined();
+    w.game.time.advanceHours(1.1);
+    b.run(3);
+    expect(he()).toBeDefined();
+  });
+
+  it('Hermogenes found out another way: nobody needs the sack any more', () => {
+    const { w, b, he } = out();
+    b.walls.blocked = false;
+    b.run(20, after(b, 2));
+    talk_on(w, 'I’m the other one.');
+    close(w);
+    talk(w, 'npc-hermogenes', 'What would you give me', 'What others?');
+    close(w);
+    b.run(2);
+    expect(has(w, SILVER)).toBe(false);
+    expect(he()).toBeUndefined();
+    expect(w.placed.some((p) => p.id === 'thing:mq06-scales')).toBe(false);
+  });
+
+  it('a save on the way: he goes on from the step he had got to', () => {
+    const { w, b, he } = out();
+    b.run(90, after(b));
+    const before = leg(w);
+    expect(before).toBeGreaterThan(0);
+    b.all.clear();
+    w.events.emit('save:loaded', { slot: 'test' } as never);
+    b.run(1);
+    expect(he()).toBeDefined();
+    expect(leg(w)).toBe(before);
+    b.run(600, after(b));
+    expect(flag(w, 'mq06-other')).toBe('followed');
+  });
+});
+
+describe('Euhodus’s order-book, on its stool', () => {
+  function shop() {
+    const w = namesWorld({ drachm: false });
+    const b = bodies(w);
+    b.person('npc-euhodus', 0, 0); // facing +z
+    b.player.position.set(1, 0, -3);
+    b.walls.blocked = true;
+    b.run(1);
+    return { w, b, tear: () => w.placed.find((p) => p.id === 'thing:mq06-book')!.interact(w.game) };
+  }
+
+  it('out of his sight the page costs nothing, and proves him', () => {
+    const { w, b, tear } = shop();
+    const before = w.rpg.inventory.denarii;
+    tear();
+    expect(has(w, LEDGER)).toBe(true);
+    expect(w.rpg.inventory.denarii).toBe(before);
+    expect(flag(w, 'board-how:euhodus')).toContain('order-book');
+    b.run(1);
+    expect(w.placed.some((p) => p.id === 'thing:mq06-book')).toBe(false);
+  });
+
+  it('under his eyes he sells it, and is delighted', () => {
+    const { w, b, tear } = shop();
+    b.walls.blocked = false;
+    b.run(4, () => b.player.position.set(0, 0, 2));
+    tear();
+    expect(w.rpg.dialogue.view!.nodeId).toBe('c0');
+    const before = w.rpg.inventory.denarii;
+    talk_on(w, 'the horse');
+    talk_on(w, 'Ten.');
+    close(w);
+    expect(w.rpg.inventory.denarii).toBe(before - 10);
+    expect(flag(w, 'board:euhodus')).toBe(true);
+  });
+});
+
+it('Chreste says what became of the two men in the Silver Pig, once, whoever paid', () => {
+  for (const [paid, line] of [['paid', 'They’re still in'], ['refused', 'So I showed it to the two of them']]) {
+    const w = actTwo();
+    expect(w.rpg.dialogue.start('npc-chreste')!.choices.map((c) => c.text).join()).not.toContain('two men who asked');
+    close(w);
+    w.rpg.quests.flags.set('mq06-bill', paid);
+    expect(talk(w, 'npc-chreste', 'two men who asked about the pig')!.text).toContain(line);
+    close(w);
+    expect(w.rpg.dialogue.start('npc-chreste')!.choices.map((c) => c.text).join()).not.toContain('two men who asked');
+    close(w);
+  }
+});

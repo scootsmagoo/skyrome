@@ -1,5 +1,5 @@
 /**
- * The night law of v0.1 (docs/CONTENT.md §2.C, GDD §14.1: the vigiles by night): Primigenius, the
+ * The night law of v0.1 (docs/CONTENT.md §2.C, GDD §14.1: the vigiles by night): Restitutus, the
  * torch-man of the Velabrum patrol, "the lanterned vigiles of AC-10". The day patrol's optio,
  * Verecundus, lives with the Act I cast (main-quest.ts); the crowd module adds unnamed soldiers
  * and watchmen from the `miles-urbanus` and `vigil` archetypes.
@@ -13,7 +13,7 @@ const NIGHT_ROUTE = ['excubitorium-velabri', 'compitum-vici-tusci', 'popina-vici
 const npcs: NpcDef[] = [
   {
     id: 'npc-primigenius',
-    name: 'Quintus Vibius Primigenius',
+    name: 'Quintus Vibius Restitutus',
     title: 'Night watch',
     faction: 'vigiles',
     rank: 'sebaciarius',
