@@ -76,6 +76,7 @@ In Rome the game flow installs it (`src/game/optional.ts` finds `installCombat` 
 `alerted()`. The flow keeps its own death prompt ("Mortuus es", load or title) except when
 `game.combat.handlesDeath` is true: on Tiro (§6.12) and while there is no save to load at all
 [design], combat runs the **Aesculapian rescue** instead (`rescue()`, `'combat:rescued'`).
+A death on the character sheet (an open cut or a poison, after the fight) is a death here too: the core's step puts the player down.
 
 `installCombat` builds the player's combatant from `player.sheet` and `player.inventory` when the
 RPG is installed (it re-reads the loadout on every equip change and, unless the flow's `PlayerLook`
