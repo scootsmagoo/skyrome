@@ -255,8 +255,8 @@ const npcs: NpcDef[] = [
     dialogue: 'npc-callistus',
     disposition: 'neutral',
     appearance: {
-      sex: 'male', age: 'middle', build: 'heavy', height: 1.67, skin: '#ddb48f',
-      hair: { style: 'cropped', color: '#4a3424' }, beard: 'none',
+      sex: 'male', age: 'middle', build: 'heavy', height: 1.7, skin: '#ddb48f',
+      hair: { style: 'curly-short', color: '#6a6058' }, beard: 'none',
       garments: [{ kind: 'tunica', color: '#f2eee4' }, { kind: 'lacerna', color: '#7a6248' }],
       footwear: 'calcei',
     },
