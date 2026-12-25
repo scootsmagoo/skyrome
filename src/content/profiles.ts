@@ -81,7 +81,7 @@ export const DACIAN_KNIFE_PROFILE: CombatProfile = tier('thug', {
  * seconds; Mardonius's two on the cave's stair (mq-07) are the same men by trade. Spawn them with `spawnEnemyAt(g, 'grassator', pos, { profile: AVITUS_KNIFE_PROFILE, ... })`.
  */
 export const AVITUS_KNIFE_PROFILE: CombatProfile = tier('thug', {
-  name: 'Avitus’s knife-man', health: 48, armor: 2, armorFamily: 'cloth', worn: ['tunica', 'cucullus'], weapon: 'sica', skill: 28,
+  name: 'Avitus’s knife-man', health: 44, armor: 2, armorFamily: 'cloth', worn: ['tunica', 'cucullus'], weapon: 'sica', skill: 22,
   yieldAt: 0, fleeAt: 0, loot: 'thug',
 });
 
