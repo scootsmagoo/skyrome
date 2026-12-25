@@ -63,7 +63,11 @@ export interface CourtSite {
   paths: number[];
   /** Room for the counting of stretches (raster.ts `components`): labels and stack. */
   room: [Int32Array<ArrayBuffer>, Int32Array<ArrayBuffer>];
+  /** Every cell that may be paved or lie open. */
+  loose: number[];
 }
+
+const { MARGIN, SCRAP, AQUEDUCT, STEEP, PIAZZA } = K;
 
 export function forecourtSite(plan: CityPlan): CourtSite {
   const g = plan.grid, { nx, cell } = g, N = g.cls.length;
@@ -75,7 +79,7 @@ export function forecourtSite(plan: CityPlan): CourtSite {
   const ground = (i: number) => (can[i] || (can[i] = asks(i) ? 2 : 1)) === 2;
   const asks = (i: number) => {
     const c = g.cls[i];
-    if (c !== K.MARGIN && c !== K.SCRAP && c !== K.AQUEDUCT && c !== K.STEEP && c !== K.PIAZZA) return false; // (a small square's own paving cuts this where it lies)
+    if (c !== MARGIN && c !== SCRAP && c !== AQUEDUCT && c !== STEEP && c !== PIAZZA) return false; // (a small square's own paving cuts this where it lies)
     if (edge(i) || grade(i) > PAVE_MAX_GRADE) return false;
     return plan.inDetail(X(i), Z(i)) && !(c === K.SCRAP && pointInPoly(X(i), Z(i), SHOP));
   };
@@ -91,7 +95,8 @@ export function forecourtSite(plan: CityPlan): CourtSite {
     }
     q = next;
   }
-  const streets: number[] = [], alleys: number[] = [], paths: number[] = [], C = g.cls;
+  const streets: number[] = [], alleys: number[] = [], paths: number[] = [], loose: number[] = [], C = g.cls;
+  for (let i = 0; i < N; i++) { const c = C[i]; if (c === MARGIN || c === SCRAP || c === AQUEDUCT || c === STEEP || c === PIAZZA) loose.push(i); }
   for (let i = 2 * nx; i < N - 2 * nx; i++) {
     if (C[i] === K.STREET) {
       streets.push(i);
@@ -101,7 +106,7 @@ export function forecourtSite(plan: CityPlan): CourtSite {
       if ((style === 'path' || style === 'dirt') && !edge(i) && grade(i) < 0.36 && plan.inDetail(X(i), Z(i)) && (C[i + 3] === K.FREE || C[i - 3] === K.FREE || C[i + 3 * nx] === K.FREE || C[i - 3 * nx] === K.FREE)) paths.push(i);
     }
   }
-  return { grade, ground, far, streets, alleys, paths, room: [new Int32Array(N), new Int32Array(N)] };
+  return { grade, ground, far, streets, alleys, paths, loose, room: [new Int32Array(N), new Int32Array(N)] };
 }
 
 const atEdge = (nx: number, N: number) => (i: number) => i % nx < 2 || i % nx > nx - 3 || i < 2 * nx || i > N - 2 * nx;
@@ -123,7 +128,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>, site 
   // (The strip at the foot of a bank is not that, however long the bank.)
   const yard = new Uint8Array(N);
   const flat = (i: number) => ground(i) && g.cls[i] !== K.AQUEDUCT && g.cls[i] !== K.PIAZZA && !kept(i) && !thin?.has(i) && grade(i) < 0.23;
-  for (const cells of components(g, flat, ...site.room).comps) {
+  for (const cells of components(g, flat, ...site.room, site.loose).comps) {
     if (cells.length * A < YARD_AREA) continue;
     const r = Math.floor(YARD_WIDE / 2 / cell);
     turn++;
@@ -147,7 +152,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>, site 
       }
     }
   }
-  for (const cells of components(g, (i) => (far[i] < Infinity || (ground(i) && kept(i))) && !yard[i], ...site.room).comps) {
+  for (const cells of components(g, (i) => (far[i] < Infinity || (ground(i) && kept(i))) && !yard[i], ...site.room, site.loose).comps) {
     if (cells.length * A < MIN) continue;
     let x = 0, z = 0, k = 0, margin = 0, way = 0;
     for (const i of cells) {
@@ -300,11 +305,14 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
 
 /** The squares of `n` cells of the plan that have any of it: [ix0, ix1, iz0, iz1]. */
 export function courtSquares(plan: CityPlan, n = 32): [number, number, number, number][] {
-  const { nx, nz } = plan.grid, P = plan.forecourts?.paved, seen = new Set<number>(), out: [number, number, number, number][] = [];
+  const { nx, nz } = plan.grid, P = plan.forecourts?.paved, w = Math.floor(nx / n) + 2, had = new Uint8Array(w * (Math.floor(nz / n) + 2)), seen: number[] = [], out: [number, number, number, number][] = [];
   if (!P) return out;
   for (let i = 0; i < P.length; i++) if (P[i]) {
     const ix = i % nx, iz = Math.floor(i / nx);
-    for (const a of [-2, 2]) for (const b of [-2, 2]) seen.add(Math.floor((iz + b) / n) * 65536 + Math.floor((ix + a) / n));
+    for (const a of [-2, 2]) for (const b of [-2, 2]) {
+      const bx = Math.floor((ix + a) / n), bz = Math.floor((iz + b) / n);
+      if (!had[bz * w + bx]) { had[bz * w + bx] = 1; seen.push(bz * 65536 + bx); }
+    }
   }
   for (const k of seen) { const ix = (k % 65536) * n, iz = Math.floor(k / 65536) * n; out.push([Math.max(3, ix), Math.min(nx - 3, ix + n), Math.max(3, iz), Math.min(nz - 3, iz + n)]); }
   return out;

@@ -182,12 +182,15 @@ export class Grid {
  * 4-connected components of the cells for which `member(i)` holds. Returns the label grid
  * (−1 = not a member) and the cell lists per component.
  */
-export function components(g: Grid, member: (i: number) => boolean, labels = new Int32Array(g.nx * g.nz), stack = new Int32Array(g.nx * g.nz)): { labels: Int32Array; comps: Int32Array[] } {
+export function components(g: Grid, member: (i: number) => boolean, labels = new Int32Array(g.nx * g.nz), stack = new Int32Array(g.nx * g.nz), among?: ArrayLike<number>): { labels: Int32Array; comps: Int32Array[] } {
   labels.fill(-1);
   const comps: Int32Array[] = [];
   const buf: number[] = [];
   const { nx, nz } = g;
-  for (let s = 0; s < labels.length; s++) {
+  // (`among`: every cell that can be a member, in rising order: the rest of the city need not be asked)
+  const tries = among ? among.length : labels.length;
+  for (let n = 0; n < tries; n++) {
+    const s = among ? among[n] : n;
     if (labels[s] !== -1 || !member(s)) continue;
     const id = comps.length;
     let sp = 0;

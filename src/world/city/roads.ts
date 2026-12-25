@@ -1279,18 +1279,18 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   const g = plan.grid;
   const c2 = 2 * g.cell;
   const n = g.cls.length;
-  const mark = new Float32Array(n), C = g.cls;
+  const mark = new Float32Array(n), C = g.cls, hy = plan.hy;
+  const bank = (i: number) => { const gx = (hy[i + 1] - hy[i - 1]) / c2, gz = (hy[i + g.nx] - hy[i - g.nx]) / c2; return gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE; };
   for (let iz = 2; iz < g.nz - 2; iz++) {
     for (let i = iz * g.nx + 2; i < (iz + 1) * g.nx - 2; i++) {
       const cls = g.cls[i];
       if (cls === K.MARGIN || cls === K.PLAZA) mark[i] = 0.94;
       else if (COVER.has(cls) || cls === K.ROAD) {
-        const gx = (plan.hy[i + 1] - plan.hy[i - 1]) / c2, gz = (plan.hy[i + g.nx] - plan.hy[i - g.nx]) / c2;
         const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
         if (block && block.kind !== 'built') continue;
         // Behind the houses: trodden where people go, weeds where they do not.
         const back = block && C[i + 1] === K.FREE && C[i - 1] === K.FREE && C[i + g.nx] === K.FREE && C[i - g.nx] === K.FREE && C[i + 2] === K.FREE && C[i - 2] === K.FREE && C[i + 2 * g.nx] === K.FREE && C[i - 2 * g.nx] === K.FREE;
-        mark[i] = cls === K.WALL ? 0.8 : back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
+        mark[i] = cls === K.WALL ? 0.8 : back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : bank(i) ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
       }
     }
   }

@@ -114,6 +114,8 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     return l > 0.3 ? [a / l, b / l] : null;
   };
 
+  const boxes = plan.roads.flatMap(({ points: p }) => [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))]);
+
   for (const c of F.courts) {
     if (Math.hypot(c.x - QUIET[0], c.z - QUIET[1]) < QUIET[2]) continue;
     const rng = new Rng(hash2(Math.round(c.x), Math.round(c.z), 209));
@@ -152,7 +154,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     for (const i of mids) {
       if (centres > cells.length / 220) break;
       const kinds = (c.thin ? ['shrine', 'lacus'] : ['lacus', 'column', 'lacus', 'shrine']) as PieceKind[];
-      const kind = kinds[(centres + Math.abs(Math.round(c.x))) % kinds.length], a = Math.floor(rng.range(0, 4)) * (Math.PI / 2) + away4(plan, i);
+      const kind = kinds[(centres + Math.abs(Math.round(c.x))) % kinds.length], a = Math.floor(rng.range(0, 4)) * (Math.PI / 2) + away4(plan, i, boxes);
       if (put(kind, X(i), Z(i), a, centres ? 14 : 1.4)) centres++;
     }
     // ---- stalls and trees about it, or down the length of a strip
@@ -161,7 +163,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     for (const i of order) {
       if (toWay(i) < OFF_WAY + 1 || toWall(i) < 3 || toEarth(i) < 2 || !level(i, 2, 0.5)) continue;
       if (trees < cells.length / 42 && put(rng.chance(0.45) ? 'treeSeat' : 'tree', X(i), Z(i), rng.range(0, 6.28), 3.4)) { trees++; continue; }
-      if (!c.thin && stalls < cells.length / 240 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
+      if (!c.thin && stalls < cells.length / 240 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i, boxes) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
     }
     // ---- along the walls
     for (const i of order) {
@@ -181,14 +183,14 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     if (cells.length * cell * cell > 110) {
       let low = -1;
       for (const i of cells) if (toWall(i) >= 3 && toEarth(i) >= 3 && (low < 0 || plan.hy[i] < plan.hy[low])) low = i;
-      if (low >= 0 && free(X(low), Z(low), 0.5)) put('drain', X(low), Z(low), away4(plan, low));
+      if (low >= 0 && free(X(low), Z(low), 0.5)) put('drain', X(low), Z(low), away4(plan, low, boxes));
     }
   }
   return { pieces: out, plots };
 }
 
 /** The way the nearest street runs, for things set square to it. */
-function away4(plan: CityPlan, i: number): number {
+function away4(plan: CityPlan, i: number, boxes: readonly number[]): number {
   const g = plan.grid, x = g.x0 + ((i % g.nx) + 0.5) * g.cell, z = g.z0 + (Math.floor(i / g.nx) + 0.5) * g.cell;
   let bd = Infinity, a = 0;
   const see = (pts: readonly Pt[]) => {
@@ -201,7 +203,11 @@ function away4(plan: CityPlan, i: number): number {
     }
   };
   for (const s of plan.streets) if (Math.hypot(s.points[0][0] - x, s.points[0][1] - z) < 120) see(s.points);
-  for (const r of plan.roads) see(r.points);
+  for (let k = 0; k < plan.roads.length; k++) {
+    // (a road whose box is further off than the nearest line so far is no nearer)
+    const dx = Math.max(0, boxes[k * 4] - x, x - boxes[k * 4 + 1]), dz = Math.max(0, boxes[k * 4 + 2] - z, z - boxes[k * 4 + 3]);
+    if (dx * dx + dz * dz <= bd * bd * 1.000001) see(plan.roads[k].points);
+  }
   return a;
 }
 

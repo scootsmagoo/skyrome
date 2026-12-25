@@ -119,7 +119,7 @@ export function plotPoint(p: Pick<Plot, 'x' | 'z' | 'rot'>, a: number, b: number
  * for. A yard that its plots do not fill is no yard: it is paved too. `clear`: where the story puts people and things (game m).
  */
 export function planOpenGround(plan: CityPlan, clear: readonly Pt[] = []): Commons {
-  const site = forecourtSite(plan), thin = new Set<number>(), opts = { grade: site.grade, room: site.room, open: new Uint8Array(plan.grid.cls.length) };
+  const site = forecourtSite(plan), thin = new Set<number>(), opts = { grade: site.grade, room: site.room, loose: site.loose, open: new Uint8Array(plan.grid.cls.length) };
   plan.forecourts = planForecourts(plan, thin, site);
   for (let n = 0; n < 3; n++) {
     const had = thin.size;
@@ -132,7 +132,7 @@ export function planOpenGround(plan: CityPlan, clear: readonly Pt[] = []): Commo
 
 /** `thinOnly`: no further than which yards their plots do not fill (`thin`); the rest of the plan stays empty. The others: what
  * planOpenGround works out once for all its passes (`open`: by cell, 0 not asked, 1 not open ground whatever is paved, 2 open). */
-export function planCommons(plan: CityPlan, clear: readonly Pt[] = [], o: { grade?: (i: number) => number; thinOnly?: boolean; room?: [Int32Array<ArrayBuffer>, Int32Array<ArrayBuffer>]; open?: Uint8Array } = {}): Commons {
+export function planCommons(plan: CityPlan, clear: readonly Pt[] = [], o: { grade?: (i: number) => number; thinOnly?: boolean; room?: [Int32Array<ArrayBuffer>, Int32Array<ArrayBuffer>]; loose?: number[]; open?: Uint8Array } = {}): Commons {
   const g = plan.grid, { nx, cell } = g, A = cell * cell;
   const out: Commons = { grounds: [], plots: [], rocks: [], terraces: [], fences: [], trees: [], worn: new Map(), taken: new Uint8Array(g.cls.length), thin: new Set() };
   const kept = plan.kept;
@@ -146,7 +146,7 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = [], o: { grad
   const way4 = (i: number) => { for (let q = 0; q < 4; q++) if (WAY[g.cls[i + N4[q]]]) return true; return false; };
   const paved8 = (i: number) => { if (paved) for (let q = 0; q < 8; q++) if (paved[i + N8[q]]) return true; return false; };
   const place = o.thinOnly ? null! : (o.room?.[1] ?? new Int32Array(g.cls.length));
-  const { labels, comps } = components(g, open, ...(o.room ?? []));
+  const { labels, comps } = components(g, open, o.room?.[0], o.room?.[1], o.loose);
 
   /** The street or road cell nearest a place of the story, within 26 m (the same for every stretch round it). */
   const streetBy: { d: number; s: Pt | null }[] = [];

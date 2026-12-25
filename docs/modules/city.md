@@ -266,7 +266,8 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
   bent them (`plan.drop` uses the same lines); the atlas centrelines left strips of basalt from nowhere to nowhere.
 
 - **No idle ground.** `planOpenGround(plan, places)` settles all of it in one plan (at most three passes, each bounded; the grade
-  comes from `gradeOf`, always finite, also at the edge of the phone's smaller plan):
+  comes from `gradeOf`, always finite, also at the edge of the phone's smaller plan; the site is measured once, `forecourtSite`, and
+  the passes that only look for yards left thin are `thinOnly`. It runs on the phone's loading peak: no arrays, closures or keys a cell):
   - *Paved to the wall* (`forecourts.ts`): what lies between a sidewalk and a wall, round the monuments and within 16 m of a street,
     wherever the ground is no steeper than 0.3; the story's squares; alleys in the close-built quarters; the lane beside a flight of
     steps. It is laid by the plan's cells and runs in under its neighbours, so it has no outline; out to open ground it goes
