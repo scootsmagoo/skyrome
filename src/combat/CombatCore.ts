@@ -803,7 +803,8 @@ export class CombatCore {
     const player = att.isPlayer || def.isPlayer;
     // A blow by the player on someone who wasn't an enemy: an assault, with no skill XP and no
     // sneak bonus unless the player was deliberately sneaking.
-    const bystander = att.isPlayer && !def.isPlayer && !this.hostile(att, def);
+    // (In a brawl whoever is in it is fair game: a fist that finds the player's own side is not one.)
+    const bystander = att.isPlayer && !def.isPlayer && !this.hostile(att, def) && !(att.brawl && def.brawl);
     if (bystander && def.active) {
       if (this.accident(att, def)) return this.graze(att, def);
       att.aggressor = true;

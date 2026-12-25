@@ -18,6 +18,7 @@ import { crowdRoom, LANE_SPAWN, laneSpawnRing, laneSpawnVerdict } from '../src/n
 import type { StationDef } from '../src/npc/crowd/stations';
 import { stationAnchor, stationPoint } from '../src/npc/crowd/stations';
 import type { Npc } from '../src/npc/Npc';
+import { NpcManager } from '../src/npc/NpcManager';
 import { NpcRegistry } from '../src/npc/registry';
 import { isOut, sunTimes } from '../src/npc/schedules';
 import { StationDirector, type StationHost } from '../src/npc/stationDirector';
@@ -133,6 +134,20 @@ describe('stations along an open street', () => {
     expect(staffedAt).toBeGreaterThanOrEqual(60);
     // At the post itself, not walking in.
     expect(spawned.every((s) => !s.from)).toBe(true);
+  });
+
+  it('waits for the ground of every post: a stall reached from the far side is not left empty', () => {
+    const a = stationAnchor(def)!;
+    const { h, spawned } = host(new THREE.Vector3(a.x + 30, 0, a.z), { hidden: true });
+    // The ground comes in by pieces: first the stall's own, then what is in front of it.
+    let known = 0.5;
+    h.settle = (x, z) => (Math.hypot(x - a.x, z - a.z) <= known ? { x, z } : undefined);
+    const d = new StationDirector(h, [def]);
+    d.update(1);
+    expect(spawned).toHaveLength(0);
+    known = 10;
+    d.update(1);
+    expect(spawned).toHaveLength(def.members.length);
   });
 
   it('near and in view, people walk in from out of sight', () => {
@@ -274,6 +289,27 @@ describe('named NPCs at buildings', () => {
     expect(inside).toBe(false);
     expect(h.pop.grid.reachable(n!.position.x, n!.position.z)).toBe(true);
   }, 30000);
+
+  it('wait until the ground at their place is known, and are never put in the river', () => {
+    // The island: dry at its middle, out of reach until the grid has been labelled; the river bed round it is in reach.
+    const place = { x: 0, z: 0, radius: 7 };
+    let known = false;
+    const dry = (x: number, z: number) => Math.hypot(x, z) < 3;
+    const grid = {
+      ready: () => true,
+      settled: () => known,
+      reachable: () => true,
+      heightAt: (x: number, z: number) => (dry(x, z) ? 6.6 : 1.2),
+      nearestWalkable: (_x: number, _z: number, r: number) => (known ? { x: 1, z: 1 } : r > 5 ? { x: 15, z: -15 } : null),
+    };
+    const pop = { grid, game: { heightmap: { heightAt: grid.heightAt, waterLevelY: 3 } }, rng: new Rng(1), occupied: () => false };
+    const at = () => NpcManager.prototype.namedSpawnPoint.call(pop as never, place);
+    expect(at()).toBeNull();
+    known = true;
+    expect(at()).toEqual({ x: 1, z: 1 });
+    grid.nearestWalkable = () => ({ x: 15, z: -15 });
+    expect(at()).toBeNull();
+  });
 
   it('resolves the landmark ids the content bible uses to a forecourt outside the building', async () => {
     const h = await npcHarness({ hour: 10, opts: { atlas: true, crowd: false } });

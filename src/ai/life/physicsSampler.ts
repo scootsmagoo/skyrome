@@ -22,6 +22,11 @@ export interface PhysicsSamplerOptions {
   depth?: number;
   /** Person radius for the clearance test (default 0.28 m). */
   radius?: number;
+  /**
+   * The floor of a bridge over this point, if there is one. The ground under a bridge is the river bed, far
+   * below and open: without this the crowd's way across, and the player's route, was along the bottom of the Tiber.
+   */
+  deck?: (x: number, z: number) => number | null;
 }
 
 /** A floor this far above the street (m) is checked for walkable ground beneath it. */
@@ -82,6 +87,16 @@ export class PhysicsCellSampler implements CellSampler {
 
   sample(x: number, z: number, out: CellSample): void {
     const ref = this.opts.refHeight?.(x, z) ?? this.fallbackY;
+    const deck = this.opts.deck?.(x, z) ?? null;
+    // A bridge is its deck and nothing under it (where a ramp has run into the bank, the bank is the floor).
+    if (deck !== null && deck > ref - 0.3) {
+      const on = this.floorBelow(x, z, deck + 1.2);
+      const fit = on && !on.inside && on.h > deck - 1 ? this.clear(x, on.h, z) : -1;
+      out.h = fit >= 0 ? on!.h : deck;
+      out.walkable = fit >= 0;
+      out.off = fit > 0 ? fit : 0;
+      return;
+    }
     const top = this.floorBelow(x, z, ref + this.above);
     if (!top) {
       out.h = NaN;

@@ -83,7 +83,8 @@ const npcs: NpcDef[] = [
     title: 'Market clerk',
     home: 'aediles-clerk',
     schedule: [
-      { from: at('h3'), at: 'aediles-clerk', activity: 'stand' },
+      // From first light: whoever comes from the spring at dawn on the Ides finds him (Mercury's Water).
+      { from: at('h1'), at: 'aediles-clerk', activity: 'stand' },
       { from: at('h10'), at: 'aediles-clerk', activity: 'sleep' }, // the archive is shut and he is gone
     ],
     dialogue: 'dlg-merc-clerk',

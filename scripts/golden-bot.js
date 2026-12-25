@@ -691,6 +691,13 @@
       if (goal.quest === MQ04 && goal.obj === 'post' && !L.sealUsed && useNear(/mq04-seal/, 2.4)) return void (L.sealUsed = true);
       // The bier (an examine beside Fuscus): lift the corner.
       if (goal.quest === MQ04 && goal.obj === 'lift' && useNear(/mq04-bier/, 5.5)) return;
+      // On the shoulder (src/content/bier-carry.ts): on with it, and over to the left past the oxen. The view is set by the carry.
+      if (goal.quest === MQ04 && (goal.obj === 'arch' || goal.obj === 'left') && !p.canMove) {
+        hold('KeyW', true);
+        hold('ShiftLeft', false);
+        return hold('KeyA', goal.obj === 'left');
+      }
+      if (goal.quest === MQ04 && goal.obj === 'others') hold('KeyA', false);
       const d = cell ? reach3(goal.pos) : dist(goal.pos);
       if (goal.target.kind === 'npc') {
         const actor = game.actors?.get(goal.target.id);

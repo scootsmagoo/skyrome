@@ -29,6 +29,7 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `massing.ts` | Block layouts (the filler's `planLots`, back insulae filling the interior, yard trees, wall torches) and the far stand-ins: a box with a hip or gable roof per lot, coloured like the detailed building. |
 | `outline.ts` | Block outlines: every run of the raster boundary is moved onto the line it faces (parallel to the street, a square's edge, a monument's apron), so fronts are straight and corners are corners. |
 | `outworks.ts` | GENERATED (`node scripts/audit/outworks.mjs`): what landmarks build outside their atlas footprint (stairs, courts, terraces), as rectangles no block may take. Run it again after a landmark grows; `tests/city.buried.test.ts` fails if one ends up in a house. |
+| `ramps.ts` | The walls that close a block let a bridge's ramp through (`throughWalls`): the bank's wall stood across the Fabrician and the Cestian Bridge. A walled garden a ramp ends in is left open. The street graph takes a bridge from foot to foot (`network.ts`). `RUN` holds the ramps' lengths. |
 | `blockAudit.ts` | Does the city look built? Walks every street and counts house, wall and open yard on both hands, walls that end in the air, houses askew to their street or in one another. `node scripts/audit/blocks.mjs [--all] [--list]`; thresholds in `tests/city.blocks.test.ts`. |
 | `fill.ts` | `fillUnits`: the kit's `fillBlock` (same lots, seeds and generators) as a sequence of small units — yard, each lot, yard dressing, each back insula, compound walls, torches — so no block costs one long frame. Kept in step with the kit by hand. |
 | `proximity.ts` | `ProximityColliders`: colliders that exist only near the player (far massing, trees, walls and aqueducts). |
@@ -181,7 +182,8 @@ along or beside (its line runs through a building's walls: the Clivus Palatinus,
 walled court of the Porticus Margaritaria, a node in the court at (183, 113) and its links through the walls) takes no
 other link onto it, and once the network is complete it is cut when that leaves a lone node (no link) or the network
 joins its ends another way at most 2.5 times as long plus 60 m; otherwise it stays (the graph has no better way: the
-Argiletum's link through the Forum of Nerva at (64, -25)-(84, -35), whose way round is 950 m; the NPC planner cuts such a
+Argiletum's link through the Forum of Nerva at (64, -25)-(84, -35) was one, whose way round is 950 m, until the Basilica
+Aemilia's hall was made to stop short of it, `tests/argiletum.test.ts`; the NPC planner cuts such a
 node when the walk finds it walled, `StreetNav.drop`). Core, 2026-10-10: 10 walled links, 6 cut (the lone nodes in the
 Porticus Margaritaria's court, at Jupiter Stator's corner and in Trajan's Markets), 4 kept (`game.streets.walledLinks`).
 `nearest` never answers with a node that has no link (a cut-off node, a door nothing reaches). The root cause of the

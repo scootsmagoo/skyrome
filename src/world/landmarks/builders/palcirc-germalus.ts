@@ -680,14 +680,13 @@ function leaningInsula(ctx: LandmarkContext, b: MeshBuilder, spots: Spots, lot: 
     x = nx;
     y = ny;
   }
-  // Two oak props from the sidewalk to the lintel of the stair door, one bowed (a second beam across it).
+  // Two oak props from the sidewalk to the lintel of the stair door (the beam over it is content's: nutans-beam.ts).
   for (const s of [-1, 1]) {
     const px = sx + s * 1.05;
     const foot = new THREE.Vector3(px, 0, zf - 1.35).applyMatrix4(lot.m);
     const g0 = ctx.groundAt(foot.x, foot.z) - floor;
     d.rod('wood', { x: px, y: g0, z: zf - 1.35 }, { x: px, y: 2.55, z: zf - 0.06 }, 0.085, 6);
   }
-  d.rod('wood', { x: sx - 1.05, y: 1.3, z: zf - 0.72 }, { x: sx + 1.05, y: 1.5, z: zf - 0.72 }, 0.05, 5);
 }
 
 // ---------------------------------------------------------------- Adonaea (gardens)

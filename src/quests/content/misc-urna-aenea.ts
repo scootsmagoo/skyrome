@@ -75,7 +75,7 @@ const WIDE = 0.27;
 let owner: Game | null = null;
 let undo: (() => void)[] = [];
 let held: (() => void) | null = null;
-let boy: { walker: Walker; t: number; shout: number; far: number; line: number } | null = null;
+let boy: { walker: Walker; t: number; shout: number; far: number; line: number; run: number } | null = null;
 let serving = 0;
 let turned = false;
 let faces = 0;
@@ -227,9 +227,13 @@ function boyComes(q: QuestContext, ahead: number) {
   if (!end) return;
   const nav = (g.population as { nav?: { findPath?(ax: number, az: number, bx: number, bz: number): Point[] | null } } | undefined)?.nav;
   let p: Point = { x: me.x + ((end.x - me.x) * ahead) / Math.max(1, apart(g, end)), z: me.z + ((end.z - me.z) * ahead) / Math.max(1, apart(g, end)) };
+  // On the trail the player follows, when this is the quest it leads: further on than the crowd's grid can see.
+  const r = g.questRoute;
+  const trail = r && r.status === 'streets' && g.quests?.tracked === QUEST_ID ? r.legs[0] : undefined;
+  if (trail && !trail.cell && trail.line.length > r!.along + ahead) p = trail.line.pointAt(r!.along + ahead, { x: 0, y: 0, z: 0, dx: 0, dz: 1 });
   let left = ahead;
   let last: Point = me;
-  for (const s of nav?.findPath?.(me.x, me.z, end.x, end.z) ?? []) {
+  if (!trail) for (const s of nav?.findPath?.(me.x, me.z, end.x, end.z) ?? []) {
     const l = Math.hypot(s.x - last.x, s.z - last.z);
     if (l >= left) {
       p = { x: last.x + ((s.x - last.x) * left) / l, z: last.z + ((s.z - last.z) * left) / l };
@@ -241,7 +245,7 @@ function boyComes(q: QuestContext, ahead: number) {
   p = walkable(g, p, 5);
   if (!put(g, CROCUS, p, Math.atan2(me.x - p.x, me.z - p.z), 'stand') || !body(g, CROCUS)) return;
   unstage(g, CROCUS);
-  boy = { walker: new Walker(g, CROCUS), t: 0, shout: 2, far: 0, line: 0 };
+  boy = { walker: new Walker(g, CROCUS), t: 0, shout: 2, far: 0, line: 0, run: 0 };
   if (q.vars.boy) return;
   undo.push(stealthOf(g).watch({ npcId: CROCUS, scale: () => (boy && !q.vars.boy ? (q.vars.head ? 0 : 2.2) : 0), onNoticed: () => seen(q) }));
 }
@@ -252,6 +256,9 @@ function seen(q: QuestContext) {
   boy.shout = 5;
   say(q.game, 'Dyers’ boy', 'That’s ours! That’s our pot!', 3);
   }
+
+/** How long he runs after a hat, seconds. */
+const HAT = 12;
 
 const AFTER = ['Stop! That’s our pot! …Excuse me. Stop!', 'That’s the pot! From the notice!', 'Stop them, somebody! No, don’t, they’ll drop it!', 'I’ve been looking for that since the Nones!'];
 const WITH = ['Mind your backs! Dyers!', 'We’ve got it! It’s ours!', 'It’s lighter than I thought. …Are you carrying all of it?', 'That’s my aunt’s street, that is. I hope she’s looking.', 'Blue, mostly. It’s going to be for the blue.'];
@@ -268,12 +275,28 @@ function boyMoves(q: QuestContext, dt: number) {
   const mode = q.vars.boy;
   if (!mode || mode === 'fooled') {
     // Up the road towards the player, and past; from near by a hat is worth a question.
-    if (d > 75) return leave(q);
+    if (d > 75) {
+      // The player went another way: he comes up that one, before he gives it up.
+      const missed = typeof q.vars.missed === 'number' ? q.vars.missed : 0;
+      leave(q);
+      if (mode || missed >= 2) return;
+      q.vars.missed = missed + 1;
+      delete q.vars.boy;
+      return;
+    }
     if (mode) return;
     if (d < 2.6 && g.dialogue?.start(CROCUS)) return;
+    // Nobody goes past him in a hat like that without being asked: he runs after it, for a while.
+    if (q.vars.head && !b.run && d < 12) {
+      b.run = HAT;
+      b.t = 0;
+      say(g, 'Dyers’ boy', 'Excuse me! You in the hat!', 2.4);
+    }
+    if (b.run > 0) b.run = Math.max(0.01, b.run - dt);
+    const hurry = b.run > 0.01;
     if (b.t <= 0) {
-      b.t = 1.2;
-      b.walker.go(me, 1.5, 1.6);
+      b.t = hurry ? 0.4 : 1.2;
+      b.walker.go(me, hurry ? 6.2 : 1.5, 1.6);
     }
     return;
   }

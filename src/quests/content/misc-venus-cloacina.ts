@@ -5,14 +5,15 @@
  * Ianuarius, the public slave who looks after the drains, swears someone has been lifting the grate
  * beside the little round shrine of Venus Cloacina in the Forum. After the second watch a bath-thief
  * lifts it and drops a bundle of stolen clothes down. The delve itself belongs to the interior cell
- * `dun-cloaca-maxima` (the world side builds it; it is v0.2 Must, "a 3-room form is enough" for
- * v0.1). Until that interior exists the quest stages the gang's landing at the old lady's mouth, the
- * outfall on the Tiber (`cloaca-maxima-outlet`, an atlas landmark): three cloacarii, then the Rex.
+ * `dun-cloaca-maxima` (not built). Until it is, all of it is played where the drain comes out on the
+ * Tiber (`cloaca-maxima-outlet`): the player goes down the steps and unlocks the grating with Ianuarius'
+ * key, and the gang turns out to be up on the quay, where they have carried the throne for the air.
  * When the world registers the place `dun-cloaca-maxima` the descent objective accepts that too.
  *
  *   start    watch the shrine after the second watch                              → descend
- *   descend  go down into the Cloaca (the outfall, or the interior)              → rex
- *   rex      three cloacarii, then Saturninus, the Rex Cloacae                    → cache
+ *   descend  unlock the grating (without its landmark: reach the outfall)         → rex
+ *   rex      three cloacarii, then Saturninus, the Rex Cloacae, who holds court first: talk him down,
+ *            or fight him                                                          → cache
  *   cache    search the Rex's cache (the Parthian drachm) and climb out           → done
  *   done     report to Ianuarius
  *
@@ -21,9 +22,13 @@
  * reports those as 'actor:yielded'. His cache (`cista-regis-cloacae`) is a container the installer
  * places at the landing.
  */
-import { beat, fight, hint, say, spawnEnemy } from '../../content/director';
+import { beat, fight, hint, say, spawnEnemy, stage, unstage } from '../../content/director';
 import { REX_CLOACAE_PROFILE } from '../../content/profiles';
 import { addFoe, beatFoe, beatenCount } from '../../content/questkit';
+import { stageTicker } from '../../content/sequence';
+import type { Game } from '../../core/Game';
+import { placeThing, removeThing, thingPlaced, turnTo, walkable } from '../play';
+import { makeThrone } from '../play/props';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-venus-cloacina';
@@ -32,8 +37,8 @@ const REX = ['npc-rex-cloacae', 'npc-rex-cloacae~foe'];
 const LANDING = 'cloaca-maxima-outlet';
 
 const hour = (q: QuestContext) => q.game.time?.hour ?? 12;
-/** After the second watch begins and before it is nearly dawn. */
-const bathThievesAbout = (q: QuestContext) => hour(q) >= 21.55 || hour(q) < 2.45;
+/** The second watch until it is nearly dawn; from the clock's 21, for whoever is standing there already (it is asked on the hour). */
+const bathThievesAbout = (q: QuestContext) => hour(q) >= 21 || hour(q) < 2.45;
 
 function watched(q: QuestContext) {
   if (q.stage === 'start' && bathThievesAbout(q) && q.game.locations?.isInside?.('shrine-venus-cloacina')) {
@@ -45,6 +50,66 @@ function watched(q: QuestContext) {
 
 function descended(q: QuestContext) {
   if (q.stage === 'descend') q.completeObjective('enter');
+}
+
+// ------------------------------------------------------------------ the outfall
+
+const REX_ID = 'npc-rex-cloacae';
+/** Ianuarius' key: the marker on it is at the grating it opens. */
+const KEY = 'clavis-cloacae';
+/** The grating at the foot of the steps, where the landmark has one. */
+const grating = (g: Game) => {
+  for (const l of g.landmarks?.values() ?? []) {
+    const s = l.spots.find((x) => x.id === `${LANDING}:grate`);
+    if (s) return s;
+  }
+  return null;
+};
+/** His things stand on the quay beside the steps: the throne, and the heap of clothes behind it (content/containers.ts). */
+function throne(g: Game) {
+  const p = g.locations?.get(LANDING)?.position;
+  return p ? walkable(g, { x: p.x + 2.4, z: p.z + 9 }, 4) : null;
+}
+
+let off: (() => void) | null = null;
+function clear(q: QuestContext) {
+  off?.();
+  off = null;
+  removeThing('cloaca-grating');
+  removeThing('cloaca-throne');
+  unstage(q.game, REX_ID);
+}
+
+/** What stands about at the outfall for this stage of the quest. */
+function attend(q: QuestContext) {
+  const g = q.game;
+  if (!['descend', 'rex', 'cache'].includes(q.stage) || !g.population) return;
+  const t = throne(g);
+  if (t && !thingPlaced('cloaca-throne')) {
+    const p = g.locations!.get(LANDING)!.position;
+    placeThing(g, {
+      id: 'cloaca-throne', at: t, heading: Math.atan2(p.x - t.x, p.z - t.z), object: makeThrone, height: 0.9, reach: 2.4, verb: 'Look at', label: 'A throne',
+      use: (x) => hint(x, 'Three benches out of the baths. There is a sandal under one of them, still waiting for somebody.'),
+    });
+  }
+  const s = grating(g);
+  if (q.stage !== 'descend' || !s) return;
+  placeThing(g, {
+    id: 'cloaca-grating', item: KEY, at: s.position, height: 1.1, reach: 2.6, verb: 'Unlock', label: 'The grating',
+    use: (x) => {
+      removeThing('cloaca-grating');
+      hint(x, 'You unlock the grating, and you say good evening to her.');
+      let t = 0;
+      const stop = stageTicker(x).add({
+        update(dt) {
+          if (x.paused || (t += dt) < 2.4) return;
+          stop();
+          say(x, 'Voice on the quay', 'We’re up here! It’s stuffy in there of an evening!', 3.4);
+          descended(q);
+        },
+      });
+    },
+  });
 }
 
 export default defineQuest({
@@ -65,29 +130,20 @@ export default defineQuest({
       next: 'descend',
     },
     descend: {
-      journal: 'A man came with a bundle of cloaks and went down the grate as if he lived there. I’ve got Ianuarius’ key and a torch. I’m supposed to say good evening to her.',
-      objectives: [{ id: 'enter', text: 'Go down into the Cloaca Maxima', target: { kind: 'location', id: LANDING } }],
+      journal: 'A man came with a bundle of cloaks, went down the grate as if he lived there, and bolted it after him. The other way in is by the river, where she comes out. I’ve got Ianuarius’ key and a torch. I’m supposed to say good evening to her.',
+      objectives: [{ id: 'enter', text: 'Unlock the grating where the drain comes out, down the steps on the river', short: 'Unlock the grating, down the river steps', target: { kind: 'item', id: KEY } }],
+      onEnter: attend,
       next: 'rex',
     },
     rex: {
-      journal: 'There’s a room down here where three drains meet, and a man on a throne made of bath-house benches. He has three subjects, and they’ve seen me.',
+      journal: 'They come up on the quay at night, for the air, and they bring the furniture: a throne made of bath-house benches. The man on it has three subjects, and they’ve seen me.',
       objectives: [
         { id: 'gang', text: 'Get past his three subjects', count: 3, target: { kind: 'location', id: LANDING } },
         { id: 'boss', text: 'Deal with the King of the Drain', target: { kind: 'location', id: LANDING } },
       ],
       onEnter: (q) => {
-        let spawned = 0;
-        GANG.forEach((id, i) => {
-          const f = spawnEnemy(q.game, 'cloacarius', LANDING, { id, name: 'Cloacarius', tags: [QUEST_ID, 'cloacarius'], quest: QUEST_ID }, { x: (i - 1) * 3, z: 4 });
-          addFoe(q, 'gang', f);
-          if (f) spawned++;
-        });
-        if (!spawned) {
-          // No combat module: the lookouts bolt and the king is alone.
-          q.notify('The three subjects run off down three drains.');
-          q.progress('gang', 3);
-          startBoss(q);
-        }
+        attend(q);
+        gang(q);
       },
       next: 'cache',
     },
@@ -102,6 +158,7 @@ export default defineQuest({
     done: {
       journal: 'Ianuarius has got his drain back. He went down to see her before I’d finished telling him.',
       onEnter: (q) => {
+        clear(q);
         q.giveReward({ skillXp: ['athletics'] });
       },
       end: 'complete',
@@ -116,7 +173,11 @@ export default defineQuest({
     'time:hour': (q) => watched(q),
     'location:entered': (q, e) => {
       if (e.locationId === 'shrine-venus-cloacina') watched(q);
-      if (e.locationId === LANDING || e.locationId === 'dun-cloaca-maxima') descended(q);
+      if (e.locationId === LANDING) {
+        attend(q);
+        if (!grating(q.game)) descended(q);
+      }
+      if (e.locationId === 'dun-cloaca-maxima') descended(q);
     },
     'actor:killed': (q, e) => {
       if (q.stage !== 'rex') return;
@@ -144,19 +205,75 @@ export default defineQuest({
       if (e.dialogueId === 'npc-ianuarius' && e.nodeId === 'd0' && q.stage === 'cache') q.completeObjective('out');
       if (e.dialogueId === 'npc-rex-cloacae' && e.nodeId === 'leave' && q.stage === 'rex') {
         q.setFlag('rex-cloacae-fate', 'parleyed');
+        off?.();
+        off = null;
         q.completeObjective('gang');
         q.completeObjective('boss');
       }
     },
+    // No to the socks: he gets up, and it is the fight.
+    'dialogue:ended': (q, e) => {
+      if (e.npcId === REX_ID && q.stage === 'rex' && !q.isObjectiveDone('boss')) bossFight(q);
+    },
+    'save:loaded': (q) => {
+      clear(q);
+      attend(q);
+      // Nobody of theirs is in a save: whoever was still standing is there again.
+      if (q.stage !== 'rex' || q.isObjectiveDone('boss')) return;
+      delete q.vars.bossSpawned;
+      if (q.isObjectiveDone('gang')) startBoss(q);
+      else gang(q);
+    },
   },
 });
 
-/** The lookouts are down: the Rex stands up from his throne. */
+/** The three subjects (whoever is not down yet). */
+function gang(q: QuestContext) {
+  const down = beatenCount(q, 'gang');
+  let spawned = 0;
+  GANG.slice(down).forEach((id, i) => {
+    const f = spawnEnemy(q.game, 'cloacarius', LANDING, { id, name: 'Cloacarius', tags: [QUEST_ID, 'cloacarius'], quest: QUEST_ID }, { x: (i - 1) * 3, z: 4 });
+    addFoe(q, 'gang', f);
+    if (f) spawned++;
+  });
+  if (spawned) return;
+  // No combat module: the lookouts bolt and the king is alone.
+  q.notify('The three subjects run off down three drains.');
+  q.progress('gang', 3);
+  startBoss(q);
+}
+
+/** The lookouts are down: he receives. With a street to stand in he is on his carpet, and the conversation opens when the player comes up to him. */
 function startBoss(q: QuestContext) {
   if (q.isObjectiveDone('boss') || q.vars.bossSpawned) return;
   q.vars.bossSpawned = true;
-  say(q.game, 'Saturninus', 'Who’s that? You bow! No, further back, you’re on the carpet!');
-  const placed = fight(q.game, 'npc-rex-cloacae', 'cloacarius', LANDING, { quest: QUEST_ID, tags: [QUEST_ID, 'boss-rex-cloacae'], name: 'Saturninus · Rex Cloacae', boss: 'boss-rex-cloacae', profile: REX_CLOACAE_PROFILE }, { z: 8 });
+  const g = q.game;
+  say(g, 'Saturninus', 'Who’s that? You bow! No, further back, you’re on the carpet!');
+  const t = g.combat && g.population ? throne(g) : null;
+  const p = g.locations?.get(LANDING)?.position;
+  if (!t || !p) return bossFight(q);
+  const h = Math.atan2(p.x - t.x, p.z - t.z);
+  const at = { x: t.x + Math.sin(h) * 1.1, z: t.z + Math.cos(h) * 1.1 };
+  if (!stage(g, REX_ID, at, h, 'stand')) return bossFight(q);
+  off?.();
+  off = stageTicker(g).add({
+    update() {
+      const me = g.player?.position;
+      if (g.paused || !me || g.dialogue?.active || (g.combat as { core?: { playerInCombat?: boolean } } | undefined)?.core?.playerInCombat) return;
+      if (Math.hypot(me.x - at.x, me.z - at.z) > 4.2) return;
+      off?.();
+      off = null;
+      turnTo(g, () => at);
+      g.dialogue?.start(REX_ID);
+    },
+  });
+}
+
+function bossFight(q: QuestContext) {
+  off?.();
+  off = null;
+  unstage(q.game, REX_ID);
+  const placed = fight(q.game, REX_ID, 'cloacarius', LANDING, { quest: QUEST_ID, tags: [QUEST_ID, 'boss-rex-cloacae'], name: 'Saturninus · Rex Cloacae', boss: 'boss-rex-cloacae', profile: REX_CLOACAE_PROFILE }, { z: 8 });
   if (!placed) {
     q.notify('He takes his crown off and looks for somewhere dry to put it.');
     rexFell(q, 'spared');
@@ -164,6 +281,9 @@ function startBoss(q: QuestContext) {
 }
 
 function rexFell(q: QuestContext, fate: 'killed' | 'spared') {
+  // Struck down where he stood, before the audience: a dead man received the player.
+  off?.();
+  off = null;
   q.setFlag('rex-cloacae-fate', fate);
   q.completeObjective('gang');
   q.completeObjective('boss');

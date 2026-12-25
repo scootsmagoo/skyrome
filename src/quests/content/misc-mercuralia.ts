@@ -116,6 +116,8 @@ function overhear(q: QuestContext) {
 
 /** The quest plays out on the Ides itself: it moves on when the day comes and fails when the day goes. */
 function checkDay(q: QuestContext) {
+  // Waiting through the night: the hours strike before the flow has turned the page.
+  q.game.calendar?.sync?.(q.game.time.dayIndex);
   const t = todayOrdinal(q);
   // Once Septimius's measure has been tested the evidence is in hand, and the choice can wait.
   if (t > IDES && ['start', 'spring', 'clerk', 'test'].includes(q.stage)) q.setStage('missed');
@@ -153,6 +155,8 @@ export default defineQuest({
     test: {
       journal: 'Naevius has lent me the real measure, the one the others are copied from. I’m to have Septimius fill it in front of his customers, and I’m not to put it down on anything wet.',
       objectives: [{ id: 'test', text: 'Have Septimius fill the measure at his stall in the cattle market', short: 'Have Septimius fill the measure', target: { kind: 'npc', id: LUCIUS } }],
+      // They are done praying: he is at his stall, not at the spring until the clock next strikes.
+      onEnter: (q) => clearScene(q),
       next: 'choose',
     },
     choose: {

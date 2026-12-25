@@ -167,8 +167,8 @@ export function makePot(r: number, shine: boolean): THREE.Mesh {
     part(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x * r, y * r)), 20), c),
     ...[1, -1].map((s) => part(new THREE.TorusGeometry(r * 0.26, r * 0.055, 5, 12), shine ? 0xb87a38 : 0x5d432a, s * r * 1.02, r * 1.12, 0)),
   ]);
-  // Turned on a wheel: round, with its edges.
-  m.geometry.copy(toCreasedNormals(m.geometry, 0.7));
+  // Turned on a wheel: round, with its edges. (Without an index it works on the geometry itself.)
+  toCreasedNormals(m.geometry, 0.7);
   if (shine) m.material = bronze ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.85, side: THREE.DoubleSide });
   return m;
 }
@@ -193,4 +193,93 @@ export function makeBurntBeam(down: boolean): THREE.Mesh {
   for (const p of parts) p.applyMatrix4(m);
   if (down) for (const [x, z, r] of [[0.7, 0.9, 0.4], [-0.6, 0.2, 1.2], [-1.3, 0.8, 2.1], [0.1, 0.2, 2.8]]) parts.push(part(new THREE.BoxGeometry(0.3, 0.06, 0.2), r > 2 ? 0x8a4a32 : char, x, 0.03, z, r));
   return solid(parts);
+}
+
+const OAK = 0x6b4d30;
+
+/** A beam `length` long from its own origin along +x, squared with an adze: no two ends alike. */
+export function makeBeam(length: number): THREE.Mesh {
+  return solid([
+    part(new THREE.BoxGeometry(length, 0.17, 0.15), OAK, length / 2, 0, 0),
+    part(new THREE.BoxGeometry(0.3, 0.19, 0.165), 0x5a3f28, length - 0.16, 0, 0),
+    part(new THREE.BoxGeometry(0.1, 0.19, 0.17), 0x4a3526, length * 0.4, 0, 0),
+    part(new THREE.BoxGeometry(0.26, 0.05, 0.16), 0xd8d2c2, length * 0.62, 0.02, 0),
+  ]);
+}
+
+/** A street door taken off its pins: three boards, two battens, a ring. Upright, its middle at the origin. */
+export function makeDoor(): THREE.Mesh {
+  return solid([
+    ...[-0.25, 0, 0.25].map((x, i) => part(new THREE.BoxGeometry(0.245, 1.75, 0.05), [0x5f452c, 0x6b4d30, 0x634a32][i], x, 0, 0)),
+    ...[-0.6, 0.6].map((y) => part(new THREE.BoxGeometry(0.72, 0.11, 0.04), 0x4a3526, 0, y, -0.045)),
+    part(new THREE.TorusGeometry(0.055, 0.012, 5, 12), 0x3a332c, 0.27, 0.05, 0.045),
+  ]);
+}
+
+/** A flat basket with `n` left shoes in it. */
+export function makeShoes(n: number): THREE.Mesh {
+  const parts = [part(new THREE.CylinderGeometry(0.27, 0.2, 0.17, 12, 1, true), 0xa8864f, 0, 0.085, 0), part(new THREE.CircleGeometry(0.21, 12).rotateX(-Math.PI / 2), 0x7a5c34, 0, 0.03, 0)];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4;
+    const d = 0.05 + 0.13 * ((i * 0.37) % 1);
+    parts.push(part(new THREE.SphereGeometry(0.05, 7, 5).scale(0.85, 0.7, 2.1), [0x5a3a26, 0x7c4a2c, 0x3e2a1e][i % 3], Math.cos(a) * d, 0.13 + (i % 4) * 0.035, Math.sin(a) * d, a * 1.3));
+  }
+  return solid(parts);
+}
+
+/** Dough on a board, under half a cloth. */
+export function makeDough(): THREE.Mesh {
+  return solid([
+    part(new THREE.BoxGeometry(0.62, 0.025, 0.36), 0x9a7a4e),
+    ...[-0.19, 0, 0.19].map((x) => part(new THREE.SphereGeometry(0.095, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1), 0xe2d3b0, x, 0.012, 0.02)),
+    part(new THREE.BoxGeometry(0.3, 0.012, 0.37), 0xcbbd9c, -0.17, 0.085, 0),
+  ]);
+}
+
+/** The stair as it is now: plaster, laths and stones pushed out of a doorway. Its origin is a step in front of the wall (−z). */
+export function makeRubble(): THREE.Mesh {
+  let s = 97;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 46; i++) {
+    // A heap against the wall, highest in the door.
+    const x = (r() * 2 - 1) * 1.15;
+    const z = r() * r() * 1.5;
+    const top = Math.max(0.05, (1.15 - Math.abs(x) * 0.5) * (1 - z / 1.5));
+    const y = top * (0.35 + r() * 0.65);
+    const k = 0.1 + r() * 0.19;
+    const c = [0xb9a98e, 0xc9bda4, 0x8d7f6c, 0x9c6b4e, 0x7d766b][i % 5];
+    parts.push(part(i % 3 ? new THREE.DodecahedronGeometry(k) : new THREE.BoxGeometry(k * 2.6, k * 0.5, k * 1.7), c, x, y, z, r() * 6, (r() - 0.5) * 1.2));
+  }
+  parts.push(part(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.35, 0.95, 1.05), 0xa89a82, 0, -0.08, 0));
+  // Two treads of the stair and the laths of a ceiling, on top of it all.
+  for (const [x, y, z, a, b] of [[-0.35, 0.95, 0.35, 0.5, 0.5], [0.45, 0.75, 0.6, -0.7, -0.35]]) parts.push(part(new THREE.BoxGeometry(0.95, 0.06, 0.24), OAK, x, y, z, a, b));
+  for (let i = 0; i < 6; i++) parts.push(part(new THREE.CylinderGeometry(0.014, 0.014, 0.9, 4).rotateZ(1.2), 0x6e5a3c, (r() - 0.5) * 1.6, 0.6 + r() * 0.4, 0.3 + r() * 0.6, r() * 3, r() - 0.5));
+  for (const g of parts) g.translate(0, 0, -0.95);
+  return solid(parts);
+}
+
+/** A wooden ladle, held by the end. */
+export function makeLadle(): THREE.Mesh {
+  return solid([
+    part(new THREE.CylinderGeometry(0.011, 0.014, 0.42, 6), 0x8a6a42, 0, 0.17, 0.02),
+    part(new THREE.SphereGeometry(0.05, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(-1.1), 0x7a5a36, 0, 0.4, 0.05),
+  ]);
+}
+
+/** The King of the Drain's throne: three bath-house benches (two to sit on, one behind), a cloak over the back, and a carpet. It looks along +z. */
+export function makeThrone(): THREE.Mesh {
+  const bench = (x: number, y: number, z: number, wood: number, up = false): THREE.BufferGeometry[] => {
+    const g = [new THREE.BoxGeometry(1.15, 0.06, 0.36), ...[-0.45, 0.45].map((k) => new THREE.BoxGeometry(0.07, 0.38, 0.32).translate(k, -0.22, 0))];
+    return g.map((b, i) => part(up ? b.rotateX(Math.PI / 2) : b, i ? 0x5a4028 : wood, x, y, z));
+  };
+  return solid([
+    part(new THREE.BoxGeometry(1.5, 0.02, 2.9), 0x7a2622, 0, 0.06, 0.9),
+    ...[-0.62, 0.62].map((x) => part(new THREE.BoxGeometry(0.1, 0.022, 2.9), 0xb8923f, x, 0.061, 0.9)),
+    ...bench(0, 0.44, 0, 0x8a6a42),
+    ...bench(0, 0.89, -0.06, 0x7a5c38),
+    ...bench(0, 1.28, -0.3, 0x8f7048, true),
+    part(hung(0.95, 0.75), 0x6a4a72, 0.12, 1.12, -0.24),
+    part(new THREE.BoxGeometry(0.1, 0.035, 0.25), 0x6b4a2c, -0.3, 0.09, 0.05, 0.4),
+  ]);
 }

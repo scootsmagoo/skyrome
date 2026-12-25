@@ -119,3 +119,13 @@ export function street(fg: Pick<FakeGame, 'game' | 'step'>) {
   };
   return { game, bodies, make, held, walls, player, said, run, behind };
 }
+
+/** Figures of a Tableau without bodies: they walk (and are thrown) as told. */
+export const stubFigures = {
+  create: (def: { id: string; heading: number }, at: { x: number; y: number; z: number }) => {
+    const move = (v: { x: number; y?: number; z: number }, dt: number) => void a.position.set(a.position.x + v.x * dt, a.position.y + (v.y ?? 0) * dt, a.position.z + v.z * dt);
+    const a = { id: def.id, position: new Vector3(at.x, at.y, at.z), velocity: new Vector3(), heading: def.heading, avatar: null, disposed: false, locomote: move, fly: move };
+    return a as never;
+  },
+  destroy: () => {},
+};

@@ -138,7 +138,8 @@ export default defineLife({
           id: 'salutatio',
           text: 'Wait in the queue and greet the patron',
           daily: true,
-          gate: { hours: [{ from: 'h1', to: 'h2' }] },
+          // As long as he and the queue stand there.
+          gate: { hours: [{ from: 'h1', to: 'h3' }] },
           needs: { gate: { wearing: ['toga', 'toga-fina', 'stola', 'stola-fina'] }, why: 'You are not dressed for a salutatio.' },
           effects: [
             { kind: 'hours', hours: 1 },

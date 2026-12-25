@@ -17,7 +17,7 @@ import { riverReadables } from '../landmarks/builders/river-life';
 import type { Spot } from '../landmarks/types';
 import type { Heightmap } from '../terrain/heightmap';
 import { buildStoneBridge, buildTimberBridge } from './geometry';
-import { layoutBridge, type BridgeLayout } from './layout';
+import { deckAt, layoutBridge, type BridgeLayout } from './layout';
 import { styleFor } from './specs';
 import { addFoamObstacle, clearFoamObstacles, pierObstacles } from '../water/foam';
 
@@ -33,6 +33,22 @@ export interface PlacedBridge {
   /** World-space spots. */
   spots: Spot[];
   triangles: number;
+  /** The deck's half width between the parapets (m). */
+  half: number;
+}
+
+/** The floor of the bridge over (x, z), ramps included, or null where there is none (the nav grid's sampler asks). */
+export function bridgeFloor(bridges: Iterable<Pick<PlacedBridge, 'a' | 'b' | 'layout' | 'half'>>, x: number, z: number): number | null {
+  for (const br of bridges) {
+    const dx = br.b.x - br.a.x;
+    const dz = br.b.z - br.a.z;
+    const l = Math.hypot(dx, dz);
+    const u = ((x - br.a.x) * dx + (z - br.a.z) * dz) / l;
+    if (u < br.layout.start || u > br.layout.end) continue;
+    if (Math.abs((z - br.a.z) * dx - (x - br.a.x) * dz) / l > br.half) continue;
+    return deckAt(br.layout.deck, u);
+  }
+  return null;
 }
 
 declare module '../../core/Game' {
@@ -165,6 +181,7 @@ function buildOne(
     b: new THREE.Vector3(bx, ground(length), bz),
     spots,
     triangles,
+    half: (br.width * S) / 2,
   };
 }
 

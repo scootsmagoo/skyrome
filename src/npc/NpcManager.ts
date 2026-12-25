@@ -28,6 +28,7 @@ import { ALL_LAYERS, groups, Layer, RAPIER } from '../core/Physics';
 import { Rng } from '../core/Rng';
 import * as atlas from '../data/atlas';
 import { toGame } from '../world/coords';
+import { bridgeFloor } from '../world/bridges';
 import { dateOfOrdinal, festivalsOn } from '../game/calendar';
 import { NavGrid } from '../ai/life/navgrid';
 import { NavService } from '../ai/life/nav';
@@ -308,6 +309,7 @@ export class NpcManager implements System {
     this.sampler = new PhysicsCellSampler(game.physics, {
       refHeight: (x, z) => (game.heightmap ? game.heightmap.heightAt(x, z) : null),
       fallbackY: 0,
+      deck: (x, z) => (game.bridges ? bridgeFloor(game.bridges.values(), x, z) : null),
     });
     this.grid = new NavGrid(this.sampler, { radius: opts.navRadius ?? 80 });
     this.nav = new NavService(this.grid, () => this.streets());
@@ -1148,13 +1150,15 @@ export class NpcManager implements System {
     // Several people share a spot (the Ludus regulars all drill at the arena centre): spread them.
     const jitter = Math.max(2.5, Math.min(4, loc.radius));
     for (const [r, tries] of [[5, 8], [12, 3], [25, 1]] as const) {
+      // Not looked at yet reads as out of reach: further off only once it is known (the cook on the Island stood in the river).
+      if (r > 5 && !g.settled(loc.x, loc.z, 5)) return null;
       for (let i = 0; i < tries; i++) {
         const j = i === 0 ? 0 : jitter;
         const c = g.nearestWalkable(loc.x + (this.rng.next() - 0.5) * j, loc.z + (this.rng.next() - 0.5) * j, r, { x: 0, z: 0 }, true);
         if (!c || !g.reachable(c.x, c.z) || this.occupied(c.x, c.z)) continue;
         const y = g.heightAt(c.x, c.z);
         if (y === null) continue;
-        if (hm && Math.abs(y - hm.heightAt(c.x, c.z)) > NAMED_MAX_LIFT) continue;
+        if (hm && (Math.abs(y - hm.heightAt(c.x, c.z)) > NAMED_MAX_LIFT || y < hm.waterLevelY)) continue;
         return c;
       }
     }
