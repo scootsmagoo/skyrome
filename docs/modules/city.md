@@ -347,7 +347,8 @@ piazzas) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `emitSh
   cells). The street graph keeps the stretches as found (`roadContexts`).
 - **Edges.** A lane, or a road out of town, sinks under the earth in a 0.6 m apron; an open road across
   paving (the Via Sacra in the Forum) is as wide as its carriageway in town and ends in a flat travertine edge course
-  (`apronMaterial`, by the plan's PLAZA ground beside the piece), so kerb and course run on in one line; it opens
+  (`apronMaterial`, by the plan's PLAZA ground beside the piece), so kerb and course run on in one line. Its 5 cm face has a
+  slope over it that only collides (`ConformOpts.unseen`): people walking slowly stuck at the bare lip (npcwalls). It opens
   where another carriageway comes in (`ConformOpts.mouths`), and forecourts run up to it (`openRoadPaving`). A city street's apron is its
   sidewalk paving running down (a concrete band under a metre wide read as patchwork). A capped end
   with bare ground beyond it (all of it, or right beyond its middle: a street that stopped short of a
@@ -370,7 +371,8 @@ piazzas) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `emitSh
 
 Servian wall stretches from the atlas in Grotta Oscura tufa ashlar: gaps where `partial`, broken
 tops where `ruinous`, low stubs in open ground where `built-over`; nothing where the wall would
-block a road or street (breached as wide as the way, with jambs: see M5a above). The Esquiline agger is an earth bank with a walkable promenade. Gates that
+block a road or street (breached as wide as the way, with jambs: see M5a above). The Esquiline agger is an earth bank with a walkable promenade. It comes down to the ground
+  at every road and street through it, by their lines and not only their cells (`aggerQuads`; tests/city.walls.test.ts), and wears `bank_grass`. Gates that
 are not landmarks become obsolete single arches (or two broken piers). Aqueduct arcades follow the
 atlas `channelElevation`: piers and arches with the covered channel on top, a solid wall where the
 channel runs low, nothing underground; piers that would stand in a road are left out.
