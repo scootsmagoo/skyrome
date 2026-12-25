@@ -226,7 +226,7 @@ const SHAPES: Record<StandInKind, Shape> = {
     d.span('bronze', -0.06, 0.24, 0.22, 0.06, 0.36, 0.24, { shadow: false });
     d.solid(-0.39, 0, -0.25, 0.39, 0.42, 0.25);
   },
-  /** Silt heaped in a niche of the drain, a broken jar in it. */
+  /** Silt raked out of the drain on to the quay, a broken jar in it. */
   'silt-heap': (d) => {
     d.ellipsoid('mud', 0, 0.08, 0, 0.55, 0.2, 0.42, { seg: [8, 4] });
     d.ellipsoid('dirt', 0.15, 0.12, 0.05, 0.3, 0.16, 0.25, { seg: [7, 4] });

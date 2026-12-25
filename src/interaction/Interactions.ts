@@ -43,9 +43,16 @@ export interface Interactable {
 /** What being one of the crowd costs: more than the width of the cone. */
 const COMMON = 1.5;
 
+/** Where the player's own look and arm start: the eyes and the breast, metres over the feet. */
+const BODY = [1.55, 0.95];
+/** What of the way to a thing may be the thing itself, or what it stands in (m). */
+const SELF = 0.4;
+
 const eye = new THREE.Vector3();
 const look = new THREE.Vector3();
 const to = new THREE.Vector3();
+const from = new THREE.Vector3();
+const way = new THREE.Vector3();
 
 export class Interactions implements System {
   readonly name = 'interactions';
@@ -102,8 +109,8 @@ export class Interactions implements System {
       const score = (1 - cos) * 10 + dist * 0.15 + (it.common ? COMMON : 0);
       if (score < bestScore) {
         // Line of sight (ignore actors).
-        const hit = physics.raycast(eye, to, Math.max(0, dist - 0.4), Layer.World);
-        if (hit) continue;
+        const hit = physics.raycast(eye, to, Math.max(0, dist - SELF), Layer.World);
+        if (hit || (player.viewMode === 'third' && !this.withinReach(player.root.position, p))) continue;
         best = it;
         bestScore = score;
       }
@@ -113,6 +120,16 @@ export class Interactions implements System {
       best.interact(this.game);
       this.game.events.emit('interact:used', { target: best });
     }
+  }
+
+  /** The camera stands behind and above the player and sees over a wall or up on to a platform: the body must have a clear way too. */
+  private withinReach(feet: THREE.Vector3, p: THREE.Vector3): boolean {
+    return BODY.some((h) => {
+      from.set(feet.x, feet.y + h, feet.z);
+      way.subVectors(p, from);
+      const d = way.length();
+      return d <= SELF || !this.game.physics.raycast(from, way.divideScalar(d), d - SELF, Layer.World);
+    });
   }
 
   private setFocus(t: Interactable | null) {
