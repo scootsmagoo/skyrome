@@ -456,6 +456,29 @@ describe('QuestRoute (replanning and back-off)', () => {
     expect(r.stats.linkReplans).toBe(1);
   });
 
+  it('to a man boxed in behind his desk: up to the desk, round by the door of his room, not through its wall', () => {
+    const w = new FakeWorld();
+    // A room 12 × 12 m open to the south; in it a desk and a chest shut in the corner where he stands.
+    w.wall(44, 44, 56, 45);
+    w.wall(44, 44, 45, 56);
+    w.wall(55, 44, 56, 56);
+    w.wall(50, 47, 55, 48);
+    w.wall(50, 45, 51, 48);
+    const grid = new NavGrid(w, { radius: 80 });
+    grid.setFocus(50, 50);
+    grid.buildAll();
+    grid.flood(50, 30, 1e6);
+    const b = { x: 52.5, y: 0, z: 46.5, cell: null };
+    expect(grid.findPath(50, 30, b.x, b.z, 7000)).toBeNull();
+    const legs: Leg[] = [];
+    const s = planRoute({ router: new StreetRouter(gridGraph(10, 10)), grid, cellRoute: () => [], doors: () => [] }, { x: 50, y: 0, z: 30, cell: null }, b, legs);
+    expect(s).toBe('streets');
+    const l = legs[0].line;
+    expect([l.x(l.n - 1), l.z(l.n - 1)]).toEqual([b.x, b.z]);
+    expect(l.z(l.n - 2)).toBeGreaterThan(48);
+    expect(l.length).toBeGreaterThan(30);
+  });
+
   it('replans when the player pushes for 3 s without gaining, and cuts the link they are stuck on', () => {
     const { game, player } = fakeGame(gridGraph(10, 10));
     (game as unknown as { input: unknown }).input = { moveAxes: () => ({ x: 0, z: -0.7 }) };

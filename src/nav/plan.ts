@@ -27,6 +27,8 @@ export interface GridLike {
   /** `lineWalkable` for a body (clear of walls to either side): the leads use it when the grid has it. */
   lineClear?(ax: number, az: number, bx: number, bz: number): boolean;
   findPath(ax: number, az: number, bx: number, bz: number, maxExpand?: number): { x: number; z: number }[] | null;
+  /** The nearest walkable ground within `maxR` m (`reachableOnly`: that the last flood from the player got to). */
+  nearestWalkable?(x: number, z: number, maxR?: number, out?: { x: number; z: number }, reachableOnly?: boolean): { x: number; z: number } | null;
   /** Metres to walk to (x, z) from a point near it, Infinity where the search did not get to. */
   walks?(x: number, z: number, maxCells: number): (px: number, pz: number) => number;
   /** Goes up when a finished chunk is new or came out different (a block's walls came in). */
@@ -74,6 +76,8 @@ export const PLAN = {
   /** Within this plan distance (m) with both ends on the built grid, the grid's own A* is used. */
   gridHop: 90,
   gridExpand: 7000,
+  /** An objective nobody can walk to is walked up to within this (m): less than what a prompt reaches. */
+  besideGoal: 2.5,
   /** Street nodes within this (m) of the player may start the route (the best one wins). */
   entryReach: 45,
   /** …and within this (m) of the objective may finish it (a far exit is a long straight lead-out). */
@@ -209,7 +213,12 @@ export function streetLeg(world: PlanWorld, a: P3, b: P3, out: Polyline, nodesOu
       out.push(b.x, b.y, b.z);
       return 'streets';
     }
-    const p = grid.findPath(a.x, a.z, b.x, b.z, PLAN.gridExpand);
+    let p = grid.findPath(a.x, a.z, b.x, b.z, PLAN.gridExpand);
+    if (!p) {
+      // The spot itself is boxed in (a man behind his desk): to the nearest ground that is walked to.
+      const n = grid.nearestWalkable?.(b.x, b.z, PLAN.besideGoal, { x: 0, z: 0 }, true);
+      if (n) p = grid.findPath(a.x, a.z, n.x, n.z, PLAN.gridExpand);
+    }
     if (p) {
       for (const q of p) out.push(q.x, NaN, q.z);
       out.push(b.x, b.y, b.z);
