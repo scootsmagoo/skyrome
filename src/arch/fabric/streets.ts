@@ -248,6 +248,20 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
     if (!(spec.capStart ?? true)) seams.push(endLine(0));
     if (!(spec.capEnd ?? true)) seams.push(endLine(n - 1));
     emitSheet(b, sheet, { ...spec.conform, collide: spec.collide ?? spec.conform.collide ?? true, seam: seams.length ? (a, c) => seams.some(([p, q]) => onLine(a, p, q) && onLine(c, p, q)) : spec.conform.seam });
+    if (spec.apronMaterial && (spec.collide ?? spec.conform.collide ?? true)) {
+      // The face of the edge course is a lip of 5 cm over the paving beside it, and one who walks slowly stuck at it: a
+      // slope nobody sees leads over it, as wide as a lane's apron.
+      const ramp = new Sheet(heightAt), last = prof.length - 1;
+      const foot = (i: number, k: number) => { const o = prof[k].off + Math.sign(prof[k].off) * LANE_APRON; return ramp.v(pts[i][0] + nor[i][0] * o * miter[i], pts[i][1] + nor[i][1] * o * miter[i], APRON_FLUSH); };
+      const L = pts.map((_, i) => foot(i, 0)), R = pts.map((_, i) => foot(i, last));
+      for (let i = 0; i < n - 1; i++) {
+        for (const [a, c, d, e] of [[L[i], V[i][0], V[i + 1][0], L[i + 1]], [V[i][last], R[i], R[i + 1], V[i + 1][last]]]) {
+          ramp.tri(a, c, d, roadMat);
+          ramp.tri(a, d, e, roadMat);
+        }
+      }
+      emitSheet(b, ramp, { ...spec.conform, mouths: null, yield: undefined, unseen: true, skirts: false, collide: true, seam: undefined });
+    }
     return outline();
   }
   const grid: THREE.Vector3[][] = [];
@@ -569,6 +583,8 @@ export function inCut(cut: CutFn | null | undefined, x: number, z: number): bool
 }
 
 export interface ConformOpts {
+  /** Nothing of the sheet is drawn: it only collides. */
+  unseen?: boolean;
   /** Deviation allowed against heightAt (default CONFORM_TOL). */
   tol?: number;
   /**
@@ -1326,7 +1342,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
         rest = next;
       }
       for (const P of rest) draw(P, t.mat);
-    } else if (!t.ghost) {
+    } else if (!t.ghost && !o.unseen) {
       arr(t.mat).push(t.a.x, ya, t.a.z, p1.x, y1, p1.z, p2.x, y2, p2.z);
       earth(t.mat).push(t.a.e, p1.e, p2.e);
       tris++;

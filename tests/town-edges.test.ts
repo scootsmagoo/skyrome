@@ -58,6 +58,37 @@ describe('edges between two pavings', () => {
     for (const t of top) for (const [x] of t.p) expect(Math.abs(x)).toBeLessThanOrEqual(2 + COURSE + 1e-3);
   });
 
+  it('leads over the face of the course: no lip for a slow walker to stick at', () => {
+    const b = new MeshBuilder();
+    buildStreet(b, lane({ apronMaterial: 'travertine' }), hill);
+    // The surface one walks on, from the paving outside to the carriageway, on both sides.
+    const top = (x: number, z: number) => {
+      let y = -Infinity;
+      for (const c of b.colliders) {
+        if (c.kind !== 'trimesh') continue;
+        const P = (c.geometry as THREE.BufferGeometry).getAttribute('position'), I = c.geometry.index!;
+        for (let i = 0; i < I.count; i += 3) {
+          const [p, q, r] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(P, I.getX(i + k)));
+          const den = (q.z - r.z) * (p.x - r.x) + (r.x - q.x) * (p.z - r.z);
+          if (Math.abs(den) < 1e-9) continue;
+          const u = ((q.z - r.z) * (x - r.x) + (r.x - q.x) * (z - r.z)) / den, v = ((r.z - p.z) * (x - r.x) + (p.x - r.x) * (z - r.z)) / den;
+          if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) y = Math.max(y, u * p.y + v * q.y + (1 - u - v) * r.y);
+        }
+      }
+      return y - hill(x, z);
+    };
+    for (const side of [-1, 1]) for (const z of [4.3, 11.1]) {
+      let was = 0.06; // (the slabs of a square beside the road)
+      for (let x = 2 + COURSE + 0.6; x > 1.8; x -= 0.02) {
+        const y = Math.max(0.06, top(side * x, z));
+        expect(Math.abs(y - was), `x ${(side * x).toFixed(2)} z ${z}`).toBeLessThan(0.012);
+        was = y;
+      }
+    }
+    // (and nobody sees it)
+    for (const t of [...drawn(b, 'paving_basalt'), ...drawn(b, 'travertine')]) for (const [x] of t.p) expect(Math.abs(x)).toBeLessThanOrEqual(2 + COURSE + 1e-3);
+  });
+
   it('opens the course where another carriageway comes in', () => {
     const way = makeConv([[1, 8], [9, 8], [9, 12], [1, 12]]);
     const b = new MeshBuilder();
