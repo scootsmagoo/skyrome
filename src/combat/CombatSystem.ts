@@ -47,7 +47,7 @@ import { findSafeGround } from '../world/safeGround';
 import type { SafetyNet } from '../world/terrain/safety';
 import { AvatarCombatView, ActorBody } from './adapters';
 import { ChoiceView } from './choice';
-import { kneelingWith, lotMenu } from './yieldMenu';
+import { givesUp, kneelingWith, lotMenu } from './yieldMenu';
 import type { BoutOptions } from './ArenaBout';
 import { visualsFor, type EnemyOptions, type Opener } from './archetypes';
 import { Bodies } from './bodies';
@@ -1267,7 +1267,7 @@ export class CombatSystem implements System, PlayerCombatHost {
     } else {
       // The last of a street's muggers holds out the purse himself.
       const own = this.danger.surrender(c, () => choose('spare'));
-      text = own?.text ?? `${c.name} throws down the weapon and kneels. “All right! All right, I’ve stopped.”`;
+      text = own?.text ?? `${c.name} ${givesUp([c])}. “All right! All right, I’ve stopped.”`;
       opts = [
         ...(own?.opts ?? [
           { text: 'Spare him', act: () => choose('spare') },

@@ -270,7 +270,8 @@ export class Hud {
 
     // ---- sneak eye: while sneaking, and while somebody is watching out for the player (game.stealth)
     const watched = sources.detection?.() ?? null;
-    const eye = !!game.player?.sneaking || watched !== null;
+    const down = (game.combat as { core?: { player?: { status?: string } } } | undefined)?.core?.player?.status;
+    const eye = (!!game.player?.sneaking || watched !== null) && (down === undefined || down === 'active');
     setClass(this.sneak, 'is-visible', eye);
     if (eye) {
       const det = Math.max(0, Math.min(1, watched ?? 0));
