@@ -167,7 +167,7 @@ function umbrellaPine(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   const far = new LeafBuilder();
   far.solid(bakeAlbedo(taperedTube([V(0, -0.3, 0), split.clone().multiplyScalar(0.5), split], [r0 * 1.1, r0 * 0.9, r0 * 0.7], 5, () => 0.85), 'bark', PINE_BARK));
   for (const l of limbs) far.solid(bakeAlbedo(taperedTube([l[0], l[l.length - 1]], [r0 * 0.5, 0.09], 3, () => 0.7), 'bark', PINE_BARK));
-  floor(far, 2, 1.1);
+  floor(far, 2, 1.4);
   foliage(far, cushions, cc, crad, spec, 3, 1, () => r.next(), 2.05, 0.85);
   return {
     near: [{ geometry: mergeParts([...near, ...twigs].map((g) => tintGeometry(g, ...PINE_BARK)), 1, true), material: 'bark', wind: 'tree' }, { geometry: leaves.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: 'pine' }],
