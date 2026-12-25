@@ -4,6 +4,7 @@
  * and whether an 'actor:killed' / 'actor:yielded' event is about one of them or about the player.
  */
 import type { QuestContext } from '../quests/types';
+import { actorExists } from './director';
 
 /** The player's actor id in 'actor:*' events. */
 export const PLAYER_ID = 'player';
@@ -44,6 +45,22 @@ export function beatFoe(q: QuestContext, key: string, actorId: string, named: re
 
 export function beatenCount(q: QuestContext, key: string): number {
   return list(q.vars[`${key}:down`]).length;
+}
+
+/**
+ * A fight the player lost sight of: some of its men are not beaten, and none of those is in the world any more (they
+ * go home when the player is far enough away, and are in no save). The quest puts them back, or lets it be asked again.
+ */
+export function foesGone(q: QuestContext, key: string): boolean {
+  const down = list(q.vars[`${key}:down`]);
+  const left = list(q.vars[key]).filter((id) => !down.includes(id.split('~')[0]));
+  return left.length > 0 && !left.some((id) => actorExists(q.game, id));
+}
+
+/** Nobody is fighting the player: asked at the striking of the hour of a quest whose fight they may have walked away from. */
+export function noFightOn(q: QuestContext): boolean {
+  const core = (q.game.combat as { core?: { playerInCombat?: boolean } } | undefined)?.core;
+  return !!core && !core.playerInCombat;
 }
 
 export function isPlayer(id: string | undefined): boolean {

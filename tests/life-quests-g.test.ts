@@ -763,6 +763,36 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     expect(status(w2, SERVUS)!.stage).toBe('bridge');
   });
 
+  it('losing is not the end: the man who sat down stays down, and a load or a walk home brings the bridge back', () => {
+    const w = world();
+    toBridge(w);
+    waitUntil(w, 8);
+    goTo(w, 'pons-fabricius');
+    talk(w, 'npc-stichus-actor', 'No.');
+    close(w);
+    kill(w, 'npc-daos-man-a');
+    w.events.emit('actor:killed', { victimId: 'player' });
+    expect(status(w, SERVUS)!.stage).toBe('bridge');
+    w.engaged.length = 0;
+    talk(w, 'npc-stichus-actor', 'No.');
+    close(w);
+    expect(w.engaged).toEqual(['npc-daos-man-b']); // one left
+    // A save made in the middle has nobody fighting in it.
+    w.events.emit('save:loaded', { slot: 'auto' } as never);
+    expect(status(w, SERVUS)!.stage).toBe('bridge');
+    talk(w, 'npc-stichus-actor', 'No.');
+    close(w);
+    // Walked off: at the next hour nobody is fighting the player.
+    (w.game as unknown as { combat: { core?: unknown } }).combat.core = { playerInCombat: false, setHostile() {} };
+    waitUntil(w, 10);
+    expect(status(w, SERVUS)!.stage).toBe('bridge');
+    waitUntil(w, 8); // he keeps his hour the next morning
+    talk(w, 'npc-stichus-actor', 'No.');
+    close(w);
+    kill(w, 'npc-daos-man-b');
+    expect(status(w, SERVUS)!.stage).toBe('report');
+  });
+
   it('the carter needs persuading or a coin; a witness who has spoken says so', () => {
     const w = world();
     w.rpg.quests.start('mq-03-lemuria');
