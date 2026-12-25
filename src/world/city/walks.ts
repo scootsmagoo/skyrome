@@ -108,11 +108,13 @@ export const WALKS: readonly Walk[] = [
     landmark: 'forum-caesar',
     pts: [
       [0, 0],
-      [-0.6, -50.5],
-      [-0.3, -54.7],
+      [-0.6, -46],
+      // (through the middle of the gap in the Forum of Nerva's columns, on the axis of its side door: at x = -0.5 the way brushed a base)
+      [-2.4, -49.3],
+      [-2.4, -54.5],
       [1.5, -57.3],
     ],
-    link: [0, 3],
+    link: [0, 4],
   },
   {
     // …and out of its west corner past the Basilica Argentaria and down the Clivus Argentarius to the Forum.
