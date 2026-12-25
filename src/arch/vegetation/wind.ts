@@ -19,5 +19,5 @@ export const WIND: Record<WindKind, VegProfile> = {
 export function windProfile(part: Pick<TreePart, 'wind' | 'material' | 'baked' | 'heads' | 'cards'>): VegProfile {
   const w = WIND[part.wind];
   const leafy = !part.baked && part.material !== 'bark';
-  return { sway: w.sway, flutter: leafy ? w.flutter : 0, heads: part.heads, card: part.cards };
+  return { sway: w.sway, flutter: leafy ? w.flutter : 0, heads: part.heads, card: part.cards ? true : undefined };
 }

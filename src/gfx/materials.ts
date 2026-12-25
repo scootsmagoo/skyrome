@@ -27,6 +27,7 @@ import { MATERIAL_RECIPES, STREET_EARTH, TEXTURE_STATS, repeatFor, roughnessFact
 import { bakeCourses, generateProcedural, prefetchProcedural, setProceduralHalf, type ProcImage } from './textures/procedural';
 import { lite } from './mobileLite';
 import { applyShaderPatch, setEdgeEarth, stoneInShader, VERTEX_WORLD } from './textures/shaderPatch';
+import { LEAF_DEFINES, leafFragment } from './textures/leafPatch';
 import { applyUvCheck, uvCheckEnabled } from './uvcheck';
 
 export { applyDefaultEnvironment } from './textures/environment';
@@ -89,6 +90,7 @@ function createMaterial(id: MaterialId): THREE.Material {
     return m;
   }
   if (recipe.decal) return decalMaterial(id, recipe, m);
+  if (recipe.leaf) return leafMaterial(m);
   if (!hasDom) return m;
   if (uvCheckEnabled() && id !== 'water' && id !== 'glow_fire') {
     applyUvCheck(m, id);
@@ -183,6 +185,48 @@ function decalMaterial(id: MaterialId, recipe: MaterialRecipe, lit: THREE.MeshSt
     .catch((err) => console.warn('[materials] no wall decals', err))
     .finally(() => pending.delete(p));
   pending.add(p);
+  return m;
+}
+
+let leafCoverage = true;
+/** Leaves' edges by alpha-to-coverage: only where the frame has MSAA (the Low tier has none). Before the first material. */
+export function setLeafAlphaToCoverage(on: boolean) {
+  leafCoverage = on;
+}
+
+/**
+ * Makes a standard material show the leaf atlas (textures/tools/leaf-atlas.py), whose colours are the leaves' own. Nothing is
+ * drawn until it is there: a card without its cut-out is a plain rectangle (it only exists compressed: `?ktx2=0` has no leaves).
+ */
+export function useLeafAtlas(m: THREE.MeshStandardMaterial) {
+  m.color.setRGB(1, 1, 1);
+  m.side = THREE.DoubleSide;
+  m.alphaTest = 0.5;
+  m.alphaToCoverage = leafCoverage;
+  m.defines = { ...(m.defines ?? {}), ...LEAF_DEFINES };
+  if (!hasDom || !ktx2) return;
+  m.visible = false;
+  const p = loadSet('leaves')
+    .then((tx) => {
+      const map = cloneKeepSource(tx.color);
+      map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+      map.anisotropy = 4;
+      m.map = releaseCompressedAfterUpload(map);
+      m.visible = true;
+      m.needsUpdate = true;
+    })
+    .catch((err) => console.warn('[materials] no leaves', err))
+    .finally(() => pending.delete(p));
+  pending.add(p);
+}
+
+/** Leaf cards that stand still: ivy, creepers, hedges, vines (arch/vegetation/decor.ts). */
+function leafMaterial(m: THREE.MeshStandardMaterial): THREE.Material {
+  useLeafAtlas(m);
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = leafFragment(shader.fragmentShader);
+  };
+  m.customProgramCacheKey = () => 'skyrome-leaves-v1';
   return m;
 }
 
@@ -378,15 +422,18 @@ function loadKtx2Set(set: TextureSetId): Promise<SetTextures> {
       t.anisotropy = anisotropy;
       return t as THREE.Texture;
     });
-  return Promise.all([load('color.ktx2'), load('normal.ktx2'), load('arm.ktx2')]).then(([color, normal, arm]) => {
+  // (The leaf atlas has a colour and an outline, no more.)
+  const flat = set === 'leaves';
+  const maps = flat ? load('color.ktx2').then((c) => [c, c, c]) : Promise.all([load('color.ktx2'), load('normal.ktx2'), load('arm.ktx2')]);
+  return maps.then(([color, normal, arm]) => {
     // Phones: no top mip level (colour 2048 -> 1024, normal 1024 -> 512), a quarter of the GPU memory (gfx/mobileLite.ts).
     if (lite.ktx) {
       dropTopMip(color);
-      dropTopMip(normal);
+      if (!flat) dropTopMip(normal);
     }
     // The colour is encoded as sRGB, the data maps as linear (KTX2Loader reads it from the file).
-    color.colorSpace = THREE.SRGBColorSpace;
     normal.colorSpace = arm.colorSpace = THREE.NoColorSpace;
+    color.colorSpace = THREE.SRGBColorSpace;
     // Every set there is has loaded: no more transcoding, so the workers (and their wasm heaps) go.
     if (++ktx2Loaded === Object.values(TEXTURE_STATS).filter((st) => (st as { ktx2?: boolean }).ktx2).length) {
       ktx2?.dispose();

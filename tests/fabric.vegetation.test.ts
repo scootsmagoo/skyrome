@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Forest } from '../src/arch/vegetation/Forest';
 import { GrassField } from '../src/arch/vegetation/Grass';
-import { leafCards, noise3 } from '../src/arch/vegetation/geom';
+import { noise3 } from '../src/arch/vegetation/geom';
+import { foliage, LEAF_CELLS, LeafBuilder, type LeafKind } from '../src/arch/vegetation/leaves';
 import { TREE_SPECIES, TREE_VARIANTS, makeTree, type TreeSpecies } from '../src/arch/vegetation/species';
 
 function bounds(g: THREE.BufferGeometry) {
@@ -53,18 +54,18 @@ describe('species', () => {
     }
   });
 
-  it('umbrella pine far LOD: a domed lens about 0.3x as deep as wide', () => {
+  it('umbrella pine far LOD: a flat crown, much wider than deep', () => {
     for (let v = 0; v < TREE_VARIANTS; v++) {
       const t = makeTree('umbrella_pine', v);
       const g = t.far[0].geometry;
-      const pos = g.getAttribute('position'), col = g.getAttribute('color');
+      const pos = g.getAttribute('position'), uv = g.getAttribute('uv');
       const top = new THREE.Box3();
-      // Canopy vertices: the green ones (the baked bark is red-brown).
-      for (let i = 0; i < pos.count; i++) if (col.getY(i) > col.getX(i)) top.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
+      // Canopy vertices: those on a leaf cell (the bark sits on the atlas's white patch, its last 40 pixels).
+      for (let i = 0; i < pos.count; i++) if (uv.getX(i) < 0.96 || uv.getY(i) > 0.04) top.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
       const s = top.getSize(new THREE.Vector3());
       const ratio = s.y / Math.min(s.x, s.z);
-      expect(ratio).toBeGreaterThan(0.2);
-      expect(ratio).toBeLessThan(0.4);
+      expect(ratio).toBeGreaterThan(0.15);
+      expect(ratio).toBeLessThan(0.45);
     }
   });
 
@@ -96,10 +97,10 @@ describe('Forest LOD', () => {
     expect(f.nearCount).toBe(3);
     expect(f.farCount).toBe(5);
     const near = f.group.children.filter((c) => c.name === 'forest:umbrella_pine#0') as THREE.InstancedMesh[];
-    // Bark, crown clumps and leaf cards at 2 near instances each, plus the far stand-in at 5.
-    expect(near.map((m) => m.count).sort()).toEqual([2, 2, 2, 5]);
-    expect(near.filter((m) => !m.castShadow).length).toBeGreaterThanOrEqual(2); // the cards and the far LOD
-    // (an InstancedMesh's shadow flag: the cards must not cast their quads' shadows)
+    // Bark and leaves at 2 near instances each, plus the far stand-in at 5.
+    expect(near.map((m) => m.count).sort()).toEqual([2, 2, 5]);
+    // The leaves cast (cut out by their atlas in the shadow pass too); the far LOD does not.
+    expect(near.filter((m) => m.castShadow).map((m) => m.count)).toEqual([2, 2]);
     f.update(new THREE.Vector3(1000, 0, 0), true);
     expect(f.nearCount + f.farCount).toBe(0);
   });
@@ -164,33 +165,60 @@ describe('GrassField', () => {
   });
 });
 
-describe('leaf cards', () => {
-  it('builds quads with uv, a per-card random and unit normals', () => {
+/** Trunk radii of the city's two variants as of 24 Dec 2026, before the crowns were redrawn. */
+const TRUNKS = { pine: [0.391, 0.3246], cypress: [0.2, 0.2], plane: [0.5141, 0.4209], olive: [0.2863, 0.2989], laurel: [0.2009, 0.1854], fig: [0.1883, 0.1913] };
+
+describe('leaves', () => {
+  const build = (seed: number) => {
+    const b = new LeafBuilder();
     const c = new THREE.Vector3(0, 5, 0), r = new THREE.Vector3(3, 2, 3);
-    const g = leafCards([{ center: c, radius: r }], c, r, { density: 1.5, size: [0.6, 0.9] }, 7);
-    const n = g.getAttribute('position').count;
-    expect(n).toBeGreaterThan(30);
-    expect(n % 6).toBe(0);
-    expect(g.getAttribute('uv').count).toBe(n);
-    expect(g.getAttribute('aLeaf').count).toBe(n);
-    for (let i = 0; i < n; i += 37) {
-      const l = Math.hypot(g.getAttribute('normal').getX(i), g.getAttribute('normal').getY(i), g.getAttribute('normal').getZ(i));
-      expect(l).toBeCloseTo(1, 3);
-      expect(g.getAttribute('uv').getY(i)).toBeGreaterThanOrEqual(0);
-      expect(g.getAttribute('uv').getY(i)).toBeLessThanOrEqual(1);
+    let x = seed;
+    const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    foliage(b, [{ center: c, radius: r }], c, r, { kind: 'plane', length: [0.6, 0.9], out: 0.5, up: 0.1 }, 40, 2, rnd);
+    return b;
+  };
+
+  it('a spray is a bent strip inside its own cell of the atlas, softly lit and never black', () => {
+    const b = build(7);
+    expect(b.sprays).toBe(40);
+    expect(b.triangles).toBe(160);
+    const g = b.build({ wind: true });
+    const [x, y, w, h] = LEAF_CELLS.plane;
+    const uv = g.getAttribute('uv'), nor = g.getAttribute('normal'), col = g.getAttribute('color'), leaf = g.getAttribute('aLeaf');
+    for (let i = 0; i < uv.count; i++) {
+      expect(uv.getX(i) * 1024).toBeGreaterThan(x);
+      expect(uv.getX(i) * 1024).toBeLessThan(x + w);
+      expect((1 - uv.getY(i)) * 1024).toBeGreaterThan(y);
+      expect((1 - uv.getY(i)) * 1024).toBeLessThan(y + h);
+      expect(Math.hypot(nor.getX(i), nor.getY(i), nor.getZ(i))).toBeCloseTo(1, 3);
+      expect(col.getX(i)).toBeGreaterThan(0.1);
+      expect(leaf.getY(i)).toBeGreaterThanOrEqual(0);
+      expect(leaf.getY(i)).toBeLessThanOrEqual(1);
     }
-    // Same inputs, same cards.
-    const h = leafCards([{ center: c, radius: r }], c, r, { density: 1.5, size: [0.6, 0.9] }, 7);
-    expect(h.getAttribute('position').array).toEqual(g.getAttribute('position').array);
+    expect(build(7).build().getAttribute('position').array).toEqual(build(7).build().getAttribute('position').array);
   });
 
-  it('crowns carry a card part per species, kinds matching their leaves', () => {
-    const kinds: Record<string, string> = { umbrella_pine: 'needle', cypress: 'needle', plane: 'broad', olive: 'olive', laurel: 'broad', fig: 'broad' };
-    for (const [sp, kind] of Object.entries(kinds)) {
-      const m = makeTree(sp as TreeSpecies, 0);
-      const card = m.near.find((p) => p.cards);
-      expect(card?.cards, sp).toBe(kind);
-      expect(card!.geometry.getAttribute('position').count).toBeGreaterThan(100);
+  it('a crown is leaves of its own kind and nothing solid: the sky shows through it', () => {
+    const kinds: Record<string, LeafKind> = { umbrella_pine: 'pine', cypress: 'cypress', plane: 'plane', olive: 'olive', laurel: 'laurel', fig: 'fig', oleander: 'oleander' };
+    for (const [sp, kind] of Object.entries(kinds)) for (let v = 0; v < TREE_VARIANTS; v++) {
+      const m = makeTree(sp as TreeSpecies, v);
+      expect(m.near.find((p) => p.cards)?.cards, sp).toBe(kind);
+      expect(m.near.every((p) => p.material === 'bark' || p.material === 'leaves'), sp).toBe(true);
     }
+  });
+
+  it('a tree costs no more triangles than its lumps did, near or far', () => {
+    const most: Record<string, [number, number]> = { umbrella_pine: [3500, 600], cypress: [2700, 200], plane: [5800, 680], olive: [2800, 420], laurel: [3300, 420], fig: [2500, 360] };
+    for (const [sp, [near, far]] of Object.entries(most)) for (let v = 0; v < TREE_VARIANTS; v++) {
+      const m = makeTree(sp as TreeSpecies, v);
+      const n = (ps: typeof m.near) => ps.reduce((k, p) => k + (p.geometry.index?.count ?? p.geometry.getAttribute('position').count) / 3, 0);
+      expect(n(m.near), `${sp} near`).toBeLessThanOrEqual(near);
+      expect(n(m.far), `${sp} far`).toBeLessThanOrEqual(far);
+    }
+  });
+
+  it('trunks stand and are as thick as they were (colliders, paths and saves depend on them)', () => {
+    const r = (sp: TreeSpecies) => [0, 1].map((v) => +makeTree(sp, v).trunkRadius.toFixed(4));
+    expect({ pine: r('umbrella_pine'), cypress: r('cypress'), plane: r('plane'), olive: r('olive'), laurel: r('laurel'), fig: r('fig') }).toEqual(TRUNKS);
   });
 });

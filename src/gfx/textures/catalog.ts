@@ -36,7 +36,8 @@ export type TextureSetId =
   | 'sand'
   | 'mud'
   | 'bark'
-  | 'wall_decal';
+  | 'wall_decal'
+  | 'leaves';
 
 /** Canvas generators in procedural.ts. */
 export type ProceduralId = 'fabric' | 'mosaic' | 'stucco' | 'gilded' | 'bronze' | 'metal' | 'porphyry' | 'reticulatum' | 'testaceum' | 'travertine' | 'foliage';
@@ -78,6 +79,8 @@ export interface MaterialRecipe {
   facade?: boolean;
   /** A decal cut from the `wall_decal` atlas: a lit patch of wall, or a stain that only darkens. */
   decal?: 'damage' | 'stain';
+  /** Leaf sprays cut out of the `leaves` atlas (leafPatch.ts): colour and outline, no other map. */
+  leaf?: boolean;
   /** Damp patches, clear puddles and smudges on flat ground (0 = off; ~1 for streets). */
   puddle?: number;
   /** Cut into blocks with joints, each block its own piece of the stone (stonePatch.ts). */
@@ -163,6 +166,7 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   glow_fire: {},
   wall_damage: { decal: 'damage', weather: 1 },
   wall_stain: { decal: 'stain' },
+  leaves: { leaf: true },
 };
 
 export interface TextureStats {

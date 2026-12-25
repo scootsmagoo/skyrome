@@ -1,13 +1,13 @@
 /**
  * TreeLayer: the city's trees as instanced meshes (one InstancedMesh per species × variant × part
- * for the near model and one for the far stand-in, shared by the whole city), with instances
+ * for the near model and one for its far stand-in, shared by the whole city), with instances
  * bucketed in square cells. Each update writes only the instances of cells inside the (slightly
  * widened) view frustum, at near or far detail by distance, and thins the far ones out with
  * distance, so the draw calls stay at species × variants and the triangles follow the view.
  */
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
-import { leafCardsEnabled, vegMaterial } from '../../arch/vegetation/materials';
+import { vegMaterial } from '../../arch/vegetation/materials';
 import { lodScale } from '../../gfx/lodScale';
 import { windProfile } from '../../arch/vegetation/wind';
 import { makeTree, TREE_VARIANTS, type TreeModel, type TreePart, type TreeSpecies } from '../../arch/vegetation/species';
@@ -30,10 +30,6 @@ export interface TreeLayerOptions {
 interface BatchDef {
   key: string;
   model: TreeModel;
-  /** Batch whose far meshes draw this batch's far instances (variant 0 of the species). */
-  farOf: number;
-  /** The near model's parts that are drawn (leaf cards only where the tier has them). */
-  nearParts: TreePart[];
   near: THREE.InstancedMesh[];
   far: THREE.InstancedMesh[];
   capNear: number;
@@ -80,11 +76,9 @@ export class TreeLayer {
     const key = `${species}#${variant}`;
     let bi = this.batchIndex.get(key);
     if (bi === undefined) {
-      // Far instances of every variant are drawn with variant 0's stand-in (one draw per species).
-      const farOf = variant === 0 ? this.batches.length : this.batchFor(species, 0);
       bi = this.batches.length;
       this.batchIndex.set(key, bi);
-      this.batches.push({ key, model: makeTree(species, variant), farOf, nearParts: [], near: [], far: [], capNear: 0, capFar: 0, nNear: 0, nFar: 0 });
+      this.batches.push({ key, model: makeTree(species, variant), near: [], far: [], capNear: 0, capFar: 0, nNear: 0, nFar: 0 });
     }
     return bi;
   }
@@ -127,18 +121,17 @@ export class TreeLayer {
     for (const b of this.batches) {
       b.capNear = 64;
       b.capFar = 256;
-      b.nearParts = b.model.near.filter((p) => !p.cards || leafCardsEnabled());
-      b.near = b.nearParts.map((p) => this.mesh(p, b.capNear, true, b.key));
-      b.far = b.farOf === this.batches.indexOf(b) ? b.model.far.map((p) => this.mesh(p, b.capFar, false, b.key)) : [];
+      b.near = b.model.near.map((p) => this.mesh(p, b.capNear, true, b.key));
+      b.far = b.model.far.map((p) => this.mesh(p, b.capFar, false, b.key));
     }
     return this.group;
   }
 
   private mesh(part: TreePart, n: number, shadow: boolean, key: string): THREE.InstancedMesh {
-    const mat = vegMaterial(part.baked ? 'baked' : part.material, windProfile(part));
+    const mat = vegMaterial(part.material, windProfile(part));
     const m = new THREE.InstancedMesh(part.geometry, mat, n);
     m.name = `city:tree:${key}`;
-    m.castShadow = shadow && !part.cards; // the clumps under the cards cast
+    m.castShadow = shadow;
     m.receiveShadow = true;
     m.count = 0;
     m.visible = false; // hidden while empty (see Forest.mesh)
@@ -156,7 +149,7 @@ export class TreeLayer {
   private grow(b: BatchDef, near: boolean, need: number) {
     const cap = Math.max(need, (near ? b.capNear : b.capFar) * 2);
     const list = near ? b.near : b.far;
-    const parts = near ? b.nearParts : b.model.far;
+    const parts = near ? b.model.near : b.model.far;
     for (let k = 0; k < list.length; k++) {
       const old = list[k];
       this.group.remove(old);
@@ -201,8 +194,7 @@ export class TreeLayer {
       for (const c of vis) {
         for (const [bi, arr] of c.byBatch) {
           const b = this.batches[bi];
-          const fb = this.batches[b.farOf];
-          const hasFar = fb.far.length > 0;
+          const hasFar = b.far.length > 0;
           const fm = arr.fm ?? (arr.fm = Float32Array.from(arr.mats));
           for (let i = 0; i < arr.imp.length; i++) {
             const dx = arr.pos[i * 3] - pos.x, dy = arr.pos[i * 3 + 1] - pos.y, dz = arr.pos[i * 3 + 2] - pos.z;
@@ -212,8 +204,8 @@ export class TreeLayer {
               slot = b.nNear++;
               list = b.near;
             } else if (hasFar && d2 < f2 && arr.imp[i] < keep(d2)) {
-              slot = fb.nFar++;
-              list = fb.far;
+              slot = b.nFar++;
+              list = b.far;
             }
             if (!list || pass === 0) continue;
             for (const m of list) {
