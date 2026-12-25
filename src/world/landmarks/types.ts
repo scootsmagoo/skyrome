@@ -51,6 +51,8 @@ export interface LandmarkContext {
   detail: 'high' | 'low';
   /** No grass within `r` metres of a LOCAL (x, z): for a path that has no collider (world/terrain/bare.ts). */
   bare?(localX: number, localZ: number, r: number): void;
+  /** Tells the city of paving laid on the ground here, a convex piece at a time (LOCAL x, z): `builder()`s have it; give it to a MeshBuilder made without the context. */
+  paving?: MeshBuilder['paving'];
 }
 
 /** A named point inside a landmark for NPC schedules, quests, spawns (local space). */

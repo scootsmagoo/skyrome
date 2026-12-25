@@ -125,7 +125,7 @@ export interface StreamerOptions {
   shadowBudget?: { high: number; low: number };
 }
 
-const OFFSET_MATS = new Set(['paving_basalt', 'paving_travertine', 'cobbles', 'gravel', 'dirt', 'grass', 'dry_grass', 'sand', 'mud', 'mosaic', 'wall_damage', 'wall_stain']);
+const OFFSET_MATS = new Set(['paving_basalt', 'paving_travertine', 'cobbles', 'gravel', 'dirt', 'grass', 'dry_grass', 'bank_grass', 'sand', 'mud', 'mosaic', 'wall_damage', 'wall_stain']);
 /** Ground-like materials and wall decals get the polygon offset so they never fight what they lie on. */
 export const groundOffset = (m: THREE.Material) => OFFSET_MATS.has(m.name);
 

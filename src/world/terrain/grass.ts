@@ -24,7 +24,7 @@ export function addTerrainGrass(
 ): GrassField[] {
   const hm = terrain.hm;
   const w = new Float32Array(LAYER_COUNT);
-  const { minGrass = 0.6, exclude, ...grassOpts } = opts;
+  const { minGrass = 0.5, exclude, ...grassOpts } = opts;
   const fields: GrassField[] = [];
   for (const dry of [false, true]) {
     const field = new GrassField(
@@ -34,7 +34,8 @@ export function addTerrainGrass(
         mask: (x, z) => {
           const ww = terrain.weightsAt(x, z, w);
           const g = ww[L.grass] + ww[L.dry];
-          if (g < minGrass) return false;
+          // Thinning out where the grass gives way to earth, not stopping at a line.
+          if (g < minGrass + 0.5 * (spotHash(z, x) - 0.5)) return false;
           if (exclude?.(x, z)) return false;
           const greenShare = ww[L.grass] / g;
           return dry ? spotHash(x, z) >= greenShare : spotHash(x, z) < greenShare;

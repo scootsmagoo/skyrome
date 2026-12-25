@@ -444,6 +444,7 @@ export function buildColosseum(ctx: LandmarkContext) {
   gAttic.name = 'colosseum:attic';
   root.add(gOuter, gInner, gBowl, gAttic);
   const stat = new MeshBuilder(); // merged static parts of the outer shell
+  stat.paving = ctx.paving ?? null;
   const inner = new MeshBuilder(); // ambulatory vaults, floors, ring 3
   const cav = new MeshBuilder(); // the bowl
   const collide = new MeshBuilder(); // collider-only

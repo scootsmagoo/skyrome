@@ -6,7 +6,7 @@ import { MeshBuilder } from '../src/gfx/MeshBuilder';
 import { L, smoothstep, splatWeights, type SplatInput } from '../src/world/terrain/splat';
 import { markTownGrid } from '../src/world/terrain/terrainData';
 import { K } from '../src/world/city/raster';
-import { findJunctions, junctionPoly, nearestOnPolyline, streetWork, GREEN_FALL, townGround, VERGE_FALL } from '../src/world/city/roads';
+import { countryVerge, findJunctions, junctionPoly, nearestOnPolyline, streetWork, GREEN_FALL, townGround, VERGE_FALL } from '../src/world/city/roads';
 import { BatchPool } from '../src/world/city/batches';
 import { getMaterial } from '../src/gfx/materials';
 import { cityFixture } from './city.fixture';
@@ -30,8 +30,9 @@ describe('town ground', () => {
 
   it('marks built blocks, streets and margins, and leaves the river alone', () => {
     const t = townGround(plan), g = plan.grid;
-    const seen = new Map<number, { on: number; n: number }>();
+    const seen = new Map<number, { on: number; n: number }>(), country = countryVerge(plan);
     for (let i = 0; i < g.cls.length; i += 7) {
+      if (country[i]) continue;
       const x = g.cx(i % g.nx), z = g.cz(Math.floor(i / g.nx));
       const v = t(x, z), c = seen.get(g.cls[i]) ?? { on: 0, n: 0 };
       c.n++;
@@ -45,11 +46,12 @@ describe('town ground', () => {
   it('thins the town out into gardens and open country over a verge, never at a line', () => {
     const t = townGround(plan), g = plan.grid;
     const town = new Set<number>([K.ROAD, K.STREET, K.PIAZZA, K.PLAZA, K.MARGIN]);
+    const country = countryVerge(plan);
     let near = 0, far = 0, farOn = 0, steps = 0;
     for (let iz = 8; iz < g.nz - 8; iz += 3)
       for (let ix = 8; ix < g.nx - 8; ix += 3) {
         const i = iz * g.nx + ix;
-        if (g.cls[i] !== K.GARDEN) continue;
+        if (g.cls[i] !== K.GARDEN || [1, -1, g.nx, -g.nx].some((d) => country[i + d])) continue;
         const v = t(g.cx(ix), g.cz(iz));
         if ([1, -1, g.nx, -g.nx].some((d) => town.has(g.cls[i + d]))) {
           near++;
@@ -73,6 +75,28 @@ describe('town ground', () => {
     expect(steps).toBeGreaterThan(20);
     expect(far).toBeGreaterThan(20);
     expect(farOn).toBe(0);
+  });
+
+  it('leaves the sides of a paved country road to the grass, worn unevenly, and keeps them bare in town', () => {
+    const t = townGround(plan), g = plan.grid, country = countryVerge(plan);
+    let out = 0, bare = 0, town = 0;
+    for (let i = 0; i < g.cls.length; i++) {
+      if (g.cls[i] !== K.ROAD) { expect(country[i]).toBe(0); continue; }
+      const v = t(g.cx(i % g.nx), g.cz(Math.floor(i / g.nx)));
+      if (!country[i]) town++;
+      else { out++; if (v !== null && v > 0.9) bare++; }
+    }
+    expect(out).toBeGreaterThan(500);
+    expect(town).toBeGreaterThan(500);
+    // (the first step off a street or a trodden yard is trodden too)
+    expect(bare / out).toBeLessThan(0.25);
+    // A metre from the stones it is grass in one place and earth or grit in another; at the stones it is mostly worn; three metres off it is grass.
+    const green = (roadSd: number) => Array.from({ length: 400 }, (_, k) => { const w = splatWeights({ ...at(k * 1.3, k * 0.7, 0.2), roadSd }); return w[L.grass] + w[L.dry]; });
+    const base = green(40), share = (r: number) => { const a = green(r); let s = 0, n = 0; a.forEach((v, k) => { if (base[k] > 0.8) { s += v > 0.5 ? 1 : 0; n++; } }); return s / n; };
+    expect(share(0.3)).toBeLessThan(0.45);
+    expect(share(1)).toBeGreaterThan(0.35);
+    expect(share(1)).toBeLessThan(0.85);
+    expect(share(3)).toBeGreaterThan(0.95);
   });
 
   it('softens the edge of the mark and never lowers what was there', () => {

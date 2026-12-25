@@ -13,7 +13,7 @@ import { placeProp } from '../../../arch/props';
 import type { MaterialId } from '../../../gfx/materialIds';
 import type { TempleSpec } from '../../../arch/classical/temple';
 import type { LandmarkBuilder, LandmarkContext, Spot } from '../types';
-import { altar, draw, fittedTemple, footprintLocal, friezeInscription, insideAny, neighbourFootprints, riverEnv, roadCorridors, spot } from './river-kit';
+import { altar, draw, fittedTemple, footprintLocal, friezeInscription, insideAny, neighbourFootprints, riverEnv, pavingCorridors, roadCorridors, spot } from './river-kit';
 import { LampList, riverLife } from './river-life';
 
 // ------------------------------------------------------------------ the three temples
@@ -84,7 +84,7 @@ function forumHolitorium(ctx: LandmarkContext) {
   const nb = neighbourFootprints(ctx, env, { grow: 2.5, skip: ['columna-lactaria'] });
   const roads = roadCorridors(ctx, env, 0.6);
   const square: V2[] = [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]];
-  buildPlaza(b, square, (x, z) => ctx.groundAt(x, z), { material: 'paving_travertine', exclude: [...nb.map((n) => n.poly), ...roads], collide: true, lift: 0.1, cell: 2 });
+  buildPlaza(b, square, (x, z) => ctx.groundAt(x, z), { material: 'paving_travertine', exclude: [...nb.map((n) => n.poly), ...pavingCorridors(ctx, env)], collide: true, lift: 0.1, cell: 2 });
   const blocked = [...nb.map((n) => n.poly), ...roads];
   const lac = footprintLocal(env, { center: [-335, 160], rotation: 73, footprint: { kind: 'rect', w: 9, d: 9 } });
   blocked.push(lac);

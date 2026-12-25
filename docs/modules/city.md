@@ -262,6 +262,13 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
   the foot of an edge, 0 on the kept middle; an end in the open runs out over `END_APRON`), and `SK_EDGE`
   (shaderPatch.ts) buries joints, then stones. No terrain height is read for it, so Low has it too.
   Outside the paving the mark of the town falls off over `VERGE` m, so grass thins out into earth.
+  Between two pavings the edge is always built: a flat travertine course with a face (`COURSE`), never one slope through the other.
+- **Out in the country a road has a verge, not a yard.** Its corridor is as wide in the plan as in town, but only the
+  carriageway is laid: the rest (`countryVerge`) is not marked as trodden. The terrain wears it by the distance to the stones,
+  1.25 to 4 m, unevenly, with grit (`verge` in splat.ts and its GLSL twin; no extra texture read), and grass tufts stand in it (`CityService.verge`).
+- **A monument's paving is its own** (`slabs.ts`). The builders register it (`MeshBuilder.paving`, `LandmarkContext.paving`; a `solid`
+  piece is a basin no street crosses). Carriageways and sidewalks win over slabs; aprons, bevels (`ConformOpts.yield`: not drawn there,
+  still collide) and forecourts give way. `buildPlaza` with a register follows the ground between its corners (`groundPlaza`).
 - **Paint follows the plan.** `terrain.markRoads(pavedLines(plan))` paints the basalt under the roads as the city
   bent them (`plan.drop` uses the same lines); the atlas centrelines left strips of basalt from nowhere to nowhere.
 
@@ -335,10 +342,14 @@ piazzas) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `emitSh
   top at the low end: a 2.8 m invisible wall).
 - **Earth** over the edges: "Who owns the ground" above (`streetEdge` in `BatchPool`; not on landmarks' own paving,
   whose normals carry shelter in the same place).
-- **Crossings** are the hull of their legs' cross-sections (`junctionPoly`), not a disc.
+- **Crossings** are the hull of their legs' cross-sections (`junctionPoly`), not a disc, as wide as each leg is drawn there (`roadDrawn`).
+- **Short stretches.** `roadDrawn` draws a stretch under 9 m like its neighbours, and goes on past a monument's corner (under 4.5 m of its
+  cells). The street graph keeps the stretches as found (`roadContexts`).
 - **Edges.** A lane, or a road out of town, sinks under the earth in a 0.6 m apron; an open road across
-  paving (the Via Sacra in the Forum) ends in a travertine edge course (`apronMaterial`, by the plan's
-  PLAZA ground beside the piece). A city street's apron is its
+  paving (the Via Sacra in the Forum) is as wide as its carriageway in town and ends in a flat travertine edge course
+  (`apronMaterial`, by the plan's PLAZA ground beside the piece), so kerb and course run on in one line. Its 5 cm face has a
+  slope over it that only collides (`ConformOpts.unseen`): people walking slowly stuck at the bare lip (npcwalls). It opens
+  where another carriageway comes in (`ConformOpts.mouths`), and forecourts run up to it (`openRoadPaving`). A city street's apron is its
   sidewalk paving running down (a concrete band under a metre wide read as patchwork). A capped end
   with bare ground beyond it (all of it, or right beyond its middle: a street that stopped short of a
   road's apron left a strip of ground and a 12 cm edge) runs out to the ground in an end apron
@@ -360,7 +371,8 @@ piazzas) is built as a `Sheet` (`arch/fabric/streets.ts`) and written by `emitSh
 
 Servian wall stretches from the atlas in Grotta Oscura tufa ashlar: gaps where `partial`, broken
 tops where `ruinous`, low stubs in open ground where `built-over`; nothing where the wall would
-block a road or street (breached as wide as the way, with jambs: see M5a above). The Esquiline agger is an earth bank with a walkable promenade. Gates that
+block a road or street (breached as wide as the way, with jambs: see M5a above). The Esquiline agger is an earth bank with a walkable promenade. It comes down to the ground
+  at every road and street through it, by their lines and not only their cells (`aggerQuads`; tests/city.walls.test.ts), and wears `bank_grass`. Gates that
 are not landmarks become obsolete single arches (or two broken piers). Aqueduct arcades follow the
 atlas `channelElevation`: piers and arches with the covered channel on top, a solid wall where the
 channel runs low, nothing underground; piers that would stand in a road are left out.

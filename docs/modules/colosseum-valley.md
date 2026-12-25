@@ -80,6 +80,8 @@ T4). The street front has LVDVS · MAGNVS over the gate, torches and a painted n
   film runs down the cone (`waterSheetMaterial`, animated by the module's LOD system). Round it:
   the `lacus-metae` drinking basin, a plastered notice wall with the playbill for the games of
   18 May (content T7), the fan parties' standing spots and a loose paving slab (street cache).
+  The Via Sacra comes down on a bank that stood up to 1.3 m over the west rim: a tufa wall with a coping (`revetment`) holds it, the
+  road is cut round it (a `solid` slab) and the drawn terrain sinks inside it (`Terrain.sinkBasin`, vertex shader only; heights unchanged).
 - **Baths of Titus:** brick ranges round two palaestrae and the caldarium; the porch of four
   Corinthian columns (dedication on the frieze, torches beside the door) stands on a paved forecourt
   on the Oppian brow. The door is real: leaves that open inwards, a groin-vaulted vestibule (mosaic

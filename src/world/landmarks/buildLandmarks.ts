@@ -17,6 +17,7 @@ import { builderFor } from './registry';
 import type { LandmarkData, Spot } from './types';
 import { lite } from '../../gfx/mobileLite';
 import { clearUp } from '../../gfx/collect';
+import { addSlab, clearSlabs } from '../city/slabs';
 import { keepBare } from '../terrain/bare';
 import { uploadTexturesNow, uploadWaitingNow } from '../city/uploadNow';
 
@@ -70,6 +71,7 @@ export async function buildLandmarks(
     return true;
   });
   let i = 0;
+  clearSlabs();
   // (phones: at most a million vertices, 24 MB of copies, wait for the worker at once; 300 k held the build up 1.2 s)
   const shelter = new ShelterBaker(lite.flush ? 1_000_000 : undefined);
   for (const lm of list) {
@@ -89,6 +91,7 @@ export async function buildLandmarks(
       const wz = gz - lx * sin + lz * cos;
       return hm.heightAt(wx, wz) - baseY;
     };
+    const paving: MeshBuilder['paving'] = (pts, solid) => addSlab(pts.map(([lx, lz]) => [gx + lx * cos + lz * sin, gz - lx * sin + lz * cos]), solid);
     try {
       const built = builder.build({
         game,
@@ -100,9 +103,11 @@ export async function buildLandmarks(
           // Props settle onto the ground in the landmark's frame (MeshBuilder.settleProps).
           const mb = new MeshBuilder();
           mb.ground = groundLocal;
+          mb.paving = paving;
           return mb;
         },
         groundAt: groundLocal,
+        paving,
         bare: (lx, lz, r) => keepBare(gx + lx * cos + lz * sin, gz - lx * sin + lz * cos, r),
       });
       const obj = built.object;

@@ -648,6 +648,11 @@ export function ovalPaving(
       // Up-facing winding: t increases towards +z (clockwise from above) and x outward.
       pos.push(...a, ...c, ...e, ...c, ...d, ...e);
     }
+    // (To the outside of its kerb.)
+    if (b.paving) {
+      const w = opts.kerb ? 0.35 : 0, k = (i + 1) % segs;
+      b.paving([oval.point(tAt(i), x0), oval.point(tAt(k), x0), oval.point(tAt(k), xr[k] + w), oval.point(tAt(i), xr[i] + w)]);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

@@ -38,6 +38,7 @@ export function makeLandmark(ctx: LandmarkContext, make: (b: MeshBuilder, detail
   let far: THREE.Object3D | undefined;
   if (opts.far) {
     const fb = ctx.builder();
+    fb.paving = null;
     if (typeof opts.far === 'function') opts.far(fb);
     else withoutLife(() => make(fb, 'low', []));
     far = fb.build(`${ctx.lm.id}:far`);

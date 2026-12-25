@@ -94,6 +94,7 @@ export function landmark(ctx: LandmarkContext, fn: (p: Part) => void, o: Landmar
   const paved: PavedPatch[] = [];
   const make = (detail: Detail | 'mid', main: boolean) => {
     const b = ctx.builder();
+    if (!main) b.paving = null; // (the near version has said where it paves, and only it follows the ground closely)
     const lod: Detail = detail === 'high' ? 'high' : 'low';
     const p: Part = {
       ctx,
@@ -150,6 +151,8 @@ export function turned(p: Part, angle: number, offset: V2, fn: (q: Part) => void
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   // frame → landmark: x' = x c + z s + ox, z' = −x s + z c + oz
+  const paving = p.b.paving;
+  b.paving = paving && ((pts, solid) => paving(pts.map(([x, z]) => [x * c + z * s + offset[0], -x * s + z * c + offset[1]] as const), solid));
   const ctx: LandmarkContext = { ...p.ctx, groundAt: (x, z) => p.ctx.groundAt(x * c + z * s + offset[0], -x * s + z * c + offset[1]) };
   const q: Part = {
     ...p,
@@ -210,6 +213,7 @@ function inPoly(x: number, z: number, poly: readonly V2[]): boolean {
 
 /** The height of a paving patch's drawn mesh at (x, z): its cell's corners lie `lift` over the terrain; the higher diagonal. */
 function pavingY(ctx: LandmarkContext, pv: PavedPatch, x: number, z: number): number {
+  if (!pv.cell) return ctx.groundAt(x, z) + pv.lift; // (laid on the ground everywhere, streets.ts groundPlaza)
   let minX = Infinity;
   let minZ = Infinity;
   for (const [px, pz] of pv.poly) {
@@ -358,7 +362,7 @@ export function flight(b: MeshBuilder, at: THREE.Matrix4, width: number, height:
 /** Pave a local polygon over the terrain (lift above the ground), optional holes. Collider: trimesh. */
 export function pave(p: Part, poly: V2[], o: { material?: MaterialId; lift?: number; exclude?: V2[][]; cell?: number; skirt?: number; collide?: boolean } = {}) {
   const cell = o.cell ?? (p.hi ? 2.5 : 6);
-  if (p.main) p.paved.push({ poly, holes: o.exclude ?? [], lift: o.lift ?? 0.06, cell });
+  if (p.main) p.paved.push({ poly, holes: o.exclude ?? [], lift: o.lift ?? 0.06, cell: p.b.paving ? 0 : cell });
   buildPlaza(p.b, poly as Polygon, (x, z) => p.ctx.groundAt(x, z), {
     material: o.material ?? 'paving_travertine',
     lift: o.lift ?? 0.06,
