@@ -128,6 +128,12 @@ export class CaveRite {
     this.t = WINDOW - 1.2;
   }
 
+  /** Mardonius turns round to show which eye (until the next beat has them all looking at the god). */
+  show() {
+    const [id, spot] = OTHERS[1];
+    if (this.now === 'eye') this.put(id, spot, { loop: 'stand', turned: true });
+  }
+
   private player() {
     return this.q.game.player as unknown as { position: THREE.Vector3; sneaking?: boolean; yaw?: number } | undefined;
   }
