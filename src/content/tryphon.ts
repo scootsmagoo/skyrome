@@ -4,8 +4,8 @@
  * and Gemellus on the stool behind it for as long as he hides there (mq-03, mq-07).
  *
  * Phones plan a smaller city (gfx/mobileLite `area`), and its houses are dealt out differently: where the shop should
- * be there may be somebody's yard. Then there is no board and no stool, and he waits in the street before it,
- * where his schedule has him, instead of behind a wall.
+ * be there may be somebody's yard. Then there is no board and no stool, and he sits on the pavement before it,
+ * with his back to whatever stands there.
  */
 import * as THREE from 'three';
 import { BOOKSELLER_TABLE } from '../arch/fabric/shops';
@@ -14,6 +14,7 @@ import { wrapAngle } from '../core/math';
 import { NAMED_SHOPS } from '../world/city/data';
 import { layoutBlock } from '../world/city/massing';
 import type { CityPlan } from '../world/city/plan';
+import { signedDistPoly } from '../world/city/raster';
 
 const SHOP = NAMED_SHOPS.find((s) => s.id === 'taberna-tryphonis')!;
 const WHO = 'npc-gemellus';
@@ -44,6 +45,18 @@ export function shopStands(plan: Pick<CityPlan, 'blocks'>, H: (x: number, z: num
         return Math.abs(wrapAngle(l.rotationY + Math.PI - heading)) < 0.05 && Math.abs(dx * c - dz * s) < l.width / 2 && Math.abs(in_ - WALL - BOOKSELLER_TABLE.seat) < 0.5;
       }),
   );
+}
+
+/** Out from where the seat would be to the first ground a step clear of every house and yard. */
+export function pavementBefore(plan: Pick<CityPlan, 'blocks'>): { x: number; z: number; heading: number } {
+  const { x, z, heading } = SHOP.sit;
+  const near = plan.blocks.filter((b) => (b.kind === 'built' || b.walled) && b.outline.some((p) => Math.hypot(p[0] - x, p[1] - z) < 60));
+  for (let out = 1; out < 12; out += 0.25) {
+    const px = x + Math.sin(heading) * out;
+    const pz = z + Math.cos(heading) * out;
+    if (near.every((b) => signedDistPoly(px, pz, b.outline) > 0.7)) return { x: px, z: pz, heading };
+  }
+  return { x: SHOP.x, z: SHOP.z, heading };
 }
 
 const known = new WeakMap<object, boolean>();
@@ -109,11 +122,15 @@ const seated = new WeakSet<Game>();
 /** On his stool while he hides there. Only what was done here is undone: his brother's funeral stages him as well. */
 export function seatGemellus(game: Game, hiding: boolean) {
   const pop = (game as unknown as { population?: Stager }).population;
-  if (!pop?.stage || !stands(game)) return;
+  if (!pop?.stage) return;
   const { x, y, z, heading } = SHOP.sit;
   if (hiding) {
     // Kept, and tried again by the population when he cannot be put there yet; said again after a load.
-    pop.stage(WHO, x, z, heading, 'sit', y);
+    if (stands(game)) pop.stage(WHO, x, z, heading, 'sit', y);
+    else {
+      const p = pavementBefore(game.city!.plan);
+      pop.stage(WHO, p.x, p.z, p.heading, 'sitGround');
+    }
     seated.add(game);
   } else if (seated.has(game)) {
     pop.unstage?.(WHO);

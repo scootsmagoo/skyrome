@@ -7,9 +7,10 @@ import { layoutBlock } from '../src/world/city/massing';
 import { CONTENT_LOCATIONS } from '../src/content/places';
 import { syncMusHideout } from '../src/content/install';
 import * as atlas from '../src/data/atlas';
-import { shopStands } from '../src/content/tryphon';
+import { pavementBefore, shopStands } from '../src/content/tryphon';
 import { wholeCity } from '../src/world/city/index';
 import { scaleBounds } from '../src/world/city/plan';
+import { signedDistPoly } from '../src/world/city/raster';
 import { landmarkPads } from '../src/world/rome/buildRome';
 import { buildHeightmap } from '../src/world/terrain/heightmap';
 import { gameFixture } from './city.fixture';
@@ -48,6 +49,10 @@ describe('Tryphon’s shop on this device', () => {
       .flatMap((b) => [...fillUnits(b, layoutBlock(b, H), 'full', H)].flatMap((u) => u.spots))
       .filter((p) => p.kind === 'workshop' && p.tag === s.kind && Math.hypot(p.position.x - s.sit.x, p.position.z - s.sit.z) < 0.6);
     expect(shopStands(phone, H)).toBe(seats.length > 0);
+    // He is out on the pavement then, by the place, not on a wall or behind it.
+    const p = pavementBefore(phone);
+    expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeLessThan(5);
+    expect(phone.blocks.filter((b) => (b.kind === 'built' || b.walled) && signedDistPoly(p.x, p.z, b.outline) < 0.6).map((b) => b.id)).toEqual([]);
   }, 60_000);
 });
 
