@@ -118,7 +118,10 @@ export function rasterProbe(plan: CityPlan, obstacles: Obstacle[] = []): LinkPro
     const kx = Math.floor(x / 8), kz = Math.floor(z / 8);
     for (let dx = -1; dx <= 1; dx++)
       for (let dz = -1; dz <= 1; dz++)
-        for (const o of hash.get(cellKey(kx + dx, kz + dz)) ?? []) if (fromEnd > (o.end ?? 0) && (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) return true;
+      {
+        const l = hash.get(cellKey(kx + dx, kz + dz));
+        if (l) for (let n = 0; n < l.length; n++) { const o = l[n]; if (fromEnd > (o.end ?? 0) && (o.x - x) ** 2 + (o.z - z) ** 2 < o.r * o.r) return true; }
+      }
     return false;
   };
   const bad = (x: number, z: number) => {
@@ -228,16 +231,19 @@ function ringPoints(c: readonly number[], to: readonly number[], r: number, prop
 export function physicsProbe(game: Game, H: (x: number, z: number) => number): LinkProbe {
   const ph = game.physics;
   const DOWN = { x: 0, y: -1, z: 0 }, UP = { x: 0, y: 1, z: 0 };
+  /** One origin for every ray (they are asked by the hundred thousand while the city loads). */
+  const from3 = { x: 0, y: 0, z: 0 };
+  const ray = (x: number, y: number, z: number, dir: typeof DOWN, max: number) => { from3.x = x; from3.y = y; from3.z = z; return ph.rayDistance(from3, dir, max, Layer.World); };
   /** Walking surface below `from` (game y), or null when `from` is inside a collider. */
   const surface = (x: number, z: number, from: number): number | null => {
     const g = H(x, z);
     if (from < g) return g;
-    const d = ph.rayDistance({ x, y: from, z }, DOWN, from - g + 1.5, Layer.World);
+    const d = ray(x, from, z, DOWN, from - g + 1.5);
     if (d < 0) return g;
     if (d < 1e-4) return null;
     return Math.max(from - d, g);
   };
-  const headroom = (x: number, z: number, y: number) => ph.rayDistance({ x, y: y + 0.15, z }, UP, 1.6, Layer.World) < 0;
+  const headroom = (x: number, z: number, y: number) => ray(x, y + 0.15, z, UP, 1.6) < 0;
   /**
    * Where a walk from (x, z) with no known height starts: the floor under a point `UNKNOWN_UP` m over the ground when
    * it is no higher than `UNKNOWN_TOP` (a raised square, a low podium: from 0.6 m up the ray started inside it), else
@@ -287,8 +293,8 @@ export function physicsProbe(game: Game, H: (x: number, z: number) => number): L
       const step = L / n;
       for (let k = 1; k <= n; k++) {
         const px = a[0] + dir.x * step * (k - 1), pz = a[1] + dir.z * step * (k - 1);
-        if (ph.rayDistance({ x: px, y: y + 0.5, z: pz }, dir, step, Layer.World) >= 0) return false;
-        if (ph.rayDistance({ x: px, y: y + 1.3, z: pz }, dir, step, Layer.World) >= 0) return false;
+        if (ray(px, y + 0.5, pz, dir, step) >= 0) return false;
+        if (ray(px, y + 1.3, pz, dir, step) >= 0) return false;
         const qx = a[0] + dir.x * step * k, qz = a[1] + dir.z * step * k;
         // At most 0.4 m per half metre either way (a step; slopes steeper than ~38°, where the
         // controller starts to slide, and podium sides are not paths).
@@ -1049,7 +1055,7 @@ function blockedAt(P: LinkProbe, x: number, z: number): boolean {
 }
 
 /** linkAlong's buffers (one window), kept while a graph is built. */
-let alongBuf: { goal: Uint8Array; state: Int8Array; dist: Float32Array; came: Int32Array; h: Float32Array; closed: Uint8Array } | null = null;
+let alongBuf: { goal: Uint8Array; state: Int8Array; dist: Float32Array; came: Int32Array; h: Float32Array; closed: Uint8Array; heap: CellHeap } | null = null;
 
 /** Search window of `linkAlong` (m from the node) and its most expansions. */
 const ALONG = { reach: 90, expand: 12000, retries: 16, goal: 1.6 };
@@ -1071,7 +1077,7 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
     return i < 0 || j < 0 || i >= W || j >= W ? -1 : j * W + i;
   };
   // Goal cells: near a link of the network (not along a stair's parapets, nor a walled road).
-  const buf = (alongBuf ??= { goal: new Uint8Array(W * W), state: new Int8Array(W * W), dist: new Float32Array(W * W), came: new Int32Array(W * W), h: new Float32Array(W * W), closed: new Uint8Array(W * W) });
+  const buf = (alongBuf ??= { goal: new Uint8Array(W * W), state: new Int8Array(W * W), dist: new Float32Array(W * W), came: new Int32Array(W * W), h: new Float32Array(W * W), closed: new Uint8Array(W * W), heap: new CellHeap() });
   const goal = buf.goal.fill(0);
   let goals = 0;
   for (const e of B.nearEdges(n.x, n.z, R * 1.42, new Set([id]), 100000)) {
@@ -1085,8 +1091,7 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
         for (let dx = -1; dx <= 1; dx++) {
           const c = cellOf(x + dx, z + dz);
           if (c < 0 || goal[c]) continue;
-          const [cx, cz] = at(c);
-          if (Math.hypot(cx - x, cz - z) <= ALONG.goal) ((goal[c] = 1), goals++);
+          if (Math.hypot(ox + (c % W) - x, oz + Math.floor(c / W) - z) <= ALONG.goal) ((goal[c] = 1), goals++);
         }
     }
   }
@@ -1094,7 +1099,7 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
   const state = buf.state.fill(0); // 0 unknown, 1 free, 2 blocked
   const free = (c: number) => {
     if (!state[c]) {
-      const [x, z] = at(c);
+      const x = ox + (c % W), z = oz + Math.floor(c / W);
       const from = Math.hypot(x - n.x, z - n.z);
       // The plan first (cheap), then the colliders (inside a wall, no headroom); the door a search leaves stands in its own building.
       const f = (P.cell ? P.cell(x, z, from) : true) && (from < 1.5 || !blockedAt(P, x, z));
@@ -1113,13 +1118,13 @@ function linkAlong(B: Builder, id: number, P: LinkProbe, main: Set<number>, ya?:
   const search = (h: Float32Array): number => {
     dist.fill(Infinity);
     const closed = buf.closed.fill(0);
-    const heap = new CellHeap();
+    const heap = buf.heap.clear();
     dist[start] = 0;
     came[start] = -1;
     heap.push(start, h[start]);
     let expanded = 0;
     while (heap.size) {
-      const [c] = heap.pop();
+      const c = heap.pop();
       if (closed[c]) continue;
       closed[c] = 1;
       const d = dist[c];
@@ -1234,6 +1239,10 @@ class CellHeap {
   get size() {
     return this.c.length;
   }
+  clear() {
+    this.c.length = this.k.length = 0;
+    return this;
+  }
   push(cell: number, key: number) {
     const c = this.c, k = this.k;
     let i = c.length;
@@ -1249,9 +1258,10 @@ class CellHeap {
     c[i] = cell;
     k[i] = key;
   }
-  pop(): [number, number] {
+  /** The cheapest cell. */
+  pop(): number {
     const c = this.c, k = this.k;
-    const top: [number, number] = [c[0], k[0]];
+    const top = c[0];
     const lc = c.pop()!, lk = k.pop()!;
     if (c.length) {
       let i = 0;
