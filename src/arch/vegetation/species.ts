@@ -208,7 +208,7 @@ function cypressModel(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
       const deep = r.range(0.5, 0.8);
       f.set(Math.cos(a), r.range(0.1, 0.4), Math.sin(a)).normalize();
       // Foot in the dark, tip out: one sees the tips, not the feet, or the tree is shingled like a roof.
-      const lean = r.range(0.2, 0.42);
+      const lean = r.range(0.2, 0.42) * Math.min(1, 1.4 / len); // (the far tree's long ones closer in, or it bristles)
       g.set(Math.cos(a) * lean + r.range(-0.2, 0.2), 1, Math.sin(a) * lean + r.range(-0.2, 0.2));
       g.normalize();
       f.addScaledVector(g, -f.dot(g)).normalize();
@@ -225,8 +225,8 @@ function cypressModel(r: Rng): Omit<TreeModel, 'species' | 'variant'> {
   near.solid(trunk());
   skin(near, Math.round(H * rmax * 66), 1.02, 1);
   const far = new LeafBuilder();
-  far.solid(core(5, 5, 0.72));
-  skin(far, 42, 2.3, 1);
+  far.solid(core(5, 3, 0.72));
+  skin(far, 34, 2.55, 1);
   return {
     near: [{ geometry: near.build({ wind: true }), material: 'foliage_leaves', wind: 'tree', cards: 'cypress' }],
     far: [{ geometry: far.build(), material: 'foliage_leaves', wind: 'tree', baked: true }],
@@ -291,7 +291,7 @@ function broadleaf(r: Rng, s: BroadSpec): Omit<TreeModel, 'species' | 'variant'>
       const l = bend(from, end, 4, V(r.range(-1, 1) * g * 3 + Math.cos(a) * 0.15 * s.crownR.x * 0.5, -0.04 * s.crownR.y, r.range(-1, 1) * g * 3 + Math.sin(a) * 0.15 * s.crownR.z * 0.5));
       limbs.push(l);
       parts.push(tintGeometry(taperedTube(l, radii(4, s.trunkR * (0.62 - 0.05 * i), Math.max(0.025, s.trunkR * 0.13), 0.8), 5, () => 0.8, 0.1, i), ...s.barkTint));
-      far.solid(bakeAlbedo(taperedTube([l[0], l[2], l[4]], [s.trunkR * 0.55, s.trunkR * 0.36, s.trunkR * 0.12], 3, () => 0.72), 'bark', s.barkTint));
+      far.solid(bakeAlbedo(taperedTube([l[0], l[4]], [s.trunkR * 0.52, s.trunkR * 0.12], 3, () => 0.72), 'bark', s.barkTint));
     }
     // And one that goes on up the middle.
     if (!k) {
@@ -340,7 +340,7 @@ function plane(r: Rng) {
     H, trunkR: r.range(0.42, 0.55), splitH: r.range(3.2, 4.8), limbs: r.int(4, 5),
     crownC: V(r.range(-0.6, 0.6), H * 0.64, r.range(-0.6, 0.6)), crownR: V(H * 0.36, H * 0.33, H * 0.36),
     bunches: r.int(42, 48), bunchR: [1.5, 2.1], shell: 0.5, barkTint: [2.9, 4.0, 4.7],
-    leaf: { kind: 'plane', length: [1.05, 1.42], out: 0.45, up: 0.05, droop: 0.22 }, sprays: [25, 4],
+    leaf: { kind: 'plane', length: [1.05, 1.42], out: 0.45, up: 0.05, droop: 0.22 }, sprays: [25, 3],
   });
 }
 
@@ -350,7 +350,7 @@ function olive(r: Rng) {
     H, trunkR: r.range(0.22, 0.32), splitH: r.range(1.1, 1.7), limbs: r.int(4, 5),
     crownC: V(r.range(-0.4, 0.4), H * 0.62, r.range(-0.4, 0.4)), crownR: V(H * 0.46, H * 0.36, H * 0.46),
     bunches: r.int(24, 29), bunchR: [0.5, 0.8], shell: 0.5, barkTint: [1.9, 2.5, 3.1], twinTrunk: true, gnarl: 0.18,
-    leaf: { kind: 'olive', length: [0.5, 0.75], out: 0.5, up: 0.3, droop: 0.14, heart: 0.6 }, sprays: [18, 4],
+    leaf: { kind: 'olive', length: [0.5, 0.75], out: 0.5, up: 0.3, droop: 0.14, heart: 0.6 }, sprays: [18, 3],
   });
 }
 
@@ -370,7 +370,7 @@ function fig(r: Rng) {
     H, trunkR: r.range(0.18, 0.25), splitH: r.range(0.7, 1.1), limbs: 6,
     crownC: V(0, H * 0.6, 0), crownR: V(H * 0.52, H * 0.38, H * 0.52),
     bunches: r.int(22, 26), bunchR: [0.65, 0.95], shell: 0.45, barkTint: [2.5, 3.5, 4.6], twinTrunk: true, gnarl: 0.1,
-    leaf: { kind: 'fig', length: [0.75, 1.0], out: 0.5, up: 0.15, droop: 0.16 }, sprays: [16, 4],
+    leaf: { kind: 'fig', length: [0.75, 1.0], out: 0.5, up: 0.15, droop: 0.16 }, sprays: [16, 3],
   });
 }
 
