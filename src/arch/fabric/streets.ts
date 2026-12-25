@@ -429,7 +429,7 @@ export function pointAt(pts: Vec2[], s: number): { p: Vec2; t: Vec2 } {
   return { p: pts[0], t: [1, 0] };
 }
 
-function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[]) {
+function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[], shadow = castsShadow(mat)) {
   if (!arr.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
@@ -441,7 +441,7 @@ function addTris(b: MeshBuilder, mat: MaterialId, arr: number[], earth?: number[
       if (k < 1) n.setXYZ(i, n.getX(i) * k, n.getY(i) * k, n.getZ(i) * k);
     }
   }
-  b.add(g, mat, undefined, { castShadow: castsShadow(mat) });
+  b.add(g, mat, undefined, { castShadow: shadow });
 }
 
 function addCollider(b: MeshBuilder, arr: number[]) {
@@ -1289,7 +1289,8 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       colTri(a, c, dd);
     }
   }
-  for (const [mat, a] of byMat) addTris(b, mat, a, EARTH_MATS.has(mat) ? earthOf.get(mat) : undefined);
+  // (a kerb's shadow is a hand wide and nobody misses it, but every kerb was drawn again for it)
+  for (const [mat, a] of byMat) addTris(b, mat, a, EARTH_MATS.has(mat) ? earthOf.get(mat) : undefined, false);
   if (colIdx.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(colVerts, 3));
