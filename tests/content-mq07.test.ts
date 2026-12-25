@@ -1082,7 +1082,7 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       const wore = () => def.appearance.garments.map((x) => x.kind);
       const seen: string[][] = [];
       const g = w.game as unknown as { npcs: unknown; population: { stage: (...a: unknown[]) => boolean } };
-      g.npcs = { get: (id: string) => (id === 'npc-mardonius' ? def : undefined) };
+      g.npcs = { name: (id: string) => id, get: (id: string) => (id === 'npc-mardonius' ? def : undefined) };
       const put = g.population.stage;
       g.population.stage = (...a) => (a[0] === 'npc-mardonius' && seen.push(wore()), put(...a));
       const calls = () => w.subtitles.filter((s) => s.text.includes('There’s company'));
