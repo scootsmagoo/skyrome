@@ -408,7 +408,7 @@ export function createFunus(game: Game): Funus {
         const back = gatePoint(game, b.x, b.z + HALF_CARRY)!;
         bier.group.position.set((front.x + back.x) / 2, (front.y + back.y) / 2 + b.height, (front.z + back.z) / 2);
         bier.group.rotation.set(-Math.atan2(front.y - back.y, 2 * HALF_CARRY), gateHeading(game, OUT), 0, 'YXZ');
-if (bier.trestles.parent === bier.group) bier.trestles.visible = next === 'wait';
+        if (bier.trestles.parent === bier.group) bier.trestles.visible = next === 'wait';
         offEating?.();
         bier.wreath.visible = who.wreath;
         bier.wreath.position.copy(next === 'arch' ? WREATH.feet : WREATH.chest);
