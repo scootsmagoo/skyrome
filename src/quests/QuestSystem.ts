@@ -241,8 +241,10 @@ export class QuestSystem {
     st.status = 'running';
     st.startedAt = this.hours();
     this.subscribe(id);
-    this.game.events.emit('quest:started', { questId: id });
-    this.notify(`Quest started: ${def.title}`);
+    if (!def.quiet) {
+      this.game.events.emit('quest:started', { questId: id });
+      this.notify(`Quest started: ${def.title}`);
+    }
     // A new quest takes the compass, the world marker and the tracker, except that a side quest
     // never takes them from a running main quest (the story stays the thread the player follows;
     // the journal tracks a side quest on request). Quests a new game starts by itself leave the
@@ -311,7 +313,9 @@ export class QuestSystem {
     st.endedAt = this.hours();
     for (const o of Object.values(st.objectives)) o.active = false;
     this.subscribe(id);
-    if (status === 'completed') {
+    if (def.quiet) {
+      // Nobody is told that a pointer is over.
+    } else if (status === 'completed') {
       if (def.rewards) this.giveReward(def.rewards, id);
       this.game.events.emit('quest:completed', { questId: id });
       this.notify(`Quest completed: ${def.title}`);
@@ -524,7 +528,7 @@ export class QuestSystem {
     const out: QuestView[] = [];
     for (const def of this.defs.values()) {
       const st = this.states.get(def.id)!;
-      if (st.status === 'inactive') continue;
+      if (st.status === 'inactive' || (def.quiet && st.status !== 'running')) continue;
       out.push({ id: def.id, title: def.title, latin: def.latin, category: def.category, summary: def.summary, giver: def.giver, status: st.status, stage: st.stage, tracked: this._tracked === def.id, journal: st.journal, objectives: this.objectives(def.id) });
     }
     return out.sort((a, b) => Number(b.tracked) - Number(a.tracked) || order[a.status] - order[b.status] || (this.states.get(b.id)!.startedAt ?? 0) - (this.states.get(a.id)!.startedAt ?? 0));

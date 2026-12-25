@@ -82,6 +82,8 @@ export interface QuestDef {
   listenBeforeStart?: boolean;
   /** May be started again after it ends (radiant/arena quests); triggers stay live. */
   repeatable?: boolean;
+  /** A pointer between two quests: no "started" or "completed", and out of the journal once it is over. */
+  quiet?: boolean;
 }
 
 /** Runtime view handed to quest handlers. */
