@@ -35,7 +35,7 @@ game.streets                    // street graph: nodes, edges, spots (see below)
 | `detour.ts` | Pure geometry: atlas roads bent round the solid buildings they run through (`detourRoad`, convex hull of the footprint pushed out by the road's half width + a gap that widens past the bank of a raised pad: `blockerGap`), joints between roads kept (`roadJoints`, `repairJoints` adds a short link road where a detour broke one, `revertSplitting` puts a road back if bending it would still split the network). |
 | `datum.ts` | The vertical datum: street `LIFT`s above the terrain, `FLOOR_LIFT`, and the per-edge `SIDEWALK` heights that follow from the kerb standard (`KERB` 0.15 m, `src/core/traversal.ts`), so street, plaza and house floor agree to the centimetre. |
 | `audit.ts` / `stubs.ts` | Pure audits over the plan: street-end stubs (`auditStreetEnds`), where each atlas road ends and what it meets (`auditRoadEnds`: road / street / gate / building / plaza / edge / water / dead), street-graph reachability from the Forum (`auditReach`). `stubs.ts` closes the stubs (`closeStubs`, may cross a wall band) and carries a road end that stops in the open on to the next road, street, square or building (`closeRoadEnds`; a stairway's foot gets a path of its own). In game: `window.__streetAudit()`. |
-| `roads.ts` | Street work per 128 m cell: atlas roads by context (urban: basalt between curbs and sidewalks; open: flush paving; rural: basalt, gravel or dirt), the atlas stairways (`stairProfile`: a walking surface never steeper than 0.66 that reaches the ground at both ends, flights on a substructure, parapets open at road crossings), junction squares, minor streets (vici, lanes, flights of steps; alleys are the terrain's earth), the ground's rule (`townGround`, below), piazzas with a lacus or a compital shrine, market stalls (with aisles to the streets) and cattle pens, parked carts at the city's edge (on level open ground only), awnings over market lanes. Surfaces are the cell's `items`, furniture its `detail`. |
+| `roads.ts` | Street work per 128 m cell: atlas roads by context (urban: basalt between curbs and sidewalks; open: flush paving; rural: basalt, gravel or dirt), the atlas stairways (`stairProfile`: a walking surface never steeper than 0.66 that reaches the ground at both ends, flights on a substructure, parapets open at road crossings), junction squares, minor streets (vici, lanes, flights of steps; alleys are the terrain's earth or `forecourts.ts` cobbles), the ground's rule (`townGround`, below), piazzas with a lacus or a compital shrine, market stalls (with aisles to the streets) and cattle pens, parked carts at the city's edge (on level open ground only), awnings over market lanes. Surfaces are the cell's `items`, furniture its `detail`. |
 | `life.ts` | Street life: wall torches on shop fronts, landmark-frontage dressing (stalls, goods, amphorae, benches, statue bases, braziers, lampstands, shade trees), washing lines across dense lanes. |
 | `lamps.ts` | `CityLamps`: the city's torches and lamps as light-pool requests near the camera. |
 | `streamer.ts` | `CityStreamer`: lazy LOD for blocks and street cells (below), block levels built as jobs of `fillUnits`, look-ahead, the mid-level shadow budget. |
@@ -252,7 +252,7 @@ to the street). Exact spots of the detailed buildings (counters, stairs, yard we
 One rule (`townGround`, roads.ts), so that no surface ends without a reason:
 
 - **The terrain owns the ground**: trodden earth in the town, grass outside it, slabs or gravel on a monument's
-  own pad. Yards (`PlanBlock.yard` is always `dirt`), and what is open has no sheet of its own.
+  own pad. Yards (`PlanBlock.yard` is always `dirt`) and unpaved open ground have no sheet of their own.
 - **Streets, crossings and squares are laid on it** (`streetWork`), each in one material. A square is a rectangle
   that reaches its street's paving, in that street's stone (`piazzaShape`); on an alley it is earth.
 - **Built edges are built, natural edges are gradual.** Carriageway and sidewalk part at a kerb. Where paving ends
@@ -275,7 +275,7 @@ One rule (`townGround`, roads.ts), so that no surface ends without a reason:
   - *Slopes* get dry-stone terraces with vines and greens along the contour and a wall at the foot, or rock and scrub (always on the
     flanks of the Palatine and the Capitoline).
   - People's ways from the street to each plot are trodden, the rest is weeds: `worn` goes into `townGround`. Story places keep 2.4 m
-    clear; `plan.kept` and the Forum's view (`QUIET`) get no plots. What a landmark's builder has paved outside its footprint is not open
+    clear, and so does the straight way to them from the nearest street; the street graph goes round walls and plots (`commonsDiscs`); `plan.kept` and the Forum's view (`QUIET`) get no plots. What a landmark's builder has paved outside its footprint is not open
     ground: `landmarkPaving.ts` (GENERATED, `node scripts/audit/landmark-paving.mjs` after a landmark changes). Objects are `detail`: gone at 110 m.
   - `node scripts/audit/bare-ground.mjs` ranks what earth is left by how much of it people see, and counts it along a walk
     through every street (`bareGround.ts`).
