@@ -87,3 +87,18 @@ export function seed01(n: number): number {
   h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
 }
+
+/** How far a room's lamps go toward white, and that white (linear). */
+const ROOM_WHITE = [1, 0.8, 0.6] as const;
+const ROOM_PALER = 0.75;
+
+/**
+ * Flame light for the inside of a room. Out of doors a torch is one light of several and may be as orange as it likes; in a
+ * room it is all the light there is, and the eye (which gets used to it) sees skin as skin: with the flame's own colour people
+ * were the colour of pumpkins. The same warmth with less of it, no brighter and no darker. `rgb` is linear.
+ */
+export function roomLight(rgb: readonly [number, number, number], intensity: number): { rgb: [number, number, number]; intensity: number } {
+  const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const out = rgb.map((v, i) => v + (ROOM_WHITE[i] - v) * ROOM_PALER) as [number, number, number];
+  return { rgb: out, intensity: (intensity * luma(rgb)) / luma(out) };
+}

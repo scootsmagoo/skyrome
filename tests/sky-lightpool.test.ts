@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/core/Game';
 import { LightPool } from '../src/world/lights/LightPool';
-import { dayLightScale } from '../src/world/lights/logic';
+import { dayLightScale, roomLight } from '../src/world/lights/logic';
 
 interface FakeSky {
   lampFactor: number;
@@ -157,5 +157,16 @@ describe('light pool by day', () => {
     expect(dayLightScale(1, 0.2)).toBeCloseTo(0.2);
     expect(dayLightScale(0, 0.2)).toBe(1);
     expect(dayLightScale(2, -1)).toBe(0);
+  });
+});
+
+describe('roomLight', () => {
+  it('is paler than the flame, still warm, and as bright', () => {
+    const flame = [1, 0.456, 0.147] as const, luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const r = roomLight(flame, 10);
+    expect(r.rgb[0]).toBeGreaterThan(r.rgb[1]);
+    expect(r.rgb[1]).toBeGreaterThan(r.rgb[2]);
+    expect(r.rgb[0] / r.rgb[2]).toBeLessThan((flame[0] / flame[2]) * 0.5);
+    expect(r.intensity * luma(r.rgb)).toBeCloseTo(10 * luma(flame), 6);
   });
 });

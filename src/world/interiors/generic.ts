@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/Game';
 import type { LightHandle } from '../lights/LightPool';
+import { roomLight } from '../lights/logic';
 import type { DoorDef } from '../doors/DoorSystem';
 import type { InteriorBuild, InteriorDef, Vec3 } from './types';
 import type { MeshBuilder } from '../../gfx/MeshBuilder';
@@ -41,6 +42,14 @@ export interface KitLamp {
   flicker?: number | boolean;
   /** Daylight through a window or an opening in the roof: no flame, and it follows the sky (dark at night). */
   daylight?: boolean;
+}
+
+/** The colour and strength of a kit's lamp as the light pool wants them; daylight keeps its own. */
+export function lampLight(l: KitLamp): { color: THREE.Color; intensity: number } {
+  const color = new THREE.Color(l.color ?? 0xffb46b), intensity = l.intensity ?? 10;
+  if (l.daylight) return { color, intensity };
+  const r = roomLight([color.r, color.g, color.b], intensity);
+  return { color: color.setRGB(...r.rgb), intensity: r.intensity };
 }
 
 /** A door inside a cell (door system, src/world/doors): its id and frame are local to the cell. */
@@ -254,7 +263,7 @@ function define(game: Game, r: CellRecord): InteriorDef | undefined {
       const pool = g.lights;
       if (!built?.length || !pool) return;
       const v = new THREE.Vector3();
-      const handles = built.map((l) => pool.request({ position: v.set(l.position.x, l.position.y, l.position.z).applyMatrix4(object.matrixWorld).clone(), color: l.color ?? 0xffb46b, intensity: l.intensity ?? 10, distance: l.distance ?? 9, flicker: l.flicker, glow: l.daylight ? 0 : undefined }));
+      const handles = built.map((l) => pool.request({ position: v.set(l.position.x, l.position.y, l.position.z).applyMatrix4(object.matrixWorld).clone(), ...lampLight(l), distance: l.distance ?? 9, flicker: l.flicker, glow: l.daylight ? 0 : undefined }));
       s.lamps.set(r.id, handles);
       // Daylight through a window follows the sky (daylightSystem below).
       const day = built.flatMap((l, i) => (l.daylight ? [{ h: handles[i], base: l.intensity ?? 10 }] : []));

@@ -15,7 +15,7 @@ import type { Game } from '../../../core/Game';
 import type { LightHandle } from '../../lights/LightPool';
 import type { MeshBuilder } from '../../../gfx/MeshBuilder';
 import type { Spot } from '../../landmarks/types';
-import { daylightOf, type KitBuilt } from '../generic';
+import { daylightOf, lampLight, type KitBuilt } from '../generic';
 import { chest, type ChestLook } from '../kits/parts';
 import type { InteriorDef, InteriorDoor, Vec3 } from '../types';
 
@@ -155,8 +155,7 @@ export function namedDef(cell: NamedCell): InteriorDef {
       for (const l of lamps ?? []) {
         const h = g.lights?.request({
           position: v.set(l.position.x, l.position.y, l.position.z).applyMatrix4(object.matrixWorld).clone(),
-          color: l.color ?? 0xffb46b,
-          intensity: l.intensity ?? 10,
+          ...lampLight(l),
           distance: l.distance ?? 9,
           flicker: l.flicker,
           // Lit while the player is inside (onEnter), which follows this at once when the cell is entered.

@@ -70,7 +70,7 @@ export const TALK_CAMERA = {
    * light by `day` in the shade. What falls on them already (a lamp on the table) is taken off it. It hangs so far
    * `out` toward the camera and so far `up`: nearer, and it burns a spot into a cloak.
    */
-  lamp: { night: 2.2, day: 1.2, warm: 0xffcf9a, pale: 0xfff3e4, out: 1.5, up: 0.9, distance: 6 },
+  lamp: { night: 2.2, day: 1.2, warm: 0xffe2c4, pale: 0xfff3e4, out: 1.5, up: 0.9, distance: 6 },
 };
 
 type V3 = { x: number; y: number; z: number };
