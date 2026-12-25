@@ -829,7 +829,7 @@ const CITY: Topic[] = [
   {
     id: 'christiani',
     kind: 'city',
-    ask: 'Have you heard of the Christians?',
+    ask: 'What are Christians?',
     who: (p) => ['elite', 'foreign', 'plebs'].includes(groupOf(p)) && (p.mood === 'gossip' || p.status === 'elite' || p.status === 'foreign'),
     answer: (p) =>
       by(p, 'christiani', {
@@ -876,7 +876,7 @@ const CITY: Topic[] = [
   {
     id: 'alimenta',
     kind: 'city',
-    ask: 'Is it true Caesar feeds poor children?',
+    ask: 'Does Caesar really give money for children?',
     who: (p) => ['plebs', 'poor', 'rural'].includes(groupOf(p)),
     answer: (p) =>
       by(p, 'alimenta', {
@@ -888,7 +888,7 @@ const CITY: Topic[] = [
   {
     id: 'flood',
     kind: 'city',
-    ask: 'Does the Tiber flood?',
+    ask: 'Does the river ever come up?',
     who: notG('child', 'religious'),
     answer: (p) =>
       by(p, 'flood', {

@@ -141,7 +141,7 @@ const glaucus = defineDialogue({
     n3: { text: 'They can burn you, tie you up, beat you, and kill you with a sword. That’s the words. And there’s people who won’t sit at a table with you after. I eat with the horses, mostly. You do get your own hook.', next: 'n3b' },
     n3b: {
       speaker: 'narrator',
-      text: 'The oath: Infamia +20 now, and never below 10 again; +2 for every public bout. Above 20, no equestrian’s ring. In return: the ranks of the Ludus, a name the benches know, and better purses.',
+      text: 'If you swear, your Infamia goes up by 20, and it never drops below 10 again. Every public bout adds 2. Over 20, you can’t wear the equestrian’s ring. You get a rank in the school, and better purses.',
       next: 'n1',
     },
     n4: {
