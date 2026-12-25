@@ -173,6 +173,31 @@ export function findWall(game: Game, cx: number, cz: number, nearY: number, reac
 }
 
 /**
+ * The nearest door's wall seen from a few steps away from (cx, cz), in the open round it: the houses are dealt out anew
+ * whenever the town's plan changes (and differently on a phone), and the place may face nothing but open shop fronts.
+ */
+export function findWallNear(game: Game, cx: number, cz: number, nearY: number, reach: number, width?: number, height?: number, margin?: number): WallFace | null {
+  const ph = game.physics;
+  const g0 = ph.raycast({ x: cx, y: nearY + 3, z: cz }, DOWN, 12, Layer.World);
+  if (!g0) return null;
+  const y = g0.point.y;
+  for (let r = 2; r <= 10; r += 2) {
+    let best: WallFace | null = null;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const dir = { x: Math.cos(a), y: 0, z: Math.sin(a) };
+      if (ph.raycast({ x: cx, y: y + 1.3, z: cz }, dir, r + 0.3, Layer.World)) continue;
+      const f = findWall(game, cx + dir.x * r, cz + dir.z * r, y, reach, width, height, margin);
+      if (!f) continue;
+      f.distance = Math.hypot(f.point.x - cx, f.point.z - cz);
+      if (f.distance < 15 && (!best || f.distance < best.distance)) best = f;
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/**
  * Level, clear ground for a hatch near (x, z): the point itself, else the nearest ring point where the ground is flat to
  * within 15 cm under a metre and a half square and nothing stands over it (a wall, a stall, a person-high prop).
  */
@@ -242,6 +267,8 @@ export class NamedFronts implements System {
   private readonly specs = new Map<string, FrontSpec>();
   private readonly placed = new Map<string, Placed>();
   private readonly tried = new Map<string, number>();
+  /** Looks in vain since the player came near: the street may still be going up, so only the third looks further afield. */
+  private readonly vain = new Map<string, number>();
   private acc = 0;
   private clock = 0;
 
@@ -283,7 +310,7 @@ export class NamedFronts implements System {
         this.tried.set(spec.id, this.clock);
         const y = loc.position.y ?? 0;
         primeArea(g, { x: loc.position.x, y, z: loc.position.z });
-        this.tryHang(spec, loc.position.x, loc.position.z, y);
+        this.tryHang(spec, loc.position.x, loc.position.z, y, true);
       }
       return;
     }
@@ -298,19 +325,24 @@ export class NamedFronts implements System {
         if (dist > KEEP_WITHIN || here.missed >= 3) this.take(spec.id);
         continue;
       }
+      if (dist > KEEP_WITHIN) this.vain.delete(spec.id);
       if (dist > PLACE_WITHIN || (this.tried.get(spec.id) ?? -9) + 2.4 > this.clock) continue;
       this.tried.set(spec.id, this.clock);
       this.tryHang(spec, loc.position.x, loc.position.z, pl.y);
     }
   }
 
-  private tryHang(spec: FrontSpec, x: number, z: number, nearY: number) {
+  private tryHang(spec: FrontSpec, x: number, z: number, nearY: number, further = false) {
     if (spec.hatch) {
       const at = findHatchSpot(this.game, x + spec.hatch.dx, z + spec.hatch.dz, nearY);
       if (at) this.hangHatch(spec, at);
       return;
     }
-    const face = findWall(this.game, x, z, nearY, spec.reach ?? 11, spec.width, spec.height, spec.margin);
+    const vain = this.vain.get(spec.id) ?? 0;
+    const face =
+      findWall(this.game, x, z, nearY, spec.reach ?? 11, spec.width, spec.height, spec.margin) ??
+      (further || vain >= 2 ? findWallNear(this.game, x, z, nearY, spec.reach ?? 11, spec.width, spec.height, spec.margin) : null);
+    this.vain.set(spec.id, face ? 0 : vain + 1);
     if (!face) return;
     if (spec.shift) face.point.add(new THREE.Vector3(face.normal.z, 0, -face.normal.x).multiplyScalar(spec.shift));
     this.hang(spec, face);
