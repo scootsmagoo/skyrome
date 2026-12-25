@@ -150,7 +150,7 @@ const npcs: NpcDef[] = [
       footwear: 'barefoot', weapon: 'sica',
     },
     combat: MUS_PROFILE,
-    barks: ['Who’s that? Is that you, Bassus?', 'There’s nine of us in here.', 'I had thirty-one fights.', 'You’ll be paid when I’m paid.'],
+    barks: ['Who’s that? Is that you, Bassus?', 'There’s nine of us in here.', 'I had twenty-six fights.', 'You’ll be paid when I’m paid.'],
     tags: ['grassator', 'underworld', 'thraex', 'dun-taberna-collapsa'],
   },
 ];

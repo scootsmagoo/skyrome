@@ -109,7 +109,7 @@ const glaucus = defineDialogue({
     mqOut: { speaker: 'narrator', text: 'He walks off a little way across the sand, and comes back.', next: 'mqOut2' },
     mqOut2: { text: 'Eleven years I told him about that elbow! I tied it to him! A whole winter he had it tied to his side with a strap, and the day I took the strap off, out it came!', next: 'named' },
     named: {
-      text: 'Dizas. He calls himself the Mouse. Thirty-one fights he had, with that elbow hanging out like washing. Then he stole a cloak out of the sick-room, and there was a man under it.',
+      text: 'Dizas. He calls himself the Mouse. Twenty-six fights he had, with that elbow hanging out like washing. Then he stole a cloak out of the sick-room, and there was a man under it.',
       effects: (c) => c.setFlag('clue-mus', true),
       next: 'mq2',
     },

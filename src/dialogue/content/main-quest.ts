@@ -809,7 +809,7 @@ const mus = defineDialogue({
     bag3: { speaker: UNDER, text: 'My foot was cold. I said on the Nones that my foot was cold, and I was told there’d be socks.', next: 'p0' },
     p0: { text: 'Twenty denarii. That’s cheap, for a bag like that, I’ve been offered fifty. I’ve been offered… twenty. I’ll see about the sock.', choices: priceChoices },
     p2: { text: 'Twenty-five, then.', choices: [{ text: 'That’s more.', goto: 'p3' }] },
-    p3: { text: 'I’ve had thirty-one fights, and I don’t go down! I say a number, and then it goes up. Ask anybody in the Velabrum!', choices: priceChoices },
+    p3: { text: 'I’ve had twenty-six fights, and I don’t go down! I say a number, and then it goes up. Ask anybody in the Velabrum!', choices: priceChoices },
     p4: { text: 'There. And nobody had to get hurt, did they? You don’t know how near that was, for you.', next: 't0' },
     p5: { text: '…Thirty?', next: 'p5b' },
     p5b: { speaker: UNDER, text: 'Take it! Take the thirty! That’d do last week and most of this week!', next: 'p5c' },
@@ -828,7 +828,7 @@ const mus = defineDialogue({
     e1: { speaker: 'narrator', text: 'He gets up and does the stroke, twice, at nobody.', next: 'e2' },
     e2: { text: 'Bassus! Put your head out! Does that stick out? No, don’t look at me, look at the elbow!', next: 'e3' },
     e3: { speaker: UNDER, text: 'It does stick out, a bit. We have all noticed. We didn’t like to bring it up.', next: 'e4' },
-    e4: { text: 'Thirty-one fights! In front of thousands of people! And not one of them said!', choices: [{ text: 'He says he told you for eleven years.', goto: 'e5' }] },
+    e4: { text: 'Twenty-six fights! In front of thousands of people! And not one of them said!', choices: [{ text: 'He says he told you for eleven years.', goto: 'e5' }] },
     e5: { text: 'That was me? I thought he was shouting at Auctus! I used to feel sorry for Auctus!', next: 'e6' },
     e6: { text: '…Go on. Have your bag. Go on.', next: 't0' },
 
