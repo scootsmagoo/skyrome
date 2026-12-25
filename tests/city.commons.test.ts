@@ -31,7 +31,7 @@ describe('open ground', () => {
   it('leaves next to no stretch over 150 m² without a use', () => {
     const idle = com.grounds.filter((o) => Math.hypot(o.x - 26, o.z) > 125 && !o.plots && !o.slope);
     expect(com.grounds.length).toBeGreaterThan(60);
-    expect(com.grounds.every((o) => o.area >= MIN_AREA)).toBe(true);
+    expect(com.grounds.every((o) => o.area >= MIN_AREA || (o.area >= 24 && o.steep >= 0.7))).toBe(true); // (a small bank is dressed too)
     expect(idle.map((o) => [Math.round(o.x), Math.round(o.z), Math.round(o.area)]).filter((o) => o[2] > 400)).toEqual([]);
     expect(idle.length).toBeLessThanOrEqual(6);
   });

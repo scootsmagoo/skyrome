@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { gameFixture } from './city.fixture';
-import { planOpenGround } from '../src/world/city/commons';
+import { commonsDiscs, planOpenGround } from '../src/world/city/commons';
 import { PAVE_MAX_GRADE } from '../src/world/city/forecourts';
 import { houseFronts, OFF_WAY, PIECE_R, planPieces, plotDiscs } from '../src/world/city/forecourtPieces';
 import { drawPiece, pieceTrees } from '../src/world/city/forecourtsDraw';
 import { layoutBlock } from '../src/world/city/massing';
 import { lifeWork } from '../src/world/city/life';
-import { rasterProbe } from '../src/world/city/network';
+import { buildStreetGraph, rasterProbe } from '../src/world/city/network';
 import { K } from '../src/world/city/raster';
 import { cityPavedAt, streetWork } from '../src/world/city/roads';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
@@ -128,5 +128,20 @@ describe('what stands on it', () => {
     }
     for (const [k, n] of Object.entries(most)) expect(n, k).toBeLessThan(4200);
     expect(pieceTrees(pieces).length).toBeGreaterThan(100);
+  });
+
+  it('the way from the street to every place of the story is open, and the walks go round what stands on the open ground', () => {
+    const walls = commonsDiscs(plan.commons!);
+    // (the bank before the camp on the Caelian had a wall at its foot, 40 m long: the way to the guard ran into it)
+    for (const [px, pz] of places) {
+      let best = 26, s: [number, number] | null = null;
+      for (let z = pz - 26; z <= pz + 26; z += 2) for (let x = px - 26; x <= px + 26; x += 2) if ((g.at(x, z) === K.ROAD || g.at(x, z) === K.STREET) && Math.hypot(x - px, z - pz) < best) { best = Math.hypot(x - px, z - pz); s = [x, z]; }
+      if (!s) continue;
+      for (let t = 0; t <= 1; t += 0.05) { const x = px + (s[0] - px) * t, z = pz + (s[1] - pz) * t; expect(walls.some((w) => Math.hypot(w.x - x, w.z - z) < 0.8), `${px},${pz}`).toBe(false); }
+    }
+    const work = streetWork(plan, H, [{ minX: -1e4, minZ: -1e4, maxX: 1e4, maxZ: 1e4 }], 128), inArea = (x: number, z: number) => plan.inDetail(x, z);
+    const reach = (obstacles: { x: number; z: number; r: number }[]) => { const G = buildStreetGraph(plan, work, null, inArea, { obstacles }), c = G.components(); return { share: c[0].length / G.nodes.length, G, main: new Set(c[0]) }; };
+    const without = reach([]), round = reach([...walls, ...[...plan.commons!.plots, ...plots].flatMap(plotDiscs)]);
+    expect(round.share).toBeGreaterThan(without.share - 0.004);
   });
 });

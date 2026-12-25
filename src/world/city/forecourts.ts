@@ -36,10 +36,10 @@ export interface Forecourts {
   /** 0 not paved, else 1 + index into `COURT_MATERIALS`, by cell. */
   paved: Uint8Array;
   /** The stretches: their cells, and what they are paved with. */
-  courts: { cells: Int32Array; mat: number; kept: number; x: number; z: number }[];
+  courts: { cells: Int32Array; mat: number; /** Where the houses thin out: nobody sells there. */ thin: boolean; kept: number; x: number; z: number }[];
 }
 
-export const COURT_MATERIALS: readonly MaterialId[] = ['cobbles', 'paving_basalt', 'gravel'];
+export const COURT_MATERIALS: readonly MaterialId[] = ['cobbles', 'paving_basalt'];
 
 /** The burned shop's own floor and yard (burnedShop.ts). */
 const SHOP = BURNED_SHOP.ground.map(([a, b]) => shopPoint(a, b) as Pt);
@@ -99,16 +99,20 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     }
     if (!way && margin < cells.length * 0.5) continue;
     x /= cells.length; z /= cells.length;
-    // Out where the houses thin out nobody paid for stone: gravel. A square in town: the road's own basalt; the rest runs on from the sidewalk.
-    const thin = densityAt(plan, x, z) < TOWN;
-    const mat = thin && margin < cells.length * 0.5 ? 2 : k > cells.length * 0.5 && widest(cells, nx, N4) * cell * 2 >= 12 ? 1 : 0;
+    // A square in town: the road's own basalt; the rest runs on from the sidewalk.
+    const thin = densityAt(plan, x, z) < TOWN, mat = !thin && k > cells.length * 0.5 && widest(cells, nx, N4) * cell * 2 >= 12 ? 1 : 0;
     for (const i of cells) if (!landmarkPaved(X(i), Z(i))) paved[i] = mat + 1;
-    out.courts.push({ cells, mat, kept: k / cells.length, x, z });
+    out.courts.push({ cells, mat, thin, kept: k / cells.length, x, z });
   }
   // The alleys of the close-built quarters: cobbled once, half under dirt since (`layForecourts` lays more earth on them).
+  // Elsewhere their first metres are, off a road or a square.
+  const mouth = new Uint8Array(N);
+  let ends: number[] = [];
+  for (let i = 2 * nx; i < N - 2 * nx; i++) if (g.cls[i] === K.STREET && N4.some((k) => paved[i + k] || g.cls[i + k] === K.ROAD || g.cls[i + k] === K.PLAZA)) { mouth[i] = 1; ends.push(i); }
+  for (let n = 0; n < REACH / cell; n++) ends = ends.flatMap((i) => N4.map((k) => i + k).filter((j) => g.cls[j] === K.STREET && !mouth[j] && (mouth[j] = 1)));
   for (let i = 2 * nx; i < N - 2 * nx; i++) {
     const st = g.cls[i] === K.STREET ? plan.streets[g.owner[i]] : undefined;
-    if (st?.kind === 'alley' && st.density >= TOWN && !edge(i) && !paved[i] && grade(i) < 0.36 && plan.inDetail(X(i), Z(i))) paved[i] = 1;
+    if (st?.kind === 'alley' && (st.density >= TOWN || mouth[i]) && !edge(i) && !paved[i] && grade(i) < 0.36 && plan.inDetail(X(i), Z(i))) paved[i] = 1;
   }
   // So is a footpath of the atlas where it runs between houses.
   for (let i = 2 * nx; i < N - 2 * nx; i++) {
@@ -121,7 +125,7 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     const a = st.points[k], b = st.points[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, r = st.width / 2 + 4.6;
     for (let z = Math.min(a[1], b[1]) - r; z <= Math.max(a[1], b[1]) + r; z += cell) for (let x = Math.min(a[0], b[0]) - r; x <= Math.max(a[0], b[0]) + r; x += cell) {
       const i = g.index(x, z);
-      if (i < 0 || edge(i) || (g.cls[i] !== K.STREET && g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP && g.cls[i] !== K.FREE) || paved[i]) continue;
+      if (i < 0 || edge(i) || (g.cls[i] !== K.STREET && g.cls[i] !== K.SCRAP && g.cls[i] !== K.STEEP && g.cls[i] !== K.MARGIN && g.cls[i] !== K.FREE) || paved[i]) continue;
       const t = Math.max(0, Math.min(1, ((X(i) - a[0]) * dx + (Z(i) - a[1]) * dz) / L2));
       if (Math.hypot(a[0] + dx * t - X(i), a[1] + dz * t - Z(i)) < (g.cls[i] === K.FREE ? r : r - 2)) paved[i] = 1;
     }
@@ -133,6 +137,8 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const p = paved[i + b * nx + a]; if (p && g.cls[i + b * nx + a] !== K.STREET) { n++; m = p; } }
     if (n >= 10) paved[i] = m;
   }
+  // Two pavings side by side would part along the cells' corners: a square that runs on into cobbles is cobbled.
+  for (const c of out.courts) if (c.mat === 1 && c.cells.some((i) => paved[i] === 2 && N4.some((k) => paved[i + k] === 1))) { c.mat = 0; for (const i of c.cells) if (paved[i]) paved[i] = 1; }
   return out;
 }
 
@@ -168,7 +174,7 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
   const mine = (i: number) => {
     if (P[i]) return P[i];
     if (!UNDER.has(g.cls[i]) && !landmarkPaved(X(i), Z(i))) return 0;
-    if (alley(i) && plan.streets[g.owner[i]].density < TOWN) return 0;
+    if (alley(i) && plan.streets[g.owner[i]].density < TOWN) return 0; // (its paving stops where it stops)
     // Under the edge of its neighbour: a cell deep, two under a road's own foot.
     const deep = g.cls[i] === K.ROAD || g.cls[i] === K.STREET ? 2 : 1;
     for (let r = 1; r <= deep; r++) for (const k of [r, -r, r * nx, -r * nx, r * (nx + 1), r * (nx - 1), -r * (nx - 1), -r * (nx + 1)]) if (P[i + k]) return P[i + k];
@@ -196,7 +202,7 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
     // 1 at the edge of open ground, gone four metres in; patches everywhere, more at the foot of a wall.
     const n = fbm2(x * 0.17, z * 0.17, 61), fine = fbm2(x * 0.42 + 9, z * 0.42, 62);
     let e = d === 0 ? 1 : d === 1 ? 0.35 + 0.6 * n : d === 2 ? 0.5 * n : 0;
-    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.48 : 0.56)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
+    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.5 : 0.6)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
     // (Its last edge is all earth, under the wall or the road: where there is no wall after all, a yard's mouth, it fades there.)
     if (!inside) e = 1;
     v = s.v(x, z, d === 0 || !inside ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));

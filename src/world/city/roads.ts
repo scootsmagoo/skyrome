@@ -1255,7 +1255,7 @@ export const COVER_MAX_GRADE = 0.4;
 /** The verge: from the last worn cell the mark falls by VERGE_FALL per metre, over VERGE m (so grass thins out into earth, never stops at a line). */
 export const VERGE = 7, VERGE_FALL = 0.045;
 /** Beside a garden wall and out in the country few feet leave the road: the grass comes in this many times as fast, unevenly. */
-export const GREEN_FALL = 3;
+export const GREEN_FALL = 4.5;
 
 /**
  * THE rule of what the ground is, everywhere in and round the town (docs/modules/city.md "Who owns the ground"):

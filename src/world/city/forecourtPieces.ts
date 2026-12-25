@@ -140,7 +140,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     let centres = 0;
     for (const i of mids) {
       if (centres > cells.length / 220) break;
-      const kinds = (c.mat === 2 ? ['shrine', 'lacus'] : ['lacus', 'column', 'lacus', 'shrine']) as PieceKind[];
+      const kinds = (c.thin ? ['shrine', 'lacus'] : ['lacus', 'column', 'lacus', 'shrine']) as PieceKind[];
       const kind = kinds[(centres + Math.abs(Math.round(c.x))) % kinds.length], a = Math.floor(rng.range(0, 4)) * (Math.PI / 2) + away4(plan, i);
       if (put(kind, X(i), Z(i), a, centres ? 14 : 1.4)) centres++;
     }
@@ -150,7 +150,7 @@ export function planPieces(plan: CityPlan, o: { clear: readonly Pt[]; busy: read
     for (const i of order) {
       if (toWay(i) < OFF_WAY + 1 || toWall(i) < 3 || toEarth(i) < 2 || !level(i, 2, 0.5)) continue;
       if (trees < cells.length / 22 && put(rng.chance(0.45) ? 'treeSeat' : 'tree', X(i), Z(i), rng.range(0, 6.28), 2.9)) { trees++; continue; }
-      if (c.mat !== 2 && stalls < cells.length / 110 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
+      if (!c.thin && stalls < cells.length / 110 && level(i, 2, 0.3) && put('stall', X(i), Z(i), away4(plan, i) + Math.floor(rng.range(0, 2)) * Math.PI, 1.3)) stalls++;
     }
     // ---- along the walls
     for (const i of order) {

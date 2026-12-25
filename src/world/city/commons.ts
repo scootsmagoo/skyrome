@@ -144,7 +144,8 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
 
   comps.forEach((cells) => {
     const area = cells.length * A;
-    if (area < MIN_AREA) { for (const i of cells) if (grade(i) < LEVEL) out.thin.add(i); return; }
+    // (a small bank is still a bank: rock, scrub and a wall at its foot)
+    if (area < MIN_AREA && (area < 24 || Array.from(cells).filter((i) => grade(i) > STEEP).length < cells.length * 0.7)) { for (const i of cells) if (grade(i) < LEVEL) out.thin.add(i); return; }
     const label = labels[cells[0]];
     const mine = (i: number) => labels[i] === label;
     const doors = Array.from(cells).filter((i) => N4.some((k) => WAY.has(g.cls[i + k]) || plan.forecourts?.paved[i + k]));
@@ -194,6 +195,18 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
       let best = -1;
       for (const b of [-1, -2, -3]) { const [x, z] = plotPoint(p, 0, b); const i = g.index(x, z); if (i >= 0 && at.has(i) && !out.taken[i] && dist[at.get(i)!] < Infinity) { best = i; break; } }
       if (best >= 0) back(best);
+    }
+    // To every place of the story, straight from the nearest street: no fence or bank wall stands across it.
+    for (const [px, pz] of clear) {
+      if (Math.hypot(px - mx, pz - mz) > 160) continue;
+      let d = 26, s: Pt | null = null;
+      for (let z = pz - 26; z <= pz + 26; z += cell) for (let x = px - 26; x <= px + 26; x += cell) {
+        const i = g.index(x, z), l = Math.hypot(x - px, z - pz);
+        if (i >= 0 && l < d && (g.cls[i] === K.ROAD || g.cls[i] === K.STREET)) { d = l; s = [x, z]; }
+      }
+      if (!s) continue;
+      const ux = (s[0] - px) / (d || 1), uz = (s[1] - pz) / (d || 1);
+      for (let t = 0; t <= d; t += 1) for (const o of [-1.5, 0, 1.5]) { const i = g.index(px + ux * t - uz * o, pz + uz * t + ux * o); if (i >= 0 && labels[i] === label && !out.taken[i]) trod.add(i); }
     }
     // Across: from one door to the furthest one that can be walked to (nobody walks along a bank).
     if (plots.length || st < cells.length * 0.5) {
@@ -374,14 +387,16 @@ function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => num
     const patch = fbm2(x * 0.03 + 7, z * 0.03, 34);
     out.terraces.push({ line, crop: rng.chance(0.15) ? 'none' : patch > 0.5 ? 'vines' : 'greens', seed: rng.int(0, 1e9) });
   }
+  // (a small bank is overgrown from end to end)
+  const thick = ground.area < MIN_AREA ? 2.4 : 1;
   for (const i of cells) {
     const s = grade(i), [x, z] = spot(i);
     const lot = rng.next(), clump = fbm2(x * 0.06, z * 0.06, 21);
     if (s > STEEP) {
-      if (lot < 0.08 + 0.14 * clump && free(x, z, 1) && clear(x, z, 2.6)) {
+      if (lot < (0.08 + 0.14 * clump) * thick && free(x, z, 1) && clear(x, z, 2.6)) {
         out.rocks.push({ x, z, rot: rng.range(0, 6.28), size: rng.range(0.5, 1) * (1 + s) });
         last.push([x, z]); ground.slope++;
-      } else if (lot > 0.86 - 0.16 * clump && free(x, z, 0.8) && clear(x, z, 2)) {
+      } else if (lot > 1 - (0.14 + 0.16 * clump) * thick && free(x, z, 0.8) && clear(x, z, 2)) {
         out.trees.push({ species: rng.weighted([['oleander', 1], ['laurel', 1.4], ['fig', 0.7], ['olive', 0.5]] as const), x, z, scale: rng.range(0.3, 0.55) });
         last.push([x, z]); ground.slope++;
       }
@@ -390,6 +405,16 @@ function dressSlope(plan: CityPlan, cells: Int32Array, grade: (i: number) => num
       last.push([x, z]);
     }
   }
+}
+
+/** What stands in a walker's way on the open ground, as discs (its walls and fences, a step at a time). */
+export function commonsDiscs(c: Commons): { x: number; z: number; r: number }[] {
+  const out: { x: number; z: number; r: number }[] = [];
+  for (const { line } of [...c.terraces, ...c.fences]) for (let k = 0; k + 1 < line.length; k++) {
+    const [ax, az] = line[k], [bx, bz] = line[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.8));
+    for (let j = k ? 1 : 0; j <= n; j++) out.push({ x: ax + ((bx - ax) * j) / n, z: az + ((bz - az) * j) / n, r: 0.6 });
+  }
+  return out;
 }
 
 /** A yard is closed to the street it opens on, but where a path goes in. */

@@ -32,7 +32,7 @@ import { buildStreetGraph, type StreetGraph } from './network';
 import { detailArea, inRects, planCity, rectsBounds, scaleBounds, type Bounds, type CityPlan } from './plan';
 import { K } from './raster';
 import { drawBurnedShop } from './burnedShop';
-import { planOpenGround } from './commons';
+import { commonsDiscs, planOpenGround } from './commons';
 import { houseFronts, PIECE_R, planPieces, plotDiscs } from './forecourtPieces';
 import { drawPiece, pieceSpots, pieceTrees } from './forecourtsDraw';
 import { drawFence, drawPlot, drawRock, drawTerrace, plotTrees } from './commonsDraw';
@@ -294,7 +294,7 @@ export async function buildCity(
   // quays, walls): Rapier only sees colliders in ray casts after a step, and nothing has stepped the
   // world during the load yet (no bodies exist, so one step moves nothing).
   game.physics.step(1 / 60);
-  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: [...trees.trunkDiscs(), ...pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] })), ...trades.flatMap(plotDiscs)] });
+  const graph = buildStreetGraph(plan, work, game, inPlan, { obstacles: [...trees.trunkDiscs(), ...pieces.filter((p) => PIECE_R[p.kind] > 0).map((p) => ({ x: p.x, z: p.z, r: PIECE_R[p.kind] })), ...[...commons.plots, ...trades].flatMap(plotDiscs), ...commonsDiscs(commons)] });
   game.streets = graph;
   stats.graphNodes = graph.nodes.length;
   await clearUp();
