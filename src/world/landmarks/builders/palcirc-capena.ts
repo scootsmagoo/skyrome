@@ -24,7 +24,7 @@ import { ivy } from '../../../arch/vegetation/decor';
 import { Rng } from '../../../core/Rng';
 import type { MaterialId } from '../../../gfx/materialIds';
 import type { LandmarkBuilder, LandmarkContext } from '../types';
-import { Drips, animateDrips, requestLamps } from './palcirc/runtime';
+import { Drips, animateDrips, requestLamps, wetPatches } from './palcirc/runtime';
 import { archBandLite, archDoorWall } from './palcirc/shapes';
 import { Spots, drawFor, gableRoof, groundRange, landmarkToWorld, plantTrees, type TreeSpec } from './palcirc/util';
 import { relById } from './palcirc/frames';
@@ -239,7 +239,7 @@ function capena(ctx: LandmarkContext) {
     const z = rng.range(-GZ + 0.5, GZ - 0.5);
     emitters.push({ x, y: SPRING + Math.sqrt(Math.max(0, (SPAN / 2) ** 2 - x * x)) - 0.05, z, floor: 0.06 });
   }
-  const drips = new Drips(emitters, 3);
+  const drips = new Drips(emitters);
   // Wet streaks down the arch faces and piers, darker stones, moss.
   for (const s of [-1, 1]) {
     for (let k = 0; k < 4; k++) {
@@ -255,11 +255,7 @@ function capena(ctx: LandmarkContext) {
     d.span('mud', x - 0.12, GH - h, -GZ - 0.012, x + 0.12, GH - 0.3, -GZ - 0.004);
   }
   // Puddles on the road under the arch and in the passage.
-  for (const [x, z, rx, rz] of [[0.4, AZ, 1.6, 0.9], [-1.0, AZ + 1.4, 0.8, 0.6], [0.6, -1.0, 0.9, 1.4], [-0.5, 1.6, 0.6, 0.8]] as const) {
-    const y = walkAt(x, z);
-    d.ellipsoid('mud', x, y + 0.035, z, rx * 1.25, 0.012, rz * 1.25, { seg: [12, 3] });
-    d.ellipsoid('water', x, y + 0.045, z, rx * 0.7, 0.008, rz * 0.7, { seg: [10, 3] });
-  }
+  const wet = wetPatches([[0.4, AZ, 2, 1.15], [-1.0, AZ + 1.4, 1, 0.75], [0.6, -1.0, 1.1, 1.7], [-0.5, 1.6, 0.75, 1]], walkAt);
 
   // ------------------------------------------------------------ outside: Mercury's spring, customs, cart
   const fz = -13;
@@ -331,7 +327,7 @@ function capena(ctx: LandmarkContext) {
 
   const obj = b.build(ctx.lm.id);
   stock.on(obj, 'capena');
-  obj.add(drips.mesh);
+  obj.add(drips.mesh, wet);
   animateDrips(ctx.game, drips);
   requestLamps(ctx.game, landmarkToWorld(ctx), lamps);
   return { object: obj, colliders: b.colliders, spots: spots.list, cullDistance: 1200 };
