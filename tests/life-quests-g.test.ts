@@ -53,6 +53,7 @@ function world() {
   const unstaged: string[] = [];
   const held: string[] = [];
   const walked: string[] = [];
+  const ours: string[] = [];
   const pop = {
     witness: [] as string[],
     get: (id: string) => ({ id }),
@@ -60,6 +61,7 @@ function world() {
     undirect: () => {},
     stage: (id: string, x: number, z: number, _h: number, loop: string | null) => (staged.push({ id, x, z, loop }), true),
     unstage: (id: string) => void unstaged.push(id),
+    questFight: (a: { id: string }) => void ours.push(a.id),
     holdNamed: (id: string) => (held.push(id), () => {}),
     witnesses: () => pop.witness,
   };
@@ -74,7 +76,7 @@ function world() {
   rpg.inventory.addDenarii(100);
   // The fence's line is content only when the QUESTS I crew's keeper is in the life data; the test brings it either way.
   if (!rpg.dialogue.get('dlg-tess-crispina')) rpg.dialogue.register(crispina);
-  return { ...fg, rpg, pop, staged, unstaged, held, walked, placed, engaged, spawned };
+  return { ...fg, rpg, pop, staged, unstaged, held, walked, ours, placed, engaged, spawned };
 }
 type World = ReturnType<typeof world>;
 
@@ -736,6 +738,8 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     expect(status(w, SERVUS)!.stage).toBe('fight');
     expect(w.engaged).toEqual(['npc-daos-man-a', 'npc-daos-man-b']); // fists: they are in the world, so combat engages them
     expect(w.spawned).toEqual([]);
+    expect(w.ours).toEqual(w.engaged); // and the watch leaves it to the player
+    expect(w.walked).toEqual(['npc-stichus-actor']); // Stichus gets out of the way
     kill(w, 'npc-daos-man-a');
     yieldTo(w, 'npc-daos-man-b');
     expect(status(w, SERVUS)!.stage).toBe('report');
