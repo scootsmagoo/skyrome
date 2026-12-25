@@ -128,15 +128,19 @@ function startPorter(q: QuestContext) {
 }
 
 /** Primigenius comes to look at them, and pays. */
-function paidOff(q: QuestContext) {
+function paidOff(q: QuestContext, up = false) {
   const g = q.game;
   if (q.flag('mq06-porter') !== 'hired') return;
   if (g.dialogue?.active || g.paused) return later(q, 1.5, () => paidOff(q));
   const bays = where(g, BAYS);
   const p = g.player?.position;
   // He is not going to shout it across the yard: he comes over, if the player is still by the sacks.
-  if (bays && p && Math.hypot(p.x - bays.x, p.z - bays.z) < 9) stage(g, KEEPER, { x: bays.x + 1.8, y: bays.y, z: bays.z }, Math.atan2(p.x - bays.x - 1.8, p.z - bays.z), 'stand');
-  else {
+  if (bays && p && Math.hypot(p.x - bays.x, p.z - bays.z) < 9 && !up) {
+    stage(g, KEEPER, { x: bays.x + 1.8, y: bays.y, z: bays.z }, Math.atan2(p.x - bays.x - 1.8, p.z - bays.z), 'stand');
+    // A moment to be up off his bench: the camera takes the height of his head when he begins to speak.
+    return later(q, 1.2, () => paidOff(q, true));
+  }
+  if (!up) {
     const k = g.actors?.get?.(KEEPER)?.position;
     if (k && p && Math.hypot(p.x - k.x, p.z - k.z) > 6) return later(q, 1.5, () => paidOff(q));
   }
