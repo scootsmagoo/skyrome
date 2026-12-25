@@ -227,7 +227,8 @@ export default defineQuest({
         const w = way[e.nodeId];
         if (w) {
           q.setFlag('daos-method', w[0]);
-          q.completeObjective('face');
+          // (not for a fight: beaten, the player has him to face again, and needs the marker)
+          if (w[1] !== 'fight') q.completeObjective('face');
           q.setStage(w[1]);
         }
       }

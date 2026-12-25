@@ -777,6 +777,7 @@ describe('misc-servus-aesculapii: Free by the God’s Hand', () => {
     kill(w, 'npc-daos-man-a');
     w.events.emit('actor:killed', { victimId: 'player' });
     expect(status(w, SERVUS)!.stage).toBe('bridge');
+    expect(w.rpg.quests.objectives(SERVUS).find((o) => o.id === 'face')).toMatchObject({ active: true, done: false }); // the marker is on him again
     w.engaged.length = 0;
     talk(w, 'npc-stichus-actor', 'No.');
     close(w);
