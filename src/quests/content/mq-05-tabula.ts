@@ -30,7 +30,7 @@ import type { IdleLoop } from '../../actors/Actor';
 import type { Game } from '../../core/Game';
 import { BOARD_FLAG } from '../../game/board/board';
 import { actorExists, hint, hourOf, say, spawnEnemyAt, stage, streetPoint, unstage } from '../../content/director';
-import { currentNight, goUp, LIGHT, STAIR_CELL, StairNight, stairFoot, trapId } from '../../content/stairNight';
+import { currentNight, HOUSEHOLD, goUp, LIGHT, STAIR_CELL, StairNight, stairFoot, trapId } from '../../content/stairNight';
 import { SICARIUS_PROFILE } from '../../content/profiles';
 import { giveItem } from '../../content/questkit';
 import { Sequence, stageTicker } from '../../content/sequence';
@@ -237,7 +237,7 @@ function household(q: QuestContext) {
 
 /** Helpis and Fuscus go back to their shop when the player has left the stairs. */
 function householdDown(g: Game) {
-  for (const id of ['npc-helpis', 'npc-marius-fuscus']) {
+  for (const { id } of Object.values(HOUSEHOLD)) {
     const n = g.population?.get?.(id);
     if (!n || g.interiors?.cellAt?.(n.position) !== STAIR_CELL) continue;
     unstage(g, id);
@@ -600,6 +600,7 @@ export default defineQuest({
       syncOpen(q);
     },
     'dialogue:node': (q, e) => {
+      if (e.dialogueId === 'mq05-after' && e.nodeId === 'a10f') currentNight(q.game)?.gather(['florus']);
       if (e.dialogueId === 'npc-custos-peregrinus' && e.nodeId === 'gateEnd') {
         passGate(q);
         afterIn(q, 1.2, () => openMardonius(q));

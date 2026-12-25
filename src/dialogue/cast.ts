@@ -61,8 +61,9 @@ const NAME_REACH = 12;
 export function castOf(game: Game, view: { npcId: string }, name: string): Actor | null {
   if (name === 'narrator') return null;
   if (name === 'player') return (game.player as unknown as Actor | undefined) ?? null;
-  const id = name === 'npc' ? view.npcId : (talkMark(game, name)?.actor ?? name);
-  const a = game.actors?.get(id);
+  const id = name === 'npc' ? view.npcId : name;
+  // (a scene's own figure may stand for the person the conversation belongs to)
+  const a = game.actors?.get(talkMark(game, id)?.actor ?? id);
   if (a) return a;
   const p = game.player?.position;
   if (!p) return null;

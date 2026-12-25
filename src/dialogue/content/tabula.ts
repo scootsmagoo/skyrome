@@ -50,7 +50,9 @@ const called = (c: DialogueContext) => {
 
 const FUSCUS = 'npc-marius-fuscus';
 const FLORUS = 'npc-florus';
+/** The man from Brundisium, and the one who came after him (the camera's names for them: content/stairNight.ts). */
 const LODGER = 'npc-brundisinus';
+const SICARIUS = 'npc-sicarius-caelius';
 
 // ------------------------------------------------------------------ the foot of the stairs, 12 May
 
@@ -90,7 +92,7 @@ const capitoNight = defineDialogue({
       },
       next: 'n6',
     },
-    n6: { speaker: 'narrator', text: 'Fuscus comes out of the shop with a lamp in each hand.', next: 'nNote' },
+    n6: { speaker: 'narrator', look: FUSCUS, text: 'Fuscus comes out of the shop with a lamp in each hand.', next: 'nNote' },
     // The Mouse makes amends (if he lives): this time it was a warning.
     nNote: {
       speaker: FUSCUS,
@@ -176,7 +178,7 @@ const after = defineDialogue({
   start: () => 'a0',
   nodes: {
     a0: { text: 'Are you cut? Show me. …Show me the other one.', next: 'a1' },
-    a1: { speaker: 'narrator', text: 'Fuscus holds a light over the man on the floor, and then over the stairs.', next: 'a2' },
+    a1: { speaker: 'narrator', look: FUSCUS, text: 'Fuscus holds a light over the man on the floor, and then over the stairs.', next: 'a2' },
     a2: { speaker: FUSCUS, text: (c) => (tripped(c) ? 'Slipped! He’s slipped on something! Look at that!' : 'Look at his feet! He’s come up here in those!'), next: 'a3' },
     a3: { text: (c) => (tripped(c) ? 'He’ll have had wet feet.' : 'He won’t be stopping.'), next: 'a4' },
     a4: {
@@ -186,10 +188,10 @@ const after = defineDialogue({
         { text: 'He’d come to kill me. Somebody told him which bed.', goto: 'a5' },
       ],
     },
-    a5: { speaker: 'narrator', text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'Helpis looks at the bed. There is a man in it, asleep, with his boots on.' : 'Helpis looks at the bed.'), next: 'a6' },
+    a5: { speaker: 'narrator', look: LODGER, text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'Helpis looks at the bed. There is a man in it, asleep, with his boots on.' : 'Helpis looks at the bed.'), next: 'a6' },
     // The one that is not funny.
     a6: { text: (c) => (c.flag('mq05-lodger') === 'bed' ? 'He’s not to be woken. …That was Festus’s, that bed. I’d have put you by the kiln, if I’d…' : 'That was Festus’s, that bed. I’d have put you by the kiln, if I’d…'), next: 'a7' },
-    a7: { speaker: 'narrator', text: 'She pulls the blanket straight.', next: 'a8' },
+    a7: { speaker: 'narrator', look: 'npc', text: 'She pulls the blanket straight.', next: 'a8' },
     a8: {
       text: (c) => (c.flag('mq05-lodger') ? 'Has he eaten, the other one?' : 'I’ll get a cloth.'),
       choices: [
@@ -199,9 +201,9 @@ const after = defineDialogue({
       ],
     },
     a9: { text: 'Then there’s room.', choices: [{ text: 'I’ll see to the floor.', if: (c) => !c.flag('mq05-florus-note'), goto: 'a10' }, { text: 'I’ll see to the floor.', if: (c) => !!c.flag('mq05-florus-note'), goto: 'a10f' }] },
-    a10: { speaker: 'narrator', text: 'They go down again. Fuscus takes the lamps with him, and counts them.', next: 'aEnd' },
+    a10: { speaker: 'narrator', look: FUSCUS, text: 'They go down again. Fuscus takes the lamps with him, and counts them.', next: 'aEnd' },
     // The Mouse's note went to the wrong house.
-    a10f: { speaker: 'narrator', text: 'Somebody else is coming up. It is Florus the cooper, in his bare feet.', next: 'f0' },
+    a10f: { speaker: 'narrator', look: FLORUS, text: 'Somebody else is coming up. It is Florus the cooper, in his bare feet.', next: 'f0' },
     f0: {
       speaker: FLORUS,
       text: 'Has it come? Fuscus said there was a knife, and I said, about time, I lent him that the winter before last, and I’ve been cutting hoops with my wife’s ever since. So I’ve sat up for it.',
@@ -214,7 +216,7 @@ const after = defineDialogue({
     f2: { speaker: FLORUS, text: 'Poison? What, on the blade? …Is it a lot? Could I wash it?', effects: (c) => c.setFlag('mq05-florus-knife', true), choices: [{ text: 'Don’t cut anything with it.', goto: 'f2b' }] },
     f2b: { speaker: FLORUS, text: 'Then what am I meant to do with it? I’m a cooper! It’s all cutting! What do you think I do all day, I look at the wood?', next: 'f3' },
     f3: { speaker: 'narrator', text: 'Capito lets him down for nothing, since he was only asking.', next: 'aEnd' },
-    aEnd: { speaker: 'narrator', text: 'The man on the floor is still there. Nobody has looked in his belt.', end: true },
+    aEnd: { speaker: 'narrator', look: SICARIUS, text: 'The man on the floor is still there. Nobody has looked in his belt.', end: true },
   },
 });
 
