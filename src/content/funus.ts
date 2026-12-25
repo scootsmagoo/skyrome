@@ -4,8 +4,8 @@
  * 'arch' half-way through with a cart in front, 'grave' by the Appian Way); this file only stages it.
  *
  * Positions are in the Porta Capena's own frame (landmarks/builders/palcirc-capena.ts): x to the
- * right of somebody walking out, the city at +z, the road out at -z. The night cart's oxen stand with
- * their noses at about z = -7, x 0.4 to 1.6, so there is room to pass on the left (-x), which is
+ * right of somebody walking out, the city at +z, the road out at -z. The night cart's oxen (world/landmarks/livestock.ts)
+ * stand with their noses at about z = -6, x 0.4 to 1.6, so there is room to pass on the left (-x), which is
  * what Festus' father always said.
  *
  * Between 'wait' and 'arch' the player carries it (bier-carry.ts), with the group `carried` gives.
@@ -15,6 +15,7 @@ import type { IdleLoop } from '../actors/Actor';
 import type { Appearance } from '../actors/appearance';
 import type { Game } from '../core/Game';
 import { setTalkMark } from '../dialogue/cast';
+import { animalNear } from '../npc/animals';
 import { stage, unstage } from './director';
 import { Tableau } from './tableau';
 
@@ -80,14 +81,21 @@ export const FUNUS_STONE: Record<'wait' | 'grave', Place> = {
   wait: { x: -2.1, z: 9.6, face: 1.2 },
   grave: { x: 10.5, z: -41.4, face: -1.5 },
 };
-/** The head of the near ox of Dromo's cart, and the side it is seen from. */
-export const FUNUS_OX = { x: 0.7, z: -7.0, face: -Math.PI / 2 };
+/** The near ox of Dromo's cart: its head, the side it is seen from, and where it stands (between its feet). */
+export const FUNUS_OX = { x: 0.45, z: -6.3, face: -Math.PI / 2, stands: { x: 0.45, z: -7.6 } };
+/** Where the wreath lies on the bier (its own frame): on his chest; at the gate it has slid down to his feet. */
+const WREATH = { chest: new THREE.Vector3(0, 0.26, 0.42), feet: new THREE.Vector3(0, 0.17, 0.95) };
 
 /**
- * What the camera keeps out of, as balls (physics has only the cart): the backs of the two oxen, and the bier
+ * What the camera keeps out of, as balls (physics has only the cart): the two oxen under their yoke, and the bier
  * from end to end with its handles.
  */
-const OXEN = [0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4, -9].map((z) => ({ x, z, y: 1.15, r: 0.5 })));
+const OXEN = [
+  ...[0.45, 1.55].flatMap((x) => [-7.2, -7.8, -8.4].map((z) => ({ x, z, y: 1.15, r: 0.5 }))),
+  // The yoke over their necks, and the pole between them.
+  ...[0.1, 0.45, 1, 1.55, 1.9].map((x) => ({ x, z: -6.95, y: 1.5, r: 0.24 })),
+  ...[-7.4, -7.9, -8.4].map((z) => ({ x: 1, z, y: 1.35, r: 0.24 })),
+];
 const solids = (part: FunusPart) => {
   const b = FUNUS_BIER[part];
   return [...OXEN, ...[-1.4, -0.95, -0.5, 0, 0.5, 0.95, 1.4].map((d) => ({ x: b.x, z: b.z + d, y: b.height + 0.1, r: 0.38 }))];
@@ -142,13 +150,50 @@ const AQUARIUS: Appearance = {
 
 const box = (w: number, h: number, d: number, m: THREE.Material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 
+/** A ring of laurel in the xy plane: a thin twig and four rows of folded leaves, all lying the same way round. */
+function wreathGeometry(radius: number): THREE.BufferGeometry {
+  const pos: number[] = [], col: number[] = [];
+  const tri = (c: THREE.Color, ...p: THREE.Vector3[]) => {
+    for (const v of p) pos.push(v.x, v.y, v.z), col.push(c.r, c.g, c.b);
+  };
+  const LEAF = 92;
+  const greens = ['#3f5a2b', '#557238', '#34492a', '#6d8148'].map((h) => new THREE.Color(h));
+  const twig = new THREE.TorusGeometry(radius, 0.009, 4, 20).toNonIndexed().attributes.position;
+  const brown = new THREE.Color('#4a3a26');
+  for (let i = 0; i < twig.count; i++) pos.push(twig.getX(i), twig.getY(i), twig.getZ(i)), col.push(brown.r, brown.g, brown.b);
+  for (let i = 0; i < LEAF; i++) {
+    const a = (i / LEAF) * Math.PI * 2;
+    const side = i * 2.4; // round the twig, by the golden angle
+    const out = new THREE.Vector3(Math.cos(a), Math.sin(a), 0).multiplyScalar(Math.cos(side)).add(new THREE.Vector3(0, 0, Math.sin(side)));
+    const along = new THREE.Vector3(-Math.sin(a), Math.cos(a), 0);
+    const dir = along.clone().addScaledVector(out, 0.55 + 0.2 * Math.sin(i * 5.1)).normalize();
+    const wide = new THREE.Vector3().crossVectors(dir, out).normalize();
+    const up = new THREE.Vector3().crossVectors(wide, dir);
+    const long = 0.062 + 0.014 * Math.sin(i * 7.7);
+    const base = new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+    const mid = base.clone().addScaledVector(dir, long * 0.45);
+    const tip = base.clone().addScaledVector(dir, long).addScaledVector(up, -0.006);
+    const c = greens[(i * 7) % greens.length];
+    for (const s of [-1, 1]) {
+      const edge = mid.clone().addScaledVector(wide, s * 0.013).addScaledVector(up, 0.006);
+      if (s < 0) tri(c, base, mid, edge), tri(c, mid, tip, edge);
+      else tri(c, base, edge, mid), tri(c, mid, edge, tip);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** A board on two poles, somebody under a brown cloak, and a wreath. Feet first: +z is the way out. */
 function buildBier() {
   const g = new THREE.Group();
   g.name = 'funus-bier';
   const wood = new THREE.MeshStandardMaterial({ color: '#6b4d30', roughness: 0.9 });
   const cloak = new THREE.MeshStandardMaterial({ color: '#6b5236', roughness: 1 });
-  const leaf = new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 0.9 });
+  const leaf = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const board = box(0.62, 0.05, 1.95, wood);
   g.add(board);
   const poleGeo = new THREE.CylinderGeometry(0.032, 0.032, 3.0, 8).rotateX(Math.PI / 2);
@@ -168,9 +213,9 @@ function buildBier() {
   lump(0.2, 0.17, 0.6, 0.35);
   lump(0.27, 0.23, 0.45, -0.3);
   lump(0.13, 0.22, 0.17, -0.76);
-  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.042, 6, 16), leaf);
+  const wreath = new THREE.Mesh(wreathGeometry(0.145), leaf);
   wreath.rotation.x = Math.PI / 2;
-  wreath.position.set(0, 0.26, 0.42);
+  wreath.position.copy(WREATH.chest);
   g.add(wreath);
   const trestles = new THREE.Group();
   for (const z of [-0.7, 0.7]) {
@@ -293,6 +338,7 @@ export function createFunus(game: Game): Funus {
   let stone: THREE.Group | null = null;
   let egg: THREE.Group | null = null;
   let offNoGo: (() => void) | null = null;
+  let offEating: (() => void) | null = null;
   let offMarks: (() => void)[] = [];
   const released = new Set<string>();
 
@@ -308,7 +354,7 @@ export function createFunus(game: Game): Funus {
     offMarks = [
       setTalkMark(game, 'Flute-player', { actor: 'tableau:tibicen' }),
       setTalkMark(game, 'cloak', { actor: 'tableau:latens', fixed: true }),
-      setTalkMark(game, 'ox', { at: () => above(gatePoint(game, FUNUS_OX.x, FUNUS_OX.z), 1.2), size: 1.3, from: gateHeading(game, FUNUS_OX.face) }),
+      setTalkMark(game, 'ox', { at: () => above(gatePoint(game, FUNUS_OX.x, FUNUS_OX.z), 1.35), size: 1.1, from: gateHeading(game, FUNUS_OX.face) }),
       ...solids(next).map((o, i) => setTalkMark(game, `solid-${i}`, { at: () => above(gatePoint(game, o.x, o.z), o.y), solid: o.r })),
       setTalkMark(game, 'stone', { at: () => (stone?.visible ? above(stone.position.clone(), 0.42) : null), size: 1, from: next === 'arch' ? undefined : gateHeading(game, FUNUS_STONE[next].face) }),
       setTalkMark(game, 'egg', { at: () => (egg ? above(egg.position.clone(), 0.05) : null), size: 0.9 }),
@@ -362,8 +408,11 @@ export function createFunus(game: Game): Funus {
         const back = gatePoint(game, b.x, b.z + HALF_CARRY)!;
         bier.group.position.set((front.x + back.x) / 2, (front.y + back.y) / 2 + b.height, (front.z + back.z) / 2);
         bier.group.rotation.set(-Math.atan2(front.y - back.y, 2 * HALF_CARRY), gateHeading(game, OUT), 0, 'YXZ');
-        if (bier.trestles.parent === bier.group) bier.trestles.visible = next === 'wait';
+if (bier.trestles.parent === bier.group) bier.trestles.visible = next === 'wait';
+        offEating?.();
         bier.wreath.visible = who.wreath;
+        bier.wreath.position.copy(next === 'arch' ? WREATH.feet : WREATH.chest);
+        bier.wreath.rotation.set(next === 'arch' ? -0.35 : Math.PI / 2, 0, 0); // on his chest; or stood up against his feet
         if (next !== 'arch') {
           if (!stone) game.scene.add((stone = buildStone()));
           const s = FUNUS_STONE[next];
@@ -380,18 +429,46 @@ export function createFunus(game: Game): Funus {
 
     eatWreath() {
       const w = bier?.wreath;
-      const at = w && gatePoint(game, FUNUS_OX.x, FUNUS_OX.z + 0.12);
-      if (!w || !at || !w.visible) return;
-      // Hanging out of the near one's mouth, until the next thing anybody says.
-      bier!.group.updateWorldMatrix(true, false);
-      w.position.copy(bier!.group.worldToLocal(at.setY(at.y + 1.0)));
-      w.rotation.set(0.35, 0.2, 0.3);
-      const off = game.dialogue?.onChange?.(() => {
-        if (game.dialogue?.view?.nodeId === 'gaWreath') return;
-        off?.();
+      if (!w || !w.visible) return;
+      const stands = gatePoint(game, FUNUS_OX.stands.x, FUNUS_OX.stands.z);
+      const ox = stands && typeof requestAnimationFrame === 'function' ? animalNear('ox', stands, 1.5) : null;
+      if (!ox) {
+        w.visible = false; // Nobody there to see it (or no ox): it is eaten all the same.
+        return;
+      }
+      // The world stands still in a conversation. This one goes on: it stretches out its neck, takes the wreath, and
+      // draws back with it hanging from its mouth, and there is less and less of it.
+      const home = bier!.group;
+      const t0 = performance.now();
+      let frame = 0;
+      let has = false;
+      ox.directed = true;
+      ox.reach(w.getWorldPosition(new THREE.Vector3()));
+      const step = () => {
+        const t = (performance.now() - t0) / 1000;
+        if (!has && t > 1.8) {
+          has = true;
+          ox.mouth.add(w);
+          w.position.set(0, -0.125, 0.01);
+          w.rotation.set(0, Math.PI / 2 - 0.4, 0.15); // the ring is seen from the side the camera is on
+          ox.reach(null);
+          ox.chew(9);
+        }
+        if (has) w.scale.setScalar(Math.max(0.05, 1 - Math.max(0, t - 4) / 5));
+        if (t > 9) return offEating?.();
+        game.invalidate?.();
+        frame = requestAnimationFrame(step);
+      };
+      offEating = () => {
+        offEating = null;
+        cancelAnimationFrame(frame);
+        ox.reach(null);
+        ox.directed = false;
         w.visible = false;
-      });
-      if (!off) w.visible = false;
+        w.scale.setScalar(1);
+        home.add(w);
+      };
+      step();
     },
 
     layEgg() {
@@ -430,6 +507,7 @@ export function createFunus(game: Game): Funus {
     },
 
     dispose() {
+      offEating?.();
       part = null;
       for (const id of NAMED) if (!released.has(id)) unstage(game, id);
       tableau?.dispose();

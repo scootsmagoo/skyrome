@@ -53,6 +53,7 @@ itself), `game.locations`, `game.dialogue`, `game.ui`, `game.audio`, `game.light
 | File | What |
 | --- | --- |
 | `npc/Npc.ts` | `Npc extends Actor`: humanoid avatar (from `NpcDef.appearance` or a crowd role), brain slot, `Talk` interactable, look-at, carried prop and its light, simulation tier, soft/solid body |
+| `npc/animals/` | The ox, the mule and the dog (docs/modules/animals.md) |
 | `npc/NpcManager.ts` | `installNpcs`, `game.population`: spawning, the simulation bubble, steering, crowd director, named NPCs, reactions, barks, talking, unsticking |
 | `npc/brain.ts` | `NpcBrain`: schedule slot → task (goto, idle in a loop, wander, chat, follow, patrol, leave); reactions (flee, gawk, respond) |
 | `npc/schedules.ts` | Roman hours ↔ clock, 20 archetype templates, resolution, `scheduleFor()` for content authors |

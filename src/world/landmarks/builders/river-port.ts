@@ -11,24 +11,20 @@ import { T, extrudePolygon, type V2 } from '../../../arch/common/geom';
 import { inscriptionPanel, paintedSign } from '../../../arch/common/inscription';
 import { stairs, stepCount } from '../../../arch/common/stairs';
 import { buildPlaza, insula, treadwheelCrane, type Draw } from '../../../arch/fabric';
-import { placeProp } from '../../../arch/props';
+import { CART_FOR, placeProp } from '../../../arch/props';
+import type { HerdAnimal } from '../../../npc/animals';
 import type { MaterialId } from '../../../gfx/materialIds';
 import type { MeshBuilder } from '../../../gfx/MeshBuilder';
 import type { Rng } from '../../../core/Rng';
 import type { LandmarkBuilder, LandmarkContext, Spot } from '../types';
 import { boat, bridgeCorridors, draw, fence, gableRoof, insideAny, neighbourFootprints, quayEdge, quayFrame, riverEnv, roadCorridors, spot, V, type BoatKind, type QuayEdge, type QuayPoint, type RiverEnv } from './river-kit';
 import { LampList, riverLife } from './river-life';
-import { bovine, emitBronze, HideMesh, type Hide } from './river-sculpt';
+import { bovine, emitBronze } from './river-sculpt';
+import { Livestock } from '../livestock';
 
-const HIDES: Hide[] = ['white', 'white', 'grey', 'red', 'piebald', 'dun', 'white', 'grey'];
-
-/** A live ox or cow (vertex-coloured hide) at a Draw frame point. */
-function liveOx(hides: HideMesh, f: Draw, x: number, y: number, z: number, rotY: number, rng: Rng, hi: boolean, pose: 'stand' | 'graze' | 'lie' = 'stand') {
-  const m = f.m.clone().multiply(new THREE.Matrix4().makeRotationY(rotY).setPosition(x, y, z));
-  const sex = rng.chance(0.3) ? 'cow' : 'ox';
-  hides.add(bovine({ sex, pose, hi, scale: rng.range(0.92, 1.05), horns: rng.range(0.8, 1.15) }), m, HIDES[Math.floor(rng.next() * HIDES.length)], rng);
-  // A body collider so nobody walks through the beast.
-  f.sub(new THREE.Matrix4().makeRotationY(rotY).setPosition(x, y, z)).solid(-0.36, pose === 'lie' ? 0 : 0.3, -0.95, 0.36, pose === 'lie' ? 0.8 : 1.4, 0.9);
+/** The market's cattle: oxen, and cows a head smaller; one in five lies down. Coats by turns (src/npc/animals/coat.ts). */
+function cattle(stock: Livestock, f: Draw, x: number, y: number, z: number, rotY: number, rng: Rng, stance: HerdAnimal['stance'] = 'stand') {
+  stock.add(f, 'ox', x, y, z, rotY, { stance, size: rng.chance(0.3) ? rng.range(0.86, 0.92) : rng.range(0.95, 1.05), coat: rng.int(0, 7), seed: rng.int(1, 9999) });
 }
 
 // ------------------------------------------------------------------ Forum Boarium
@@ -60,7 +56,7 @@ function forumBoarium(ctx: LandmarkContext) {
   const g = (x: number, z: number) => ctx.groundAt(x, z) + 0.1;
   const spots: Spot[] = [];
   const lamps = new LampList();
-  const hides = new HideMesh();
+  const stock = new Livestock();
 
   // ---- porticoed shop rows round the square (two-storey brick blocks, Neronian arcades)
   edgeRows(ctx, b, poly, blocked, taken, spots, lamps, hi);
@@ -100,8 +96,8 @@ function forumBoarium(ctx: LandmarkContext) {
     const nOx = hi ? 3 : 2;
     for (let k = 0; k < nOx; k++) {
       const ox0 = -w / 2 + 2.2 + k * ((w - 4.4) / Math.max(1, nOx - 1));
-      const oz = rng.range(-1.2, 1.2);
-      liveOx(hides, p, ox0, 0.04, oz, rng.range(-1.2, 1.2) + (k % 2 ? Math.PI : 0), rng, hi, k === 1 ? 'graze' : rng.chance(0.25) ? 'lie' : 'stand');
+      const oz = rng.range(-0.8, 0.8);
+      cattle(stock, p, ox0, 0.04, oz, rng.range(-0.6, 0.6) + (k % 2 ? Math.PI : 0), rng, k === 1 ? 'feed' : rng.chance(0.25) ? 'lie' : 'stand');
     }
     const dv = p.point(-w / 2 - 0.9, 0, -dd / 2 + 1.0);
     spots.push(spot(`forum-boarium:drover-${i}`, 'npc', dv.x, y, dv.z, p.yaw + Math.PI / 2));
@@ -132,8 +128,9 @@ function forumBoarium(ctx: LandmarkContext) {
     for (const x of [-3, 0, 3]) t.cyl('wood_dark', x, 0.55, 0, 0.07, 1.1, 5, { collide: true });
     t.rod('wood', V(-3.1, 0.95, 0), V(3.1, 0.95, 0), 0.05, 5);
     for (const x of hi ? [-1.9, 1.3] : [-1.2]) {
-      liveOx(hides, t, x, 0, 1.4, Math.PI + rng.range(-0.15, 0.15), rng, hi);
-      t.rod('fabric_ochre', V(x, 0.95, 0.05), V(x, 1.0, 0.2), 0.015, 3, { shadow: false });
+      // Nose to the rail, the halter rope tied short.
+      cattle(stock, t, x, 0, 1.85, rng.range(-0.12, 0.12), rng);
+      t.rod('fabric_ochre', V(x, 0.95, 0.05), V(x, 0.97, 0.3), 0.012, 4, { shadow: false });
     }
     take(rx, rz, 3.6);
     const v = t.point(3.8, 0, -0.6);
@@ -144,8 +141,8 @@ function forumBoarium(ctx: LandmarkContext) {
     if (!clear(cx, cz, 4.5)) continue;
     const y = g(cx, cz);
     const t = d.at(cx, y, cz, cr);
-    placeProp(t, 'cart', 0, 0, 1.6, 0, { variant: cx > 0 ? 0 : 1 });
-    for (const sx of [-0.5, 0.5]) liveOx(hides, t, sx, 0, -0.75, 0, rng, hi);
+    placeProp(t, 'cart', 0, 0, 1.6, 0, { variant: CART_FOR.pair + (cx > 0 ? 0 : 1) });
+    stock.yoked(t, 0.55, -1.8);
     take(cx, cz, 4);
     const v = t.point(-1.6, 0, -1.2);
     spots.push(spot(`forum-boarium:carter-${cx > 0 ? 'a' : 'b'}`, 'npc', v.x, y, v.z, t.yaw + Math.PI / 2));
@@ -225,8 +222,7 @@ function forumBoarium(ctx: LandmarkContext) {
   }
   spots.push(spot('forum-boarium:centre', 'spawn', 0, g(0, 0), 0, 0));
   const object = b.build(lm.id);
-  const herd = hides.build(`${lm.id}:cattle`);
-  if (herd) object.add(herd);
+  stock.on(object, lm.id);
   riverLife(ctx, spots, lamps);
   return { object, colliders: b.colliders, spots, cullDistance: 700 };
 }

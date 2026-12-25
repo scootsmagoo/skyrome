@@ -145,10 +145,7 @@ export function* runDog(ctx: VignetteContext, q: Quadruped, target: () => { x: n
     const dx = t.x - p.x;
     const dz = t.z - p.z;
     const d = Math.hypot(dx, dz);
-    if (d < 0.5 || ctx.now - t0 > timeout) {
-      q.animate(ctx.dt, 0);
-      return;
-    }
+    if (d < 0.5 || ctx.now - t0 > timeout) return;
     const step = Math.min(d, speed * ctx.dt);
     let nx = p.x + (dx / d) * step;
     let nz = p.z + (dz / d) * step;
@@ -165,7 +162,6 @@ export function* runDog(ctx: VignetteContext, q: Quadruped, target: () => { x: n
     const y = ctx.floorY(nx, nz);
     p.set(nx, y ?? p.y, nz);
     q.root.rotation.y = Math.atan2(dx, dz);
-    q.animate(ctx.dt, speed);
     yield 0;
   }
 }

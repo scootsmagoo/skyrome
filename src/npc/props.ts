@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { HumanoidAvatar } from '../actors/avatar/HumanoidAvatar';
 import type { PropKind } from './crowd/roles';
+import { COATS, Quadruped } from './animals';
+
+export { Quadruped };
 
 let mats: Record<string, THREE.MeshStandardMaterial> | null = null;
 function M() {
@@ -24,9 +27,6 @@ function M() {
     horn: m(0xffd9a0, 0.6, 0, { emissive: 0xffa040, emissiveIntensity: 1.6 }),
     marble: m(0xe8e1d2, 0.5),
     fire: m(0xffb050, 0.9, 0, { emissive: 0xff8020, emissiveIntensity: 2.5 }),
-    dog: m(0x8a6440, 0.9),
-    dogDark: m(0x4e3826, 0.9),
-    mule: m(0x6e5a48, 0.9),
     sausage: m(0x7a3a24, 0.7),
     papyrus: m(0xe9dcb8, 0.9),
     bread: m(0xc08a4a, 0.9),
@@ -290,94 +290,9 @@ export function makeWorkBlock(): THREE.Mesh {
   return b;
 }
 
-/** A simple quadruped (dog or mule): a body, head, tail and four swinging legs. */
-export class Quadruped {
-  readonly root = new THREE.Group();
-  private legs: THREE.Object3D[] = [];
-  private head: THREE.Object3D;
-  private tail: THREE.Object3D;
-  private phase = 0;
-  /** Mouth socket (the dog carries a sausage here). */
-  readonly mouth = new THREE.Object3D();
-
-  constructor(readonly kind: 'dog' | 'mule') {
-    const m = M();
-    const dog = kind === 'dog';
-    // Proportions in metres (a street dog; a mule with a long face and long ears).
-    const P = dog
-      ? { bodyR: 0.12, bodyLen: 0.42, legH: 0.32, legR: 0.026, legX: 0.08, legZ: 0.19, headW: 0.13, headH: 0.13, headL: 0.17, snoutL: 0.12, snoutW: 0.07, neckUp: 0.13, neckFwd: 0.33, earL: 0.08, earW: 0.035, tailL: 0.24, tailR: 0.022 }
-      : { bodyR: 0.27, bodyLen: 0.9, legH: 0.74, legR: 0.055, legX: 0.16, legZ: 0.5, headW: 0.17, headH: 0.2, headL: 0.26, snoutL: 0.3, snoutW: 0.13, neckUp: 0.62, neckFwd: 0.86, earL: 0.27, earW: 0.045, tailL: 0.55, tailR: 0.035 };
-    const mat = dog ? m.dog : m.mule;
-    const dark = dog ? m.dogDark : m.woodDark;
-    const body = mesh(geo(`${kind}Body`, () => new THREE.CapsuleGeometry(P.bodyR, P.bodyLen, 3, 8).rotateX(Math.PI / 2)), mat);
-    const bodyY = P.legH + P.bodyR * 0.75;
-    body.position.y = bodyY;
-    this.root.add(body);
-    if (!dog) {
-      // A thick neck rising forward from the shoulders.
-      const neck = mesh(geo('muleNeck', () => new THREE.BoxGeometry(0.17, 0.62, 0.26)), mat);
-      neck.position.set(0, bodyY + 0.3, P.bodyLen / 2 + 0.12);
-      neck.rotation.x = 0.75;
-      this.root.add(neck);
-    }
-    const head = new THREE.Group();
-    const skull = mesh(geo(`${kind}Head`, () => new THREE.BoxGeometry(P.headW, P.headH, P.headL)), mat);
-    const snout = mesh(geo(`${kind}Snout`, () => new THREE.BoxGeometry(P.snoutW, P.headH * 0.65, P.snoutL)), dog ? dark : mat);
-    snout.position.set(0, -P.headH * 0.15, (P.headL + P.snoutL) / 2 - 0.01);
-    const ear = geo(`${kind}Ear`, () => new THREE.ConeGeometry(P.earW, P.earL, 4));
-    const e1 = mesh(ear, dark, false);
-    const e2 = mesh(ear, dark, false);
-    e1.position.set(P.headW * 0.35, P.headH / 2 + P.earL * 0.4, -P.headL * 0.25);
-    e2.position.set(-P.headW * 0.35, P.headH / 2 + P.earL * 0.4, -P.headL * 0.25);
-    e1.rotation.set(-0.35, 0, -0.25);
-    e2.rotation.set(-0.35, 0, 0.25);
-    head.add(skull, snout, e1, e2);
-    head.position.set(0, bodyY + P.neckUp, P.neckFwd);
-    // The mule carries its long face angled down.
-    if (!dog) head.rotation.x = 0.55;
-    this.mouth.position.set(0, -P.headH * 0.4, P.headL / 2 + P.snoutL * 0.8);
-    head.add(this.mouth);
-    this.head = head;
-    this.root.add(head);
-    const tail = mesh(geo(`${kind}Tail`, () => new THREE.CylinderGeometry(P.tailR * 0.6, P.tailR, P.tailL, 4).translate(0, P.tailL / 2, 0)), dog ? mat : dark, false);
-    tail.position.set(0, bodyY + P.bodyR * 0.4, -(P.bodyLen / 2 + P.bodyR * 0.8));
-    tail.rotation.x = dog ? -0.9 : -2.7;
-    this.tail = tail;
-    this.root.add(tail);
-    const legG = geo(`${kind}Leg`, () => new THREE.CylinderGeometry(P.legR, P.legR * 0.8, P.legH + P.bodyR * 0.5, 5).translate(0, -(P.legH + P.bodyR * 0.5) / 2, 0));
-    for (const [x, z] of [
-      [P.legX, P.legZ],
-      [-P.legX, P.legZ],
-      [P.legX, -P.legZ],
-      [-P.legX, -P.legZ],
-    ]) {
-      const l = mesh(legG, mat, false);
-      l.position.set(x, P.legH + P.bodyR * 0.5, z);
-      this.legs.push(l);
-      this.root.add(l);
-    }
-  }
-
-  /** Animate legs for a ground speed (m/s). */
-  animate(dt: number, speed: number) {
-    const stride = this.kind === 'dog' ? 0.5 : 1.3;
-    this.phase += (dt * speed) / stride * Math.PI * 2;
-    const amp = Math.min(0.7, speed * 0.25);
-    for (let i = 0; i < 4; i++) {
-      const p = this.phase + (i === 0 || i === 3 ? 0 : Math.PI);
-      this.legs[i].rotation.x = Math.sin(p) * amp;
-    }
-    this.tail.rotation.z = Math.sin(this.phase * 0.5 + 1) * (speed > 0.1 ? 0.5 : 0.25);
-    this.head.rotation.x = speed > 2 ? 0.15 : Math.sin(this.phase * 0.25) * 0.05;
-  }
-
-  dispose() {
-    this.root.removeFromParent();
-  }
-}
-
 /** A Roman heavy cart (plaustrum) loaded with amphorae or a marble block. Front is +Z. */
-export function makeCart(load: 'amphorae' | 'marble'): { group: THREE.Group; wheels: THREE.Object3D[]; lamp: THREE.Object3D } {
+/** A four-wheeled cart, +z forward; its shafts go up to the pad of a mule standing at z 3.1 (`unhitched`: down on the road). */
+export function makeCart(load: 'amphorae' | 'marble', unhitched = false): { group: THREE.Group; wheels: THREE.Object3D[]; lamp: THREE.Object3D } {
   const m = M();
   const group = new THREE.Group();
   const bed = mesh(geo('cartBed', () => new THREE.BoxGeometry(1.4, 0.12, 2.6)), m.wood);
@@ -402,8 +317,9 @@ export function makeCart(load: 'amphorae' | 'marble'): { group: THREE.Group; whe
     group.add(w);
   }
   for (const side of [-1, 1]) {
-    const shaft = mesh(geo('cartShaft', () => new THREE.BoxGeometry(0.07, 0.07, 2.0)), m.wood);
-    shaft.position.set(side * 0.35, 0.75, 2.2);
+    const shaft = mesh(geo('cartShaft', () => new THREE.CylinderGeometry(0.03, 0.045, 2.3, 7).rotateX(Math.PI / 2)), m.wood);
+    shaft.position.set(side * 0.34, unhitched ? 0.36 : 0.91, 2.33);
+    shaft.rotation.set(unhitched ? 0.27 : -0.14, side * -0.02, 0);
     group.add(shaft);
   }
   if (load === 'marble') {
@@ -539,11 +455,10 @@ export function makeTable(): THREE.Group {
 
 /** A cart parked at a stand: the loaded plaustrum with its shafts down and the mule unhitched beside it. */
 export function makeParkedCart(load: 'amphorae' | 'marble'): { group: THREE.Group; mule: Quadruped; lamp: THREE.Object3D } {
-  const c = makeCart(load);
+  const c = makeCart(load, true);
   const mule = new Quadruped('mule');
   mule.root.position.set(1.7, 0, 1.6);
   mule.root.rotation.y = 0.5;
-  mule.animate(0, 0);
   c.group.add(mule.root);
   return { group: c.group, mule, lamp: c.lamp };
 }
@@ -702,8 +617,7 @@ export function makeMill(): { group: THREE.Group; animate: (dt: number) => void 
   const arm = mesh(geo('millArm', () => new THREE.BoxGeometry(2.4, 0.08, 0.08)), m.woodDark);
   arm.position.y = 0.88;
   rotor.add(stone, arm);
-  const donkey = new Quadruped('mule');
-  donkey.root.scale.setScalar(0.82);
+  const donkey = new Quadruped('mule', { coat: COATS.donkey[0], size: 0.82 });
   donkey.root.position.set(1.35, 0, 0);
   donkey.root.rotation.y = Math.PI;
   rotor.add(donkey.root);
@@ -711,7 +625,6 @@ export function makeMill(): { group: THREE.Group; animate: (dt: number) => void 
   // A donkey's slow plod: about a turn every 9 seconds.
   const animate = (dt: number) => {
     rotor.rotation.y += dt * 0.7;
-    donkey.animate(dt, 0.9);
   };
   animate(0);
   return { group, animate };
