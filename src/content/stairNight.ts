@@ -132,6 +132,7 @@ export class StairNight {
   private readonly untick: () => void;
   private figures: Tableau | null = null;
   private offMark: (() => void) | null = null;
+  private offDead: (() => void) | null = null;
   /** Seconds in this phase, and the beats of it that have run. */
   private t = 0;
   private readonly done = new Set<string>();
@@ -162,6 +163,7 @@ export class StairNight {
     for (const o of this.props.values()) o.removeFromParent();
     this.props.clear();
     this.offMark?.();
+    this.offDead?.();
     this.figures?.dispose();
     this.figures = null;
     this.lights(true);
@@ -448,6 +450,15 @@ export class StairNight {
 
   /** The household comes up, when it is over: Helpis and Fuscus; and Florus, when he is heard on the stairs. */
   gather(who: readonly ('helpis' | 'fuscus' | 'florus')[] = ['helpis', 'fuscus']) {
+    // The man on the floor is shown as a thing is, from across the room: over his face the lens was in his cloak.
+    const g = this.q.game;
+    this.offDead ??= setTalkMark(g, SICARIUS, {
+      at: () => {
+        const p = g.actors?.get?.(SICARIUS)?.position;
+        return p ? { x: p.x, y: p.y + 0.45, z: p.z } : null;
+      },
+      size: 1.3,
+    });
     for (const k of who) {
       const p = this.world(AT[k]);
       if (p) stage(this.q.game, HOUSEHOLD[k].id, p, HOUSEHOLD[k].heading, 'stand');
