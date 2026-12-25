@@ -149,3 +149,14 @@ describe('timber and coats', () => {
     expect(col(b)).toEqual([1, 1, 1]);
   });
 });
+
+describe('roof terraces (tops.ts)', () => {
+  it('the dark behind the windows ends under the deck, never level with it', () => {
+    for (let seed = 1; seed < 12; seed++) for (const detail of ['full', 'mid', 'low'] as const) {
+      const out = insula({ width: 12, depth: 12, seed, detail, top: 'terrace' });
+      const m = meshOf(out.builder.build('i'), 'interior');
+      expect(m, `seed ${seed} ${detail}`).toBeDefined();
+      for (const t of tris(m!)) for (const v of t) expect(v.p.y, `seed ${seed} ${detail}`).toBeLessThan(out.height - 0.1);
+    }
+  });
+});
