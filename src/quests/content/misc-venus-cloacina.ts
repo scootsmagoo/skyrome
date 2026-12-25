@@ -244,7 +244,7 @@ function gang(q: QuestContext) {
   const down = beatenCount(q, 'gang');
   let spawned = 0;
   GANG.slice(down).forEach((id, i) => {
-    const f = spawnEnemy(q.game, 'cloacarius', LANDING, { id, name: 'Cloacarius', tags: [QUEST_ID, 'cloacarius'], quest: QUEST_ID }, { x: (i - 1) * 3, z: 4 });
+    const f = spawnEnemy(q.game, 'cloacarius', LANDING, { id, name: 'The King’s man', tags: [QUEST_ID, 'cloacarius'], quest: QUEST_ID }, { x: (i - 1) * 3, z: 4 });
     addFoe(q, 'gang', f);
     if (f) spawned++;
   });

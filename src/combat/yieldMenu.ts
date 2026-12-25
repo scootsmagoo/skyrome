@@ -26,7 +26,7 @@ const COUNT = ['', 'One', 'Both', 'All three', 'All four', 'All five', 'All six'
 export function lotMenu(men: readonly Kneeling[], canArrest: string | null, act: (choice: YieldChoice) => void, one: () => void): { name: string; text: string; opts: ChoiceOption[] } {
   const names = [...new Set(men.map((m) => m.name))];
   return {
-    name: names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0],
+    name: names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : `${names[0]} and ${men.length === 2 ? 'the other one' : 'the others'}`,
     text: `${COUNT[men.length] ?? 'All'} of them throw down their weapons and kneel. “All right! All right, we’ve stopped.”`,
     opts: [
       { text: men.length === 2 ? 'Spare them both' : 'Spare them all', act: () => act('spare') },
