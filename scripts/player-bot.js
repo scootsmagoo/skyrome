@@ -592,7 +592,7 @@
     ['7 the rite', () => S(Q7) === 'feast' && !!currentRite(), () => rite()],
     ['7 down to the cave', () => S(Q7) === 'feast' && !V(Q7).riteDone, () => {
       if (!dark()) return waitTill(21);
-      if (cell() !== 'mithraeum-subura') return void goPlace({ kind: 'location', id: 'mithraeum-door' }) || void goPlace({ kind: 'location', id: 'interior:mithraeum-subura:entry' });
+      if (cell() !== 'mithraeum-subura') return void goPlace({ kind: 'location', id: 'interior:mithraeum-subura:father' });
       goUse(/mq07-place/) || still();
     }],
     ['7 Mardonius', () => S(Q7) === 'feast', () => goTalk('npc-mardonius')],
