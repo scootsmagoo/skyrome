@@ -34,7 +34,7 @@ const DOWN = { x: 0, y: -1, z: 0 };
  * stream in only near the camera (so ray tests there can't be trusted); walls, aqueducts and garden
  * trees likewise collide only near the player. Water and steep ground are no place to stand.
  */
-const NO_STAND: ReadonlySet<number> = new Set([K.FREE, K.WATER, K.STEEP, K.WALL, K.AQUEDUCT, K.GARDEN]);
+export const NO_STAND: ReadonlySet<number> = new Set([K.FREE, K.WATER, K.STEEP, K.WALL, K.AQUEDUCT, K.GARDEN]);
 const UP = { x: 0, y: 1, z: 0 };
 
 /**

@@ -46,7 +46,7 @@ async function open(query) {
 
 const MAIN = ['mq-01-madida-capena', 'mq-02-tabella', 'mq-03-lemuria', 'mq-04-columna', 'mq-05-tabula', 'mq-06-sacculus', 'mq-07-aurum'];
 /** Quests the golden bot does not play, and the checkpoint their stages are set up from. */
-const STAGED = { 'mq-06-sacculus': 'purse', 'mq-07-aurum': 'gold', 'misc-fur-balnearius': 'city', 'misc-tesserae-falsae': 'city', 'misc-lemuria-fabae': 'city', 'misc-insula-nutans': 'city' };
+const STAGED = { 'mq-05-tabula': 'aftermath', 'mq-06-sacculus': 'purse', 'mq-07-aurum': 'gold', 'misc-fur-balnearius': 'city', 'misc-tesserae-falsae': 'city', 'misc-lemuria-fabae': 'city', 'misc-insula-nutans': 'city' };
 
 async function capture() {
   const out = resolve(here, String(args.out ?? '.cache/old-saves'));
@@ -82,6 +82,7 @@ async function capture() {
     await page.context().close();
   }
   for (const [id, part] of Object.entries(STAGED)) {
+    if (args.only && !new RegExp(String(args.only)).test(id)) continue;
     const page = await open(`part=${part}`);
     const stages = await page.evaluate((q) => Object.keys(window.__skyrome.game.quests.def?.(q)?.stages ?? window.__skyrome.game.quests.defs.get(q).stages), id);
     for (const stage of stages) {

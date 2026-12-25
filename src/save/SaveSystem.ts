@@ -18,7 +18,8 @@
 import type { Game, System } from '../core/Game';
 import '../rpg/events';
 import { SAVE } from '../rpg/data/tuning';
-import { findSafeGround } from '../world/safeGround';
+import { lite } from '../gfx/mobileLite';
+import { findSafeGround, NO_STAND } from '../world/safeGround';
 import { EntityDeltas } from './deltas';
 import { createDefaultStorage } from './storage';
 import type { LoadResult, Saveable, SaveFile, SaveKind, SaveMeta, SaveResult, SaveStorage } from './types';
@@ -47,6 +48,12 @@ export const AUTOSAVE_SLOTS = SAVE.autosaveSlots;
 export const MANUAL_SLOTS = SAVE.manualSlots;
 /** Bump when procedural generators change what they produce (old deltas may then point at nothing). */
 export const GENERATOR_VERSION = 1;
+
+/**
+ * Which city the player's x, z were saved in: bump the number when streets or houses move (2: December 2026). A phone
+ * plans a smaller one with other houses, so a save carried from one to the other counts as moved too.
+ */
+export const cityTag = () => `2${lite.area ? 'p' : ''}`;
 
 interface SaveIndex {
   slots: Record<string, SaveMeta>;
@@ -597,15 +604,15 @@ export class SaveSystem implements System {
         const p = game.player;
         if (!p) return null;
         const pos = p.position;
-        return { position: [pos.x, pos.y, pos.z], heading: p.heading, yaw: p.yaw, pitch: p.pitch, viewMode: p.viewMode, zoom: p.zoom, terrain: game.heightmap?.profile };
+        return { position: [pos.x, pos.y, pos.z], heading: p.heading, yaw: p.yaw, pitch: p.pitch, viewMode: p.viewMode, zoom: p.zoom, terrain: game.heightmap?.profile, city: cityTag() };
       },
       load: (d) => {
         const p = game.player;
-        const s = d as { position?: number[]; heading?: number; yaw?: number; pitch?: number; viewMode?: 'first' | 'third'; zoom?: number; terrain?: string } | null;
+        const s = d as { position?: number[]; heading?: number; yaw?: number; pitch?: number; viewMode?: 'first' | 'third'; zoom?: number; terrain?: string; city?: string } | null;
         if (!p || !s || !Array.isArray(s.position) || s.position.length !== 3 || !s.position.every(Number.isFinite)) return;
         const [x, y, z] = s.position;
         p.teleport({ x, y, z }, finite(s.heading));
-        regroundAfterLoad(game, s.terrain);
+        regroundAfterLoad(game, s.terrain, s.city ?? '1');
         if (finite(s.yaw) !== undefined) p.yaw = s.yaw!;
         if (finite(s.pitch) !== undefined) p.pitch = s.pitch!;
         if (finite(s.zoom) !== undefined) p.zoom = s.zoom!;
@@ -622,13 +629,16 @@ export class SaveSystem implements System {
 /**
  * Terrain profiles (docs/design/solid-ground.md §3): a save made on another ground (one with no
  * `terrain` was made on v1), or whose feet are more than 1 m off whatever is under them, is put
- * back on safe ground near its x, z. An interior cell keeps its own floors.
+ * back on safe ground near its x, z. An interior cell keeps its own floors. A save from another city (`cityTag`), made
+ * where this one has houses, a wall or a garden, is put on the nearest street: the gap between two
+ * houses it would stand in may have no way out.
  */
-export function regroundAfterLoad(game: Game, saved: unknown) {
+export function regroundAfterLoad(game: Game, saved: unknown, city: unknown = cityTag()) {
   const p = game.player, hm = game.heightmap, physics = game.physics;
   if (!p || !hm || !physics) return;
   const pos = p.position;
   if (game.interiors?.cellAt(pos)) return;
+  if (city !== cityTag() && toStreet(game)) return;
   const moved = (saved === 'v2' ? 'v2' : 'v1') !== hm.profile;
   const terrainY = hm.heightAt(pos.x, pos.z);
   // (Swimming is not off the ground: the river keeps its swimmer.)
@@ -638,6 +648,20 @@ export function regroundAfterLoad(game: Game, saved: unknown) {
   const to = findSafeGround(game, { x: pos.x, y: Math.max(pos.y, terrainY), z: pos.z });
   if (to) p.teleport(to);
   else if (terrainY > pos.y) p.teleport({ x: pos.x, y: terrainY + 0.05, z: pos.z });
+}
+
+/** Off ground that is built on and onto the nearest street; false when the player may stay (or no street is near). */
+function toStreet(game: Game): boolean {
+  const p = game.player.position;
+  const cls = game.city?.classAt?.(p.x, p.z);
+  if (cls === undefined || !NO_STAND.has(cls) || (game.water?.depthAt(p.x, p.z) ?? 0) > 0.3) return false;
+  const n = game.streets?.nearest(p.x, p.z, 80) ?? -1;
+  if (n < 0) return false;
+  const { x, z } = game.streets.nodes[n];
+  const to = findSafeGround(game, { x, y: game.heightmap.heightAt(x, z), z }, { maxRadius: 12, open: 2, openDirs: 4 });
+  if (!to) return false;
+  game.player.teleport(to);
+  return true;
 }
 
 function kindOf(slot: string): SaveKind {
