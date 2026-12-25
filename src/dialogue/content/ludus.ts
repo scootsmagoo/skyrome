@@ -21,6 +21,7 @@
  * Hermippus' talk carries the life lines of src/life/talk.ts (his mortar, when the CRAFT crew's
  * bench is there).
  */
+import { hint } from '../../content/director';
 import { between } from '../../content/hours';
 import { completed, female, hourNow, outcome, questVar, rotate, running, stage, treat } from '../../content/talk';
 import { person } from '../../content/people';
@@ -407,7 +408,7 @@ const hermippus = defineDialogue({
       effects: (c) => {
         treat(c);
         c.setFlag('hermippus-patched', true);
-        c.game.events.emit('rpg:notify', { text: 'Hermippus patches you up. Press T to wait until the lamps are lit.', kind: 'info' });
+        hint(c.game, 'Hermippus patches you up. Press T to wait until the lamps are lit.');
       },
       next: 'patched',
     },

@@ -293,13 +293,13 @@ export const TRADES: readonly StationDef[] = [
     when: ['predawn', 'salutatio', 'morning'],
     members: [
       { role: 'farmer', out: -2, side: -3, loop: 'stand', face: 'out', prop: null, label: 'Greengrocer', barks: 'merchant' },
-      { role: 'farmer', out: -2, side: 2.6, loop: 'stand', face: 'out', prop: null, label: 'Greengrocer', barks: 'merchant' },
+      { role: 'farmer', out: -2, side: 1.2, loop: 'stand', face: 'out', prop: null, label: 'Greengrocer', barks: 'merchant' },
       { role: 'citizen-woman', out: -0.8, side: -2.8, loop: 'talk', face: 'in', prop: 'basket' },
-      { role: 'attendant', out: -0.6, side: 2.4, loop: 'stand', face: 'in', prop: 'basket' },
+      { role: 'attendant', out: -0.6, side: 1, loop: 'stand', face: 'in', prop: 'basket' },
     ],
     dressing: [
       { kind: 'stall-food', out: -1.4, side: -3 },
-      { kind: 'stall-food', out: -1.4, side: 2.6 },
+      { kind: 'stall-food', out: -1.4, side: 1.2 },
     ],
   },
   {

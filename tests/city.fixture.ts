@@ -43,3 +43,13 @@ export function gameFixture(closeStubs = true, detourRoads = true) {
   }
   return { hm: gameHm, plan };
 }
+
+let phone: { hm: Heightmap; plan: CityPlan } | null = null;
+/** The plan as a phone builds it: only within 450 m of the core (gfx/mobileLite `area`), whose houses are dealt out differently. */
+export function phoneFixture() {
+  if (!phone) {
+    const hm = buildHeightmap({ ...atlas, bounds: atlas.CITY_BOUNDS } as never, { spacing: 2, pads: landmarkPads(box(atlas.CORE_BOUNDS, 150)) });
+    phone = { hm, plan: wholeCity(atlas, hm, { bounds: scaleBounds(atlas.CORE_BOUNDS, 450) }).plan };
+  }
+  return phone;
+}

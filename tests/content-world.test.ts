@@ -35,7 +35,7 @@ import { MemoryStorage } from '../src/save/storage';
 import { pointInLot } from '../src/arch/fabric/quad';
 import { layoutBlock } from '../src/world/city/massing';
 import { signedDistPoly } from '../src/world/city/raster';
-import { gameFixture } from './city.fixture';
+import { gameFixture, phoneFixture } from './city.fixture';
 import { makeWorld, type TestWorld } from './arch.walker';
 import { fakeGame } from './rpg-fakes';
 
@@ -131,8 +131,9 @@ function focusFrom(x: number, z: number, target: Interactable): boolean {
 describe('content in the built world', () => {
   // The city's houses are not in this physics world (in the game most stand up only when the player comes near, after the content
   // was placed): the plan keeps the ground of every place clear (city/data.ts STORY_GROUND).
-  it("stands nothing in a house of the city, and no place of the story in a block's yard", () => {
-    const { hm: h, plan } = gameFixture();
+  // A phone plans a smaller city, and its houses are dealt out differently (Gemellus sat behind a yard's wall there and nowhere else).
+  it.each([['the whole city', gameFixture], ["a phone's city", phoneFixture]] as const)("%s: stands nothing in a house, and no place of the story in a block's yard", (_, make) => {
+    const { hm: h, plan } = make();
     const built = plan.blocks.filter((b) => b.kind === 'built').map((b) => ({ b, l: layoutBlock(b, (x, z) => h.heightAt(x, z)) }));
     const at = (x: number, z: number) => built.filter(({ b }) => Math.hypot(x - b.centroid[0], z - b.centroid[1]) < b.radius);
     const inHouse = (x: number, z: number) => at(x, z).some(({ l }) => [...l.lots, ...l.back].some((f) => pointInLot([x, z], f, -0.3)));

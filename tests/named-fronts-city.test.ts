@@ -19,17 +19,10 @@ import { landmarkPads } from '../src/world/rome/buildRome';
 import { buildHeightmap, type Heightmap } from '../src/world/terrain/heightmap';
 import { initPhysics } from '../src/core/Physics';
 import { makeWorld } from './arch.walker';
-import { gameFixture } from './city.fixture';
+import { gameFixture, phoneFixture } from './city.fixture';
 import { fakeGame } from './rpg-fakes';
 
 beforeAll(() => initPhysics());
-
-function phonePlan() {
-  const c = atlas.CORE_BOUNDS;
-  const pads = landmarkPads({ minX: c.minX - 150, maxX: c.maxX + 150, minZ: c.minZ - 150, maxZ: c.maxZ + 150 });
-  const hm = buildHeightmap({ ...atlas, bounds: atlas.CITY_BOUNDS } as never, { spacing: 2, pads });
-  return { hm, plan: wholeCity(atlas, hm, { bounds: scaleBounds(c, 450) }).plan };
-}
 
 /** The ground and the houses within 45 m of a place. */
 async function around(hm: Heightmap, plan: CityPlan, x: number, z: number): Promise<Game> {
@@ -60,7 +53,7 @@ async function around(hm: Heightmap, plan: CityPlan, x: number, z: number): Prom
 }
 
 describe('the street doors in the town', () => {
-  for (const [name, make] of [['the whole city', gameFixture], ['a phone’s plan', phonePlan]] as const)
+  for (const [name, make] of [['the whole city', gameFixture], ['a phone’s plan', phoneFixture]] as const)
     it(`${name}: each finds its wall`, async () => {
       const { hm, plan } = make();
       const got: string[] = [];

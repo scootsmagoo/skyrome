@@ -119,7 +119,7 @@ const ALL: StationDef[] = [
     bearing: 143,
     when: ['night', 'predawn', 'salutatio', 'morning', 'midday', 'afternoon', 'evening'],
     members: [
-      { role: 'carter', out: 7.4, side: 9.6, loop: 'sleep', face: 1.2, prop: null, label: 'Drover' },
+      { role: 'carter', out: 6.4, side: 8.9, loop: 'sleep', face: 1.2, prop: null, label: 'Drover' },
       { role: 'carter', out: 3.2, side: -8.8, loop: 'stand', face: 2.6, prop: 'lantern', label: 'Drover' },
       { role: 'carter', out: 1.6, side: -6.2, loop: 'sitGround', face: -1.4, prop: null, label: 'Drover' },
     ],

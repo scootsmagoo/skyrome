@@ -155,7 +155,7 @@ export const CONTAINERS: ContainerSpec[] = [
   unowned('ctn-fasciculus-boarii', 'fasciculus', 'forum-boarium', 'loose.bundle', { dx: -6, dz: -2 }),
   unowned('ctn-fasciculus-circi', 'fasciculus', P(380, -8), 'loose.bundle'),
   unowned('ctn-fasciculus-horreorum', 'fasciculus', 'horrea-agrippiana', 'loose.bundle', { dx: 8, dz: 3 }),
-  unowned('ctn-fasciculus-armorum', 'fasciculus', 'taberna-armorum', 'loose.bundle', { dx: 5, dz: 4 }),
+  unowned('ctn-fasciculus-armorum', 'fasciculus', 'taberna-armorum', 'loose.bundle', { dx: 3, dz: 2.4 }),
   unowned('ctn-fasciculus-arcus', 'fasciculus', 'arch-titus', 'loose.bundle', { dx: 5, dz: 3 }),
 
   // ---- owned (taking is furtum if seen)
