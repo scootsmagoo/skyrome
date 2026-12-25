@@ -888,6 +888,21 @@ describe('mq-07-aurum: The Eastern Gold', () => {
       expect(w.spawned).toHaveLength(2);
     });
 
+    it('a save at the cave’s door at night, also when Mardonius is still to be proven down there (his two come at once)', () => {
+      const near = (w: World) => body(w).position.copy(w.game.locations.get(CAVE)!.position as Vector3);
+      const asked: string[] = [];
+      const w = namesWorld({ hour: 22, told: true });
+      w.events.on('save:request', (e) => asked.push(e.reason));
+      near(w);
+      w.step(120, 1 / 60);
+      expect(asked).toEqual([]);
+      malchusByLedger(w);
+      chaldaeanByZenon(w);
+      near(w);
+      w.step(120, 1 / 60);
+      expect(asked).toEqual(['fight']);
+    });
+
     it('the knife-men down: the flag is set once both are; one is not enough', () => {
       const w = caveWorld({ told: true });
       w.events.emit('actor:killed', { victimId: KNIVES[0], killerId: 'player' });

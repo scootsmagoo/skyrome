@@ -14,7 +14,7 @@ import { angleTo, dist2D, meleeRange } from '../src/combat/geometry';
 import { combatSettings } from '../src/combat/settings';
 import { resolveSpawn, type SpawnRequest } from '../src/combat/spawnSpec';
 import { TIMING } from '../src/combat/timing';
-import { archetype, AUCTUS_PROFILE, mq01GrassatorProfile, NEREUS_PROFILE, PULLUS_PROFILE, REX_CLOACAE_PROFILE } from '../src/content/profiles';
+import { archetype, AUCTUS_PROFILE, AVITUS_KNIFE_PROFILE, mq01GrassatorProfile, NEREUS_PROFILE, PULLUS_PROFILE, REX_CLOACAE_PROFILE, SICARIUS_PROFILE } from '../src/content/profiles';
 import { REGULARS } from '../src/life/jobs/lusio';
 import type { Game } from '../src/core/Game';
 import { DEFAULT_SETTINGS } from '../src/core/Settings';
@@ -104,6 +104,9 @@ export const LINEUPS: Record<string, SpawnRequest[]> = {
   vigil: [{ archetype: 'vigil' }],
   'miles-urbanus': [{ archetype: 'miles-urbanus' }],
   thraex: [{ archetype: 'thraex', lusio: true }],
+  // The story after the first chapters: the man on the stairs, Avitus's two and Mardonius's two (one hangs back).
+  'mq-05-killer': [{ archetype: 'sicarius', profile: SICARIUS_PROFILE }],
+  'mq-06-knives': [{ archetype: 'grassator', profile: AVITUS_KNIFE_PROFILE }, { archetype: 'grassator', profile: AVITUS_KNIFE_PROFILE, opener: 'delayed-power' }],
   'four-muggers': [{ archetype: 'grassator', kit: 0 }, { archetype: 'grassator', kit: 1 }, { archetype: 'grassator', kit: 0 }, { archetype: 'grassator', kit: 1 }],
 };
 

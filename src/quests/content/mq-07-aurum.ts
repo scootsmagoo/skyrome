@@ -204,7 +204,9 @@ function ensurePoll(q: QuestContext) {
         stageNow(q);
         comeHome(q);
         if (q.stage === 'feast') mayDie(g);
-        if (q.stage === 'feast' && !q.flag('mq07-mardonius-fate') && feastHours(hourOf(g))) saveBefore(q, CAVE);
+        // (the last of the three may be proven down there, and his two on the stair are the next thing)
+        const next = q.stage === 'feast' || (q.stage === 'names' && unmasked(q, 'mercator-piperis') && unmasked(q, 'asclepiodotus'));
+        if (next && !q.flag('mq07-mardonius-fate') && feastHours(hourOf(g))) saveBefore(q, CAVE);
       },
     }),
   );
