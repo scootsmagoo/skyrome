@@ -210,8 +210,9 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
           const mat = mouth(i, Math.abs(prof[k].off) > Math.abs(prof[k + 1].off) ? prof[k + 1].off : prof[k].off) ? roadMat : s.mat;
           // (A built edge, `apronMaterial`, is part of the road.)
           const low = !spec.apronMaterial && (k === 0 || k === strips.length - 1);
-          sheet.tri(V[i][k], V[i][k + 1], V[i + 1][k + 1], mat, true, low);
-          sheet.tri(V[i][k], V[i + 1][k + 1], V[i + 1][k], mat, true, low);
+          const into = spec.apronMaterial && (k === 0 || k === strips.length - 1) ? roadMat : undefined;
+          sheet.tri(V[i][k], V[i][k + 1], V[i + 1][k + 1], mat, true, low, into);
+          sheet.tri(V[i][k], V[i + 1][k + 1], V[i + 1][k], mat, true, low, into);
         } else {
           // A kerb face: from the lower of its two profile points up to the higher, facing the carriageway.
           const lo = prof[k].y <= prof[k + 1].y ? k : k + 1, hi = lo === k ? k + 1 : k;
@@ -583,6 +584,8 @@ export interface ConformOpts {
    * there, and the body ends in a face of its own. They still collide: one walks down from the sidewalk as before.
    */
   yield?: CutFn | null;
+  /** The carriageways of the other roads: an edge course is not laid across them (the stones go on instead). */
+  mouths?: CutFn | null;
   /** Is the ground beside paved too? There an apron stays stone to its edge: a strip of earth between two pavings is nobody's. */
   stone?: ((x: number, z: number) => boolean) | null;
   /** Open edges that get no skirt: seams where the same surface goes on in the next piece or cell. */
@@ -623,6 +626,9 @@ interface STri {
   col: boolean;
   /** An apron or a bevel: it gives way to `ConformOpts.yield` too. */
   low?: boolean;
+  /** The edge course of a lane: of this stone instead where a carriageway comes in over it (`ConformOpts.mouths`). */
+  mouth?: MaterialId;
+  ways?: readonly Conv[];
   /** Collides, but is not drawn (what `yield` took of an apron). */
   ghost?: boolean;
 }
@@ -651,8 +657,8 @@ export class Sheet {
   v(x: number, z: number, off: number, e = 0): SV {
     return { x, z, off, h: this.H(x, z), e };
   }
-  tri(a: SV, b: SV, c: SV, mat: MaterialId, collide = true, low = false) {
-    this.tris.push({ a, b, c, mat, col: collide, low });
+  tri(a: SV, b: SV, c: SV, mat: MaterialId, collide = true, low = false, mouth?: MaterialId) {
+    this.tris.push({ a, b, c, mat, col: collide, low, mouth });
   }
   wall(p: SV, q: SV, topP: number, topQ: number, mat: MaterialId, nx: number, nz: number, collide = true) {
     if (topP - p.off < 1e-4 && topQ - q.off < 1e-4) return;
@@ -709,8 +715,8 @@ function splitByLine(P: SV[], nx: number, nz: number, d: number): [SV[], SV[]] {
   return [A, B];
 }
 
-/** P minus the convex c, as convex pieces pushed onto `out`. */
-function subtractConv(P: SV[], c: Conv, out: SV[][]) {
+/** P minus the convex c, as convex pieces pushed onto `out`; returns the part inside c, if any. */
+function subtractConv(P: SV[], c: Conv, out: SV[][]): SV[] | null {
   let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
   for (const v of P) {
     if (v.x < minX) minX = v.x;
@@ -720,7 +726,7 @@ function subtractConv(P: SV[], c: Conv, out: SV[][]) {
   }
   if (maxX <= c.minX || minX >= c.maxX || maxZ <= c.minZ || minZ >= c.maxZ) {
     out.push(P);
-    return;
+    return null;
   }
   const n = convNormals(c);
   let rem = P;
@@ -729,10 +735,10 @@ function subtractConv(P: SV[], c: Conv, out: SV[][]) {
     if (nx === 0 && nz === 0) continue;
     const [outside, inside] = splitByLine(rem, nx, nz, n[3 * i + 2]);
     if (outside.length >= 3) out.push(outside);
-    if (inside.length < 3) return;
+    if (inside.length < 3) return null;
     rem = inside;
   }
-  // What is left lies inside c: dropped.
+  return rem;
 }
 
 function polyArea(P: SV[]): number {
@@ -885,16 +891,16 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   const out: STri[] = [];
   /** Slivers under 1 mm tall in plan (a split point on or by the opposite edge): they draw nothing and are not split, but they still join their edges. */
   const flat: STri[] = [];
-  let low = false;
+  let low = false, mouth: MaterialId | undefined;
   const refine = (a: SV, bb: SV, c: SV, mat: MaterialId, col: boolean, depth: number): void => {
     const cr = (bb.x - a.x) * (c.z - a.z) - (bb.z - a.z) * (c.x - a.x);
     const l2 = Math.max((bb.x - a.x) ** 2 + (bb.z - a.z) ** 2, (c.x - bb.x) ** 2 + (c.z - bb.z) ** 2, (a.x - c.x) ** 2 + (a.z - c.z) ** 2);
     if (cr * cr < 1e-6 * l2) {
-      flat.push({ a, b: bb, c, mat, col, low });
+      flat.push({ a, b: bb, c, mat, col, low, mouth });
       return;
     }
     if (depth >= MAX_DEPTH) {
-      out.push({ a, b: bb, c, mat, col, low });
+      out.push({ a, b: bb, c, mat, col, low, mouth });
       return;
     }
     const d = depth + 1;
@@ -917,7 +923,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
         refine(a, bb, m, mat, col, d);
         refine(bb, c, m, mat, col, d);
         refine(c, a, m, mat, col, d);
-      } else out.push({ a, b: bb, c, mat, col, low });
+      } else out.push({ a, b: bb, c, mat, col, low, mouth });
       return;
     }
     // Rotate so the split edges come first: (A, B) always, and (B, C) when two are split.
@@ -952,6 +958,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     // Skip triangles with no area in plan (a vertical strip): walls carry those.
     if (Math.abs((t.b.x - t.a.x) * (t.c.z - t.a.z) - (t.b.z - t.a.z) * (t.c.x - t.a.x)) < 1e-9) continue;
     low = !!t.low;
+    mouth = t.mouth;
     refine(t.a, t.b, t.c, t.mat, t.col, 0);
   }
   const walls: SWall[] = [];
@@ -968,6 +975,14 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     refineWall({ ...w, p: m, tp: tm }, depth + 1);
   };
   for (const w of sheet.walls) refineWall(w, 0);
+
+  // (An edge course is split along the carriageways that come in over it: its piece inside them is of their stone.)
+  if (o.mouths) for (let i = out.length - 1; i >= 0; i--) {
+    const t = out[i];
+    if (!t.mouth) continue;
+    const ways = o.mouths(Math.min(t.a.x, t.b.x, t.c.x), Math.min(t.a.z, t.b.z, t.c.z), Math.max(t.a.x, t.b.x, t.c.x), Math.max(t.a.z, t.b.z, t.c.z));
+    if (ways.length) t.ways = ways;
+  }
 
   // ---- 2. cut away what another surface covers; find the open edges
   const edgeUse = new Map<number, number>();
@@ -1036,7 +1051,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     const sides = [[t.a, t.b], [t.b, t.c], [t.c, t.a]] as const;
     for (const P of pieces) {
       if (polyArea(P) < 1e-5) continue;
-      for (let k = 1; k + 1 < P.length; k++) kept.push({ a: P[0], b: P[k], c: P[k + 1], mat: t.mat, col });
+      for (let k = 1; k + 1 < P.length; k++) kept.push({ a: P[0], b: P[k], c: P[k + 1], mat: t.mat, col, mouth: t.mouth, ways: t.ways });
       let cx = 0, cz = 0;
       for (const v of P) {
         cx += v.x / P.length;
@@ -1184,7 +1199,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       }
       const ring: SV[] = [t.a, ...ab, t.b, ...bc, t.c, ...ca];
       const g: SV = { x: (t.a.x + t.b.x + t.c.x) / 3, z: (t.a.z + t.b.z + t.c.z) / 3, off: (t.a.off + t.b.off + t.c.off) / 3, h: (t.a.h + t.b.h + t.c.h) / 3, e: (t.a.e + t.b.e + t.c.e) / 3 };
-      for (let k = 0; k < ring.length; k++) healedTris.push({ a: g, b: ring[k], c: ring[(k + 1) % ring.length], mat: t.mat, col: t.col, ghost: t.ghost });
+      for (let k = 0; k < ring.length; k++) healedTris.push({ a: g, b: ring[k], c: ring[(k + 1) % ring.length], mat: t.mat, col: t.col, ghost: t.ghost, mouth: t.mouth, ways: t.ways });
     }
     if (vgrid.size) kept = healedTris;
     // An open edge split so gets its skirt piece by piece.
@@ -1289,7 +1304,29 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     const ny = (t.c.x - t.a.x) * (t.b.z - t.a.z) - (t.b.x - t.a.x) * (t.c.z - t.a.z);
     const p1 = ny >= 0 ? t.b : t.c, p2 = ny >= 0 ? t.c : t.b;
     const y1 = ny >= 0 ? yb : yc, y2 = ny >= 0 ? yc : yb;
-    if (!t.ghost) {
+    if (t.ways) {
+      // Drawn in two stones along the line of the other road's edge (the heights are the triangle's own, so nothing gapes).
+      const Yp = (v: SV) => { const det = (t.b.z - t.c.z) * (t.a.x - t.c.x) + (t.c.x - t.b.x) * (t.a.z - t.c.z), l1 = ((t.b.z - t.c.z) * (v.x - t.c.x) + (t.c.x - t.b.x) * (v.z - t.c.z)) / det, l2 = ((t.c.z - t.a.z) * (v.x - t.c.x) + (t.a.x - t.c.x) * (v.z - t.c.z)) / det; return l1 * ya + l2 * yb + (1 - l1 - l2) * yc; };
+      let rest: SV[][] = [[t.a, t.b, t.c]];
+      const draw = (P: SV[], m: MaterialId) => {
+        if (polyArea(P) < 1e-6) return;
+        for (let k = 1; k + 1 < P.length; k++) {
+          const [p, q, r] = (P[k + 1].x - P[0].x) * (P[k].z - P[0].z) - (P[k].x - P[0].x) * (P[k + 1].z - P[0].z) >= 0 ? [P[0], P[k], P[k + 1]] : [P[0], P[k + 1], P[k]];
+          arr(m).push(p.x, Yp(p), p.z, q.x, Yp(q), q.z, r.x, Yp(r), r.z);
+          earth(m).push(p.e, q.e, r.e);
+          tris++;
+        }
+      };
+      for (const c of t.ways) {
+        const next: SV[][] = [];
+        for (const P of rest) {
+          const inside = subtractConv(P, c, next);
+          if (inside) draw(inside, t.mouth!);
+        }
+        rest = next;
+      }
+      for (const P of rest) draw(P, t.mat);
+    } else if (!t.ghost) {
       arr(t.mat).push(t.a.x, ya, t.a.z, p1.x, y1, p1.z, p2.x, y2, p2.z);
       earth(t.mat).push(t.a.e, p1.e, p2.e);
       tris++;

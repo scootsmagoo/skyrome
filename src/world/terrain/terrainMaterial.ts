@@ -38,6 +38,8 @@ export interface TerrainUniforms {
   uBias: { value: number[] };
   uSkirt: { value: number[] };
   uWater: { value: THREE.Vector3 };
+  /** A basin sunk in a bank (x, z, radius, floor y): the ground is not drawn above its floor. Radius 0: none. */
+  uBasin: { value: THREE.Vector4 };
   uTile: { value: number[] };
   uTint: { value: THREE.Vector3[] };
   uRough: { value: number[] };
@@ -59,6 +61,7 @@ attribute vec4 aPatch;
 varying vec3 vTWorld;
 varying float vTMorph;
 
+uniform vec4 uBasin;
 float tHeightAt( vec2 xz ) {
   vec2 g = clamp( ( xz - uGrid.xy ) / uGrid.z, vec2( 0.0 ), uGridN - 1.0 );
   vec2 i = floor( g );
@@ -97,6 +100,8 @@ const VERTEX_TERRAIN = /* glsl */ `
     float tRoadV = ( tDAv.b - 0.5 ) * ${(2 * SDF_RANGE).toFixed(1)};
     float tPadV = ( tDAv.a - 0.5 ) * ${(2 * SDF_RANGE).toFixed(1)};
     tY -= 0.09 * max( smoothstep( 0.75, -0.25, tRoadV ), smoothstep( 0.75, -0.25, tPadV ) );
+    // (Terrain.sinkBasin. Drawn only, like the drop.)
+    if ( distance( tXZ, uBasin.xy ) < uBasin.z ) tY = min( tY, uBasin.w );
   }
   float tE = uGrid.z;
   float tHx = tHeightAt( tXZ + vec2( tE, 0.0 ) ) - tHeightAt( tXZ - vec2( tE, 0.0 ) );
@@ -306,7 +311,7 @@ export function createTerrainMaterial(u: TerrainUniforms): THREE.MeshStandardMat
         }`,
       );
   };
-  m.customProgramCacheKey = () => 'skyrome-terrain-v5';
+  m.customProgramCacheKey = () => 'skyrome-terrain-v6';
   return m;
 }
 

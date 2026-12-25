@@ -6,25 +6,26 @@
  * two pavings a finger apart in height, one sloping through the other, met in teeth and triangles. Now each spot has
  * one owner: what is walked along (carriageway, sidewalk) wins over a monument's slabs; an apron or a forecourt gives way to them.
  *
+ * A solid piece (a basin, a pool) wins over everything: no street runs across it.
+ *
  * Empty until the landmarks are built (tests and tools that build none see the city as before).
  */
 import { inConv, makeConv, type Conv } from '../../arch/fabric/streets';
 import type { Vec2 } from '../../arch/fabric/types';
 
 const CELL = 16;
-const buckets = new Map<number, Conv[]>();
+type Buckets = Map<number, Conv[]>;
+const slabs: Buckets = new Map(), solids: Buckets = new Map();
 const key = (i: number, j: number) => (j + 32768) * 65536 + i + 32768;
-let count = 0;
 
 export function clearSlabs() {
-  buckets.clear();
-  count = 0;
+  slabs.clear();
+  solids.clear();
 }
 
-export function addSlab(pts: readonly Vec2[]) {
+export function addSlab(pts: readonly Vec2[], solid = false) {
   if (pts.length < 3) return;
-  const c = makeConv(pts);
-  count++;
+  const c = makeConv(pts), buckets = solid ? solids : slabs;
   for (let j = Math.floor(c.minZ / CELL); j <= Math.floor(c.maxZ / CELL); j++)
     for (let i = Math.floor(c.minX / CELL); i <= Math.floor(c.maxX / CELL); i++) {
       const l = buckets.get(key(i, j));
@@ -34,9 +35,8 @@ export function addSlab(pts: readonly Vec2[]) {
 }
 
 const NONE: Conv[] = [];
-/** The pieces overlapping a box. */
-export function slabsIn(minX: number, minZ: number, maxX: number, maxZ: number): Conv[] {
-  if (!count) return NONE;
+function within(buckets: Buckets, minX: number, minZ: number, maxX: number, maxZ: number): Conv[] {
+  if (!buckets.size) return NONE;
   let out: Conv[] | null = null;
   const i0 = Math.floor(minX / CELL), i1 = Math.floor(maxX / CELL), j0 = Math.floor(minZ / CELL), j1 = Math.floor(maxZ / CELL), many = i0 !== i1 || j0 !== j1;
   for (let j = j0; j <= j1; j++)
@@ -45,11 +45,13 @@ export function slabsIn(minX: number, minZ: number, maxX: number, maxZ: number):
   return out ?? NONE;
 }
 
+/** The paving, or the solids, overlapping a box. */
+export const slabsIn = (minX: number, minZ: number, maxX: number, maxZ: number) => within(slabs, minX, minZ, maxX, maxZ);
+export const solidsIn = (minX: number, minZ: number, maxX: number, maxZ: number) => within(solids, minX, minZ, maxX, maxZ);
+
 /** Do a monument's slabs lie at (x, z)? */
 export function slabAt(x: number, z: number): boolean {
-  if (!count) return false;
-  for (const c of buckets.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE) if (inConv(c, x, z)) return true;
+  if (!slabs.size) return false;
+  for (const c of slabs.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE) if (inConv(c, x, z)) return true;
   return false;
 }
-
-export const slabCount = () => count;

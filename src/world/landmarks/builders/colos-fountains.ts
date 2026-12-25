@@ -17,6 +17,7 @@ import { inscriptionPanel } from '../../../arch/common/inscription';
 import { seatedDeity } from '../../../arch/classical/statues';
 import { placeProp } from '../../../arch/props';
 import { Rng } from '../../../core/Rng';
+import { toGame } from '../../coords';
 import type { LandmarkBuild, LandmarkBuilder, LandmarkContext, Spot } from '../types';
 import { type ReadableSpec, addReadables, instanceLod } from './colos-kit';
 
@@ -104,6 +105,7 @@ function buildMetaSudans(ctx: LandmarkContext): LandmarkBuild {
   const rim = lathe(new ProfileBuilder(Rb + 0.1, 0.0).to(Rb + 0.1, 0.62).to(Rb + 0.05, 0.68).to(Rb - 0.4, 0.68).to(Rb - 0.45, 0.62).to(Rb - 0.45, 0.25).build(), { segments: seg });
   b.add(rim, 'marble');
   b.add(lathe(new ProfileBuilder(Rb + 0.35, 0.0).to(Rb + 0.35, 0.16).to(Rb + 0.1, 0.16).build(), { segments: seg }), 'travertine');
+  const coping = revetment(ctx, b, Rb, seg);
   const water = new THREE.CircleGeometry(Rb - 0.44, seg);
   water.rotateX(-Math.PI / 2);
   water.translate(0, 0.42, 0);
@@ -178,9 +180,9 @@ function buildMetaSudans(ctx: LandmarkContext): LandmarkBuild {
   // Seats on the rim (people rest and fill jugs here), a vista and a meeting spot.
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.3;
-    // Where the hill has buried the rim the seat is on the ground beside it.
+    // Where the hill stands over the rim the seat is on the wall that holds it.
     const rx = Math.sin(a) * (Rb + 0.25), rz = Math.cos(a) * (Rb + 0.25);
-    spots.push({ id: `meta-sudans-rim-${i + 1}`, kind: 'sit', position: new THREE.Vector3(rx, Math.max(0.7, ctx.groundAt(rx, rz) + 0.02), rz), heading: a });
+    spots.push({ id: `meta-sudans-rim-${i + 1}`, kind: 'sit', position: new THREE.Vector3(rx, Math.max(0.7, coping(a) || ctx.groundAt(rx, rz) + 0.02), rz), heading: a });
   }
   spots.push({ id: 'meta-sudans-fountain', kind: 'shrine', position: new THREE.Vector3(0, 0.1, -(Rb + 1.2)), heading: 0 });
   spots.push({ id: 'meta-sudans-vista', kind: 'vista', position: new THREE.Vector3(Rb + 3.5, 0.1, Rb + 3.5), heading: -Math.PI * 0.75 });
@@ -273,6 +275,52 @@ function buildMetaSudans(ctx: LandmarkContext): LandmarkBuild {
   object.add(filmMesh);
   addReadables(ctx.game, object, readables);
   return { object, colliders: b.colliders, spots, cullDistance: 1600 };
+}
+
+/**
+ * The Via Sacra climbs past the fountain on the west, and its bank stands up to 1.3 m over the water there: road, cobbles and earth lay
+ * across the rim and into the basin. Where the ground is higher than the pavement a curved wall holds it back, its coping a hand over
+ * the road; the city's surfaces end at the wall (`paving` solid) and the ground behind it is not drawn inside the basin. The ground
+ * itself, and where people walk, is as it was; the wall and a block behind it keep them out of the basin.
+ * Returns the height of its coping at an angle (0: no wall there).
+ */
+function revetment(ctx: LandmarkContext, b: MeshBuilder, Rb: number, seg: number): (a: number) => number {
+  const r0 = Rb + 0.12, r1 = Rb + 0.42, at = (k: number, r: number): [number, number] => [Math.sin((k / seg) * Math.PI * 2) * r, Math.cos((k / seg) * Math.PI * 2) * r];
+  const ground = Array.from({ length: seg }, (_, k) => Math.max(...[r1, r1 + 0.3, r1 + 0.6].map((r) => ctx.groundAt(...at(k, r)))));
+  const foot = Array.from({ length: seg }, (_, k) => Math.min(...[r1, r1 + 0.6].map((r) => ctx.groundAt(...at(k, r)))));
+  if (!ground.some((g) => g > 0.3)) return () => 0;
+  const top = ground.map((g, k) => Math.max(g, (ground[(k + 1) % seg] + g * 2 + ground[(k + seg - 1) % seg]) / 4) + 0.27);
+  const wall: number[] = [], coping: number[] = [];
+  const quad = (o: number[], p: number[], q: number[], r: number[], s: number[]) => o.push(...p, ...q, ...r, ...p, ...r, ...s);
+  const held = (k: number) => ground[((k % seg) + seg) % seg] > 0.12;
+  for (let k = 0; k < seg; k++) {
+    const n = (k + 1) % seg;
+    if (!held(k) && !held(n)) continue;
+    const P = (i: number, r: number, y: number) => { const [x, z] = at(i, r); return [x, y, z]; };
+    const low = Math.min(foot[k], foot[n]) - 0.4;
+    for (const [o, a, c, y0, y1, ya, yc] of [[wall, r0, r1, -0.05, low, top[k] - 0.14, top[n] - 0.14], [coping, r0 - 0.05, r1 + 0.05, top[k] - 0.14, top[k] - 0.14, top[k], top[n]]] as const) {
+      const cope = o === coping, bk = cope ? top[k] - 0.14 : y0, bn = cope ? top[n] - 0.14 : y0, ok = cope ? bk : y1, on = cope ? bn : y1;
+      quad(o, P(n, a, bn), P(k, a, bk), P(k, a, ya), P(n, a, yc)); // toward the water
+      quad(o, P(k, c, ok), P(n, c, on), P(n, c, yc), P(k, c, ya)); // toward the road
+      quad(o, P(k, a, ya), P(k, c, ya), P(n, c, yc), P(n, a, yc)); // on top
+      for (const [i, no] of [[k, !held(k - 1) && !held(k)], [n, !held(n) && !held(n + 1)]] as const) if (no) quad(o, P(i, a, i === k ? bk : bn), P(i, c, i === k ? bk : bn), P(i, c, top[i] - (cope ? 0 : 0.14)), P(i, a, top[i] - (cope ? 0 : 0.14)));
+    }
+    const mid = ((k + 0.5) / seg) * Math.PI * 2, half = (Math.PI * r1) / seg + 0.03, y = Math.max(top[k], top[n]);
+    const box = (ra: number, rb: number, h: number) => b.collider({ kind: 'box', center: new THREE.Vector3((Math.sin(mid) * (ra + rb)) / 2, (h - 0.3) / 2, (Math.cos(mid) * (ra + rb)) / 2), half: new THREE.Vector3(half, (h + 0.3) / 2, (rb - ra) / 2), rotation: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), mid) });
+    box(r0, r1, y);
+    box(r0 - 1, r0, y + 1.2);
+  }
+  for (const [o, mat] of [[wall, 'tufa'], [coping, 'travertine']] as const) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3));
+    g.computeVertexNormals();
+    b.add(g, mat);
+  }
+  const rim = r0 + 0.1;
+  ctx.paving?.(Array.from({ length: seg }, (_, k) => at(k, rim)), true);
+  const [x, z] = toGame(ctx.lm.center[0], ctx.lm.center[1]);
+  ctx.game?.terrain?.sinkBasin(x, z, rim, (ctx.game.heightmap?.heightAt(x, z) ?? 0) - 0.1);
+  return (a) => { const k = ((Math.round((a / (Math.PI * 2)) * seg) % seg) + seg) % seg; return held(k) ? top[k] : 0; };
 }
 
 // ---------------------------------------------------------------- Lacus Orphei

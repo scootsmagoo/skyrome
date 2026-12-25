@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import { withAuditSource } from '../../dev/audit/geomAudit';
-import { APRON, END_APRON, LANE_APRON, laneEdge, buildConformPlaza, buildStairs, buildStreet, inConv, makeConv, streetFootprint, type Conv, type ConformOpts, type GroundGrid, type StreetSpec } from '../../arch/fabric/streets';
+import { APRON, COURSE, END_APRON, LANE_APRON, laneEdge, buildConformPlaza, buildStairs, buildStreet, inConv, makeConv, streetFootprint, type Conv, type ConformOpts, type GroundGrid, type StreetSpec } from '../../arch/fabric/streets';
 import { Draw } from '../../arch/fabric/draw';
 import { compitalShrine } from '../../arch/fabric/shrines';
 import { lacus } from '../../arch/fabric/fountain';
@@ -26,7 +26,7 @@ import type { Polygon, Vec2 } from '../../arch/fabric/types';
 import { KERB } from '../../core/traversal';
 import { LIFT } from './datum';
 import { fbm2 } from '../../arch/vegetation/geom';
-import { slabAt, slabsIn } from './slabs';
+import { slabAt, slabsIn, solidsIn } from './slabs';
 import { courtSquares, layForecourts } from './forecourts';
 import { K, distToPoly, offsetPoly, polyBounds, pointInPoly } from './raster';
 import { flightHeights, inRects, rectsBounds, type Bounds, type CityPlan, type PlanRoad, type PlanStreet, type PlanPiazza, type RetainingRun } from './plan';
@@ -128,8 +128,9 @@ export function junctionPoly(plan: CityPlan, j: Junction): Polygon {
       const a = pointAt(road.points, Math.max(0, s - 0.5)), b = pointAt(road.points, Math.min(len, s + 0.5)), p = pointAt(road.points, s);
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const n: Vec2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-      const ctx = roadContext(plan, road, { p, s, n } as Sample);
-      const hw = road.style !== 'paved' || ctx === 'rural' ? road.carriage / 2 : ctx === 'open' ? (road.carriage + road.sidewalk) / 2 : road.half;
+      // (as the piece that begins there is drawn: asked again at the point alone, the crossing fell short of a sidewalk and left a bare notch)
+      const drawn = roadDrawn(plan, road), ctx = drawn.as[Math.max(0, drawn.smp.filter((q) => q.s <= s + side * 0.2).length - 1)];
+      const hw = road.style !== 'paved' || ctx === 'rural' ? road.carriage / 2 : ctx === 'open' ? road.carriage / 2 + COURSE : road.half;
       legs++;
       for (const o of [p, j.p]) for (const e of [-1, 1]) pts.push([o[0] + n[0] * hw * e, o[1] + n[1] * hw * e]);
     }
@@ -608,6 +609,9 @@ export function cityPavedAt(x: number, z: number): boolean {
 
 // ---------------------------------------------------------------- work generation
 
+/** A stretch of road shorter than this (m) is drawn like what it lies between (streetWork). */
+const SHORT_RUN = 9;
+
 export interface StreetWork {
   cells: Map<string, CellWork>;
   /** Lamps of the street furniture (shrines, fountains). */
@@ -658,6 +662,9 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   const ground: GroundGrid | null = plan.ground ?? null;
   // The drawn terrain sinks 9 cm under the atlas roads and pads: edges meant to meet the ground meet it as drawn.
   const drop = plan.drop ?? null;
+  /** The carriageways alone, by the piece of road they are of: where one comes in, the edge course of another opens (streets.ts `mouths`). */
+  const ways = new PavingIndex(), wayOf = new Map<number, number>();
+  const mouthsOf = (id: number): ConformOpts['mouths'] => (a, b, c, d) => ways.convs(a, b, c, d, 0, wayOf.get(id) ?? -1);
   /** Registers a surface whose work item is added at (x, z): only if it is built (outside the area nothing cuts round it). */
   const reg = (x: number, z: number, rank: number, pts: readonly Vec2[], w: number) => (inArea(x, z) ? pave.add(rank, pts, w) : -1);
   /** Road and street pieces, for their end aprons once every surface is registered. */
@@ -673,7 +680,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
   const hidden = (x: number, z: number) => { const i = plan.grid.index(x, z), c = i < 0 ? K.OUTSIDE : plan.grid.cls[i]; return i >= 0 && (!!plan.forecourts?.paved[i] || c === K.FREE || c === K.LANDMARK); };
   const conformOf = (id: number): ConformOpts => {
     const order = pave.order(id);
-    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), yield: slabsIn, ground, drop, stone, hidden };
+    return { cut: (a, b, c, d) => { const p = pave.convs(a, b, c, d, order, id, true), q = solidsIn(a, b, c, d); return q.length ? p.concat(q) : p; }, yield: slabsIn, ground, drop, stone, hidden };
   };
 
   // ---- junction squares
@@ -719,26 +726,24 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
       add(mid[0], mid[1], T(`stairs-road:${road.id}`, (bld) => stairsRoad(bld, road, sp, H, open)));
       return;
     }
-    // Arc-length intervals taken by junction squares.
-    const cuts: [number, number][] = [];
-    for (const j of junctions) {
-      if (!j.roads.includes(ri)) continue;
-      const n = nearestOnPolyline(j.p, road.points);
-      if (n.d > j.r + 2) continue;
-      cuts.push([n.s - j.r + 0.15, n.s + j.r - 0.15]);
-    }
-    const { smp, ctx: fctx } = roadContexts(plan, road);
+    const { smp, ctx: fctx, as: drawnAs, cuts } = roadDrawn(plan, road);
     // Runs of equal context, minus junction cuts.
     let i0 = 0;
     for (let i = 1; i <= smp.length; i++) {
       if (i < smp.length && fctx[i] === fctx[i0]) continue;
-      const c = fctx[i0];
+      const s0 = smp[i0].s, s1 = i < smp.length ? smp[i].s : L;
+      if (fctx[i0] !== 'skip' && s1 - s0 >= 0.5) for (const [a, b] of subtract([s0, s1], cuts)) if (b - a >= 0.8) runs.push({ road: ri, s0: a, s1: b, ctx: fctx[i0] });
+      i0 = i;
+    }
+    i0 = 0;
+    for (let i = 1; i <= smp.length; i++) {
+      if (i < smp.length && drawnAs[i] === drawnAs[i0]) continue;
+      const c = drawnAs[i0];
       const s0 = smp[i0].s, s1 = i < smp.length ? smp[i].s : L;
       i0 = i;
       if (c === 'skip' || s1 - s0 < 0.5) continue;
       for (const [a, b] of subtract([s0, s1], cuts)) {
         if (b - a < 0.8) continue;
-        runs.push({ road: ri, s0: a, s1: b, ctx: c });
         const pieces = unlap(road.points, chunks(a, b, 80), footReach(roadPieceSpec(road, c, [], true, true, [], {})));
         pieces.forEach(([p0, p1], k) => {
           const pts = sliceLine(road.points, p0, p1);
@@ -752,8 +757,11 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           // (between houses a footpath is cobbled with the ground beside it, forecourts.ts)
           if (spec.roadMaterial === 'dirt' && pts.filter((p) => stone(p[0], p[1])).length * 2 > pts.length) spec.roadMaterial = 'cobbles';
           const id = inArea(mid[0], mid[1]) ? pave.addPieces(RANK.road, streetFootprint(spec), streetFootprint(spec, true)) : -1;
-          if (id >= 0) capped.push({ id, spec });
-          add(mid[0], mid[1], T(`road:${road.id}:${c}`, (bld) => buildStreet(bld, { ...spec, conform: conformOf(id) }, H)));
+          if (id >= 0) {
+            capped.push({ id, spec });
+            wayOf.set(id, ways.addPieces(RANK.road, streetFootprint({ ...spec, sidewalk: 0, apronMaterial: undefined }, true)));
+          }
+          add(mid[0], mid[1], T(`road:${road.id}:${c}`, (bld) => buildStreet(bld, { ...spec, conform: { ...conformOf(id), mouths: spec.apronMaterial ? mouthsOf(id) : null } }, H)));
         });
       }
     }
@@ -1072,7 +1080,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
       if (p.length >= 3) under.add(RANK.block, p as Vec2[], 0);
     }
     const cut: ConformOpts['cut'] = (a, b, c, d) => {
-      return pave.convs(a, b, c, d, 0, -1, 'all').concat(under.convs(a, b, c, d, 0), slabsIn(a, b, c, d));
+      return pave.convs(a, b, c, d, 0, -1, 'all').concat(under.convs(a, b, c, d, 0), slabsIn(a, b, c, d), solidsIn(a, b, c, d));
     };
     for (const box of courtSquares(plan)) {
       const g = plan.grid;
@@ -1080,6 +1088,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     }
   }
   pave.pack();
+  ways.pack();
 
   return { cells, junctions, spots, runs, lamps, carts, stairPaths };
 }
@@ -1171,6 +1180,57 @@ function roadContexts(plan: CityPlan, road: PlanRoad): { smp: Sample[]; ctx: str
   return { smp, ctx };
 }
 
+interface DrawnRoad {
+  smp: Sample[];
+  /** What the road runs through at each sample (the street graph's). */
+  ctx: string[];
+  /** What it is drawn as from that sample on. */
+  as: string[];
+  /** Arc-length intervals the crossings take. */
+  cuts: [number, number][];
+}
+const crossingsOf = new WeakMap<CityPlan, Junction[]>();
+const drawnRoads = new WeakMap<CityPlan, Map<PlanRoad, DrawnRoad>>();
+/**
+ * How a road is drawn along its course: its contexts, but a stretch shorter than SHORT_RUN between its neighbours, or
+ * between one and a crossing, is drawn as they are (a metre of country road between a crossing and a street with
+ * sidewalks was a sliver of kerb in the paving).
+ */
+function roadDrawn(plan: CityPlan, road: PlanRoad): DrawnRoad {
+  let m = drawnRoads.get(plan);
+  if (!m) drawnRoads.set(plan, (m = new Map()));
+  const done = m.get(road);
+  if (done) return done;
+  const { smp, ctx } = roadContexts(plan, road);
+  const cuts: [number, number][] = [];
+  const ri = plan.roads.indexOf(road);
+  let crossings = crossingsOf.get(plan);
+  if (!crossings) crossingsOf.set(plan, (crossings = findJunctions(plan.roads)));
+  for (const j of crossings) {
+    if (!j.roads.includes(ri)) continue;
+    const n = nearestOnPolyline(j.p, road.points);
+    if (n.d > j.r + 2) continue;
+    cuts.push([n.s - j.r + 0.15, n.s + j.r - 0.15]);
+  }
+  const L = lineLength(road.points), next = (i: number) => (i + 1 < smp.length ? smp[i + 1].s : L);
+  /** Does a crossing take all of the stretch from sample i to the next? */
+  const crossed = (i: number) => cuts.some(([a, b]) => smp[i].s >= a && next(i) <= b);
+  const as = ctx.slice();
+  for (let i = 0; i < smp.length; ) {
+    let j = i;
+    while (j < smp.length && ctx[j] === ctx[i] && crossed(j) === crossed(i)) j++;
+    const beside: string[] = [];
+    if (i > 0 && !crossed(i - 1)) beside.push(as[i - 1]);
+    if (j < smp.length && !crossed(j)) beside.push(ctx[j]);
+    const len = next(j - 1) - smp[i].s;
+    if (ctx[i] !== 'skip' && !crossed(i) && len < SHORT_RUN && beside.length && beside[0] !== 'skip' && beside.every((c) => c === beside[0])) as.fill(beside[0], i, j);
+    i = j;
+  }
+  const out = { smp, ctx, as, cuts };
+  m.set(road, out);
+  return out;
+}
+
 const verges = new WeakMap<CityPlan, Uint8Array>();
 /**
  * The verges of the paved roads out in the country, per plan cell (1 = verge). The plan keeps every road's corridor as
@@ -1182,7 +1242,7 @@ export function countryVerge(plan: CityPlan): Uint8Array {
   if (done) return done;
   const g = plan.grid, out = new Uint8Array(g.cls.length), near = new Float32Array(g.cls.length).fill(Infinity);
   for (const road of plan.roads) {
-    const { smp, ctx } = roadContexts(plan, road);
+    const { smp, as: ctx } = roadDrawn(plan, road);
     const r = road.half + 0.7 + g.cell, n = Math.ceil(r / g.cell);
     smp.forEach(({ p }, k) => {
       const c = g.index(p[0], p[1]);
@@ -1214,7 +1274,7 @@ export function openRoadPaving(plan: CityPlan): Uint8Array {
   const g = plan.grid, P = plan.forecourts!.paved, out = P.slice();
   for (const road of plan.roads) {
     if (road.style !== 'paved') continue;
-    const { smp, ctx } = roadContexts(plan, road);
+    const { smp, as: ctx } = roadDrawn(plan, road);
     const r = road.half + 0.7, n = Math.ceil(r / g.cell);
     smp.forEach(({ p }, k) => {
       const c = g.index(p[0], p[1]);

@@ -152,7 +152,7 @@ export function turned(p: Part, angle: number, offset: V2, fn: (q: Part) => void
   const s = Math.sin(angle);
   // frame → landmark: x' = x c + z s + ox, z' = −x s + z c + oz
   const paving = p.b.paving;
-  b.paving = paving && ((pts) => paving(pts.map(([x, z]) => [x * c + z * s + offset[0], -x * s + z * c + offset[1]] as const)));
+  b.paving = paving && ((pts, solid) => paving(pts.map(([x, z]) => [x * c + z * s + offset[0], -x * s + z * c + offset[1]] as const), solid));
   const ctx: LandmarkContext = { ...p.ctx, groundAt: (x, z) => p.ctx.groundAt(x * c + z * s + offset[0], -x * s + z * c + offset[1]) };
   const q: Part = {
     ...p,

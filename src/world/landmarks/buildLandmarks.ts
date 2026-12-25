@@ -91,7 +91,7 @@ export async function buildLandmarks(
       const wz = gz - lx * sin + lz * cos;
       return hm.heightAt(wx, wz) - baseY;
     };
-    const paving: MeshBuilder['paving'] = (pts) => addSlab(pts.map(([lx, lz]) => [gx + lx * cos + lz * sin, gz - lx * sin + lz * cos]));
+    const paving: MeshBuilder['paving'] = (pts, solid) => addSlab(pts.map(([lx, lz]) => [gx + lx * cos + lz * sin, gz - lx * sin + lz * cos]), solid);
     try {
       const built = builder.build({
         game,

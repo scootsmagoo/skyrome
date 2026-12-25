@@ -228,6 +228,7 @@ export class Terrain implements System {
       uMorph: { value: morph },
       uBias: { value: bias },
       uSkirt: { value: skirt },
+      uBasin: { value: new THREE.Vector4() },
       uWater: { value: new THREE.Vector3(Number.isFinite(hm.waterLevelY) ? hm.waterLevelY : -1e4, WATER_OFFSET_RANGE, 0) },
       uTile: { value: tiles },
       uTint: { value: this.textures.tints },
@@ -397,6 +398,14 @@ export class Terrain implements System {
 
   /** The paved roads as the city laid them (GAME m), once it has; dress.ts sets its kerbstones along them. */
   roads: readonly PavedLine[] | null = null;
+
+  /**
+   * Draw no ground above `y` within `r` of (x, z): inside a basin set into a slope the hill came through the water. For the eye only: the
+   * height and the collider stay (whoever asks keeps people out of there). One basin: the Meta Sudans is the only one that needs it.
+   */
+  sinkBasin(x: number, z: number, r: number, y: number) {
+    this.uniforms.uBasin.value.set(x, z, r, y);
+  }
 
   /** Paint the basalt along the city's own roads instead of the atlas centrelines. Call before the first frame is drawn. */
   markRoads(roads: readonly PavedLine[]) {

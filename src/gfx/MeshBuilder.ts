@@ -186,8 +186,8 @@ export class MeshBuilder {
    * onto it where nothing else lies under them (see settleProps).
    */
   ground: ((x: number, z: number) => number) | null = null;
-  /** Told of every convex piece of paving laid on the ground (x, z in this builder's frame), when the owner wants to know: a landmark's (world/city/slabs.ts). */
-  paving: ((pts: readonly (readonly [number, number])[]) => void) | null = null;
+  /** Told of every convex piece of paving laid on the ground (x, z in this builder's frame), when the owner wants to know: a landmark's (world/city/slabs.ts). `solid`: not paving but something no street may run across (a basin). */
+  paving: ((pts: readonly (readonly [number, number])[], solid?: boolean) => void) | null = null;
   /** Props placed so far: their base point and the geometry they added (settled at build). */
   readonly props: { kind: string; base: THREE.Vector3; geoms: THREE.BufferGeometry[] }[] = [];
   /** Geometry added while a prop is being placed (beginProp … endProp). */
