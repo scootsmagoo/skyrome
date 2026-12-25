@@ -25,7 +25,7 @@ export default defineLife({
     { id: 'rum.districts.velia-house', kind: 'talk', districts: ['dist-velia'], text: 'That big house has been shut up since the winter. He’s abroad and she’s at Baiae, and the porter’s having the time of his life in there, you can hear the flute from the road.', period: 'Shut houses of absent owners on the Velia [P]' },
     { id: 'rum.districts.velia-litters', kind: 'talk', districts: ['dist-velia'], text: 'It’s good money, carrying a litter up here, but they want you all the same height. My nephew was a finger short, and he put cork in his sandals, and he’d have got away with it if it hadn’t been wet.' },
     // ---- the amphitheatre valley: blood, lions and sleepless men
-    { id: 'rum.districts.vallis-lions', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'They’ve got a lion under there that’s off its food. There’s a man goes down and sits with it. My sister does his washing.', period: 'Beast-hunts in the Colosseum; the cost of animals [P]' },
+    { id: 'rum.districts.vallis-lions', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'They’ve got a lion under there that’s off its food. There’s a man goes down and sits with it. He reads to it.', period: 'Beast-hunts in the Colosseum; the cost of animals [P]' },
     { id: 'rum.districts.vallis-sleep', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'You can hear them all snoring in the school at night, if the wind’s right. I don’t mind it, I find it’s company.' },
     { id: 'rum.districts.vallis-baths', kind: 'talk', districts: ['dist-vallis-colossei'], text: 'The Titus baths don’t open till the eighth hour. There’s always some out there by the seventh, with their towels.' },
     // ---- the Circus: chariots, dogs and the factions
@@ -37,10 +37,10 @@ export default defineLife({
     { id: 'rum.districts.velabrum-amphorae', kind: 'talk', districts: ['dist-velabrum-boarium'], text: 'They’ve been counting that oil since breakfast. One of them says a hundred and sixty jars, and the other says a hundred and fifty-nine, and they won’t let anybody go home.' },
     // ---- the Forum Holitorium and the island: the vegetable market, the healers
     { id: 'rum.districts.holitorium-greens', kind: 'talk', districts: ['dist-forum-holitorium'], text: 'It’s a bit dearer here than the Subura, but it was in the ground yesterday. Come late, if you don’t mind what you get.' },
-    { id: 'rum.districts.holitorium-snake', kind: 'talk', districts: ['dist-forum-holitorium'], text: 'My aunt slept on the island, with her hip, at the temple. They do have snakes, you know, they’re the god’s. One got in with her, and she said it was no trouble at all.', period: 'Aesculapius brought to the Tiber island, 293 BC (Livy 10.47) [A]' },
+    { id: 'rum.districts.holitorium-snake', kind: 'talk', districts: ['dist-forum-holitorium'], text: 'People sleep on the island, at the temple, if it’s a hip. They do have snakes, you know, they’re the god’s. If one gets in with you, you move over.', period: 'Aesculapius brought to the Tiber island, 293 BC (Livy 10.47) [A]' },
     // ---- the Capitol, the Palatine and the Porta Capena: the high and the far
     { id: 'rum.districts.capitol-geese', kind: 'talk', districts: ['dist-capitolium'], text: 'They carry one of the geese round in a litter, once a year, on a cushion. It’s for what they did about the Gauls. I took the children last time, and they loved it.', period: 'The Capitoline geese (Livy 5.47) [A]' },
-    { id: 'rum.districts.palatine-guards', kind: 'talk', districts: ['dist-palatium'], text: 'They’ll stop you, up there, and ask what you want. Have something ready. I said I was only looking, and I was there till supper.' },
+    { id: 'rum.districts.palatine-guards', kind: 'talk', districts: ['dist-palatium'], text: 'They’ll stop you, up there, and ask what you want. Have something ready. Don’t say you’re only looking. You’ll be there till supper.' },
     { id: 'rum.districts.capena-tombs', kind: 'talk', districts: ['dist-porta-capena'], text: 'We’re right by the gate, so it’s carts all night, and then at dawn it’s the funerals going out. We’ve asked for a room at the back.', period: 'Night carts by day ban (Tabula Heracleensis) [A]' },
   ],
 });

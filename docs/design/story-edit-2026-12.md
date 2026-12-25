@@ -419,3 +419,10 @@ asks for it in its report.
 * **Mardonius and the list.** The list was never in the bag when he took it out: the Mouse had sold it. He was *shown* it that night,
   copied it for Pudens, and went back to the bag three times to look for the rest.
 * **The map's card** showed the atlas's builder's notes, sources and "FLAG" included. It has its own words now (`src/content/mapNotes.ts`).
+* **People in the street have six ways of talking** (`voiceOf` in `src/content/folk/topics.ts`): curt, will not stop, frightened, boastful,
+  bored, kind. A new topic wants an answer from each, not one answer for all of them. Go easy on "he said, and I said", "this
+  morning", and a cousin or a brother-in-law as the authority for everything.
+* **Nothing of ours on the player's screen**: no [A]/[B]/[C], no CIL numbers, no "reconstructed", no AD and BC in brackets on a stone. That
+  goes in the data's `conf` and `note`, or in a comment beside the text.
+* **One spelling**: Festus’s, Gratus’s, Augustus’s, in objectives and names of places too.
+* **The barber is Cinnamus** (id `npc-tryphon`, unchanged). The Tryphon people talk about is the bookseller.

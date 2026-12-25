@@ -106,7 +106,7 @@ export default defineLife({
         greet: 'Wait. … Wait. … There. What’s broken?',
         again: ['Wait. … No, it’s gone cold. Go on, then, talk.', 'If it’s nails, they’re in the bucket. Not that bucket. That one’s hot.'],
         topics: [
-          { ask: 'What do you make?', say: 'Nails. I’ve made nails since I was a boy. Somebody came in this morning and he bought one. One nail. He said he’d be back if it worked.', once: true },
+          { ask: 'What do you make?', say: 'Nails. I’ve made nails since I was a boy. I sold one yesterday. One nail. He’s coming back for another if it works.', once: true },
           { ask: 'Is it hard work?', say: 'It’s only the one arm. My wife makes me a tunic with two different sleeves.', once: true },
           { ask: 'Where’s the iron from?', say: 'Noricum, that’s good. Elba. Spain. That one there was a gate. A man sold it to me, and then another man came in and asked had I seen a gate.', once: true },
         ],
@@ -135,7 +135,7 @@ export default defineLife({
         again: ['Did you see who that was, just left? No. I never said that. Head down.', 'That’s two days I’ve done! She asked me last night what was new, and I said nothing, and she sulked!'],
         topics: [
           { ask: 'What happened?', say: 'I told a man about somebody’s wife. He was very interested. He asked me the street, and he asked me what door. So I shaved the other half of him, and he went home.', once: true },
-          { ask: 'Has it been hard?', say: 'You don’t know! There was a man in here this morning, and I can’t say who, he’s got a mill, and a lady whose name is on a wall, and I had to go and put my head in the bucket!', once: true },
+          { ask: 'Has it been hard?', say: 'You don’t know! There’s a man, and I can’t say who, he’s got a mill, and a lady whose name is on a wall, and I had to go and put my head in the bucket!', once: true },
           { ask: 'Have you ever cut anyone?', say: 'Only when they turn round to see who I mean. That’s why I say it quietly. I used to say it quietly.', once: true },
         ],
         news: 'Go on, tell me one thing.',
@@ -178,7 +178,7 @@ export default defineLife({
         topics: [
           { ask: 'How long does it take?', say: 'A toga? Left. I worked it out once. Right. It’s about fourteen miles. I’ve never been further than the Porta Capena.', once: true },
           { ask: 'What’s in the vat?', say: 'Left. It’s out of the jars on the corners. Right. You know the ones. Everybody’s been very good this week, I’m up to my shins.', once: true },
-          { ask: 'Do people leave things in them?', say: 'Right. A whole fish, this morning. Left. In a fold. I washed it. Right. I gave him it back, folded.', once: true },
+          { ask: 'Do people leave things in them?', say: 'Right. A whole fish, once. Left. In a fold. I washed it. Right. I gave him it back, folded.', once: true },
         ],
         news: 'Any news?',
       },

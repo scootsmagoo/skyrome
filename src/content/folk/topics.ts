@@ -66,12 +66,21 @@ export interface Topic {
   answer: (p: Persona, t: TopicContext) => string;
 }
 
-type Lines = Partial<Record<Group, readonly string[]>> & { all?: readonly string[] };
+/**
+ * How an ordinary citizen talks, for as long as you stand there: it follows their mood, so that ten
+ * people on one street are not one person ten times. Curt; won't stop; frightened; boasts, and
+ * can't keep it up; bored; and plainly kind.
+ */
+export type Voice = 'curt' | 'talker' | 'scared' | 'boaster' | 'bored' | 'kind';
+const VOICE: Record<Persona['mood'], Voice> = { grumpy: 'curt', gossip: 'talker', wary: 'scared', proud: 'boaster', weary: 'bored', cheerful: 'kind', pious: 'kind' };
+export const voiceOf = (p: Persona): Voice => VOICE[p.mood];
+
+type Lines = Partial<Record<Exclude<Group, 'plebs'>, readonly string[]>> & { plebs?: readonly string[] | Record<Voice, string>; all?: readonly string[] };
 
 /** The line for this person's group (or the shared one), the same every time they say it. */
 function by(p: Persona, key: string, lines: Lines): string {
-  const g = groupOf(p);
-  return vary(p, key, lines[g] ?? lines.all ?? lines.plebs ?? ['…']);
+  const own = lines[groupOf(p)] ?? lines.all ?? lines.plebs ?? ['…'];
+  return Array.isArray(own) ? vary(p, key, own as readonly string[]) : (own as Record<Voice, string>)[voiceOf(p)];
 }
 
 const isG = (...gs: Group[]) => (p: Persona) => gs.includes(groupOf(p));
@@ -82,7 +91,8 @@ const notG = (...gs: Group[]) => (p: Persona) => !gs.includes(groupOf(p));
 // How each group talks, so that a street is not one voice (docs/design/story-street-2026-12.md):
 // the rich run on and talk to somebody else in the middle; slaves are quick and careful of blame;
 // foreigners use whole polite sentences; country people compare it with home; soldiers ask and
-// order; children say "and then"; the drunk exclaim. Most answers are plain and are not jokes.
+// order; children say "and then"; the drunk exclaim. Ordinary citizens, the most of
+// the street, have six voices between them (VOICE, below). Most answers are plain and are not jokes.
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -149,11 +159,23 @@ const WHO: Topic = {
       case 'gladiator':
         return vary(p, 'who', [`${p.name}, from the school. I’ve got to be back in by the trumpet.`, `${p.name}, from the Ludus. I’ve been on twice. I won the second one.`]);
       default:
-        return vary(p, 'who', [
-          `${p.name}. I’m ${p.tradeLabel}, and I live ${p.home}.`,
-          `${p.short}, mostly. I’m ${p.tradeLabel}. I was ${born(p)}, and I’ve never got much further.`,
-          `${p.name}, ${p.tradeLabel}. Have we met? You’re not Tertia’s boy’s friend, are you, the one who went to Capua?`,
-        ]);
+        switch (voiceOf(p)) {
+          case 'curt':
+            return `${p.short}. ${cap(p.tradeLabel)}. Why?`;
+          case 'talker':
+            return `${p.name}! I’m ${p.tradeLabel}, I live ${p.home}, and I know everybody, only I don’t know you! Who are you stopping with?`;
+          case 'scared':
+            return `${p.short}. I’m ${p.tradeLabel}. You can ask anybody. …I’d sooner you didn’t ask them, though.`;
+          case 'boaster':
+            return `${p.name}. You’ll have heard the name. I’m ${p.tradeLabel}, and I’ve done work for the palace. …Near the palace.`;
+          case 'bored':
+            return `${p.short}. I’m ${p.tradeLabel}. That’s all there is, really.`;
+          default:
+            return vary(p, 'who', [
+              `${p.name}. I’m ${p.tradeLabel}, and I live ${p.home}.`,
+              `${p.name}, ${p.tradeLabel}. Have we met? You’re not Tertia’s boy’s friend, are you, the one who went to Capua?`,
+            ]);
+        }
     }
   },
 };
@@ -169,6 +191,15 @@ const FAMILY: Topic = {
       : `${cap(p.family)}.`,
 };
 
+const HOME_SAY: Record<Voice, string> = {
+  curt: 'It’s dear.',
+  talker: 'Next door keeps a cock, and the man over us has written to the landlord about it, and I have to read them each other’s letters!',
+  scared: 'If the landlord’s man asks, you haven’t seen me. It’s only till the Ides.',
+  boaster: 'It’s very large. …It’s a large building.',
+  bored: 'It’s got a window. You can see a wall.',
+  kind: 'It’s noisy, but they’re nice people.',
+};
+
 const HOME: Topic = {
   id: 'home',
   kind: 'self',
@@ -178,14 +209,9 @@ const HOME: Topic = {
     const h = `${cap(p.home)}.`;
     switch (groupOf(p)) {
       case 'plebs':
+        return `${h} ${HOME_SAY[voiceOf(p)]}`;
       case 'reveler':
-        return `${h} ${vary(
-          p,
-          'home',
-          /floor|flights/.test(p.home)
-            ? ['It’s a lot of stairs, with the water.', 'It’s noisy, but they’re nice people.', 'There’s a crack in the wall you can get your hand in. I’ve shown the landlord’s man, and he put his hand in it too.', 'We’ve been there since before the baby.']
-            : ['It’s small, but it’s warm.', 'It’s all right. You can hear next door eating.', 'The rent went up again in January.'],
-        )}`;
+        return `${h} I’ve got a key! I had a key!`;
       case 'elite':
         return `${h} ${vary(p, 'home', ['You must come and see the fish ponds, when they’ve found out what is wrong with the fish.', 'We’ve had the builders in since last spring, and I have dined in four different rooms.'])}`;
       case 'slave':
@@ -339,11 +365,16 @@ const LIFE: Topic[] = [
     ask: 'Do you get the grain dole?',
     who: (p) => groupOf(p) === 'plebs' && !p.female,
     answer: (p) =>
-      vary(p, 'dole', [
-        'I do. Five measures a month. You go on your day, with your token, and you’ve got to carry it home yourself, so I borrow a barrow.',
-        'Yes, and we’d be in trouble without it, with the children. The baker does it for us for a share.',
-        'I did, but I lost my token, and I’ve been to three different windows about it, and they all say it’s one of the others.',
-      ]),
+      by(p, 'dole', {
+        plebs: {
+          curt: 'Yes. Five measures. I carry it home myself.',
+          talker: 'I did, but I lost my token, and I’ve been to three different windows about it, and they all say it’s one of the others!',
+          scared: 'I do, and it’s all in order! It’s my own name on it! Why, are they checking?',
+          boaster: 'Me? I don’t need it! I only go to keep my name on the list. …It’s gone by the twentieth.',
+          bored: 'Once a month. You stand there till noon, and they give you a sack, and you go home.',
+          kind: 'Yes, and we’d be in trouble without it, with the children. The baker does it for us for a share.',
+        },
+      }),
   },
   {
     id: 'patron',
@@ -571,7 +602,14 @@ const CITY: Topic[] = [
     who: notG('child', 'religious'),
     answer: (p) =>
       by(p, 'prices', {
-        plebs: ['A loaf’s still two asses. It’s oil that’s gone up, and anything with wool in it.', 'Up, up, up, and he says it’s the war, and I said to him, what have leeks got to do with Parthia? They’re from Aricia!', 'Not so bad this month. The grain’s come in. Try the Holitorium if it’s greens you want, late on.'],
+        plebs: {
+          curt: 'Up. What did you think?',
+          talker: 'Up, up, up, and he says it’s the war, and what have leeks got to do with Parthia? They’re from Aricia! And the man on the corner’s put his up as well, and he grows them on the roof!',
+          scared: 'I paid for this! I did! He didn’t give me anything to say so, but you can go and ask him! It was four asses!',
+          boaster: 'I never pay what they ask. I walk away, and they call me back. …They’re a bit slow calling, today.',
+          bored: 'Bread’s two asses. It’s always two asses.',
+          kind: 'Not so bad, now that the grain’s come in. Try the Holitorium if it’s greens you want. Go late on, when they’re packing up.',
+        },
         slave: ['I’ve been given ten for fish, and it’s twelve everywhere. I’ve been round twice, and I’ll have to go back and say so.', 'High. I have to bring back the change and say what each thing was.'],
         poor: ['I don’t buy much. Bread’s two asses. He’ll do me a half.'],
         elite: ['My steward says they’re shocking. He comes in with a list, and I say, is it as bad as last year, and he says it’s worse, and I sign it.', 'What does one pay for a loaf now? As much as that? Marcus, did you know it was as much as that?'],
@@ -588,12 +626,15 @@ const CITY: Topic[] = [
     ask: 'What do you think of the Column?',
     answer: (p, t) =>
       by(p, 'column', {
-        plebs: [
-          `It’s very tall, isn’t it? My wife’s found a mule on it just like ours.${t.columnEve ? ' Tomorrow the emperor dedicates it, and she wants us there in the dark to get a place.' : ''}`,
-          'I like it. You have to keep walking round to follow it, though, and I got giddy at the second bridge.',
-          'They took away half a hill for that. My uncle had a room on it. They found him another one, I’ll say that.',
-        ],
-        slave: ['I helped haul one of the drums. Eight days, for the one. It’s the fourth from the bottom, that one.'],
+        plebs: {
+          curt: 'Tall. I had a room where that is.',
+          talker: 'Have you found the mule? You go twice round, and it’s over the boats, next to a man being sick, and it’s our mule! It’s got his ears! You go and look, and come back and tell me that it isn’t!',
+          scared: 'It’s very nice! I’ve nothing against it! …Does it look straight to you? It’s only that I have to walk past it.',
+          boaster: 'I’m on it, you know. Half-way up, third from the left, with a shield in front of his face. …That’s me. Behind the shield.',
+          bored: 'I’ve seen it. It goes round and round, and it’s all Dacians.',
+          kind: `I like it. You have to keep walking round to follow it, though, and I got giddy at the second bridge.${t.columnEve ? ' Tomorrow the emperor dedicates it. Get there while it’s dark, if you want a place.' : ''}`,
+        },
+        slave: ['I helped haul one of the drums. Eight days, for the one. It’s the fourth from the bottom, that one.', 'I’ve not been. It’s not on the way to anything I get sent for.'],
         poor: ['It’s good for shade. You move round with it.'],
         elite: ['Oh, very fine. My cousin is on it, about half-way, with a scroll, and he has written to them about his nose.', 'I’m told one ought to see it from the library roof. Have you been up? Somebody was going to arrange it for us.'],
         foreign: ['It is beautiful work. I went to see it with a friend who is from Dacia, and we did not stay very long.'],
@@ -612,7 +653,14 @@ const CITY: Topic[] = [
     who: notG('child'),
     answer: (p) =>
       by(p, 'parthia', {
-        plebs: ['With Parthia, yes. It’s about who’s to be king of Armenia. They’ve opened the doors of Janus.', 'So they say. My boy’s seventeen. He stands up straight every time a soldier goes past, and his mother pulls him down again.', 'They’re buying mules, so I should think so.'],
+        plebs: {
+          curt: 'Yes. They’re buying mules.',
+          talker: 'They’ve opened the doors of Janus, and it’s all about who’s to be king of Armenia, and there’s nobody on our stairs can tell me where Armenia is, and we’ve got a man who’s been to Egypt!',
+          scared: 'Don’t! My boy’s seventeen. Every time a soldier goes past he stands up straight, and I pull him down again.',
+          boaster: 'I’d go tomorrow! They came round for names, and I’d have been the first, only I was out. …I was on the roof.',
+          bored: 'There’s always one on. They shout about it for a month, and then it’s a long way off.',
+          kind: 'So they say. We’re giving a supper on our street, for the ones who are going. They’re only lads.',
+        },
         slave: ['My master’s going, and he’s taking twelve of us. He hasn’t said who yet. Nobody likes to be seen doing nothing, just now.'],
         poor: ['There’s a lot of lads about with new boots. One of them gave me two asses this morning.'],
         elite: ['It’s Armenia, you see, it’s always Armenia, and Caesar means to go himself, and he’s sixty, and we all say how well he looks. He does look well. Doesn’t he look well?'],
@@ -631,8 +679,15 @@ const CITY: Topic[] = [
     who: notG('child'),
     answer: (p) =>
       by(p, 'emperor', {
-        plebs: ['I like him. He walks about like anybody. I’ve seen him twice, and once he was as near as that door.', 'He’s been good for us. There’s the baths, and the water, and there’s been work.', 'I’ve no complaints! None at all! Why, who are you with?'],
-        slave: ['I’ve nothing to say about him. I’ve never said anything about him.'],
+        plebs: {
+          curt: 'Better than Domitian.',
+          talker: 'I’ve seen him twice! Once he was as near as that door, and he looked straight at me, and I had my mouth full! I’ve told everybody that he nodded. I think he did nod!',
+          scared: 'I’ve no complaints! None at all! Why, who are you with?',
+          boaster: 'We’ve spoken. He said, “Excuse me.” …I was in front of a door.',
+          bored: 'He’s all right. You get a day off when he comes back from somewhere.',
+          kind: 'He’s been good for us. There’s the baths, and the water, and there’s been work.',
+        },
+        slave: ['I’ve nothing to say about him. I’ve never said anything about him.', 'Which one? …Oh, the emperor. I thought you meant ours.'],
         poor: ['He looks after the children, in the country towns. I think that’s right.'],
         elite: ['He got up when I came into the room. An emperor! I didn’t know where to put myself, I said something about the weather. You can’t imagine what it was like before, you’re too young.', 'We’re all extremely fond of him. He eats very plainly, you know. One goes home and has dinner.'],
         foreign: ['He has built a proper harbour at Ostia. Before that my uncle lost two ships within sight of the beach.'],
@@ -650,7 +705,14 @@ const CITY: Topic[] = [
     who: notG('child', 'religious'),
     answer: (p) =>
       by(p, 'heir', {
-        plebs: ['I don’t know. I don’t think he’s said.', 'You can’t go asking that! Not out here! He’s very well, everybody says he’s very well!', 'Hadrian, my brother says. But he said that about the last races, too, that he knew.'],
+        plebs: {
+          curt: 'Don’t know. Don’t ask.',
+          talker: 'It’s Hadrian, and don’t tell anybody. Only I’ve also been told that it’s Servianus, and I’ve been told that it’s Neratius, and it was all in confidence, and it was all the same barber!',
+          scared: 'You can’t go asking that! Not out here! He’s very well, everybody says he’s very well!',
+          boaster: 'I know who it is. I’ve been told, and I can’t say. …It’s got an H in it. Or it may have been an N.',
+          bored: 'Somebody. They’ll change the head on the coins, and it’ll still be two asses for a loaf.',
+          kind: 'I don’t think he’s said. I hope we don’t need to know for a long time.',
+        },
         slave: ['Please, I can’t be heard talking about that.'],
         poor: ['I couldn’t tell you. They generally give something out, the first day.'],
         elite: ['My dear, one doesn’t. Now, look, there’s Servianus, over there, and I had Hadrian’s wife to dinner on the Nones, so do let’s talk about something else. How is your father?'],
@@ -668,8 +730,15 @@ const CITY: Topic[] = [
     who: notG('religious'),
     answer: (p) =>
       by(p, 'games', {
-        plebs: ['When I can get a token. We’re always right up at the top, but you can see all right if it’s not sunny.', 'My wife does. I can’t, I don’t like the noise the animals make.', 'I do! Did you see Nereus last autumn? He had the man’s shield off him, like that, and he waited, he let him pick it up!'],
-        slave: ['I carry the cushions in, and I wait on the stairs. You can see a bit from the stairs.'],
+        plebs: {
+          curt: 'No. It’s the smell.',
+          talker: 'Did you see Nereus last autumn? He had the man’s shield off him, like that, and he let him pick it up again! And we all stood up, and when I sat down somebody had had my cushion!',
+          scared: 'I went once. The man next to me was shouting “Kill him!”, and he looked round to see why I wasn’t. So I shouted it as well.',
+          boaster: 'I could have been one. I went and stood at the gate of the school, and their man looked me up and down. …He asked if I’d brought the beans.',
+          bored: 'If I get a token. You’re right up at the top, and it’s two people the size of your thumb.',
+          kind: 'I do, but I can’t look when it’s the animals. I look at the people instead.',
+        },
+        slave: ['I carry the cushions in, and I wait on the stairs. You can see a bit from the stairs.', 'They go, and we get the house to ourselves. We sit down.'],
         poor: ['It’s free, up in the top seats, and it’s out of the wind.'],
         elite: ['One has to. I take my letters. My wife tells me when to look up, and she tells me when it’s somebody we know who has paid for it.'],
         foreign: ['I went once, so that I could say I had been. I have not gone again.'],
@@ -687,8 +756,15 @@ const CITY: Topic[] = [
     who: notG('religious', 'gladiator'),
     answer: (p) =>
       by(p, 'races', {
-        plebs: ['Green. We’re all Green, in our family. My sister married a Blue, but he’s very good to her.', 'Blue! And we were robbed! He dropped the cloth before they were level, everybody saw it, ask anybody on our side!', 'I don’t follow it much. My husband does.'],
-        slave: ['The house is Green. I like the Reds, but I don’t say so indoors.'],
+        plebs: {
+          curt: 'Green.',
+          talker: 'Blue! And we were robbed! He dropped the cloth before they were level, everybody saw it, ask anybody on our side! And then it rained, and that was the Greens as well!',
+          scared: 'Which are you? No, you say first. …I like them both. I like the Whites, too. They’re all very good.',
+          boaster: 'I’ve got a man who tells me which horse. I’ve had it from him all season! …I’ve sold my good cloak. But he’s due to be right.',
+          bored: 'Whichever. They go round seven times.',
+          kind: 'Green. We’re all Green, in our family. We’ve one Blue, by marriage, and we give him the good chair, so he won’t feel it.',
+        },
+        slave: ['The house is Green. I like the Reds, but I don’t say so indoors.', 'Whichever he says. He asks us at dinner, for a joke, and you’ve got to get it right.'],
         poor: ['Green, I suppose. They gave out sausages once.'],
         elite: ['I take no interest in it whatever. It was the inside horse, he was tired, anybody could see that he was tired, and they would not change him.'],
         foreign: ['I was advised to say Green in this street, and Blue on the other side of the market.'],
@@ -705,8 +781,15 @@ const CITY: Topic[] = [
     who: notG('religious'),
     answer: (p) =>
       by(p, 'baths', {
-        plebs: ['Trajan’s, up on the Oppian. They’re enormous. I went in with my brother-in-law and I lost him till supper.', 'Just the little ones on our street. They’re not very hot, but I know everybody.', 'The Titus baths. Go at the eighth hour, when they open, while the water’s clean. Take your own towel.'],
-        slave: ['I go with him, and I sit on the clothes. If anything’s taken, it’s me that lost it.'],
+        plebs: {
+          curt: 'Titus. Eighth hour, while it’s clean. Take a towel.',
+          talker: 'Trajan’s, up on the Oppian, they’re enormous! I go in to get clean, and I meet everybody I’ve ever known, one after the other, and last time I came out and I’d forgotten to wash!',
+          scared: 'I don’t, now. They had my clothes. I had to come down off the Oppian behind a bush. …I was carrying the bush.',
+          boaster: 'Caesar’s own. They let me in by the front. …Well, yes. It’s a quadrans. They let everybody in by the front.',
+          bored: 'The nearest. You get wet, and then you get dry.',
+          kind: 'Just the little ones on our street. They’re not very hot, but I know everybody.',
+        },
+        slave: ['I go with him, and I sit on the clothes. If anything’s taken, it’s me that lost it.', 'We go after they’ve been, in the same water. It’s still warm.'],
         poor: ['I stand in the porch when it’s cold. They don’t mind, if you’re quiet.'],
         elite: ['We’ve our own, at home, but it takes two days to heat, and then half the street wants to come. You must come. Do you like it very hot?'],
         foreign: ['I have been to all of them. In my opinion they are the best thing in this city, and I have written to my brother about the floors.'],
@@ -724,7 +807,14 @@ const CITY: Topic[] = [
     who: notG('child', 'religious'),
     answer: (p) =>
       by(p, 'fire', {
-        plebs: ['Yes. I get up in the night and go and look at the lamp, and I’ve already put it out.', 'We’ve got water on the landing, and a rope, and everybody knows which window. My wife makes us practise.', 'There’s an old man under us who fries things at midnight! I’ve spoken to him! He offered me some!'],
+        plebs: {
+          curt: 'I’ve got a bucket. Get a bucket.',
+          talker: 'There’s an old man under us who fries things at midnight! We’ve all been down to speak to him about it, and he gives you some, and it’s so good that there’s six of us now, on the stairs, round a fire!',
+          scared: 'Yes. I get up in the night to look at the lamp, and I’ve already put it out. And then I lie there, and I think, what about next door’s?',
+          boaster: 'Me? I’d be the first out. …To help people! I’d help them from outside.',
+          bored: 'It burns down, and they build it again, and it’s the same stairs.',
+          kind: 'We’ve got water on the landing, and a rope, and we practise. The old lady on the top floor asks when we’re doing it again.',
+        },
         slave: ['We go round twice, last thing. If anything caught, it’d be whoever went round last.'],
         poor: ['I was in one. I don’t like to be upstairs now.'],
         elite: ['I own two of those buildings, and I don’t sleep at all when there’s a wind. I get up and walk about. My steward says I should sell. Would you buy one?'],
@@ -742,8 +832,15 @@ const CITY: Topic[] = [
     who: notG('child', 'religious', 'elite'),
     answer: (p) =>
       by(p, 'sleep', {
-        plebs: ['Not on our street. It’s carts till it gets light, and then it’s the school.', 'You get used to it. I put wool in my ears.', 'I do, but I’m on the inside, over the yard. It’s six sesterces more.'],
-        slave: ['I sleep across his door. If he turns over, I’m up.'],
+        plebs: {
+          curt: 'No.',
+          talker: 'It’s carts till it gets light, and then it’s the school! And in between there’s the two of them across the way, at it with the plates, and I’m on her side, and they’ve never even met me!',
+          scared: 'I hear somebody on the stairs. Every night. It’s always somebody who lives there, but you don’t know that till they’ve gone past your door.',
+          boaster: 'I’ve got the best room in the building. It’s over the yard, and there’s not a sound. …There’s the pigs. But that’s breathing, mostly.',
+          bored: 'You get used to it. I put wool in my ears.',
+          kind: 'I do, I’m lucky. I’m on the inside, away from the carts. It’s six sesterces more.',
+        },
+        slave: ['I sleep across his door. If he turns over, I’m up.', 'When I’m let.'],
         poor: ['I sleep in the daytime, more. It’s safer.'],
         foreign: ['For the first month I did not. Now, when I visit my mother, it is too quiet, and I walk about, and I wake everybody up.'],
         rural: ['Not a wink. There was a man under the window singing to a mule, and then the mule started.'],
@@ -758,7 +855,14 @@ const CITY: Topic[] = [
     ask: 'Do you believe in omens?',
     answer: (p) =>
       by(p, 'gods', {
-        plebs: ['I don’t go out if I’ve tripped on the step. That’s just sense, though, it’s a bad step.', 'My mother does! She saw an owl in the daytime, and she’s been to three different temples, and she’s made me wear this!', 'I put something out for the Lares every morning, and a bit extra on the Kalends. You feel better for it.'],
+        plebs: {
+          curt: 'No. …I don’t do business the day after the Kalends. That’s different.',
+          talker: 'The woman under us saw an owl in the daytime! She’s been to three temples, and they’ve each told her something different, and now the whole building’s looking out for the owl!',
+          scared: 'I tripped on the step, coming out. Left foot. So I went back in, and I came out again with the right one, and I’ve been careful since. Don’t make me jump.',
+          boaster: 'I dreamed every winner once, all seven races, with the colours! …No, I’d no money on them. It came back to me on the way home.',
+          bored: 'It thunders, and somebody tells you what it means. It means that it’s raining.',
+          kind: 'I put something out for the Lares before I open the shutters, and a bit extra on the Kalends. You feel better for it.',
+        },
         slave: ['There’s a goddess we have at home, for journeys. I still say the words. Nobody here minds, if I’ve finished the floor.'],
         poor: ['I say a prayer, mornings. It doesn’t cost anything.'],
         elite: ['I am an augur, so I’d better, hadn’t I? One stands on a hill at dawn, with a stick, and it’s always raining, and one’s secretary counts the birds.'],
@@ -778,7 +882,14 @@ const CITY: Topic[] = [
     who: (p, t) => t.lemuria && groupOf(p) !== 'religious',
     answer: (p) =>
       by(p, 'lemuria', {
-        plebs: ['The beans, at midnight, the same as everybody. Then I’m up again at dawn to sweep, or we get mice.', 'My father-in-law always did it for us, and he died in the winter. So my husband’s doing it. He’s been practising the words.', 'Stay in, and keep the children in. Have you got somewhere to go tonight? You shouldn’t be out.'],
+        plebs: {
+          curt: 'Beans. Midnight. Go home.',
+          talker: 'We’re short of beans! I’ve been up and down the stairs asking, and nobody’s got nine, and you can’t do it with lentils, because the man on the fourth floor did, and he’s had nothing but trouble!',
+          scared: 'I’ve got a stool against the door, and I’ve been saying the words over since noon. Have you got somewhere to go tonight? You shouldn’t be out.',
+          boaster: 'They don’t frighten me. Everybody says you mustn’t look round, and I look round. …I looked at the wall. I looked a bit round.',
+          bored: 'You throw the beans, you say it nine times, and then it’s you that sweeps up the beans.',
+          kind: 'The old man always did it for us, and he died in the winter. So it’s me, this year. I’ve been practising the words.',
+        },
         slave: ['The master does it for the whole house. We stand in the kitchen, and we’re not to make a sound, and the little ones always do.'],
         poor: ['There’s a few of us sit up together, and one of them says the words.'],
         elite: ['One does it barefoot, you know, the whole length of the house, on marble, with one’s mouth full of beans. My father did it at eighty. I shall have a cold until June.'],
@@ -797,8 +908,15 @@ const CITY: Topic[] = [
     who: notG('elite', 'religious'),
     answer: (p) =>
       by(p, 'water', {
-        plebs: ['It’s lovely. That one’s the Marcia, that’s the coldest. Hold your cup right up to the spout.', 'It is at the fountain. We’re on the fourth floor, so I couldn’t tell you what it’s like by the time it’s been stood there two days.', 'Yes, that one’s fine. I wouldn’t use the one by the stables.'],
-        slave: ['It’s good. I do six trips before breakfast.'],
+        plebs: {
+          curt: 'It’s cold. Mind my jar.',
+          talker: 'That’s the Marcia, that’s the coldest! And there’s a lady comes down from the Esquiline with her own jar, because she says that ours is sweeter, and it’s the same pipe! It goes past her house!',
+          scared: 'It was all right yesterday. …Why? What have you heard?',
+          boaster: 'I’ve got my own, indoors. It runs all day. …It’s next door’s pipe. It comes through my wall.',
+          bored: 'It’s water.',
+          kind: 'It’s lovely. Hold your cup right up to the spout, that’s where it’s cold.',
+        },
+        slave: ['It’s good. I do six trips before breakfast.', 'It’s heavy.'],
         poor: ['It’s good, and nobody can move you on for having a drink.'],
         foreign: ['It is excellent. It comes forty miles, on arches. I wrote this to my father, and I do not think he believed me.'],
         rural: ['It’s cold, I’ll give it that. It doesn’t taste of anything. Ours tastes of iron.'],
@@ -815,7 +933,14 @@ const CITY: Topic[] = [
     who: notG('child', 'religious'),
     answer: (p) =>
       by(p, 'foreigners', {
-        plebs: ['There’s a family from Syria on our landing. She does chickpeas with something in them, and she brings us a bowl.', 'I don’t mind them. My grandfather was one. He was from Capua.', 'There’s too many! I can’t get a barber who speaks properly! He’s a good barber, though.'],
+        plebs: {
+          curt: 'They say good morning. That’s more than some do.',
+          talker: 'There’s a family from Syria on our landing, and she does chickpeas with something in them, and I asked her what it was, and she told me, and I’ve been round every stall in the market saying it!',
+          scared: 'I’ve nothing against anybody. …Are you one? You don’t look like one. No, I meant that nicely.',
+          boaster: 'I speak Greek, you know. I had a long talk with one of them on the bridge, and he was amazed. …He was from Ostia, it turned out.',
+          bored: 'They come here, they open a shop, and it’s onions.',
+          kind: 'I don’t mind them. My grandfather was one. He was from Capua.',
+        },
         slave: ['I’m one. Most of us are, in our kitchen. You learn “hot” and “quick” first.'],
         poor: ['The Syrians by the bridge give me bread. They sit down with you.'],
         elite: ['But I couldn’t do without them! The doctor’s a Greek, the cook’s a Syrian, the boys’ tutor’s from Rhodes, and there’s a man who does the pond, and I’ve no idea what he is, but he’s marvellous.'],
@@ -845,7 +970,14 @@ const CITY: Topic[] = [
     who: notG('child'),
     answer: (p) =>
       by(p, 'doctors', {
-        plebs: ['There’s a Greek in the Subura, but he’s dear. Or there’s the island, over the bridge. You sleep in the porch, and it’s whatever you can give.', 'What is it, is it your stomach? Cabbage. Boil it, drink the water, and lie on your left side. My wife swears by it.', 'Is it bad? Go to the island, then. Do you want me to come with you?'],
+        plebs: {
+          curt: 'The island. Over the bridge.',
+          talker: 'Is it your stomach? It’s cabbage you want! Boil it, drink the water, lie on your left side, and don’t let them bleed you! They bled a man on our stairs, and he’s not been able to whistle since!',
+          scared: 'Is it catching? …No, stay there. You want the island. It’s over that bridge. Go round by the wall, would you?',
+          boaster: 'I know a bit about that myself. Let me see it. …Oh. Oh, no. No, you want the island for that.',
+          bored: 'There’s a Greek in the Subura. You pay him, and you get better, or you don’t.',
+          kind: 'Is it bad? Go to the island, over the bridge. You sleep in the porch, and you give what you can. Do you want me to come with you?',
+        },
         slave: ['Ours lives in the house, and he only does the family. We go to the island. They’re kind there.'],
         poor: ['On the island. They don’t turn you away.'],
         elite: ['You must have mine! He’s from Pergamon, and he’s a perfect tyrant, no wine, no sauces, and I’m to walk to the Forum. I’m walking now. Do you see how I’m walking?'],
@@ -864,8 +996,15 @@ const CITY: Topic[] = [
     who: (p) => p.age !== 'old' && !['elite', 'religious', 'child', 'soldier'].includes(groupOf(p)),
     answer: (p) =>
       by(p, 'love', {
-        plebs: ['Oh, don’t! Does it show? I’ve only said good morning. Twice. Well, once, and once I think it was to somebody behind me.', 'I’m married. Twelve years. Yes, I’d say so.', 'What sort of a question is that? I’ve got bread to get.'],
-        slave: ['There’s somebody. We go to the fountain at the same time. Please don’t say anything.'],
+        plebs: {
+          curt: 'I’ve got bread to get.',
+          talker: 'Oh, don’t! Does it show? I’ve only said good morning. Twice. Well, once, and once I think it was to somebody behind me.',
+          scared: 'Who told you? Nobody knows about that! Come away from there, that’s the window!',
+          boaster: 'They all want me, round here. I’ve had to change to another fountain. …Some of that was about money.',
+          bored: 'I’m married. Twelve years. Yes, I’d say so.',
+          kind: 'I am, as it happens. You needn’t laugh. We’re saving up for a bed.',
+        },
+        slave: ['There’s somebody. We go to the fountain at the same time. Please don’t say anything.', 'No. They’d sell one of us.'],
         poor: ['I was. She did the hem on this.'],
         foreign: ['Yes. I have spoken to her father, and he asked what I do, and I told him, and he said he would think about it. That was in February.'],
         rural: ['There’s a girl on the next farm. I took her a duck.'],
@@ -880,7 +1019,14 @@ const CITY: Topic[] = [
     who: (p) => ['plebs', 'poor', 'rural'].includes(groupOf(p)),
     answer: (p) =>
       by(p, 'alimenta', {
-        plebs: ['Out in the towns, yes. It’s sixteen sesterces a month for a boy, and twelve for a girl. My sister gets it for her two.'],
+        plebs: {
+          curt: 'In the towns. Not here.',
+          talker: 'Out in the towns, yes! Sixteen sesterces a month for a boy, and twelve for a girl! And a man comes out and counts them, so everybody washes theirs, and one woman washed two of next door’s!',
+          scared: 'I never said I had any! …Oh, the money. No, that’s in the towns. They don’t come here. Do they?',
+          boaster: 'That was my idea. I said it in a tavern, years ago. “Somebody ought to feed those children.” And there was a man listening. …He’d a good cloak on.',
+          bored: 'In the towns. You stand in a line, and they write down how many you’ve got.',
+          kind: 'Out in the towns, yes. It’s sixteen sesterces a month for a boy, and twelve for a girl. It keeps them in shoes.',
+        },
         poor: ['In the country towns, he does. I’m glad of that.'],
         rural: ['He does, in ours. There’s a man comes with a list every month, and they all line up. Next door’s boy has shot up like a bean.'],
       }),
@@ -892,7 +1038,14 @@ const CITY: Topic[] = [
     who: notG('child', 'religious'),
     answer: (p) =>
       by(p, 'flood', {
-        plebs: ['Every few years. It comes up through the drains first, and then it’s in the shops.', 'It had our counter, right up to there, you can still see the line. We got it back. It was in the Forum Boarium.', 'It does, and then there’s fever after. If you’ve a room low down, I’d move before the winter.'],
+        plebs: {
+          curt: 'Yes. Don’t rent low.',
+          talker: 'It had our counter, right up to there, you can still see the line! I found it in the Forum Boarium, and there was a woman selling eggs off it, and I had to buy some before she’d get up!',
+          scared: 'It comes up the drains first. It sounds like somebody clearing his throat. That one there’s been doing it on and off all day. Can you hear that?',
+          boaster: 'I crossed it once in a flood, from one side right to the other! …On a door. But I steered.',
+          bored: 'Every few years. It’s all wet, and then it’s all mud.',
+          kind: 'Every few years, and there’s fever after. If you’ve a room low down, I’d move before the winter.',
+        },
         slave: ['Yes. We carry everything upstairs, and then we carry it all down again, and something’s always been broken, and they want to know who.'],
         poor: ['It does. You go up by the temples till it’s gone down.'],
         elite: ['Oh, dreadfully. I’ve warehouses down there, and I had a letter from my man that said, “The oil is floating, and it is all right, but it is not ours.”'],

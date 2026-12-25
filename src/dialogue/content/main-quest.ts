@@ -681,7 +681,7 @@ const gratus = defineDialogue({
 
     // ---- the Lemuria night: he reads the warning and takes it for an address
     waitKey: { text: 'Have you got the brother? Is he outside? …Then what have you come for? I can’t read it any better than I could before.', end: true },
-    warn0: { text: 'Well? Did you find him? What does he say? Is it a name? Tell me it’s a name.', choices: [{ text: '(Show him Festus’ message.)', goto: 'warn1' }] },
+    warn0: { text: 'Well? Did you find him? What does he say? Is it a name? Tell me it’s a name.', choices: [{ text: '(Show him Festus’s message.)', goto: 'warn1' }] },
     warn1: { speaker: 'narrator', text: 'He holds it up close to the lamp. He reads the last line twice.', next: 'warn1b' },
     warn1b: {
       text: '“Warn Gratus.” That should go at the top! I’ve told him and told him, you put the name at the top, so that people know who it’s for.',

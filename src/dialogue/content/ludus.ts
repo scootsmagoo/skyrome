@@ -133,17 +133,12 @@ const glaucus = defineDialogue({
       choices: [
         { text: 'As a guest.', goto: 'n2' },
         { text: 'Tell me exactly what the oath costs.', goto: 'n3' },
-        { text: 'I’ll swear the oath.', goto: 'n4' },
+        { text: 'I’ll swear the oath. (+20 Infamia)', goto: 'n4' },
       ],
     },
     n2: { text: 'Three denarii a bout, and more for the last. Successus has the swords. Don’t take the heavy one. Everybody takes the heavy one, and by the second bout they’re holding it up with their chin.', next: 'signedGuest' },
     signedGuest: { speaker: 'narrator', text: 'He writes “guest” on the roll, and next to it, “feet”.', effects: (c) => c.setFlag('ludus-status', 'guest'), end: true },
-    n3: { text: 'They can burn you, tie you up, beat you, and kill you with a sword. That’s the words. And there’s people who won’t sit at a table with you after. I eat with the horses, mostly. You do get your own hook.', next: 'n3b' },
-    n3b: {
-      speaker: 'narrator',
-      text: 'If you swear, your Infamia goes up by 20, and it never drops below 10 again. Every public bout adds 2. Over 20, you can’t wear the equestrian’s ring. You get a rank in the school, and better purses.',
-      next: 'n1',
-    },
+    n3: { text: 'They can burn you, tie you up, beat you, and kill you with a sword. That’s the words. And there’s people who won’t sit at a table with you after. I eat with the horses, mostly. You do get your own hook.', next: 'n1' },
     n4: {
       text: 'Stand up straight for it, then. Heels together. Say it after me. “To be burned, bound, beaten, and killed by the sword.”',
       choices: [
@@ -152,7 +147,9 @@ const glaucus = defineDialogue({
       ],
     },
     n5: { text: 'You dropped your shoulder on “killed”. They nearly all do. No, no, it’s done now, you’ve said it, you can’t have it again. It’s only so that you know.', next: 'signedOath' },
-    signedOath: { speaker: 'narrator', text: 'He writes your name on the roll, under forty-one others. Nine of them have a line through.', effects: (c) => c.setFlag('ludus-status', 'auctoratus'), end: true },
+    signedOath: { speaker: 'narrator', text: 'He writes your name on the roll, under forty-one others. Nine of them have a line through.', effects: (c) => c.setFlag('ludus-status', 'auctoratus'), next: 'n3b' },
+    // What it costs in the rules, once, after the scene. (The choice in n1 has the price as its hint.)
+    n3b: { speaker: 'narrator', text: 'Your Infamia goes up by 20, and it won’t drop below 10 again. Every public bout adds 2.', end: true },
     // ---- while the bouts are on
     g0: { text: 'Get a sword off Successus, and tell Asiaticus when you’re ready. And come up off your heels, you’re not waiting for a cart! Up. Up. There. Now stay like that till you’re over there.', end: true },
     fighting: { text: 'Don’t look at me! Look at him! Not his face, what’s his face going to do to you? His hip! Look at his hip!', end: true },

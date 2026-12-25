@@ -273,7 +273,8 @@ function areaCapitolina(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
       spotAt('fornix-scipionis', 'inscription', sx, foreY, zc, e, zc, {
         label: 'The Arch of Scipio',
         text,
-        gloss: 'Publius Cornelius Scipio Africanus, son of Publius. Before he left for the war against Antiochus (190 BC) he set up an arch on the Capitol facing the road up, with seven gilded statues and two horses, and two marble basins in front of it (Livy 37.3). The text is a reconstruction.',
+        // 190 BC: Livy 37.3; the text is a reconstruction.
+        gloss: 'Publius Cornelius Scipio Africanus, son of Publius. He put this up before he left for the war in Asia. There are seven gilded statues on it, and two horses, and the two marble basins in front are his as well.',
       }),
     );
     spots.push(spotAt('votive-seller', 'stall', F.x0 + 2.2, foreY, F.z1 - 2.2, F.x0 + 6, F.z1 - 5, { label: 'Seller of votive figurines, incense and garlands' }));

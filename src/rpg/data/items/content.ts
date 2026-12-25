@@ -23,7 +23,7 @@ export const CONTENT_ITEMS: ItemDef[] = [
   weapon('sica-lusoria', 'Practice Sica', 'sica lusoria', ws('blade', 'blades', 9, 'blunt', 1.15, 0.7, 10, { practice: true }), 0.5, 1, 'sica', 'A curved wooden sword, for practice. Nobody dies of it. It hooks round a shield like a real one, and ignores a quarter of the block. Not sold.', { tags: ['lusoria', 'training', 'hook'] }),
   // §4.3 uniques
   { ...base(BASE_WEAPONS, 'sica'), id: 'sica-muris', name: 'The Mouse’s Sica', latin: 'sica Muris', value: 25, description: 'The Mouse’s own sword. It’s notched, and it’s been oiled a lot. +5% bleed chance.', tags: ['dagger', 'hook', 'unique', 'bleed+5'] },
-  { id: 'anulus-festi', name: 'Festus’ Signet', latin: 'anulus Festi', type: 'misc', slot: 'finger', weight: 0.01, value: 5, icon: '○', tags: ['unique', 'signet'], description: 'An iron ring, with a horseman on it, holding up a spear. It’s Festus’s seal. They’d know it at the Castra Peregrina.' },
+  { id: 'anulus-festi', name: 'Festus’s Signet', latin: 'anulus Festi', type: 'misc', slot: 'finger', weight: 0.01, value: 5, icon: '○', tags: ['unique', 'signet'], description: 'An iron ring, with a horseman on it, holding up a spear. It’s Festus’s seal. They’d know it at the Castra Peregrina.' },
   // §4.8 food
   food('fabae', 'Black Beans', 'fabae nigrae', 0.2, AS, [hot(3, 6)], 'Black beans, for the Lemuria. You throw them behind you for the dead, and don’t look round. You can eat them.', ['food', 'offering', 'lemuria']),
   food('lupini', 'Lupins', 'lupini', 0.2, AS, [hot(4, 6)], 'Hot salted lupin beans.'),
@@ -44,8 +44,8 @@ export const CONTENT_ITEMS: ItemDef[] = [
   misc('penna-corvi', 'Raven Feather', 'penna corvi', 0.01, 0, 'A black feather. You get one when you join Mithras, at the bottom.', { tags: ['keepsake', 'mithraic'], stackable: false }),
   // §4.13 keys
   { id: 'clavis-cellae-muris', name: 'Key to the Mouse’s Strongbox', latin: 'clavis', type: 'key', weight: 0.05, value: 0, icon: '⚿', tags: ['key'], description: 'A small iron key on a greasy string. It opens the strongbox in the burned shop.' },
-  { id: 'clavis-cloacae', name: 'Ianuarius’ Grate Key', latin: 'clavis cloacae', type: 'key', weight: 0.1, value: 0, icon: '⚿', tags: ['key'], description: 'A heavy bronze key. It opens the grate under Venus Cloacina, and the gate below it.' },
-  { id: 'clavis-arcae-euhodi', name: 'Euhodus’ Strongbox Key', latin: 'clavis arcae', type: 'key', weight: 0.05, value: 0, icon: '⚿', tags: ['key'], description: 'The key to Euhodus’s strongbox. He wears it round his neck, and he sleeps in it.' },
+  { id: 'clavis-cloacae', name: 'Ianuarius’s Grate Key', latin: 'clavis cloacae', type: 'key', weight: 0.1, value: 0, icon: '⚿', tags: ['key'], description: 'A heavy bronze key. It opens the grate under Venus Cloacina, and the gate below it.' },
+  { id: 'clavis-arcae-euhodi', name: 'Euhodus’s Strongbox Key', latin: 'clavis arcae', type: 'key', weight: 0.05, value: 0, icon: '⚿', tags: ['key'], description: 'The key to Euhodus’s strongbox. He wears it round his neck, and he sleeps in it.' },
   { id: 'clavis-loculi', name: 'Strongroom Key', latin: 'clavis loculi', type: 'key', weight: 0.05, value: 0, icon: '⚿', tags: ['key'], description: 'A key to the deposit boxes at Castor. Chrysippus never lets it out of his sight.' },
   // The Ludus' practice shields (lud-01; GDD §9.2: returned when you leave the Ludus)
   lent('scutum-ludi', 'scutum', 'Ludus Scutum', 'A curved shield, with LVD·MAG on the rim. It belongs to the Ludus. Successus wants it back.'),

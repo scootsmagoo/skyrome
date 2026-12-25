@@ -150,7 +150,7 @@ export default defineQuest({
       next: 'evacuate',
     },
     evacuate: {
-      journal: 'I’ve got an order from Dento with cheese on it. Everybody out before dark: Prima and the children, the cobbler, Fabia and Gnaeus, and Abdes’ family from Antioch.',
+      journal: 'I’ve got an order from Dento with cheese on it. Everybody out before dark: Prima and the children, the cobbler, Fabia and Gnaeus, and Abdes’s family from Antioch.',
       objectives: [
         { id: 'warn', text: 'Get the tenants out before nightfall', count: 4, target: { kind: 'location', id: 'insula-nutans' } },
         { id: 'hold', text: 'Get under the beam while they come down the stair', short: 'Hold the beam up', hidden: true, target: { kind: 'location', id: 'insula-nutans-scalae' } },

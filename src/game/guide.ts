@@ -136,7 +136,7 @@ export class FirstStepsGuide implements System {
     for (let s = stepBefore; s < guideStepOf(next); s++) this.ui.notify(`Completed: ${GUIDE_STEPS[s].text}`, 'quest');
     if (this.done) {
       this.game.events.emit('ui:banner', { kind: 'quest-complete', title: 'Into the City', subtitle: 'Ad Forum' });
-      this.ui.notify('This is the Forum. Have a look round: the map (M) marks what you’ve found.', 'info');
+      this.ui.notify('This is the Forum. Anything you find in it goes on the map (M).', 'info');
     }
     this.changed();
   }
@@ -185,9 +185,9 @@ export class FirstStepsGuide implements System {
     this.state.hinted = true;
     const key = (a: Action) => codeLabel(this.game.input.bindings[a]?.[0] ?? '?');
     const lines = [
-      `Look with the trackpad or mouse (click the view first), or turn with ${key('lookLeft')} ${key('lookRight')}. ${key('forward')} ${key('left')} ${key('back')} ${key('right')} to move.`,
-      `${key('walkToggle')} walks or runs, ${key('sprint')} sprints. The diamond on the compass points the way to the Forum.`,
-      `${key('map')} opens the map, ${key('journal')} the journal, ${key('wait')} waits, ${key('quickSave')} quicksaves, ${key('pause')} pauses.`,
+      `${key('forward')} ${key('left')} ${key('back')} ${key('right')} to walk. Click once, and the mouse or trackpad looks round. ${key('lookLeft')} and ${key('lookRight')} turn you as well.`,
+      `${key('walkToggle')} changes between a walk and a run, and ${key('sprint')} is as fast as you go. The diamond on the compass is the way to the Forum.`,
+      `${key('map')} is the map, ${key('journal')} is the journal, and ${key('wait')} is for waiting till somebody opens. ${key('quickSave')} saves the game, ${key('pause')} pauses it.`,
     ];
     for (const t of this.hintTimers) clearTimeout(t);
     this.hintTimers = lines.map((text, i) =>

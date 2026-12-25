@@ -168,7 +168,7 @@ export const TRAJAN_INSCRIPTIONS: Record<string, { latin: string[]; english: str
   },
   'equus-inscription': {
     latin: ['S·P·Q·R', 'IMP·CAESARI·DIVI·NERVAE·F', 'NERVAE·TRAIANO·AVG', 'GERM·DACICO·PONT·MAX', 'TRIB·POT·XVI·IMP·VI·COS·VI·P·P'],
-    english: 'The Senate and People of Rome to the Emperor Caesar Nerva Trajan Augustus, son of the deified Nerva, conqueror of Germany and Dacia, Pontifex Maximus (AD 112).',
+    english: 'The Senate and People of Rome to the Emperor Caesar Nerva Trajan Augustus, son of the deified Nerva, conqueror of Germany and Dacia, Pontifex Maximus.',
     source: 'Reconstruction: the base was found without its text; titles as attested for AD 112',
   },
   'forum-ex-manubiis': {

@@ -110,11 +110,11 @@ export default defineLife({
       barks: ['Tunics! Good plain wool!', 'Hold that end! Hold that end!', 'Has anybody seen a brown one go by?'],
       shop: { vendor: 'pannarius', stock: stock(['tunica', 8], ['tunica-crassa', 5], ['fasciae', 4], ['pileus', 3]) },
       talk: {
-        greet: 'Catch that sleeve, would you? It’s this wind, off the river. I lost two of them this morning. They went over the theatre together, arm in arm.',
+        greet: 'Catch that sleeve, would you? It’s this wind, off the river. Two of them have gone already. They went over the theatre together, arm in arm.',
         again: ['Would you stand just there? You’re a good size, you keep it off.', 'Is that one of mine? Up there? On the god?'],
         topics: [
-          { ask: 'Why are you cheaper than the shops?', say: 'There’s no rent on a pole. They’ve got a roof on the Vicus Tuscus, and you pay for the roof. I did think about a roof, this morning.', once: true },
-          { ask: 'Where does the wool come from?', say: 'Hill sheep. My mother-in-law spins it, and my wife weaves it, and my wife’s sisters stand there and tell her how. I only do the pole.', once: true },
+          { ask: 'Why are you cheaper than the shops?', say: 'There’s no rent on a pole. They’ve got a roof on the Vicus Tuscus, and you pay for the roof. I did think about a roof, when it rained.', once: true },
+          { ask: 'Where does the wool come from?', say: 'Hill sheep. The old lady spins it, and my wife weaves it, and four other women stand there and tell her how. I only do the pole.', once: true },
           { ask: 'What’s the thick one?', say: 'That’s for winter, or if you work outside. It’s the only thing on here that hasn’t moved all day. Ten years, you’ll get out of that. You could keep a tent up with it.', once: true },
         ],
         news: 'Any news?',

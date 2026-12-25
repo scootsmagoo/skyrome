@@ -118,7 +118,7 @@ export default defineQuest({
   latin: 'Quod Cloacina Celat',
   category: 'misc',
   giver: 'npc-ianuarius',
-  summary: 'Somebody has oiled the bolt on Ianuarius’ grate, and it wasn’t Ianuarius.',
+  summary: 'Somebody has oiled the bolt on Ianuarius’s grate, and it wasn’t Ianuarius.',
   stages: {
     start: {
       journal: 'Ianuarius looks after the great drain. Somebody has been at his grate, the one by the little shrine of Venus in the Forum. He knows, because they oiled it. I said I’d watch it tonight.',
@@ -130,7 +130,7 @@ export default defineQuest({
       next: 'descend',
     },
     descend: {
-      journal: 'A man came with a bundle of cloaks, went down the grate as if he lived there, and bolted it after him. The other way in is by the river, where she comes out. I’ve got Ianuarius’ key and a torch. I’m supposed to say good evening to her.',
+      journal: 'A man came with a bundle of cloaks, went down the grate as if he lived there, and bolted it after him. The other way in is by the river, where she comes out. I’ve got Ianuarius’s key and a torch. I’m supposed to say good evening to her.',
       objectives: [{ id: 'enter', text: 'Unlock the grating where the drain comes out, down the steps on the river', short: 'Unlock the grating, down the river steps', target: { kind: 'item', id: KEY } }],
       onEnter: attend,
       next: 'rex',

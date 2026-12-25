@@ -43,7 +43,7 @@ export function registerAemiliaStrongbox(game: Game): boolean {
   const c = Math.cos(lm.rotationY), s = Math.sin(lm.rotationY);
   game.locations?.add({
     id: `${AEMILIA}:interior`,
-    name: 'Hermogenes’ strongbox',
+    name: 'Hermogenes’s strongbox',
     position: { x: best.x + o.x * c + o.z * s, y: best.y, z: best.z - o.x * s + o.z * c },
     radius: 0.3,
     discoverable: false,

@@ -373,7 +373,8 @@ function buildMinerva(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('dedication', 'inscription', 0, Y0, sf.z - 5, 0, sf.z, {
       label: 'Dedication of the Temple of Minerva',
       text,
-      gloss: 'The Emperor Nerva Caesar Augustus, pontifex maximus, in his second year of tribunician power, twice hailed imperator, proconsul, three times consul, father of his country, built the temple of Minerva (AD 97).',
+      // AD 97.
+      gloss: 'The Emperor Nerva Caesar Augustus, pontifex maximus, in his second year of tribunician power, twice hailed imperator, proconsul, three times consul, father of his country, built the temple of Minerva.',
     }),
   );
   spots.push(spotAt('altar', 'shrine', 0, Y0, sf.z - 1.5, 0, sf.z + 5, { label: 'Altar of Minerva' }));

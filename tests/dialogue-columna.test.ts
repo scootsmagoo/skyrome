@@ -266,7 +266,7 @@ describe('npc-pudens: the aftermath, the hawk and the summons', () => {
     expectGiven(w, 'anulus-peregrinorum');
   });
 
-  it('asked whether he knew Festus’ road, he looks for a fig, and says you must be tired', () => {
+  it('asked whether he knew Festus’s road, he looks for a fig, and says you must be tired', () => {
     const w = world({ stage: 'aftermath', flags: { 'bitus-fate': 'spared' } });
     let v = talk(w, 'npc-pudens', 'Yes.', 'It was sealed', 'what road Festus');
     expect(v!.speaker).toBe('narrator');

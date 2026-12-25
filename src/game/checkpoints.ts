@@ -163,7 +163,7 @@ export const CHECKPOINTS: Checkpoint[] = [
   },
   {
     id: 'lemuria',
-    label: 'The Lemuria: Festus’ family in the Velabrum, the midnight rite, the twin',
+    label: 'The Lemuria: Festus’s family in the Velabrum, the midnight rite, the twin',
     at: 'temple-castor-pollux',
     hour: 21,
     place: 'insula-mariorum',
@@ -182,7 +182,7 @@ export const CHECKPOINTS: Checkpoint[] = [
   },
   {
     id: 'dedication',
-    label: 'The dedication: Gratus’ briefing in the Column court, then the ceremony',
+    label: 'The dedication: Gratus’s briefing in the Column court, then the ceremony',
     at: 'forum-trajan',
     hour: 6.5,
     place: 'column-trajan',
@@ -215,7 +215,7 @@ export const CHECKPOINTS: Checkpoint[] = [
   },
   {
     id: 'aftermath',
-    label: 'After the archer: Bitus spared and taken down; Gratus in the court, Pudens’ summons',
+    label: 'After the archer: Bitus spared and taken down; Gratus in the court, Pudens’s summons',
     at: 'column-trajan',
     hour: 9,
     place: 'column-trajan',

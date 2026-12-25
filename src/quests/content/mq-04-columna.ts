@@ -57,7 +57,7 @@ const SEAL_TEXT = 'The lead has been cut through, and pressed together again so 
 const CHAMBER_TEXT = 'A square room, with a marble shelf along one side and nothing on it. It’s about the length of a man.';
 const CRITO_LINE = 'Lay him flat. Press there. No, harder. Good.';
 const ARROW_LATE = 'Crito comes after you, puts an arrow in your hand, and tells you it isn’t there.';
-const BITUS_TAKEN = 'Pudens’ men come up, and take Bitus down the stair.';
+const BITUS_TAKEN = 'Pudens’s men come up, and take Bitus down the stair.';
 
 /** Column-local points (x, z in metres; the floor is COLUMN_LOCAL.door.y). */
 type Pt = { x: number; z: number };
@@ -725,7 +725,7 @@ const AFTERMATH_OBJECTIVES = [
 
 const dawn: QuestStageDef = {
   journal:
-    'Caesar dedicates his Column this morning, standing at the foot of it. Festus’ message says there will be a man up there with a bow. Gratus wants me in the Forum of Trajan at first light.',
+    'Caesar dedicates his Column this morning, standing at the foot of it. Festus’s message says there will be a man up there with a bow. Gratus wants me in the Forum of Trajan at first light.',
   objectives: [{ id: 'forum', text: 'Be in the Forum of Trajan at first light', target: { kind: 'location', id: 'forum-trajan' } }],
   onEnter: (q) => {
     const g = q.game;
@@ -753,7 +753,7 @@ const post: QuestStageDef = {
 
 const ceremony: QuestStageDef = {
   journal:
-    'The guard has sent Gratus’ men home. He got me in by telling them I was the doorman. The door is sealed with lead. I’m to stand in front of it, and nobody goes in or comes out.',
+    'The guard has sent Gratus’s men home. He got me in by telling them I was the doorman. The door is sealed with lead. I’m to stand in front of it, and nobody goes in or comes out.',
   objectives: [
     { id: 'post', text: 'Take your post at the Column’s door', target: { kind: 'location', id: 'column-door' } },
     { id: 'seal', text: 'Look at the seal on the door', optional: true, target: { kind: 'location', id: 'column-door' } },
@@ -821,9 +821,9 @@ const aftermathKilled: QuestStageDef = {
 
 const funeral: QuestStageDef = {
   journal:
-    'Pudens keeps the couriers. He has told me what I saw: a centurion was taken ill in the sun, and there was a hawk. I’ve been paid for the hawk. I am to go to his camp on the Caelian tomorrow. Festus’ funeral is this evening, at the Capena Gate.',
+    'Pudens keeps the couriers. He has told me what I saw: a centurion was taken ill in the sun, and there was a hawk. I’ve been paid for the hawk. I am to go to his camp on the Caelian tomorrow. Festus’s funeral is this evening, at the Capena Gate.',
   objectives: [
-    { id: 'evening', text: 'Be at the Capena Gate this evening, for Festus’ funeral', target: { kind: 'location', id: 'porta-capena' } },
+    { id: 'evening', text: 'Be at the Capena Gate this evening, for Festus’s funeral', target: { kind: 'location', id: 'porta-capena' } },
     { id: 'bier', text: 'See what Fuscus wants doing', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'lift', text: 'Lift your corner of the bier', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
     { id: 'arch', text: 'Get the bier through the gate', hidden: true, target: { kind: 'npc', id: 'npc-marius-fuscus' } },
@@ -848,7 +848,7 @@ const funeral: QuestStageDef = {
 
 const done: QuestStageDef = {
   journal:
-    'We got Festus through the gate, once we had moved over. His father cut the stone himself, and it wants an S. I have a bed now. It is Festus’, over the lamp shop, and it’s short. Gratus will live. I’m to go to the Castra Peregrina, on the Caelian, tomorrow.',
+    'We got Festus through the gate, once we had moved over. His father cut the stone himself, and it wants an S. I have a bed now. It is Festus’s, over the lamp shop, and it’s short. Gratus will live. I’m to go to the Castra Peregrina, on the Caelian, tomorrow.',
   onEnter: (q) => {
     const g = q.game;
     dropDedication(g);

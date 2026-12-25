@@ -16,7 +16,7 @@ import { defineQuest } from '../types';
 export const items: ItemDef[] = [
   {
     id: 'ex-letter', name: 'Sealed Letter for Sextus Aelius', latin: 'epistula obsignata', type: 'quest', questItem: true, weight: 0.1, value: 0, icon: '✉',
-    description: 'Two wax tablets bound with linen thread and sealed with Eutychus’ ring, a Minerva cut in carnelian.',
+    description: 'Two wax tablets bound with linen thread and sealed with Eutychus’s ring, a Minerva cut in carnelian.',
     text: 'Gaius Valerius Eutychus to his friend Sextus Aelius, greetings.\n\nThe four hundred sesterces you lent me at the Kalends are, I regret, with the gods of chance in a tavern on the Vicus Tuscus. Give me until the Ides of June and you will have them with interest. If you will not, I know where your clerk spends his evenings, and so will your wife.\n\nFarewell.',
   },
   {
@@ -104,7 +104,7 @@ export default defineQuest({
     'item:used': (q, e) => {
       if (e.itemId === 'ex-letter' && !q.flag('ex-letter-opened')) {
         q.setFlag('ex-letter-opened', true);
-        q.notify('You broke Eutychus’ seal.');
+        q.notify('You broke Eutychus’s seal.');
       }
     },
     'actor:killed': (q, e) => {

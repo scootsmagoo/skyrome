@@ -243,7 +243,8 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       spotAt('quadriga-inscription', 'inscription', 0, Y0, qz - pd / 2 - 2.5, 0, qz, {
         label: 'The quadriga of Augustus',
         text,
-        gloss: 'To Imperator Caesar Augustus, Father of his Country — the Senate and People of Rome. (Res Gestae 35: the title was inscribed beneath the quadriga in this forum.)',
+        // Res Gestae 35: the title was inscribed beneath the quadriga in this forum.
+        gloss: 'To Imperator Caesar Augustus, Father of his Country: the Senate and People of Rome.',
       }),
     );
   }
@@ -442,7 +443,8 @@ function buildMarsUltor(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, sp
     spotAt('dedication', 'inscription', 0, Y0, sf.z - 6, 0, sf.z, {
       label: 'Dedication of the Temple of Mars Ultor',
       text,
-      gloss: 'Imperator Caesar Augustus, son of the deified, pontifex maximus, consul for the 13th time, father of his country, to Mars the Avenger. (Reconstructed: the original inscription is lost.)',
+      // A reconstruction: the original inscription is lost.
+      gloss: 'Imperator Caesar Augustus, son of the deified, pontifex maximus, consul for the 13th time, father of his country, to Mars the Avenger.',
     }),
   );
   spots.push(spotAt('altar', 'shrine', 0, Y0, az - 2.2, 0, az, { label: 'Altar of Mars Ultor' }));

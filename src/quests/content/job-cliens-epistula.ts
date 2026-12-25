@@ -84,7 +84,7 @@ export default defineJob(
     period: 'The morning salutatio and the client’s small services to his patron (Martial 3.7, Juvenal 1.95–126) [A]; the letter is invented [G]',
   },
   {
-    intro: 'Syrus, on the door at Vettius Rufinus’ house, gave me a letter to deliver. This time I looked at the name before I left.',
+    intro: 'Syrus, on the door at Vettius Rufinus’s house, gave me a letter to deliver. This time I looked at the name before I left.',
     pay: (q) => (ROUTES[Number(q.vars.variant) || 0]?.pay ?? 4) * AS,
     talk: {
       offer: 'He’s written a letter. He woke up, and he wrote it, and he’s gone off again. Have you got legs? The one it’s for pays for the walk.',

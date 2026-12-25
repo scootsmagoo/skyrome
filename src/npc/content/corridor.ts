@@ -412,7 +412,7 @@ const npcs: NpcDef[] = [
       garments: [{ kind: 'tunica-long', color: '#c77b83' }, { kind: 'palla', color: '#e2dac6' }],
       footwear: 'soleae',
     },
-    barks: ['Garlands! Fresh this morning!', 'Shoo! Shoo!', 'A wreath for the Column? Take two!', 'Myrtle, laurel, violets!'],
+    barks: ['Garlands! They’re still wet!', 'Shoo! Shoo!', 'A wreath for the Column? Take two!', 'Myrtle, laurel, violets!'],
     tags: ['plebs', 'tabernarius', 'dignitas:libertus'],
   },
 ];

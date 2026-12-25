@@ -16,7 +16,7 @@ export default defineLife({
       boards: ['board-forum'],
       hook: 'misc-hilara',
       latin: 'CANIS · MOLOSSA · AVFVGIT',
-      text: 'Lost, since the eighth day before the Ides: Hilara, a Molossian. She is very big and has a bronze locket. She does not come when called. Twenty sesterces, from Tryphon the barber, in the shops of the Basilica Paulli.',
+      text: 'Lost, since the eighth day before the Ides: Hilara, a Molossian. She is very big and has a bronze locket. She does not come when called. Twenty sesterces, from Cinnamus the barber, in the shops of the Basilica Paulli.',
       period: 'Lost-and-found notices painted on walls [A, Pompeii]; Molossian hounds [A]; this notice [G]',
     },
     {
@@ -24,7 +24,7 @@ export default defineLife({
       kind: 'talk',
       districts: ['dist-forum-romanum'],
       hook: 'misc-hilara',
-      text: 'Tryphon’s lost that dog. Well, it’s not his, it’s a customer’s, but he’s the one telling everybody. Twenty sesterces! For a dog that ate my hat!',
+      text: 'The barber’s lost that dog. Well, it’s not his, it’s a customer’s, but he’s the one telling everybody. Twenty sesterces! For a dog that ate my hat!',
       period: '[G]',
     },
     {
@@ -69,7 +69,7 @@ export default defineLife({
       kind: 'talk',
       hook: 'misc-fur-balnearius',
       gate: { questDone: 'mq-02-tabella' },
-      text: 'My brother-in-law went to the Titus in a cloak and came home in a towel. They told him he’d never had a cloak. He’d been married in it.',
+      text: 'A man I know went to the Titus in a cloak and came home in a towel. They told him he’d never had a cloak. He’d been married in it.',
       period: 'Theft of clothes at the baths (Digest 1.15.3.5, 47.17); curse tablets against bath thieves, Bath in Britain [A]',
     },
     {

@@ -66,7 +66,8 @@ describe('folk topics', () => {
           const ask = askText(topic, p);
           const ans = topic.answer(p, t);
           expect(ask.length, `${p.status}/${topic.id}`).toBeGreaterThan(3);
-          expect(ans.length, `${p.status}/${topic.id}`).toBeGreaterThan(10);
+          // ("No." is a whole answer, from somebody curt.)
+          expect(ans.length, `${p.status}/${topic.id}`).toBeGreaterThan(2);
           expect(ans, `${p.status}/${topic.id}`).not.toMatch(/undefined|\$\{|…$/);
         }
       }

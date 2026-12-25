@@ -241,7 +241,8 @@ function buildVeiovis(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('dedication', 'inscription', 0, g(0, pf - count * 0.34 - 2.4), pf - count * 0.34 - 2.4, 0, pf, {
       label: 'Temple of Veiovis',
       text,
-      gloss: 'Sacred to Father Vediovis. He’s a young god, with arrows, and there’s a goat next to him. Some people call him the Jupiter of the dead. (Reconstructed text.)',
+      // The text is a reconstruction.
+      gloss: 'Sacred to Father Vediovis. He’s a young god, with arrows, and there’s a goat next to him. Some people call him the Jupiter of the dead.',
     }),
   );
   // On the forecourt the Asylum lays before the steps.
@@ -525,7 +526,8 @@ function buildBibulus(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spot
     spotAt('inscription', 'inscription', 0, 0, -d / 2 - 2.2, 0, -d / 2, {
       label: 'The Tomb of Bibulus',
       text,
-      gloss: 'To Gaius Poplicius Bibulus, son of Lucius, plebeian aedile, for his honour and virtue: by decree of the Senate and order of the People, a place for a monument, in which he and his descendants may be buried, was granted at public expense. (CIL VI 1319.)',
+      // CIL VI 1319.
+      gloss: 'To Gaius Poplicius Bibulus, son of Lucius, plebeian aedile, for his honour and virtue: by decree of the Senate and order of the People, a place for a monument, in which he and his descendants may be buried, was granted at public expense.',
     }),
   );
   spots.push(spotAt('via-lata', 'vista', 2.5, 0, -d / 2 - 4, 6, -40, { label: 'Start of the Via Flaminia' }));

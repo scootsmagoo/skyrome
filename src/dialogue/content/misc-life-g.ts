@@ -143,7 +143,7 @@ const curator = defineDialogue({
     c0: {
       text: 'Name, number, token.',
       choices: [
-        { text: '(Put Eutychus’ token on the table.) What’s wrong with it?', goto: 'cToken' },
+        { text: '(Put Eutychus’s token on the table.) What’s wrong with it?', goto: 'cToken' },
         { text: 'Never mind.', end: true },
       ],
     },
@@ -681,17 +681,17 @@ const steward = defineDialogue({
       text: 'I’m doing the list for the end of the month. Kitchen: pots, nineteen. Knives, eight. Cook, one. I’ve got the pots and I’ve got the knives. Will you let us past?',
       choices: [
         {
-          text: 'You left him at the temple to die. By Claudius’ law he’s free. Two people saw you do it.',
+          text: 'You left him at the temple to die. By Claudius’s law he’s free. Two people saw you do it.',
           if: (c) => proofs(c).length === 2,
           check: { skill: 'rhetoric', difficulty: 25, label: 'Persuade', pass: 'sColumn', fail: 'sPersuadeFail' },
         },
         {
-          text: 'You left him at the temple to die. By Claudius’ law he’s free. There are three people behind me who saw it.',
+          text: 'You left him at the temple to die. By Claudius’s law he’s free. There are three people behind me who saw it.',
           if: (c) => proofs(c).length >= 3,
           check: { skill: 'rhetoric', difficulty: 10, label: 'Persuade', pass: 'sColumn', fail: 'sPersuadeFail' },
         },
         {
-          text: 'You left him at the temple to die. By Claudius’ law he’s free.',
+          text: 'You left him at the temple to die. By Claudius’s law he’s free.',
           if: (c) => proofs(c).length < 2,
           check: { skill: 'rhetoric', difficulty: 55, label: 'Persuade', pass: 'sColumn', fail: 'sPersuadeFail' },
         },

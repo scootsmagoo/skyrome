@@ -47,7 +47,7 @@ export default defineLife({
       kind: 'talk',
       gate: { flag: 'tess-new-tokens' },
       weight: 3,
-      text: 'My token’s false. The curator gave it to me himself. I said, it’s the one you gave me, and he said yes, that’s how he knew.',
+      text: 'My token’s false. The curator gave it to me himself. It’s the one he gave me, and I told him so, and that’s how he knew.',
       period: 'The grain dole by token [A/P]; the change of tokens is invented [G]',
     },
     {
@@ -71,7 +71,7 @@ export default defineLife({
       kind: 'talk',
       districts: ['dist-subura', 'dist-forum-holitorium'],
       gate: { flag: 'tokens-still-about' },
-      text: 'You can get a grain token for four denarii now. There’s a woman with six people pouring them. My brother got one, and he’s already on the list.',
+      text: 'You can get a grain token for four denarii now. There’s a woman with six people pouring them. People are buying them who are already on the list.',
       period: 'Receivers of stolen goods (receptatores) were punished like thieves [P]',
     },
 
@@ -115,8 +115,8 @@ export default defineLife({
       districts: ['dist-forum-holitorium', 'dist-velabrum-boarium'],
       hook: 'misc-servus-aesculapii',
       gate: { questDone: 'mq-03-lemuria' },
-      text: 'There’s a cook on the Island who was left there to die, and he’s got better. Now the house wants him back. My brother’s in there with his chest. He says the man never stops talking about the porridge.',
-      period: 'Claudius’ edict on slaves abandoned at the temple of Aesculapius (Suet. Claud. 25.2) [A]; the case is invented [G]',
+      text: 'There’s a cook on the Island who was left there to die, and he’s got better. Now the house wants him back. Nobody in there can sleep. He never stops talking about the porridge.',
+      period: 'Claudius’s edict on slaves abandoned at the temple of Aesculapius (Suet. Claud. 25.2) [A]; the case is invented [G]',
     },
     {
       id: 'rum.quests-g.daos-notice',
@@ -126,7 +126,7 @@ export default defineLife({
       gate: { questDone: 'mq-03-lemuria' },
       latin: 'SERVVS · AESCVLAPII · LIBER',
       text: 'A slave left sick at the temple on the Island who gets better is free, by the law of Claudius. Did you see a cook left there? He would like to meet you. Ask for Daos, on the bench. He was lying down at the time.',
-      period: 'Claudius’ edict (Suet. Claud. 25.2) [A]; painted notices [A, Pompeii]',
+      period: 'Claudius’s edict (Suet. Claud. 25.2) [A]; painted notices [A, Pompeii]',
     },
     {
       id: 'rum.quests-g.daos-witnesses',

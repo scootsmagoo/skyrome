@@ -29,7 +29,7 @@ const euhodus = person({
   id: 'npc-euhodus',
   flow: true,
   greet: 'Come in, come in, feel the balance of that. It’s been a wonderful spring! You’re not from the aediles, are you? You’d say, if you were?',
-  again: ['Back again. I said so. I said, that one’ll be back for the long one! Don’t lean on that pile, it’s not tied.', 'You were looking at that one. You were. It’s got a bit of a bend, I won’t lie to you, but it’s a lovely bend, and it’s in just the right place!', 'Is it raining? They stick, in the rain. Not mine. Other people’s. That one does. Try this one!'],
+  again: ['Back again! I knew it, I knew you’d be back for the long one! Don’t lean on that pile, it’s not tied.', 'You were looking at that one. You were. It’s got a bit of a bend, I won’t lie to you, but it’s a lovely bend, and it’s in just the right place!', 'Is it raining? They stick, in the rain. Not mine. Other people’s. That one does. Try this one!'],
   topics: [
     { ask: 'Is it the war that’s good for business?', say: 'I’m dead against it. It’s a dreadful thing, all those poor young men, and every one of them wanting a shield. Hold your arm out. Look at that. You’re made for the long one!', once: true },
     { ask: 'Do you sell army plate?', say: 'Army plate? No. It’s against the law, I’d never touch it, I wouldn’t know where to get it! What size are you?', once: true },
@@ -101,7 +101,7 @@ const chreste = defineDialogue({
       text: (c) =>
         !c.memory.met
           ? 'Sit down, my lovely, a face like yours wants a cup of something. It’s an as for the house wine, and two for the better, and you look to me like somebody who has the better.'
-          : rotate(c, '_hub', ['Not that stool, my lovely, that’s Bucco’s, I like him where I can see him till he’s paid. You have this one, it’s in the light. An as for the house, two for the better.', 'There you are! I said to the girl, where’s that one with the good shoulders? The sausage is two asses, and I’ve kept you a straight one.', 'Come in out of the road, you look worn out, and it suits you. The house wine’s an as, my lovely, and the stool’s free till noon.']),
+          : rotate(c, '_hub', ['Not that stool, my lovely, that’s Bucco’s, I like him where I can see him till he’s paid. You have this one, it’s in the light. An as for the house, two for the better.', 'There you are! I was only asking the girl, where’s that one with the good shoulders? The sausage is two asses, and I’ve kept you a straight one.', 'Come in out of the road, you look worn out, and it suits you. The house wine’s an as, my lovely, and the stool’s free till noon.']),
       effects: (c) => {
         c.memory.met = true;
       },
@@ -236,11 +236,11 @@ const demetrius = person({
 const tryphon = person({
   id: 'npc-tryphon',
   flow: true,
-  greet: 'Morning, sit down, I shan’t be a minute, I was just telling him about my cousin’s boat, hold still, sir, and it sank, that’s what happened to it, and don’t turn round, I had one turn round this morning!',
+  greet: 'Morning, sit down, I shan’t be a minute, I was just telling him about my cousin’s boat, hold still, sir, and it sank, that’s what happened to it, and don’t turn round, I had one turn round!',
   again: ['Oh, good, you’ll know this, hold that cloth for me, would you, no, press, not on me, on him, who was it married that Blue, was it Paulla? I said it was Paulla!', 'You’re next, he’s only popping next door for a minute, it’s nothing, it’s an ear, you’ve got the other one, haven’t you, sir? And how’s your mother?', 'Sit down, sit down, don’t look at that, that’s from yesterday, now where was I, I was telling somebody something, was it you? It was about a goat!'],
   topics: [
-    { ask: 'Does he know he’s bleeding?', say: 'I’m going to tell him when I’ve done the other side, because if you tell them they look, and if they look they move, and then it’s the chin as well, and I’ve had three chins since the Nones!', once: true },
-    { ask: 'Do you get on with the doctor next door?', say: 'A lovely man, very quiet! I send him four or five a day, and he’s never once said thank you, so I went round and I said, I don’t want half, I just want to know you’ve noticed, and he wrote it down!', once: true },
+    { ask: 'Does he know he’s bleeding?', say: 'I’m going to tell him when I’ve done the other side, because if you tell them they look, and if they look they move, and then it’s the chin as well, and I’ve had three chins this week!', once: true },
+    { ask: 'Do you get on with the doctor next door?', say: 'A lovely man, very quiet! I send him four or five a day, and he’s never once said thank you, so I went round and told him, I don’t want half, I just want to know you’ve noticed, and he wrote it down!', once: true },
     { ask: 'Have you seen a lost dog?', say: 'That’s her on the notice, Hilara, it’s twenty sesterces, and she’s to come to me first because he can’t face it, poor man, he’s in here every day, and she won’t come to the name, but that’s the name!', if: (c) => !completed(c, 'mq-01-madida-capena'), once: true },
   ],
   news: 'What’s everybody saying?',
@@ -263,7 +263,7 @@ const cerdo = person({
   greet: 'HEAR, ROMANS! …You’re just there, aren’t you. I’m sorry. That’s as low as it goes.',
   again: ['LOST! …Sorry. Good day. LOST!', 'WHAT WAS THAT? …No, I can’t hear anything much before noon.', 'I went home for my dinner, and next door told me what we were having.'],
   topics: [
-    { ask: 'What does it cost to have something cried?', say: 'An as a time. TWO WITH A NAME IN IT. A man gave me four this morning to say he’s not looking for his wife.', once: true },
+    { ask: 'What does it cost to have something cried?', say: 'An as a time. TWO WITH A NAME IN IT. A man gave me four to say he’s not looking for his wife.', once: true },
     { ask: 'Doesn’t your wife mind?', say: 'She’s at her sister’s. It’s only for the nights, she says. She says I ASK HER THINGS.', once: true },
     { ask: 'Who was that you were arguing with?', say: 'That’s a poet. He stands at the front and puts my grammar right. I can’t go back and do it again! They’ve all walked past.', once: true },
   ],
@@ -285,7 +285,7 @@ const zethus = person({
   priority: 60,
   flow: true,
   greet: 'Good day. You are addressing one of the four ministers of the altar of this street. You will have noticed the toga. It has a border.',
-  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is a feast day today, so I am entirely within my rights. Anybody may ask to see the list. I carry the list.', 'Two people have asked me the way this morning, on account of the border, and I was able to direct them in my official capacity.']) : rotate(c, '_again', ['Strictly speaking, it is the day after a feast day. I take the view that the feast continues until one has been to bed, and I have not been to bed.', 'The cat is back on the altar. I have asked it to leave, twice, as minister. It has turned round, and I am treating that as a reply.'])),
+  again: (c) => (todaysFestivals(c.game).length ? rotate(c, '_feast', ['It is a feast day today, so I am entirely within my rights. Anybody may ask to see the list. I carry the list.', 'Two people have asked me the way, on account of the border, and I was able to direct them in my official capacity.']) : rotate(c, '_again', ['Strictly speaking, it is the day after a feast day. I take the view that the feast continues until one has been to bed, and I have not been to bed.', 'The cat is back on the altar. I have asked it to leave, twice, as minister. It has turned round, and I am treating that as a reply.'])),
   topics: [
     { ask: 'Do you always wear that?', say: 'On feast days only, by law. I have been through the whole calendar, and if one includes the day before, for preparation, and the day after, one scarcely has occasion to take it off.', once: true },
     { ask: 'How do I pray here?', say: 'One extends the hand over the altar, so, and one asks. There is no charge. The benefit lasts an hour or two. Once in the day only, please, as the Lares have the entire street to see to.', effects: (c) => c.setFlag('lares-explained', true) },
@@ -316,7 +316,7 @@ const fortunata = person({
   haggleSay: {
     pass: 'Go on, quick, have it, and I’ll say it was the flat one! Hot cakes!',
     fail: 'I can’t, my dear. She counts the tray when I get in, and then she counts the money, and then she counts the tray again! Hot cakes!',
-    done: 'I did you one this morning, my dear, and I’ve only got the one flat one! Hot cakes!',
+    done: 'I did you one already, my dear, and I’ve only got the one flat one! Hot cakes!',
   },
   bye: 'Goodbye.',
 });
@@ -333,7 +333,7 @@ const cerinthus = person({
   topics: [
     { ask: 'What’s in the vats?', say: 'Urine. I put jars out on the corner. People fill them.', once: true },
     { ask: 'There’s nothing on that big hook.', say: 'Senator’s toga. Vettius. Drying.', if: (c) => !c.flag('toga-known'), once: true },
-    { ask: 'But there’s nothing on it.', say: 'Drying elsewhere. …It rained. I said to Talarius, put it on, run to the corner. That was on the Kalends. He’s on the law court steps. He’s sitting on it.', if: (c) => !!c.memory['_once:t1'] && !c.flag('toga-known'), effects: (c) => c.setFlag('toga-known', true) },
+    { ask: 'But there’s nothing on it.', say: 'Drying elsewhere. …It rained. I said to Talarius, put it on, run to the corner. That was nine days ago. He’s on the law court steps. He’s sitting on it.', if: (c) => !!c.memory['_once:t1'] && !c.flag('toga-known'), effects: (c) => c.setFlag('toga-known', true) },
     { ask: 'They’ve asked him to come back and do another case.', say: 'In that toga? …I’ll go round and press it.', if: (c) => c.flag('toga-sat') === true, once: true },
   ],
   trade: { ask: 'What do you buy?', service: 'barter', haggle: false },
@@ -352,7 +352,7 @@ const zenon = person({
   topics: [
     { ask: 'What will happen tomorrow?', say: 'The sun will come up, and I have it from the Prefect’s office that I’m allowed to tell you so. Beyond that, I should first want to know who sent you.', once: true },
     { ask: 'Is it true the stars rule us?', say: 'Certainly not, and I’ve signed a paper that says so. An officer came to watch me sign it, and I’ll only say that I was not in the least surprised when he told me his birthday.', once: true },
-    { ask: 'Do you get on with him next to you?', say: 'I’ve nothing to say about his liver, except that he’s had it since the Nones. I used to read flies, in a small way, and I’ve had to give it up, as there are now more than anybody could honestly read.', once: true },
+    { ask: 'Do you get on with him next to you?', say: 'I’ve nothing to say about his liver, except that he’s had it a good many days. I used to read flies, in a small way, and I’ve had to give it up, as there are now more than anybody could honestly read.', once: true },
   ],
   choices: [
     // The nativity, 12 as, once a day (life data: services/vendors.ts).
@@ -374,7 +374,7 @@ function haruspicy(c: DialogueContext): string {
   const id = q?.tracked;
   const next = id ? q!.objectives(id).find((o) => o.active && !o.done && !o.optional) : undefined;
   if (!next) return 'It is blank! …No, no, that is excellent, a blank is excellent! You may go home! It is still two denarii!';
-  return `“${next.text}.” ${rotate(c, '_read', ['So it is written! All along the edge! What can it mean? No! Do not tell me!', 'Thirty years I have done this, and I have never seen one so clear! It is usually only “beware”!', 'It said the very same words to another man this morning! …Or was that you?'])}`;
+  return `“${next.text}.” ${rotate(c, '_read', ['So it is written! All along the edge! What can it mean? No! Do not tell me!', 'Thirty years I have done this, and I have never seen one so clear! It is usually only “beware”!', 'It said the very same words to another man! …Or was that you?'])}`;
 }
 
 const arruns = person({
@@ -471,7 +471,7 @@ const hermogenes = person({
   again: ['There you are! I’ve kept the chair warm. I had a man in it an hour ago, but he’s gone to ask his brother.', 'Have a fig, they’re a present. That’s one fig. No, no, I only write it down so that I remember who my friends are.', 'How’s the family? Have you got one? You could have a very nice one, on two hundred.'],
   topics: [
     { ask: 'What do you charge on a loan?', say: 'One in the hundred, every month, it’s what the law allows. But don’t let’s talk about the end of it. Let’s have the beginning first. I’ve never seen anybody unhappy at the beginning.', once: true },
-    { ask: 'Do you lend to soldiers?', say: 'I love soldiers! I gave a boy fifty this morning, and he cried, and he’s off to the Danube on the Ides. I said, now, you write to me. I do need him to write to me.', once: true },
+    { ask: 'Do you lend to soldiers?', say: 'I love soldiers! I gave a boy fifty, and he cried, and he’s off to the Danube on the Ides. Now, you write to me, I told him. I do need him to write to me.', once: true },
     { ask: 'You look tired.', say: 'I was up all night with a friend. He can’t pay, poor man. So I sat with him. I sat on his step, and I said through the door, I’m not going anywhere.', once: true },
     { ask: 'Did he open the door?', say: 'He went out by the window! From the second floor, and he’s sixty! I sent him some figs.', if: (c) => !!c.memory['_once:t2'], once: true },
     { ask: 'Do senators borrow money?', say: 'Never! They have a friend. That box there’s all little notes from them, to their friend. I read them when I’m low.', once: true },

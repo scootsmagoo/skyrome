@@ -65,7 +65,7 @@ const HOW: Record<string, string> = {
   cipher: 'The sun is in it twice. Gemellus read it standing up.',
   cave: 'Cassius Ursus says so, and he’s never told a lie.',
   letter: 'He wrote down the road, the day and the gate.',
-  lamp: 'He had one of Fuscus’ lamps. He’d been on the stairs that night.',
+  lamp: 'He had one of Fuscus’s lamps. He’d been on the stairs that night.',
 };
 
 const base = (id: string) => id.split('~')[0];
@@ -158,7 +158,7 @@ function applyStaging(q: QuestContext): boolean {
   // The sixth lamp: Fuscus gave six for the stairs, and there were five in the morning.
   if (q.flag('mq05-night') === 'stairs' && !q.flag('mq07-lamp') && !q.flag('mq07-mardonius-fate') && g.interiors?.current() === BARRACKS) {
     const s = spotOf(g, BARRACKS, 'mardonius-box');
-    if (s) markAt(g, LAMP, new THREE.Vector3(s.position.x + Math.sin(s.heading) * 0.5, s.position.y - 0.4, s.position.z + Math.cos(s.heading) * 0.5), 'A lamp, under Mardonius’ bed', 'Look at');
+    if (s) markAt(g, LAMP, new THREE.Vector3(s.position.x + Math.sin(s.heading) * 0.5, s.position.y - 0.4, s.position.z + Math.cos(s.heading) * 0.5), 'A lamp, under Mardonius’s bed', 'Look at');
     else ok = false;
   }
   if (q.vars.alone && !hasItem(q, NATIVITY) && !q.flag('mq07-saw-nativity')) {
@@ -534,7 +534,7 @@ export default defineQuest({
       if (e.id === LAMP) {
         unmark(g, LAMP);
         q.setFlag('mq07-lamp', true);
-        say(g, '', 'It’s one of Fuscus’. He has stood it on a letter, and there is a ring of oil right through to the wood.', 6);
+        say(g, '', 'It’s one of Fuscus’s. He has stood it on a letter, and there is a ring of oil right through to the wood.', 6);
         reveal(q);
       }
       if (e.id === TABLE_MARK) {

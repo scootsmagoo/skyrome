@@ -127,7 +127,7 @@ const LOTS: Lot[] = [
     say: [
       [1.6, 'Abdes', 'My wife is asking if you have eaten.'],
       [6.2, 'Abdes', 'He has gone back. It is the snail.'],
-      [9.6, 'Abdes’ youngest', 'I’ve got him!'],
+      [9.6, 'Abdes’s youngest', 'I’ve got him!'],
       [11.2, 'Abdes', 'Now we are out.'],
     ],
     gift: 2.6,

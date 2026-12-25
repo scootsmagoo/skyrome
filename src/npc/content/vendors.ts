@@ -130,7 +130,8 @@ const npcs: NpcDef[] = [
   },
   {
     id: 'npc-tryphon',
-    name: 'Tryphon',
+    // (Shown as Cinnamus, a barber’s name out of Martial 7.64: the Tryphon people talk about is the bookseller.)
+    name: 'Cinnamus',
     title: 'Barber',
     home: 'tabernae-aemiliae',
     schedule: [

@@ -161,7 +161,7 @@ npcs.push(
   {
     id: 'npc-helpis',
     name: 'Antonia Helpis',
-    title: 'Festus’ mother',
+    title: 'Festus’s mother',
     home: 'insula-mariorum',
     schedule: [
       { from: at('h1'), at: 'insula-mariorum', activity: 'work' },

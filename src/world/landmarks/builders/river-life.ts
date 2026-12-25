@@ -59,7 +59,8 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   'temple-janus-holitorium:dedication': {
     title: 'Temple of Janus',
     latin: 'IANO / TI·CAESAR·AVGVSTVS·RESTITVIT',
-    gloss: 'To Janus. Tiberius Caesar Augustus restored it. Built by Gaius Duilius after his sea victory over Carthage (260 BC).',
+    // 260 BC.
+    gloss: 'To Janus. Tiberius Caesar Augustus restored it. Built by Gaius Duilius after he’d beaten Carthage at sea.',
   },
   'temple-juno-sospita:dedication': {
     title: 'Temple of Juno Sospita',
@@ -124,7 +125,8 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   'island-prow:relief': {
     title: 'Relief on the prow',
     latin: '',
-    gloss: 'Carved in the travertine of the island\'s prow: Aesculapius, with a snake round his stick. The snake came from Epidaurus by ship, in 291 BC, and it got off here.',
+    // 291 BC.
+    gloss: 'Carved in the travertine of the island\'s prow: Aesculapius, with a snake round his stick. The snake came from Epidaurus by ship, and it got off here.',
   },
   'island-obelisk:glyphs': {
     title: 'The island\'s obelisk',
@@ -144,12 +146,14 @@ export const RIVER_TEXTS: Record<string, { title: string; latin: string; gloss: 
   'pons-fabricius:inscription-b': {
     title: 'Inscription of the Pons Fabricius',
     latin: 'L·FABRICIVS·C·F·CVR·VIAR / FACIVNDVM·COERAVIT',
-    gloss: 'Lucius Fabricius, son of Gaius, curator of roads, had it built (62 BC).',
+    // 62 BC.
+    gloss: 'Lucius Fabricius, son of Gaius, curator of roads, had it built.',
   },
   'pons-fabricius:inscription-a': {
     title: 'Inscription on the parapet',
     latin: 'Q·LEPIDVS·M’·F·M·LOLLIVS·M·F·COS / EX·S·C·PROBAVERVNT',
-    gloss: 'Quintus Lepidus, son of Manius, and Marcus Lollius, son of Marcus, consuls, approved it by decree of the Senate (21 BC).',
+    // 21 BC.
+    gloss: 'Quintus Lepidus, son of Manius, and Marcus Lollius, son of Marcus, consuls, approved it by decree of the Senate.',
   },
 };
 

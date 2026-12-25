@@ -101,7 +101,7 @@ const BANKER: PersonDef[] = [
 const SHOP: Record<string, PersonDef> = {
   textile: { role: 'plebeian-woman', idle: 'stand', name: 'Cloth seller', greet: 'That’s wool, from Tarentum. Don’t hold it up to the light. …Well, now you’ve seen the light.', gesture: 'wave' },
   wine: { role: 'plebeian-man', idle: 'stand', name: 'Wine seller', greet: 'There’s one jar of the good one left, and I’ve promised it to four people. They’re all coming at noon. Do you want to be five?', gesture: 'wave' },
-  general: { role: 'plebeian-woman', idle: 'stand', name: 'Shopkeeper', greet: 'Lamps, oil, rope, cheese. Mind which one you pick up. A woman went off with a pound of rope this morning, and she asked me was it a strong one.' },
+  general: { role: 'plebeian-woman', idle: 'stand', name: 'Shopkeeper', greet: 'Lamps, oil, rope, cheese. Mind which one you pick up. I’ve sold a lady a pound of rope, and she wanted to know was it a strong one.' },
 };
 
 const GREENS: PersonDef = {
@@ -131,7 +131,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     name: 'An advocate',
     greet: '“And he wept, judges! He wept at that grave!” …Which grave? …What do you mean, there isn’t one?',
     topics: [
-      { ask: 'How’s it going?', answer: 'It was going beautifully! I had the whole bench in tears, and a man at the back put his hand up, and he said, excuse me, I’m the deceased.' },
+      { ask: 'How’s it going?', answer: 'It was going beautifully! I had the whole bench in tears, and a man at the back put his hand up. He was the deceased.' },
       { ask: 'What will you say now?', answer: 'I don’t know! There’s an hour and a half of water left in that clock, and all I’ve got is how he died!' },
     ],
     gesture: 'talk',
@@ -151,7 +151,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     title: 'Leaving for Baetica',
     greet: 'I’m off to govern Baetica. I’ve sacrificed, and I’ve said goodbye to everybody, and we’ve got as far as the gate, and we’ve come back for the cook.',
     topics: [
-      { ask: 'What’s it like there?', answer: 'Oil, and silver. The Emperor’s family are from there. My wife’s read a book about it, and she says there are rabbits.' },
+      { ask: 'What’s it like there?', answer: 'Oil, and silver. The Emperor’s family are from there. There’s a book about it. It’s mostly rabbits.' },
       { ask: 'Where’s the cook?', answer: 'He’s saying goodbye as well. He’s got four streets to do.' },
     ],
   },
@@ -164,7 +164,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     gesture: 'talk',
     members: [
       {},
-      { name: 'A mother', greet: 'He’s a man now. We’re all so pleased. He asked me this morning if that meant he could stop washing.' },
+      { name: 'A mother', greet: 'He’s a man now. We’re all so pleased. He wants to know if he can stop washing.' },
       { name: 'A boy in a toga', greet: 'If I let go of this bit it all comes off. How do you scratch?' },
       { name: 'A grandfather', greet: 'I’ve had mine on for fifty-one years. This arm’s never done anything else.' },
     ],
@@ -188,7 +188,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     idle: ['cheer', 'talk', 'stand', 'stand', 'talk', 'stand'],
     n: 6,
     name: 'A man in the crowd',
-    greet: 'It’s tomorrow! My brother-in-law said, get there early. So I’ve been here since yesterday.',
+    greet: 'It’s tomorrow! They said get there early. So I’ve been here since yesterday.',
     topics: [{ ask: 'What’s tomorrow?', answer: 'The Emperor’s opening the temple, and then he goes on and opens the Column. We’re going to see him do the one, and run round the back, and see him do the other.' }],
     gesture: 'cheer',
     members: [
@@ -230,7 +230,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     n: 2,
     name: 'A marble worker',
     greet: 'Don’t lean on him, he’s wet! That cupid. There’s to be sixty, and we’ve done fifty-nine, and it opens tomorrow.',
-    topics: [{ ask: 'Who designed it?', answer: 'Apollodorus of Damascus, that did the bridge on the Danube. He came by this morning, and counted the cupids. He never said a word. He looked at the feet.' }],
+    topics: [{ ask: 'Who designed it?', answer: 'Apollodorus of Damascus, that did the bridge on the Danube. He comes by, and he counts the cupids. He never says a word. He looks at the feet.' }],
     members: [{}, { greet: 'We’ve given one of them six toes. I’m not telling you which. Don’t look up there.' }],
   },
   'basilica-argentaria:mensa-*': BANKER,
@@ -243,7 +243,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     greet: 'Martial, five denarii. Pliny’s letters, all nine books. He’s out governing Bithynia, and he still writes every month to ask how many we’ve sold.',
     topics: [
       { ask: 'How many have you sold?', answer: 'I wrote back that people often pick it up.' },
-      { ask: 'Is Martial still in Rome?', answer: 'He went home to Spain, and he died there. A man came in today and wanted his copy signed. I said, he’s dead, and he said that he could leave it with me.' },
+      { ask: 'Is Martial still in Rome?', answer: 'He went home to Spain, and he died there. A man came in today and wanted his copy signed. I told him, he’s dead. He’s left it with me, in case.' },
     ],
     gesture: 'wave',
   },
@@ -279,7 +279,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     name: 'The librarian',
     greet: 'Quietly, please. There’s a gentleman asleep on the Aristotle. He’s been there since the second hour, and there’s another gentleman waiting for it.',
     topics: [
-      { ask: 'What else is there to see?', answer: 'The paintings, and the gold lamp from Jerusalem, that Titus brought back. A lady asked me this morning did we have it in a smaller one.' },
+      { ask: 'What else is there to see?', answer: 'The paintings, and the gold lamp from Jerusalem, that Titus brought back. People ask if we have it in a smaller one.' },
       { ask: 'Why don’t you wake him?', answer: 'We’ve never had to. They go home when they’re hungry. We don’t allow figs.' },
     ],
   },
@@ -292,8 +292,8 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     title: 'Flamen Dialis',
     greet: 'Have you any knots on you? You haven’t touched a goat? Or any of those, what are they, they’re small, you boil them? …I’m not allowed to say.',
     topics: [
-      { ask: 'Beans?', answer: 'Yes! Thank you. I can’t touch them, and I can’t say them, and my wife asked me this morning what was in the pot, and it took us an hour.' },
-      { ask: 'What else can’t you do?', answer: 'I can’t ride a horse. I can’t see an army. There was one went by on the Kalends, and I had to stand with my face to the wall. It was a very big army.' },
+      { ask: 'Beans?', answer: 'Yes! Thank you. I can’t touch them, and I can’t say them, and my wife only wanted to know what was in the pot, and it took us an hour.' },
+      { ask: 'What else can’t you do?', answer: 'I can’t ride a horse. I can’t see an army. There was one went by last week, and I had to stand with my face to the wall. It was a very big army.' },
     ],
     gesture: 'pray',
   },
@@ -352,7 +352,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     idle: 'stand',
     name: 'An augur',
     greet: 'That’s the sky, from that tree to that roof. I’ve just marked it out. Now nobody’s to move until there’s a bird. …That was one. You were in front of it.',
-    topics: [{ ask: 'Does it matter which bird?', answer: 'It matters which side. The left’s good. It’s bad if you’re Greek. I had a pigeon this morning come straight down the middle, and it sat on me.' }],
+    topics: [{ ask: 'Does it matter which bird?', answer: 'It matters which side. The left’s good. It’s bad if you’re Greek. I had a pigeon come straight down the middle once, and it sat on me.' }],
   },
   'insula-aracoeli:insula-shopDoor*': SHOP.general,
 
@@ -363,7 +363,7 @@ export const PEOPLE: Record<string, PersonDef | PersonDef[]> = {
     role: 'plebeian-man',
     idle: 'stand',
     name: 'A careful man',
-    greet: 'Not that arch! The left! Three hundred and six Fabii went out by the right-hand one, and they were all killed. My wife went through it this morning, to save time. I’m waiting to see.',
+    greet: 'Not that arch! The left! Three hundred and six Fabii went out by the right-hand one, and they were all killed. My wife goes through it, to save time. I’m waiting to see.',
   },
   'porta-carmentalis:greens-seller': GREENS,
 };

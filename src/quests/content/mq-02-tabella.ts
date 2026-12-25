@@ -38,7 +38,7 @@ export const QUEST_ID = 'mq-02-tabella';
 const MUS = ['npc-mus', 'npc-mus~foe'];
 const KNIFEMEN = ['mq02-knife-a', 'mq02-knife-b'] as const;
 
-const BODY = { id: 'festus-body', at: 'courier-ambush', verb: 'Search', label: 'Festus’ body', height: 0.5, offset: { x: -1.5 } };
+const BODY = { id: 'festus-body', at: 'courier-ambush', verb: 'Search', label: 'Festus’s body', height: 0.5, offset: { x: -1.5 } };
 
 function searchBody(q: QuestContext) {
   if (q.isObjectiveDone('search')) return;
@@ -222,7 +222,7 @@ export default defineQuest({
       journal: 'I’ve looked in the bag, and it isn’t mine. It has a spare shirt in it, a letter and a jar of wine. Festus had changed them over. Mine had Rufa’s list and nine denarii of Rufa’s money, and the man in the hood has it. I’ve still got the tablet for Gratus, at the strongrooms under the Temple of Castor, in the Forum. That’s up the valley past the Circus, and along the Vicus Tuscus.',
       objectives: [
         { id: 'castor', text: 'Ask for Gratus at the strongrooms under the Temple of Castor, in the Forum', short: 'Ask for Gratus at the Temple of Castor', target: { kind: 'npc', id: 'npc-chrysippus' } },
-        { id: 'search', text: 'Search Festus’ body', optional: true, target: { kind: 'location', id: 'courier-ambush' } },
+        { id: 'search', text: 'Search Festus’s body', optional: true, target: { kind: 'location', id: 'courier-ambush' } },
       ],
       onEnter: (q) => {
         // His bag was on the player's shoulder all along.

@@ -324,7 +324,7 @@ describe('walking the palcirc landmarks on the real terrain', () => {
     expect(r.end.z).toBeGreaterThan(8);
   });
 
-  it('Festus’ funeral: everybody, the bier and the stone stand on clear ground, and there is room to pass on the left', () => {
+  it('Festus’s funeral: everybody, the bier and the stone stand on clear ground, and there is room to pass on the left', () => {
     const lm = { position: at('porta-capena', 0, 0, 0), rotationY: bearingToRotationY(built.get('porta-capena')!.lm.rotation) };
     const game = { landmarks: { get: () => lm }, physics: world.physics } as unknown as Game;
     const bad: string[] = [];
@@ -356,7 +356,7 @@ describe('walking the palcirc landmarks on the real terrain', () => {
     expect(r.end.z).toBeLessThan(-14);
   });
 
-  it('Festus’ funeral: the ox that eats the wreath stands where the scene looks for it, nose in to the bier and clear of the bearers', () => {
+  it('Festus’s funeral: the ox that eats the wreath stands where the scene looks for it, nose in to the bier and clear of the bearers', () => {
     const herd = built.get('porta-capena')!.build.object.getObjectByName('herd:capena')!.userData.herd as Herd;
     const oxen = herd.animals.filter((a) => a.kind === 'ox').sort((a, b) => a.x - b.x);
     expect(oxen).toHaveLength(2);

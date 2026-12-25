@@ -284,10 +284,10 @@ const sixth = defineDialogue({
   start: () => 'sl0',
   nodes: {
     sl0: { text: 'That’s mine! That’s one of my six! Five, I’ve got! Five! I’ve counted them every night! Where was it?', choices: [
-      { text: 'At the camp. It was under Mardonius’ bed.', goto: 'sl1' },
+      { text: 'At the camp. It was under Mardonius’s bed.', goto: 'sl1' },
       { text: 'Are you sure it’s yours?', goto: 'slSure' },
     ] },
-    slSure: { text: 'Thumb! There, on the handle! Look! That’s my thumb! Whose thumb do you think that is?', choices: [{ text: 'It was under Mardonius’ bed, at the camp.', goto: 'sl1' }] },
+    slSure: { text: 'Thumb! There, on the handle! Look! That’s my thumb! Whose thumb do you think that is?', choices: [{ text: 'It was under Mardonius’s bed, at the camp.', goto: 'sl1' }] },
     sl1: { speaker: 'narrator', look: HELPIS, text: 'Helpis stops sweeping.', next: 'sl2' },
     sl2: { text: 'Bought it, then! Good man!', choices: [{ text: 'It was one of the six on the stairs. You never sold them.', goto: 'sl3' }] },
     sl3: { text: 'He could have one like it! Anybody could! How do you know it was ever on my stairs?', choices: [
@@ -311,7 +311,7 @@ const sixth = defineDialogue({
     slDamp4: { to: HELPIS, text: 'It’s out!', next: 'slDamp5' },
     slDamp5: { speaker: HELPIS, to: 'npc', text: 'Go and see.', next: 'slDamp6' },
     slDamp6: { speaker: 'narrator', look: HELPIS, text: 'She waits until he has gone.', next: 'slDamp7' },
-    slDamp7: { speaker: HELPIS, text: (c) => (c.flag('mq07-supper') ? 'He was on the stairs, then. That night. …I gave him Festus’ bowl.' : 'He was on the stairs, then. That night. …He carried him. He had the back corner.'), next: 'slSpared' },
+    slDamp7: { speaker: HELPIS, text: (c) => (c.flag('mq07-supper') ? 'He was on the stairs, then. That night. …I gave him Festus’s bowl.' : 'He was on the stairs, then. That night. …He carried him. He had the back corner.'), next: 'slSpared' },
     slSpared: { speaker: HELPIS, text: 'Don’t you tell Fuscus. Either thing.', effects: (c) => c.setFlag('mq07-fuscus', 'spared'), end: true },
   },
 });
@@ -327,10 +327,10 @@ const homeAgain = defineDialogue({
       { text: 'He was the one who told them which gate.', goto: 'hoTell' },
       { text: 'He’s been sent away. For the couriers.', goto: 'hoLie' },
     ] },
-    hoTell: { text: 'Which gate what?', choices: [{ text: 'Festus’ gate.', goto: 'hoTell2' }] },
+    hoTell: { text: 'Which gate what?', choices: [{ text: 'Festus’s gate.', goto: 'hoTell2' }] },
     hoTell2: { speaker: 'narrator', look: 'npc', text: 'She has a bowl in one hand and the spoon in the other. She goes on holding them.', next: 'hoTell3' },
     hoTell3: { speaker: FUSCUS, text: 'He had the back corner. On the right. He kept it level.', next: 'hoTell4' },
-    hoTell4: { text: 'I gave him Festus’ bowl.', next: 'hoTold' },
+    hoTell4: { text: 'I gave him Festus’s bowl.', next: 'hoTold' },
     hoTold: { speaker: 'narrator', look: 'npc', text: 'She washes it. Then she washes it again.', effects: (c) => c.setFlag('mq07-told-house', 'told'), end: true },
     hoLie: { text: 'What, tonight? With nothing to eat?', next: 'hoLie2' },
     hoLie2: { speaker: FUSCUS, text: 'They never tell them. They never told Festus.', next: 'hoLied' },
@@ -489,7 +489,7 @@ const malchus = defineDialogue({
         c.memory.met = true;
       },
       choices: [
-        { text: 'Gratus’. He bought four pounds off you.', goto: 'mGratus' },
+        { text: 'Gratus’s. He bought four pounds off you.', goto: 'mGratus' },
         { text: 'Nobody’s.', goto: 'mNobody' },
       ],
     },

@@ -221,7 +221,8 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
       spotAt('equus-caesaris', 'inscription', xa, Y0, ez - 5, xa, ez, {
         label: 'The Equus Caesaris',
         text,
-        gloss: 'To Gaius Julius Caesar, dictator. That’s his own horse. They say it had feet like a man’s in front, and that nobody else could get on it. (Reconstructed text.)',
+        // The text is a reconstruction.
+        gloss: 'To Gaius Julius Caesar, dictator. That’s his own horse. They say it had feet like a man’s in front, and that nobody else could get on it.',
       }),
     );
   }
@@ -367,7 +368,8 @@ function buildVenusGenetrix(ctx: LandmarkContext, b: MeshBuilder, detail: Detail
     spotAt('dedication', 'inscription', 0, Y0, front - 6.5, 0, front, {
       label: 'Rededication of the Temple of Venus Genetrix',
       text,
-      gloss: 'To Venus the Mother: the Emperor Caesar Nerva Trajan Augustus, conqueror of Germany and Dacia, pontifex maximus, in his 17th year of tribunician power, six times hailed imperator, six times consul, father of his country, restored (this temple). Rededicated 12 May 113. (Reconstructed text.)',
+      // Rededicated 12 May 113 (Fasti Ostienses); the text is a reconstruction.
+      gloss: 'To Venus the Mother: the Emperor Caesar Nerva Trajan Augustus, conqueror of Germany and Dacia, pontifex maximus, in his 17th year of tribunician power, six times hailed imperator, six times consul, father of his country, restored this temple.',
     }),
   );
   spots.push(spotAt('rostrum', 'vista', 0, Y0 + P, front + 0.8, 0, front - 30, { label: 'The rostrum of Venus Genetrix' }));

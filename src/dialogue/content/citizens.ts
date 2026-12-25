@@ -11,7 +11,7 @@
  * Sources for the lines: docs/CONTENT.md §8.1 (barks and rumours), Juvenal 3.
  */
 import { todaysFestivals } from '../../content/director';
-import { askText, groupOf, topicsFor, TOPICS, type Group, type TopicContext } from '../../content/folk/topics';
+import { askText, groupOf, topicsFor, TOPICS, voiceOf, type Group, type TopicContext, type Voice } from '../../content/folk/topics';
 import { makePersona, vary, type Persona } from '../../content/folk/persona';
 import { columnEve, completed, hourNow, rotate, rumors } from '../../content/talk';
 import { defineDialogue, type DialogueContext } from '../types';
@@ -133,6 +133,24 @@ const tctx = (c: DialogueContext): TopicContext => ({ hour: hourNow(c), lemuria:
 const offered = (c: DialogueContext, id: string) => topicsFor(personaOf(c), tctx(c)).some((t) => t.id === id);
 const group = (c: DialogueContext) => groupOf(personaOf(c));
 
+/** Met again, and "anything else?", for ordinary citizens: each in their own voice (topics.ts, VOICE). */
+const AGAIN: Record<Voice, readonly string[]> = {
+  curt: ['You again.', 'What now?', 'Yes?'],
+  talker: ['There you are! You’ll never guess! No, you go first.', 'Oh, good, it’s you, I’ve been wanting to tell somebody!', 'Did you find it? Whatever it was? Did you?'],
+  scared: ['Oh! It’s you. Were you behind me?', 'Did anybody see you come over?', 'What’s happened?'],
+  boaster: ['Back for more advice? People generally are.', 'I was just telling them about you. …I told them I knew you.', 'You’ve caught me at a busy time. I’m always busy. What is it?'],
+  bored: ['Oh. Hello.', 'Is it noon yet?', 'Still here. Yes.'],
+  kind: ['Hello again.', 'Oh, it’s you. Did you find it?', 'You’re still about, then.'],
+};
+const MORE: Record<Voice, readonly string[]> = {
+  curt: ['And?', 'Is that all?', 'What else?'],
+  talker: ['What else? Go on, I’ve got all day! I haven’t, but go on!', 'And? What else?', 'Ask me another one!'],
+  scared: ['Is that it? Can I go?', 'Why, what else have you heard?', 'What do you want to know that for?'],
+  boaster: ['Ask me anything.', 'I know about most things.', 'What else can I help you with?'],
+  bored: ['Mm?', 'Was there more?', 'Go on, then.'],
+  kind: ['Was there anything else?', 'What else?', 'Go on.'],
+};
+
 /** The greeting: by who they are, their mood, and the hour. */
 function greeting(c: DialogueContext): string {
   const p = personaOf(c);
@@ -143,6 +161,7 @@ function greeting(c: DialogueContext): string {
   const met = !!c.memory.met;
   c.memory.met = true;
   if (met) {
+    if (g === 'plebs') return vary(p, `again:${rotate(c, '_again', ['a', 'b', 'c'])}`, AGAIN[voiceOf(p)]);
     return vary(p, `again:${rotate(c, '_again', ['a', 'b', 'c'])}`, ['Hello again.', 'Oh, it’s you. Did you find it?', 'Yes? I can’t stop long.', 'You’re still about, then.']);
   }
   if (lemures && g !== 'reveler' && g !== 'soldier') return vary(p, 'lemures', ['Oh! Don’t come up behind people. Not tonight.', 'Who’s there? …Say something, so I know. All right. What is it?', 'You made me drop my beans. What is it?']);
@@ -154,12 +173,12 @@ function greeting(c: DialogueContext): string {
     plebs: {
       all: ['Yes? What is it?', 'Good day. Are you looking for somebody?', 'I can’t stop long. I’ve got something on the fire.', 'Hello. Is it always this busy, or is there something on?'],
       cheerful: ['Good day! It’s warm, isn’t it?', 'Hello! No, you’re not in my way. What is it?'],
-      grumpy: ['What?', 'If you’re selling, no.', 'I’ve been standing here since the second hour. What do you want?'],
-      weary: ['Yes. Sorry. What did you say?', 'Do you mind if I put this down first? …Go on.'],
-      gossip: ['Hello. Did you see that, just now? No? You’ve missed it.', 'Good day. Are you from this street? I thought I knew everybody.'],
-      wary: ['Do I know you?', 'Yes? …I’m waiting for somebody. He’ll be here in a minute.'],
+      grumpy: ['What?', 'If you’re selling, no.', 'You’re in my light.'],
+      weary: ['Mm? …Sorry. What did you say?', 'Nothing’s happened. I’ve been here all day, and nothing’s happened.', 'Do you mind if I don’t get up?'],
+      gossip: ['Did you see that, just now? No? Oh, you’ve missed it! She threw the whole pot!', 'Good day! Are you from this street? You’re not, are you? I know everybody! Whose are you?'],
+      wary: ['Do I know you? …I’ve got nothing on me.', 'Yes? …I’m waiting for somebody. He’ll be here in a minute. He’s big.', 'Did somebody send you?'],
       pious: ['Good day. I was only going up to the shrine. What is it?'],
-      proud: ['Good day. That’s my shop, there, so I can’t go far from it.'],
+      proud: ['Good day. You’ll have been told to ask for me.', 'You’re looking at the shoes. Everybody does. They’re Spanish. …They’re like Spanish.'],
     },
     slave: {
       all: ['Yes? I’m on an errand.', 'Can it be quick? They know how long it takes.', 'Yes? I’ve got to have this back by noon.'],
@@ -208,7 +227,7 @@ function groupRumors(p: Persona): string[] {
     case 'foreign':
       return ['A ship came in at Puteoli, from Alexandria, with glass and paper. My cousin has gone down to meet it. He will be away four days.', 'The king of Parthia sent presents, and they say Caesar sent them back. In my town everybody has a brother on the other side of that river.'];
     case 'soldier':
-      return ['Two of the Guard’s cohorts are down for Syria. My sister’s boy’s in one. They’ve been told to buy hats.', 'Somebody’s paying the street gangs in silver, and it’s foreign. The tribune wants to know whose.'];
+      return ['Two of the Guard’s cohorts are down for Syria. There’s a lad off my corridor going. They’ve been told to buy hats.', 'Somebody’s paying the street gangs in silver, and it’s foreign. The tribune wants to know whose.'];
     case 'child':
       return ['There’s a dead dog by the big drain! Lucius touched it.', 'My brother saw a man get caught in a net at the games, and he couldn’t get out, and he was only little, my brother, so he had to go home.'];
     case 'rural':
@@ -265,6 +284,7 @@ const citizen = defineDialogue({
     more: {
       text: (c) => {
         const p = personaOf(c);
+        if (groupOf(p) === 'plebs') return vary(p, `more:${rotate(c, '_more', ['a', 'b', 'c'])}`, MORE[voiceOf(p)]);
         return vary(p, `more:${rotate(c, '_more', ['a', 'b', 'c'])}`, p.status === 'slave' ? ['Is that all? I ought to go.', 'Was there anything else?'] : groupOf(p) === 'elite' ? ['Was that it?', 'Is there more?'] : ['Was there anything else?', 'What else?', 'Go on.', 'Yes?']);
       },
       choices: HUB_CHOICES,
@@ -294,7 +314,7 @@ const citizen = defineDialogue({
     },
     ...Object.fromEntries(PLACES.map((p) => [`to-${p.id}`, { text: p.how, next: 'more' }])),
     secret: {
-      text: 'Not so loud. They’re hired men. One of them used to fight, with one of those bent swords. They sleep in the burned shop, off the Vicus Tuscus. My sister lives next door to it, so please, you didn’t get it from me.',
+      text: 'Not so loud. They’re hired men. One of them used to fight, with one of those bent swords. They sleep in the burned shop, off the Vicus Tuscus. I take the bread in next door to it, so please, you didn’t get it from me.',
       effects: (c) => (c.setFlag('hideout-known', true), c.setFlag('clue-curved-blade', true)),
       next: 'more',
     },

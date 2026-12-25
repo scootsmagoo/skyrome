@@ -66,7 +66,7 @@ exist (the same pattern as the river district's `riverLife`):
 
 | Spot kind | Prompt | What it does |
 | --- | --- | --- |
-| `inscription` (with a text in `FORUM_INSCRIPTIONS`) | **Read** | opens the book reader with the Latin as carved, the English, the grade [A]/[B]/[C] and the note |
+| `inscription` (with a text in `FORUM_INSCRIPTIONS`) | **Read** | opens the book reader with the Latin as carved, and the English (the grade and the note stay in the data) |
 | `vista`, and the `shrine`s and `door`s in `FORUM_LOOKS` | **Look**, **Honour**, **Look inside** | a line of what the view or the thing shows, as a subtitle |
 
 Interaction ids are `forum:read:<spot id>` and `forum:look:<spot id>`. The quest team keeps working

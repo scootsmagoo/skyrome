@@ -249,7 +249,7 @@ const fuscus = defineDialogue({
       text: 'They paid the army on the Kalends. He’d have had it on him.',
       choices: [
         {
-          text: '(Give him the six denarii from Festus’ purse.)',
+          text: '(Give him the six denarii from Festus’s purse.)',
           if: searchedHim,
           enabled: (c) => c.denarii() >= 6,
           goto: 'f5g',
