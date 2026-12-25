@@ -182,10 +182,9 @@ export class Grid {
  * 4-connected components of the cells for which `member(i)` holds. Returns the label grid
  * (−1 = not a member) and the cell lists per component.
  */
-export function components(g: Grid, member: (i: number) => boolean, labels = new Int32Array(g.nx * g.nz)): { labels: Int32Array; comps: Int32Array[] } {
+export function components(g: Grid, member: (i: number) => boolean, labels = new Int32Array(g.nx * g.nz), stack = new Int32Array(g.nx * g.nz)): { labels: Int32Array; comps: Int32Array[] } {
   labels.fill(-1);
   const comps: Int32Array[] = [];
-  const stack = new Int32Array(g.nx * g.nz);
   const buf: number[] = [];
   const { nx, nz } = g;
   for (let s = 0; s < labels.length; s++) {
@@ -513,5 +512,13 @@ export function borderLines(g: Grid, cells: Iterable<number>, b: (i: number) => 
 export function gradeOf(plan: { grid: Grid; hy: ArrayLike<number> }): (i: number) => number {
   const { nx, cell } = plan.grid, h = plan.hy;
   const hy = (i: number, of: number) => { const y = h[i] ?? h[of]; return Number.isFinite(y) ? y : Number.isFinite(h[of]) ? h[of] : 0; };
-  return (i) => Math.hypot(hy(i + 1, i) - hy(i - 1, i), hy(i + nx, i) - hy(i - nx, i)) / (2 * cell);
+  // (Kept: the open ground's plans ask for the same cells dozens of times.)
+  const known = new Float64Array(h.length).fill(-1);
+  return (i) => {
+    const had = known[i];
+    if (had >= 0) return had;
+    const v = Math.hypot(hy(i + 1, i) - hy(i - 1, i), hy(i + nx, i) - hy(i - nx, i)) / (2 * cell);
+    known[i] = v; // (nothing happens off the plan's end)
+    return v;
+  };
 }

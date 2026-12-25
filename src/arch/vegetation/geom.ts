@@ -21,13 +21,12 @@ export function noise3(x: number, y: number, z: number, seed = 0): number {
   const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
   const xf = x - xi, yf = y - yi, zf = z - zi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
-  const l = (a: number, b: number, t: number) => a + (b - a) * t;
-  const c = (dx: number, dy: number, dz: number) => hash3(xi + dx, yi + dy, zi + dz, seed);
-  return l(
-    l(l(c(0, 0, 0), c(1, 0, 0), u), l(c(0, 1, 0), c(1, 1, 0), u), v),
-    l(l(c(0, 0, 1), c(1, 0, 1), u), l(c(0, 1, 1), c(1, 1, 1), u), v),
-    w,
-  );
+  // (Written out: the city asks this for every other cell of its plan, and two closures a call were 90 MB of garbage.)
+  const a = hash3(xi, yi, zi, seed), b = hash3(xi, yi + 1, zi, seed), c = hash3(xi, yi, zi + 1, seed), d = hash3(xi, yi + 1, zi + 1, seed);
+  const ab = a + (hash3(xi + 1, yi, zi, seed) - a) * u, bb = b + (hash3(xi + 1, yi + 1, zi, seed) - b) * u;
+  const cb = c + (hash3(xi + 1, yi, zi + 1, seed) - c) * u, db = d + (hash3(xi + 1, yi + 1, zi + 1, seed) - d) * u;
+  const p = ab + (bb - ab) * v, q = cb + (db - cb) * v;
+  return p + (q - p) * w;
 }
 
 /** 2D fractal noise in [0, 1) (two octaves). */

@@ -785,7 +785,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   const splitVerts = new Map<number, SV[]>();
   /** Where (0..1 from the canonical first end) the edge a–c is split, or −1. */
   const splitT = (a: SV, c: SV): number => {
-    const [p, q] = first(a, c) ? [a, c] : [c, a];
+    const fore = first(a, c), p = fore ? a : c, q = fore ? c : a;
     const key = ek(p, q);
     const m = splitMemo.get(key);
     if (m !== undefined) return m;
@@ -816,7 +816,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   /** The vertex splitting a–c (same plan point for every edge on that line, its own height above the ground). */
   const splitV = (a: SV, c: SV): SV => {
     const t = splitT(a, c);
-    const [p, q] = first(a, c) ? [a, c] : [c, a];
+    const fore = first(a, c), p = fore ? a : c, q = fore ? c : a;
     const key = ek(p, q);
     let l = splitVerts.get(key);
     if (!l) splitVerts.set(key, (l = []));
@@ -948,8 +948,11 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
 
   // ---- 2. cut away what another surface covers; find the open edges
   const edgeUse = new Map<number, number>();
-  for (const t of out.concat(flat)) {
-    for (const k of [ek(t.a, t.b), ek(t.b, t.c), ek(t.c, t.a)]) edgeUse.set(k, (edgeUse.get(k) ?? 0) + 1);
+  const use = (k: number) => edgeUse.set(k, (edgeUse.get(k) ?? 0) + 1);
+  for (const l of [out, flat]) for (const t of l) {
+    use(ek(t.a, t.b));
+    use(ek(t.b, t.c));
+    use(ek(t.c, t.a));
   }
   const seam = o.seam ?? null;
   const cut = o.cut ?? null;
@@ -968,7 +971,8 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     if (!hit || !hit.length) {
       if (cut) kept.push(t);
       const cx = (t.a.x + t.b.x + t.c.x) / 3, cz = (t.a.z + t.b.z + t.c.z) / 3;
-      for (const [u, v] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]] as const) {
+      for (let k = 0; k < 3; k++) {
+        const u = k === 0 ? t.a : k === 1 ? t.b : t.c, v = k === 0 ? t.b : k === 1 ? t.c : t.a;
         if (edgeUse.get(ek(u, v)) !== 1 || seam?.(u, v)) continue;
         const [nx, nz] = outward(u, v, cx, cz);
         open.push({ u, v, nx, nz, mat: t.mat });
@@ -1095,7 +1099,8 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   const vgrid = new Map<number, SV[]>();
   if (cut) {
     for (const t of kept)
-      for (const v of [t.a, t.b, t.c]) {
+      for (let n = 0; n < 3; n++) {
+        const v = n === 0 ? t.a : n === 1 ? t.b : t.c;
         if (refinedV.has(v)) continue;
         const k = cellKey(Math.floor(v.x / C), Math.floor(v.z / C));
         const l = vgrid.get(k);
@@ -1103,38 +1108,34 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
         else if (!l.includes(v)) l.push(v);
       }
     /** Vertices strictly inside the plan segment p → q, ordered from p. */
+    const NONE: SV[] = [];
     const onSeg = (p: SV, q: SV): SV[] => {
       const dx = q.x - p.x, dz = q.z - p.z, L2 = dx * dx + dz * dz;
-      if (L2 < 1e-10) return [];
+      if (L2 < 1e-10) return NONE;
       const L = Math.sqrt(L2);
-      const found: { t: number; v: SV }[] = [];
+      let found: { t: number; v: SV }[] | null = null;
       const i0 = Math.floor(Math.min(p.x, q.x) / C), i1 = Math.floor(Math.max(p.x, q.x) / C);
       const j0 = Math.floor(Math.min(p.z, q.z) / C), j1 = Math.floor(Math.max(p.z, q.z) / C);
       for (let j = j0; j <= j1; j++)
         for (let i = i0; i <= i1; i++)
-          for (const v of vgrid.get(cellKey(i, j)) ?? []) {
+          for (const v of vgrid.get(cellKey(i, j)) ?? NONE) {
             if (v === p || v === q) continue;
             const t = ((v.x - p.x) * dx + (v.z - p.z) * dz) / L2;
             if (t * L <= 1e-4 || (1 - t) * L <= 1e-4) continue;
             if (Math.abs((v.x - p.x) * dz - (v.z - p.z) * dx) / L > 1e-4) continue;
-            if (!found.some((f) => Math.abs(f.t - t) * L < 1e-5)) found.push({ t, v });
+            if (!found) found = [{ t, v }];
+            else if (!found.some((f) => Math.abs(f.t - t) * L < 1e-5)) found.push({ t, v });
           }
-      return found.sort((a, b) => a.t - b.t).map((f) => f.v);
+      return !found ? NONE : found.sort((a, b) => a.t - b.t).map((f) => f.v);
     };
     const healedTris: STri[] = [];
     for (const t of vgrid.size ? kept : []) {
-      const ring: SV[] = [];
-      let extra = 0;
-      for (const [p, q] of [[t.a, t.b], [t.b, t.c], [t.c, t.a]] as const) {
-        ring.push(p);
-        const mids = onSeg(p, q);
-        extra += mids.length;
-        ring.push(...mids);
-      }
-      if (!extra) {
+      const ab = onSeg(t.a, t.b), bc = onSeg(t.b, t.c), ca = onSeg(t.c, t.a);
+      if (!ab.length && !bc.length && !ca.length) {
         healedTris.push(t);
         continue;
       }
+      const ring: SV[] = [t.a, ...ab, t.b, ...bc, t.c, ...ca];
       const g: SV = { x: (t.a.x + t.b.x + t.c.x) / 3, z: (t.a.z + t.b.z + t.c.z) / 3, off: (t.a.off + t.b.off + t.c.off) / 3, h: (t.a.h + t.b.h + t.c.h) / 3, e: (t.a.e + t.b.e + t.c.e) / 3 };
       for (let k = 0; k < ring.length; k++) healedTris.push({ a: g, b: ring[k], c: ring[(k + 1) % ring.length], mat: t.mat, col: t.col });
     }
@@ -1239,7 +1240,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   for (const t of kept) {
     const ya = Y(t.a), yb = Y(t.b), yc = Y(t.c);
     const ny = (t.c.x - t.a.x) * (t.b.z - t.a.z) - (t.b.x - t.a.x) * (t.c.z - t.a.z);
-    const [p1, p2] = ny >= 0 ? [t.b, t.c] : [t.c, t.b];
+    const p1 = ny >= 0 ? t.b : t.c, p2 = ny >= 0 ? t.c : t.b;
     const y1 = ny >= 0 ? yb : yc, y2 = ny >= 0 ? yc : yb;
     arr(t.mat).push(t.a.x, ya, t.a.z, p1.x, y1, p1.z, p2.x, y2, p2.z);
     earth(t.mat).push(t.a.e, p1.e, p2.e);

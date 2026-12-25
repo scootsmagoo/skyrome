@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 import * as atlas from '../src/data/atlas';
 import { buildHeightmap } from '../src/world/terrain/heightmap';
 import { landmarkPads, storyPlaces } from '../src/world/rome/buildRome';
-import { planOpenGround } from '../src/world/city/commons';
+import { planCommons, planOpenGround } from '../src/world/city/commons';
 import { houseFronts, planPieces } from '../src/world/city/forecourtPieces';
 import { layoutBlock } from '../src/world/city/massing';
 import { MeshBuilder } from '../src/gfx/MeshBuilder';
@@ -38,4 +38,9 @@ it('plans a phone\'s city to the end, with its open ground', () => {
   }
   expect([...c.worn.values()].every(Number.isFinite)).toBe(true);
   for (const p of c.plots) expect(Number.isFinite(p.x + p.z + p.rot)).toBe(true);
+  // The passes that only look for yards nobody fills find what the whole plan finds.
+  const full = planCommons(plan, storyPlaces()), quick = planCommons(plan, storyPlaces(), { thinOnly: true });
+  expect(full.thin.size).toBeGreaterThan(0);
+  expect([...quick.thin].sort()).toEqual([...full.thin].sort());
+  expect(quick.worn.size).toBe(0);
 }, 60000);

@@ -148,7 +148,8 @@ function segIntersect(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Vec2 | null {
 }
 
 export function nearestOnPolyline(p: Vec2, pts: readonly Vec2[]): { p: Vec2; d: number; s: number; seg: number } {
-  let best = { p: pts[0] as Vec2, d: Infinity, s: 0, seg: 0 };
+  // (One point and one answer a call, not a segment: every street asks this of every other while the city is planned.)
+  let x = NaN, z = NaN, bd = Infinity, s = 0, seg = 0;
   let acc = 0;
   for (let k = 0; k + 1 < pts.length; k++) {
     const a = pts[k], b = pts[k + 1];
@@ -156,12 +157,12 @@ export function nearestOnPolyline(p: Vec2, pts: readonly Vec2[]): { p: Vec2; d: 
     const L = Math.hypot(dx, dz);
     let t = L > 0 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (L * L) : 0;
     t = Math.max(0, Math.min(1, t));
-    const q: Vec2 = [a[0] + dx * t, a[1] + dz * t];
-    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (d < best.d) best = { p: q, d, s: acc + L * t, seg: k };
+    const qx = a[0] + dx * t, qz = a[1] + dz * t;
+    const d = Math.hypot(qx - p[0], qz - p[1]);
+    if (d < bd) { x = qx; z = qz; bd = d; s = acc + L * t; seg = k; }
     acc += L;
   }
-  return best;
+  return { p: bd < Infinity ? [x, z] : pts[0], d: bd, s, seg };
 }
 
 // ---------------------------------------------------------------- polyline utilities
@@ -1082,7 +1083,10 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
       const p = offsetPoly(l.poly, -0.35);
       if (p.length >= 3) under.add(RANK.block, p as Vec2[], 0);
     }
-    const cut: ConformOpts['cut'] = (a, b, c, d) => [...pave.convs(a, b, c, d, 0, -1, 'all'), ...under.convs(a, b, c, d, 0)];
+    const cut: ConformOpts['cut'] = (a, b, c, d) => {
+      const p = pave.convs(a, b, c, d, 0, -1, 'all'), q = under.convs(a, b, c, d, 0);
+      return !q.length ? p : !p.length ? q : p.concat(q);
+    };
     for (const box of courtSquares(plan)) {
       const g = plan.grid;
       add(g.x0 + ((box[0] + box[1]) / 2) * g.cell, g.z0 + ((box[2] + box[3]) / 2) * g.cell, T('forecourts', (b) => layForecourts(b, plan, H, box, { cut, ground, drop })));
@@ -1275,7 +1279,7 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
   const g = plan.grid;
   const c2 = 2 * g.cell;
   const n = g.cls.length;
-  const mark = new Float32Array(n);
+  const mark = new Float32Array(n), C = g.cls;
   for (let iz = 2; iz < g.nz - 2; iz++) {
     for (let i = iz * g.nx + 2; i < (iz + 1) * g.nx - 2; i++) {
       const cls = g.cls[i];
@@ -1285,25 +1289,30 @@ export function townGround(plan: CityPlan): (x: number, z: number) => number | n
         const block = cls === K.FREE && g.owner[i] >= 2_000_000 ? plan.blocks[g.owner[i] - 2_000_000] : null;
         if (block && block.kind !== 'built') continue;
         // Behind the houses: trodden where people go, weeds where they do not.
-        const back = block && ![1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx].some((k) => g.cls[i + k] !== K.FREE);
+        const back = block && C[i + 1] === K.FREE && C[i - 1] === K.FREE && C[i + g.nx] === K.FREE && C[i - g.nx] === K.FREE && C[i + 2] === K.FREE && C[i - 2] === K.FREE && C[i + 2 * g.nx] === K.FREE && C[i - 2 * g.nx] === K.FREE;
         mark[i] = cls === K.WALL ? 0.8 : back ? 0.72 + 0.28 * Math.min(1, Math.max(0, (fbm2((i % g.nx) * 0.24, iz * 0.24, 12) - 0.4) / 0.2)) : gx * gx + gz * gz > COVER_MAX_GRADE * COVER_MAX_GRADE ? 0.9 : block && block.density < 0.5 ? 0.88 : 1;
       }
     }
   }
   // The verge, outwards: two sweeps of a chamfer.
-  const nx = g.nx;
-  const green = (i: number) => g.cls[i] === K.GARDEN || g.cls[i] === K.OUTSIDE;
+  const nx = g.nx, d1 = VERGE_FALL * g.cell;
+  const { GARDEN, OUTSIDE } = K, green = (i: number) => C[i] === GARDEN || C[i] === OUTSIDE;
+  const at = (n: number, step: number, fast: number) => mark[n] - d1 * step * (green(n) ? fast : 1);
+  const over = (a: number, b: number, c: number, d: number, fast: number) => Math.max(at(a, 1, fast), at(b, 1, fast), at(c, Math.SQRT2, fast), at(d, Math.SQRT2, fast));
   const pull = (i: number, a: number, b: number, c: number, d: number) => {
+    let v: number;
     // (the first step off the road is trodden like any other)
-    const fast = green(i) ? GREEN_FALL * (0.55 + 0.9 * fbm2((i % nx) * 0.21, Math.floor(i / nx) * 0.21, 44)) : 1, d1 = VERGE_FALL * g.cell;
-    const at = (n: number, step: number) => mark[n] - d1 * step * (green(n) ? fast : 1);
-    const v = Math.max(at(a, 1), at(b, 1), at(c, Math.SQRT2), at(d, Math.SQRT2));
+    if (green(i)) {
+      // (Out in the country the slowest fall there is lifts nothing: no need to ask how fast it is here.)
+      if (over(a, b, c, d, GREEN_FALL * 0.55) <= mark[i]) return;
+      v = over(a, b, c, d, GREEN_FALL * (0.55 + 0.9 * fbm2((i % nx) * 0.21, Math.floor(i / nx) * 0.21, 44)));
+    } else v = over(a, b, c, d, 1);
     if (v > mark[i]) mark[i] = v;
   };
   for (let iz = 1; iz < g.nz - 1; iz++) for (let i = iz * nx + 1; i < (iz + 1) * nx - 1; i++) pull(i, i - 1, i - nx, i - nx - 1, i - nx + 1);
   for (let iz = g.nz - 2; iz > 0; iz--) for (let i = (iz + 1) * nx - 2; i > iz * nx; i--) pull(i, i + 1, i + nx, i + nx + 1, i + nx - 1);
   // The open ground between the blocks: bare on its ways, weeds beside them (commons.ts).
-  for (const [i, w] of plan.commons?.worn ?? []) mark[i] = Math.min(mark[i], w);
+  plan.commons?.worn.forEach((w, i) => { mark[i] = Math.min(mark[i], w); });
   const low = 1 - VERGE_FALL * VERGE;
   return (x, z) => {
     const i = g.index(x, z);
