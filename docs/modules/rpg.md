@@ -187,7 +187,7 @@ are examples) exporting `default defineQuest({...})`, and optionally `items`, `l
 that `installRpg` registers. A quest has `stages` (journal text, objectives with optional counts,
 `hidden`, `optional`, marker targets, `onEnter`, `end`, auto-`next`), `triggers` (handlers that may
 start it), `on` (handlers while it runs; any GameEvent), `rewards` (denarii, items, XP, skill XP,
-`skillXp` levels, reputation, `rank`), `autoStart`, `listenBeforeStart`, `repeatable`. Handlers get a
+`skillXp` levels, reputation, `rank`), `autoStart`, `listenBeforeStart`, `repeatable`, `quiet` (a pointer between quests: no banner, not kept in the journal). Handlers get a
 `QuestContext` (`start`, `setStage`, `progress`, `completeObjective`, `reveal`, `hide` (a hidden objective, off the list again), `complete`, `fail`,
 `giveReward`, `vars`, flags, other quests' state). `game.quests` exposes `status`, `objectives`,
 `markers()` (with `registerResolver(kind, fn)` for NPC positions), `track`, `list()` for the journal,

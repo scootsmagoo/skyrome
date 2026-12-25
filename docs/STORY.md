@@ -155,7 +155,7 @@ This is the story as the player meets it. `docs/GDD.md` §10 is the design of th
 7. *(Optional)* **Gratus** in the sick-room, being treated for sunstroke. **Bitus** in the cell, if he was spared: he thinks everybody has come to take him back up the stair. The straight scene of the chapter; it also gives Mucapor (flag `mq05-bitus-mucapor`).
 8. **Pudens** offers a hundred denarii and says that if it goes badly they have not met. Asked if he knew there would be men waiting for Festus, he puts a fig back.
 9. **The board.** Twelve small tablets tied with red thread, all of it to the one in the middle: Rufa's shopping list. Four men have been at it for two days. The player can own it, explain the pig, or say nothing (flag `pudens-list`: 'mine', 'pig', 'quiet'); each has a consequence in Chapter 6. Somebody in the camp copied it out and left it on his table.
-10. **Done.** 100 denarii, Rhetoric; banner **Act II: The Board**; the journal's Board page. `mq-06` and `mq-07` can be done in either order.
+10. **Done.** 100 denarii, Rhetoric; banner **Act II: The Board**; the journal's Board page. `mq-06` and `mq-07` can be done in either order; until one starts, and again between them, the tracker says to ask Pudens (`mq-tabula-next`, a `quiet` quest).
 
 ## Chapter 6: The Purse (`mq-06-sacculus`)
 *The Vicus Tuscus, the Sacred Way, the Basilica Aemilia and the lamp shop. From 13 May, at the player's own pace.*

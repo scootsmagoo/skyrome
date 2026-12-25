@@ -323,6 +323,7 @@ npm run typecheck
 npm run check:controls                # real key presses in Chromium and WebKit, all three presets
 node scripts/golden-path.mjs          # a bot plays Act I from the cart to the Column
 node scripts/play-through.mjs         # a mortal player walks Chapters 5 to 7 (--touch --size 390x844 for a phone)
+node scripts/old-saves.mjs            # saves made in an older checkout are played on in this one (--capture, then --resume)
 node scripts/perf-budget.mjs          # fails if a fixed view gets slower or heavier
 node scripts/shot.mjs --scene rome --query "at=subura&hour=21"   # a screenshot into .shots/
 ```

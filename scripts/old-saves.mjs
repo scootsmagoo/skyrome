@@ -27,7 +27,7 @@ const port = await new Promise((res) => {
     s.close(() => res(p));
   });
 });
-const server = await createServer({ root, cacheDir: resolve(here, '.cache/vite-old-saves', args.capture ? 'old' : 'new'), logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1', hmr: false, fs: { allow: [root, here] } } });
+const server = await createServer({ root, cacheDir: resolve(here, '.cache/vite-old-saves', args.capture ? 'old' : 'new'), logLevel: 'error', server: { port, strictPort: true, host: '127.0.0.1', hmr: false, fs: { strict: false } } });
 await server.listen();
 const { chromium } = await import('playwright');
 const browser = await chromium.launch({ headless: true, args: [...(process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-angle=vulkan', '--enable-features=Vulkan']), '--enable-gpu', '--ignore-gpu-blocklist'] });
