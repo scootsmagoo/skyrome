@@ -1194,7 +1194,7 @@ const drawnRoads = new WeakMap<CityPlan, Map<PlanRoad, DrawnRoad>>();
 /**
  * How a road is drawn along its course: its contexts, but a stretch shorter than SHORT_RUN between its neighbours, or
  * between one and a crossing, is drawn as they are (a metre of country road between a crossing and a street with
- * sidewalks was a sliver of kerb in the paving).
+ * sidewalks was a sliver of kerb in the paving; two metres past the corner of a temple were a hole in the road).
  */
 function roadDrawn(plan: CityPlan, road: PlanRoad): DrawnRoad {
   let m = drawnRoads.get(plan);
@@ -1223,7 +1223,8 @@ function roadDrawn(plan: CityPlan, road: PlanRoad): DrawnRoad {
     if (i > 0 && !crossed(i - 1)) beside.push(as[i - 1]);
     if (j < smp.length && !crossed(j)) beside.push(ctx[j]);
     const len = next(j - 1) - smp[i].s;
-    if (ctx[i] !== 'skip' && !crossed(i) && len < SHORT_RUN && beside.length && beside[0] !== 'skip' && beside.every((c) => c === beside[0])) as.fill(beside[0], i, j);
+    // (A monument's corner in the plan's cells is no building across the road: the paving goes on past it.)
+    if (!crossed(i) && len < (ctx[i] === 'skip' ? 4.5 : SHORT_RUN) && (ctx[i] !== 'skip' || beside.length === 2) && beside.length && beside[0] !== 'skip' && beside.every((c) => c === beside[0])) as.fill(beside[0], i, j);
     i = j;
   }
   const out = { smp, ctx, as, cuts };

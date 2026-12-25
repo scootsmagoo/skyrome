@@ -285,7 +285,7 @@ function buildMetaSudans(ctx: LandmarkContext): LandmarkBuild {
  * Returns the height of its coping at an angle (0: no wall there).
  */
 function revetment(ctx: LandmarkContext, b: MeshBuilder, Rb: number, seg: number): (a: number) => number {
-  const r0 = Rb + 0.12, r1 = Rb + 0.42, at = (k: number, r: number): [number, number] => [Math.sin((k / seg) * Math.PI * 2) * r, Math.cos((k / seg) * Math.PI * 2) * r];
+  const r0 = Rb + 0.12, r1 = Rb + 0.68, at = (k: number, r: number): [number, number] => [Math.sin((k / seg) * Math.PI * 2) * r, Math.cos((k / seg) * Math.PI * 2) * r];
   const ground = Array.from({ length: seg }, (_, k) => Math.max(...[r1, r1 + 0.3, r1 + 0.6].map((r) => ctx.groundAt(...at(k, r)))));
   const foot = Array.from({ length: seg }, (_, k) => Math.min(...[r1, r1 + 0.6].map((r) => ctx.groundAt(...at(k, r)))));
   if (!ground.some((g) => g > 0.3)) return () => 0;
