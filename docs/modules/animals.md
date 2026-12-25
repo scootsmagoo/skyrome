@@ -21,7 +21,7 @@ them, the joints, where the coat is dark or pale, the harness laid on the skin. 
 | --- | --- | --- | --- |
 | ox | 7,500 / 1,900 / 680 | (yoke: the landmark's) | 152 KB |
 | mule | 7,100 / 1,800 / 620 | 1,320 / 810 / 250 | 164 KB |
-| dog | 4,100 / 1,100 / 420 | – | 101 KB |
+| dog | 4,100 / 1,100 / 420 | – | 99 KB |
 
 ## How they are used
 
