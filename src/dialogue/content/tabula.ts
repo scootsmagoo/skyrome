@@ -179,10 +179,11 @@ const after = defineDialogue({
   nodes: {
     a0: { text: 'Are you cut? Show me. …Show me the other one.', next: 'a1' },
     a1: { speaker: 'narrator', look: FUSCUS, text: 'Fuscus holds a light over the man on the floor, and then over the stairs.', next: 'a2' },
-    a2: { speaker: FUSCUS, text: (c) => (tripped(c) ? 'Slipped! He’s slipped on something! Look at that!' : 'Look at his feet! He’s come up here in those!'), next: 'a3' },
-    a3: { text: (c) => (tripped(c) ? 'He’ll have had wet feet.' : 'He won’t be stopping.'), next: 'a4' },
+    a2: { speaker: FUSCUS, to: 'npc', text: (c) => (tripped(c) ? 'Slipped! He’s slipped on something! Look at that!' : 'Look at his feet! He’s come up here in those!'), next: 'a3' },
+    a3: { to: FUSCUS, text: (c) => (tripped(c) ? 'He’ll have had wet feet.' : 'He won’t be stopping.'), next: 'a4' },
     a4: {
       speaker: FUSCUS,
+      to: 'npc',
       text: (c) => (tripped(c) ? 'It’s not rained! It’s not rained since the Nones!' : 'No! He isn’t!'),
       choices: [
         { text: 'He’d come to kill me. Somebody told him which bed.', goto: 'a5' },
