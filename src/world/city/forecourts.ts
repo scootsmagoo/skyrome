@@ -138,7 +138,10 @@ export function planForecourts(plan: CityPlan, thin?: ReadonlySet<number>): Fore
     if (n >= 10) paved[i] = m;
   }
   // Two pavings side by side would part along the cells' corners: a square that runs on into cobbles is cobbled.
-  for (const c of out.courts) if (c.mat === 1 && c.cells.some((i) => paved[i] === 2 && N4.some((k) => paved[i + k] === 1))) { c.mat = 0; for (const i of c.cells) if (paved[i]) paved[i] = 1; }
+  let meet: number[] = [];
+  for (let i = 2 * nx; i < N - 2 * nx; i++) if (paved[i] === 2 && N4.some((k) => paved[i + k] === 1)) { paved[i] = 1; meet.push(i); }
+  while (meet.length) meet = meet.flatMap((i) => N4.map((k) => i + k).filter((j) => paved[j] === 2 && (paved[j] = 1)));
+  for (const c of out.courts) if (c.cells.some((i) => paved[i] === 1)) c.mat = 0;
   return out;
 }
 
@@ -201,8 +204,8 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
     }
     // 1 at the edge of open ground, gone four metres in; patches everywhere, more at the foot of a wall.
     const n = fbm2(x * 0.17, z * 0.17, 61), fine = fbm2(x * 0.42 + 9, z * 0.42, 62);
-    let e = d === 0 ? 1 : d === 1 ? 0.35 + 0.6 * n : d === 2 ? 0.5 * n : 0;
-    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.5 : 0.6)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
+    let e = d === 0 ? 1 : d === 1 ? 0.2 + 0.6 * n : d === 2 ? 0.5 * n : 0;
+    e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.57 : 0.62)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
     // (Its last edge is all earth, under the wall or the road: where there is no wall after all, a yard's mouth, it fades there.)
     if (!inside) e = 1;
     v = s.v(x, z, d === 0 || !inside ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));

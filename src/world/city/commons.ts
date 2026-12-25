@@ -221,6 +221,7 @@ export function planCommons(plan: CityPlan, clear: readonly Pt[] = []): Commons 
       let w = out.taken[i] === 1 ? 0.93 : trod.has(i) ? 1 : 0;
       if (!w && N8.some((k) => trod.has(i + k))) w = 0.9;
       if (!w && N4.some((k) => WAY.has(g.cls[i + k]))) w = plots.length || st < cells.length * 0.5 ? 0.92 : 0.8; // (nobody walks up a bank)
+      if (!w && N8.some((k) => plan.forecourts?.paved[i + k])) w = 0.9;
       if (!w && N8.some((k) => out.taken[i + k] === 1)) w = 0.84;
       out.worn.set(i, w || 0.7 + 0.12 * fbm2(X(i) * 0.09, Z(i) * 0.09, 5));
     }
