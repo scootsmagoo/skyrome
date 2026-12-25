@@ -202,6 +202,8 @@ function buildForum(ctx: LandmarkContext, b: MeshBuilder, detail: Detail, spots:
     for (let k = 0; k <= n; k++) {
       const z = z0 + k * ax;
       if (r.skip.some(([a, c]) => z > a - 0.8 && z < c + 0.8)) continue;
+      // (the first column on the NW side stood in the opening to the Forum of Caesar, where the way up to Trajan's forum goes)
+      if (r.dir < 0 && z > zc - 2.8 && z < zc + 0.8) continue;
       const yf = floorAt(z);
       if (yf < Y0 - 0.05) {
         const pw = dims.plinth * 1.15;
