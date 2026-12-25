@@ -179,6 +179,25 @@ describe('people in the way of a fight', () => {
     expect(mesh.renderOrder).toBe(0);
   });
 
+  it('with no fight on, only the lens matters: who stands in it, and the player with it in his back', () => {
+    const f = new PeopleFade();
+    const you = person(0, 0);
+    const close = person(0.5, 1.2);
+    const passing = person(0.2, -1.5);
+    const run = (z: number) => { for (let i = 0; i < 90; i++) f.update(1 / 60, { x: 0.3, y: 1.6, z }, you.root, null, [you, close, passing]); };
+    run(3);
+    expect(f.active).toBe(false);
+    run(0.9);
+    expect(close.root.userData.fade).toBeLessThan(0.1);
+    expect(passing.root.userData.fade).toBeUndefined();
+    expect(you.root.userData.fade ?? 1).toBeGreaterThan(0.6);
+    // Pushed right into him by a wall: gone, not a picture of the inside of his head.
+    run(0.1);
+    expect(you.root.userData.fade).toBeLessThan(0.05);
+    run(3);
+    expect(f.active).toBe(false);
+  });
+
   it('nobody is drawn solid right in front of the lens', () => {
     expect(nearSolid(0.6)).toBe(0);
     expect(nearSolid(1.05)).toBeLessThan(0.6);

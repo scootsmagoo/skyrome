@@ -4,6 +4,7 @@
  *
  *   node scripts/fight-sim.mjs [--n 60] [--lineups opening,mugging,…] [--difficulties tiro,normalis,difficilis]
  *                              [--bots masher,good,passive] [--weapon gladius] [--shield scutum-ovale] [--json out.json] [--trace seed]
+ *   --lineups quests: every fight of the side quests and jobs, with a new character's gear (QUEST_FIGHTS).
  */
 import { writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -14,7 +15,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (
 const server = await createServer({ root, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
 try {
   const m = await server.ssrLoadModule('/scripts/fight-sim.ts');
-  const list = (k, d) => (args[k] ? args[k].split(',') : d);
+  const list = (k, d) => (args[k] ? args[k].split(',').flatMap((x) => (x === 'quests' ? Object.keys(m.QUEST_FIGHTS) : [x])) : d);
   if (args.trace) {
     // One fight, blow by blow: --trace <seed> with one line-up, difficulty and bot.
     m.simulate({ lineup: list('lineups', ['grassator'])[0], difficulty: list('difficulties', ['normalis'])[0], bot: list('bots', ['masher'])[0], seed: Number(args.trace), weapon: args.weapon, shield: args.shield, trace: (l) => console.log(l) });

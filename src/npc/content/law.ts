@@ -30,7 +30,7 @@ const npcs: NpcDef[] = [
     appearance: {
       sex: 'male', age: 'adult', build: 'slight', height: 1.63, skin: '#8e5e3e',
       hair: { style: 'cropped', color: '#1b1612' }, beard: 'none',
-      garments: [{ kind: 'tunica', color: '#e2dac6' }, { kind: 'paenula', color: '#6b5236' }],
+      garments: [{ kind: 'tunica', color: '#e2dac6' }, { kind: 'paenula', color: '#3f4650' }],
       footwear: 'caligae', armor: { helmet: { kind: 'vigiles-cap' } }, weapon: 'torch',
     },
     combat: archetype('vigil', { kit: 1 }, { name: 'Night watchman', loot: 'vigil' }),

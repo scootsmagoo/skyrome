@@ -318,7 +318,7 @@ export function fight(game: Game, npcId: string, archetype: string, at: string |
   // A staged fight (a boss, an arena bout) needs its fighter at the spot, with the boss's script
   // and the bout's crowd: the NPC living in the world steps out while it plays them.
   const staged = !!(opts.boss || opts.practice);
-  const pop = (game as unknown as { population?: { holdNamed?(id: string): () => void } }).population;
+  const pop = (game as unknown as { population?: { holdNamed?(id: string): () => void; questFight?(a: unknown): void } }).population;
   // Held whether or not they have spawned yet: a bout started right after loading must not see
   // the resident appear a moment later beside the fighter playing them.
   if (staged && pop?.holdNamed) {
@@ -335,7 +335,11 @@ export function fight(game: Game, npcId: string, archetype: string, at: string |
   if (actorExists(game, npcId)) {
     if (c.engage) {
       try {
-        if (c.engage(npcId, { hostile: true, ...opts }) !== false) return npcId;
+        if (c.engage(npcId, { hostile: true, ...opts }) !== false) {
+          // A quest's fistfight is the player's own: no soldier wins it for them.
+          if (opts.brawl) pop?.questFight?.(game.actors?.get?.(npcId));
+          return npcId;
+        }
       } catch (err) {
         console.error(`[content] engage(${npcId}) failed`, err);
       }

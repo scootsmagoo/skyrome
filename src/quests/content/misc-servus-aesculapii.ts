@@ -19,11 +19,12 @@
  * Never takes the tracker from a running main quest.
  */
 import { between } from '../../content/hours';
-import { fight, say, stage, unstage } from '../../content/director';
-import { addFoe, beatFoe, isPlayer } from '../../content/questkit';
+import { fight, say, stage, unstage, walkTo } from '../../content/director';
+import { addFoe, beatFoe, isPlayer, noFightOn } from '../../content/questkit';
 import { atReal } from '../../content/places';
 import type { LocationDef } from '../../npc/types';
 import type { ItemDef } from '../../rpg/types';
+import { walkable } from '../play';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-servus-aesculapii';
@@ -107,7 +108,10 @@ function startBrawl(q: QuestContext) {
   const game = q.game as { combat?: { core?: { setHostile(a: string, b: string): void } } };
   game.combat?.core?.setHostile('daos-men', 'player');
   let spawned = 0;
+  // (whoever sat down the last time has had enough)
+  const down = String(q.vars['foes:down'] ?? '').split(',');
   MEN.forEach((id, i) => {
+    if (down.includes(id)) return;
     const f = fight(q.game, id, 'collegium-bruiser', FOOT, { brawl: true, team: 'daos-men', tags: [QUEST_ID], quest: QUEST_ID }, { x: i ? 2 : -2, z: 3 });
     addFoe(q, 'foes', f);
     if (f) spawned++;
@@ -117,6 +121,28 @@ function startBrawl(q: QuestContext) {
     q.notify('The steward’s two men sit down in the road. They look relieved.');
     q.progress('ko', 2);
   }
+}
+
+/** Stichus gets out of the way of it, to one side (his men can't get at the player with him in between). */
+function standAside(q: QuestContext) {
+  const me = q.game.player?.position;
+  if (!me) return;
+  const d = Math.hypot(BRIDGEHEAD.x - me.x, BRIDGEHEAD.z - me.z) || 1;
+  const side = { x: -(BRIDGEHEAD.z - me.z) / d, z: (BRIDGEHEAD.x - me.x) / d };
+  // the side the men don't stand on is as good as the other: whichever has ground nearest to where he would go
+  const spots = [6, -6].map((k) => {
+    const want = { x: BRIDGEHEAD.x + side.x * k, z: BRIDGEHEAD.z + side.z * k };
+    const at = walkable(q.game, want);
+    return { at, off: Math.hypot(at.x - want.x, at.z - want.z) };
+  });
+  const to = spots[spots[0].off <= spots[1].off ? 0 : 1].at;
+  walkTo(q.game, STEWARD, { x: to.x, y: me.y, z: to.z }, 2.4);
+}
+
+/** Beaten, or gone off in the middle of it: they will be there another day. */
+function leftInTheRoad(q: QuestContext, beaten = true) {
+  if (beaten) q.notify('They left you lying in the road. Stichus will be back at the third hour.');
+  q.setStage('bridge');
 }
 
 export default defineQuest({
@@ -201,16 +227,22 @@ export default defineQuest({
         const w = way[e.nodeId];
         if (w) {
           q.setFlag('daos-method', w[0]);
-          q.completeObjective('face');
+          // (not for a fight: beaten, the player has him to face again, and needs the marker)
+          if (w[1] !== 'fight') q.completeObjective('face');
           q.setStage(w[1]);
         }
       }
+    },
+    'dialogue:ended': (q, e) => {
+      if (e.dialogueId === 'dlg-daos-steward' && q.stage === 'fight') standAside(q);
     },
     'location:entered': (q, e) => {
       if ((e.locationId === 'pons-fabricius' || e.locationId === FOOT) && q.stage === 'bridge' && bridgeHours(q)) stageSteward(q);
     },
     // He keeps the hour wherever the player is: the people placer brings him to the bridge when they come near.
     'time:hour': (q) => {
+      // Walked away from it: they are on the bridge again another morning.
+      if (q.stage === 'fight' && noFightOn(q)) return leftInTheRoad(q, false);
       if (q.stage !== 'bridge') return;
       if (bridgeHours(q)) stageSteward(q);
       else clearSteward(q);
@@ -218,10 +250,7 @@ export default defineQuest({
     'actor:killed': (q, e) => {
       if (isPlayer(e.victimId)) {
         // Beaten senseless on the bridge: they leave you in the road; come back another day.
-        if (q.stage === 'fight') {
-          q.notify('They left you lying in the road. Stichus will be back at the third hour.');
-          q.setStage('bridge');
-        }
+        if (q.stage === 'fight') leftInTheRoad(q);
         return;
       }
       if ([DAOS, STEWARD].includes(e.victimId) && ['bridge', 'fight', 'report'].includes(q.stage)) return q.setStage('fail');
@@ -237,8 +266,7 @@ export default defineQuest({
       if (isPlayer(e.actorId)) {
         const inv = q.game.player?.inventory;
         if (inv) inv.spendDenarii(Math.round(inv.denarii * 0.1 * 16) / 16);
-        q.notify('They left you lying in the road. Stichus will be back at the third hour.');
-        return q.setStage('bridge');
+        return leftInTheRoad(q);
       }
       if (beatFoe(q, 'foes', e.actorId, MEN)) q.progress('ko');
     },
@@ -246,6 +274,8 @@ export default defineQuest({
       if (q.stage === 'fight' && (e.crime === 'homicidium' || e.crime === 'caedes-supplicis')) q.setStage('fail');
     },
     'save:loaded': (q) => {
+      // Nobody's fists are in a save: it is asked again on the bridge.
+      if (q.stage === 'fight') leftInTheRoad(q, false);
       if (q.stage === 'bridge' && bridgeHours(q)) stageSteward(q);
     },
   },

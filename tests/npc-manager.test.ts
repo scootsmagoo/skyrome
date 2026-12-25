@@ -466,6 +466,22 @@ describe('guards and scripted fights', () => {
     expect(engage).toHaveBeenCalledWith(guard, thug);
   }, 30000);
 
+  it('somebody posed in their place can move again once sent somewhere, or set upon', async () => {
+    const h = await npcHarness({ hour: 10, opts: { crowd: false } });
+    const fighters = new Set<Actor>();
+    (h.game as unknown as { combat: unknown }).combat = { engage: vi.fn(), isInCombat: (a: Actor) => fighters.has(a) };
+    h.run(0.5);
+    const [a, b] = [-3, 3].map((x) => h.pop.spawnAmbient('citizen', x, 6, 0, { escorts: false })!);
+    for (const n of [a, b]) expect(h.pop.pose(n, 'stand')).toBe(true);
+    expect([a.canMove, b.canMove]).toEqual([false, false]);
+    const z = a.position.z;
+    expect(h.pop.direct(a, -3, 12, 2)).toBe(true);
+    fighters.add(b);
+    h.run(2);
+    expect(a.position.z - z).toBeGreaterThan(1);
+    expect(b.canMove).toBe(true);
+  }, 30000);
+
   it('stand down for a quest fight (marked enemies, or suppressGuards)', async () => {
     const a = await fight();
     a.h.pop.questFight(a.thug);

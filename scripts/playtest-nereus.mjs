@@ -66,6 +66,7 @@ try {
       const top = g.ui?.top;
       return {
         end: l.end,
+        kit: Object.values(g.player.inventory.equipment).join(','),
         yielded: l.yielded,
         seconds: +((performance.now() - l.t0) / 1000).toFixed(0),
         phases: l.phases,
@@ -92,7 +93,7 @@ try {
     });
     const won = /^npc-/.test(r.yielded ?? '') || /^foe /.test(r.end ?? '');
     if (!won) failures++;
-    console.log(`\n== ${origin} (${kit})`);
+    console.log(`\n== ${origin} (${kit} → ${r.kit})`);
     console.log(`  ${won ? 'WON' : 'LOST/UNFINISHED'} in ${r.seconds} s · end: ${r.end} · yielded: ${r.yielded} · Nereus at ${r.bossHp}% · your lowest health ${r.minHp}`);
     console.log(`  phases ${JSON.stringify(r.phases)} · nets ${r.nets} (caught ${r.entangled}) · parries ${r.parries} · hits ${r.hitsBy} for ${r.dmgBy} / taken ${r.hitsOn} for ${r.dmgOn} · favor ${r.favor} (${r.favorEvents} changes)`);
     if (r.prompt) console.log(`  prompt: ${r.prompt}`);

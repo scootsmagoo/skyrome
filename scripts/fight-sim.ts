@@ -14,7 +14,8 @@ import { angleTo, dist2D, meleeRange } from '../src/combat/geometry';
 import { combatSettings } from '../src/combat/settings';
 import { resolveSpawn, type SpawnRequest } from '../src/combat/spawnSpec';
 import { TIMING } from '../src/combat/timing';
-import { mq01GrassatorProfile, PULLUS_PROFILE } from '../src/content/profiles';
+import { archetype, AUCTUS_PROFILE, mq01GrassatorProfile, NEREUS_PROFILE, PULLUS_PROFILE, REX_CLOACAE_PROFILE } from '../src/content/profiles';
+import { REGULARS } from '../src/life/jobs/lusio';
 import type { Game } from '../src/core/Game';
 import { DEFAULT_SETTINGS } from '../src/core/Settings';
 import { FISTS, flatStats } from '../src/rpg/combat-math';
@@ -106,6 +107,37 @@ export const LINEUPS: Record<string, SpawnRequest[]> = {
   'four-muggers': [{ archetype: 'grassator', kit: 0 }, { archetype: 'grassator', kit: 1 }, { archetype: 'grassator', kit: 0 }, { archetype: 'grassator', kit: 1 }],
 };
 
+/** A fight as a quest puts it: the men, and what the player has in hand there. */
+export interface QuestFight {
+  foes: SpawnRequest[];
+  /** What the quest gives them, or a new character's own; `fists` for a brawl. */
+  weapon: string;
+  shield?: string;
+  /** Men on the player's side. */
+  allies?: SpawnRequest[];
+  /** Straight after another fight, with what is left of the player (and a breath between). */
+  after?: string;
+}
+
+const leader = archetype('collegium-bruiser', { kit: 0 });
+const drunk: SpawnRequest = { archetype: 'ebrius-rixator', brawl: true };
+const wood = { weapon: 'rudis', shield: 'scutum-ludi' };
+/** Every fight of the side quests and the jobs (src/quests/content/{lud,misc,job}-*.ts), with a starting character's gear. */
+export const QUEST_FIGHTS: Record<string, QuestFight> = {
+  'oath-1-pullus': { foes: [{ archetype: 'murmillo', practice: true, profile: PULLUS_PROFILE }], ...wood },
+  'oath-2-auctus': { foes: [{ archetype: 'thraex', practice: true, profile: AUCTUS_PROFILE }], ...wood },
+  'oath-3-nereus': { foes: [{ archetype: 'retiarius', practice: true, boss: 'boss-nereus', profile: NEREUS_PROFILE }], ...wood },
+  'oath-3-nereus-parmula': { foes: [{ archetype: 'retiarius', practice: true, boss: 'boss-nereus', profile: NEREUS_PROFILE }], weapon: 'rudis', shield: 'parmula-ludi' },
+  ...Object.fromEntries(REGULARS.map((r) => [`lusio-${r.name.toLowerCase()}`, { foes: [{ archetype: r.archetype, practice: true, profile: r.profile }], weapon: 'rudis' }])),
+  'venus-gang': { foes: [0, 1, 2].map(() => ({ archetype: 'cloacarius', quest: 'misc-venus-cloacina' })), weapon: 'gladius' },
+  'venus-king': { foes: [{ archetype: 'cloacarius', boss: 'boss-rex-cloacae', profile: REX_CLOACAE_PROFILE }], weapon: 'gladius' },
+  'venus-king-after': { foes: [{ archetype: 'cloacarius', boss: 'boss-rex-cloacae', profile: REX_CLOACAE_PROFILE }], weapon: 'gladius', after: 'venus-gang' },
+  'brawl-with-fans': { foes: [{ archetype: 'collegium-bruiser', brawl: true, profile: leader }, drunk, drunk], allies: [drunk, drunk], weapon: 'fists' },
+  'brawl-alone': { foes: [{ archetype: 'collegium-bruiser', brawl: true, profile: leader }, drunk, drunk], weapon: 'fists' },
+  'bath-nicanor': { foes: [{ archetype: 'ebrius-rixator', brawl: true, profile: archetype('ebrius-rixator', { kit: 0 }) }], weapon: 'fists' },
+  'daos-two-men': { foes: [0, 1].map(() => ({ archetype: 'collegium-bruiser', brawl: true, profile: leader })), weapon: 'fists' },
+};
+
 export interface SimOptions {
   lineup: string;
   difficulty: Difficulty;
@@ -115,6 +147,8 @@ export interface SimOptions {
   shield?: string;
   skill?: number;
   limit?: number;
+  /** What is left of the player from the fight before (0..1). */
+  health?: number;
   /** Told what happens, blow by blow. */
   trace?: (line: string) => void;
 }
@@ -178,21 +212,30 @@ export function simulate(o: SimOptions): SimResult {
   };
   core = new CombatCore(env);
   core.difficulty = o.difficulty;
-  const weaponItem = items.get(o.weapon ?? 'gladius');
-  const shieldItem = o.shield ? items.get(o.shield) : undefined;
+  const qf = QUEST_FIGHTS[o.lineup];
+  const weaponId = o.weapon ?? qf?.weapon ?? 'gladius';
+  const shieldId = o.shield ?? qf?.shield;
+  const weaponItem = weaponId === 'fists' ? undefined : items.get(weaponId);
+  const shieldItem = shieldId ? items.get(shieldId) : undefined;
   const pb = new PointBody('player', 0, 0, Math.PI);
   const p = core.add(
     new Combatant({ id: 'player', body: pb, isPlayer: true, team: 'player', name: 'You', stats: flatStats(o.skill ?? 25), vitals: new VitalsImpl({ health: 100, stamina: 100 }), ownsVitals: true, weaponItem, weapon: weaponItem?.weapon ?? FISTS, shieldItem, shield: shieldItem?.shield, armor: 2, family: 'cloth', poise: 50 }),
   );
   p.drawn = true;
+  if (o.health !== undefined) p.vitals.set('health', 100 * o.health);
   core.setHostile('hostile', 'player');
+  core.setHostile('hostile', 'fans');
   const foes: Combatant[] = [];
-  LINEUPS[o.lineup].forEach((req, i, all) => {
+  const fans: Combatant[] = [];
+  const line = [...(qf?.foes ?? LINEUPS[o.lineup]).map((req) => ({ req, fan: false })), ...(qf?.allies ?? []).map((req) => ({ req, fan: true }))];
+  line.forEach(({ req, fan }, i) => {
+    const all = fan ? qf!.allies! : (qf?.foes ?? LINEUPS[o.lineup]);
+    const k = fan ? i - (line.length - all.length) : i;
     const r = resolveSpawn(req, items, i);
     const P = r.profile;
     const wi = P.weapon ? items.get(P.weapon) : undefined;
     const si = P.shield ? items.get(P.shield) : undefined;
-    const c = new Combatant({ id: `foe-${i}`, body: new PointBody(`foe-${i}`, (i - (all.length - 1) / 2) * 2.4, -5.5, 0), team: 'hostile', group: r.group, name: r.name, profile: P, stats: profileStats(P), vitals: new VitalsImpl({ health: P.health, stamina: P.stamina }), ownsVitals: true, weaponItem: wi, weapon: profileWeapon(P, items), shieldItem: si, shield: si?.shield, armor: P.armor, family: P.armorFamily ?? 'cloth', poise: P.poise ?? 50 });
+    const c = new Combatant({ id: `${fan ? 'fan' : 'foe'}-${k}`, body: new PointBody(`${fan ? 'fan' : 'foe'}-${k}`, (k - (all.length - 1) / 2) * (fan ? 4 : 2.4), fan ? -0.5 : -5.5, 0), team: fan ? 'fans' : 'hostile', group: r.group, name: r.name, profile: P, stats: profileStats(P), vitals: new VitalsImpl({ health: P.health, stamina: P.stamina }), ownsVitals: true, weaponItem: wi, weapon: profileWeapon(P, items), shieldItem: si, shield: si?.shield, armor: P.armor, family: P.armorFamily ?? 'cloth', poise: P.poise ?? 50 });
     c.drawn = true;
     c.brawl = r.brawl;
     c.brain = new CombatBrain(brainProfileFrom(P, r.spec.brain), rng);
@@ -201,9 +244,16 @@ export function simulate(o: SimOptions): SimResult {
     c.driven = c.keepDriven = true;
     if (r.brawl) p.brawl = true;
     core.add(c);
+    if (fan) return void fans.push(c);
     core.engage(c, p);
     foes.push(c);
   });
+  // Everybody finds somebody: a fan the nearest foe, and a foe whose man is down the next.
+  const nearest = (c: Combatant, of: Combatant[]) => of.filter((x) => x.active).sort((a, b) => dist2D(a.position, c.position) - dist2D(b.position, c.position))[0];
+  const pairUp = () => {
+    for (const c of fans) if (c.active && !c.target) { const f = nearest(c, foes); if (f) core.engage(c, f), f.target === p && foes.filter((x) => x.active && x.target === p).length > 1 && ((f.target = null), core.engage(f, c)); }
+    for (const c of foes) if (c.active && !c.target) { const f = nearest(c, [p, ...fans]); if (f) core.engage(c, f); }
+  };
   const start = core.startAttack.bind(core);
   core.startAttack = (c, k, x) => {
     const ok = start(c, k, x);
@@ -228,7 +278,7 @@ export function simulate(o: SimOptions): SimResult {
   const bot = makeBot(o.bot, botRng);
   let lull = 0;
   let steps = 0;
-  const limit = o.limit ?? 90;
+  const limit = o.limit ?? (qf ? 360 : 90);
   while (elapsed < limit) {
     elapsed += dt;
     const near = foes.filter((f) => f.active && f.brain?.state !== 'flee').sort((a, b) => dist2D(a.position, p.position) - dist2D(b.position, p.position));
@@ -254,6 +304,7 @@ export function simulate(o: SimOptions): SimResult {
       const l = Math.hypot(x, z) || 1;
       pb.move({ x: ((-fz * x - fx * z) / l) * v, z: ((fx * x - fz * z) / l) * v }, dt);
     }
+    if (fans.length) pairUp();
     core.fixedStep(dt);
     // Bodies don't pass through one another.
     for (const a of core.list)
@@ -419,7 +470,14 @@ export function table(o: { lineups: string[]; difficulties: Difficulty[]; bots: 
   for (const lineup of o.lineups)
     for (const difficulty of o.difficulties)
       for (const bot of o.bots) {
-        const rs = Array.from({ length: o.n }, (_, i) => simulate({ lineup, difficulty, bot, seed: i + 1, weapon: o.weapon, shield: o.shield }));
+        const one = (seed: number) => {
+          const before = QUEST_FIGHTS[lineup]?.after;
+          // (forty seconds between, at half a point of health a second)
+          const first = before ? simulate({ lineup: before, difficulty, bot, seed }) : null;
+          if (first && !first.won) return first;
+          return simulate({ lineup, difficulty, bot, seed, weapon: o.weapon, shield: o.shield, health: first ? Math.min(1, first.hp + 0.2) : undefined });
+        };
+        const rs = Array.from({ length: o.n }, (_, i) => one(i + 1));
         const avg = (f: (r: SimResult) => number) => rs.reduce((n, r) => n + f(r), 0) / rs.length;
         rows.push({ lineup, difficulty, bot, win: Math.round(avg((r) => +r.won) * 100), draw: Math.round(avg((r) => +r.timeout) * 100), secs: +avg((r) => r.seconds).toFixed(1), hp: Math.round(avg((r) => r.hp) * 100), swings: +avg((r) => r.swings).toFixed(1), dealt: +avg((r) => r.dealt).toFixed(1), taken: +avg((r) => r.taken).toFixed(1), blocked: +avg((r) => r.blocked).toFixed(1), parries: +avg((r) => r.parries).toFixed(1), foeAtk: +avg((r) => r.foeAttacks).toFixed(1), foeBlk: +avg((r) => r.foeBlocks).toFixed(1), fled: +avg((r) => r.fled).toFixed(1), lull: Math.round(avg((r) => r.lull) * 100) });
       }

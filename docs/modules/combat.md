@@ -186,7 +186,8 @@ game.combat.danger.trigger('vicus-tuscus-south'); // stage a night mugging now
 - **Yields nobody decides.** A foe who yields to the player gets the spare/rob/arrest/kill choice
   put to the player (the prompt, a moment after the player's last swing), also when the very first
   blow caused it. A passer-by the player set upon just kneels: look at them and press E (*Decide*)
-  for the same choice. If nobody
+  for the same choice. Several who kneel together (14 m) get one menu for the lot, with *Take them one at a
+  time* on it (`yieldMenu.ts`), and no menu opens while another man still fights or a panel is up. If nobody
   decides, he gets up and goes about his business once the player is 40 m away or after 60 s
   (15 s when he didn't yield to the player); an adopted NPC goes back to its module, a spawned one
   leaves. Arena foes wait for the missio.
@@ -337,7 +338,8 @@ view comes round along it, and it looks steeply down only where he is boxed in o
 one side the body, its guard and its blows still face the foe (`Player.stanceTurn`). A shot is held
 until the ordinary view is clear again. With no lock it only turns 1.1 s after the last look by hand. Turns, rise and
 tilt have speed limits. People in between, and anyone nearer the lens than 1.45 m, are drawn see-through
-(`PeopleFade.ts`: a constant alpha, no material changes). First person (every interior) tracks a locked target; with
+(`PeopleFade.ts`: a constant alpha, no material changes). So is the player, always and not only in a fight, as the
+lens comes nearer than about a metre (a corner, a crowd); at half a metre he is gone, and his shadow stays. First person (every interior) tracks a locked target; with
 no lock it only tips up or down to keep his chest in the picture (stairs). First person tracks the target's chest with a
 0.15 s lag. With a weapon drawn, the body squares up to the target.
 
@@ -551,7 +553,10 @@ On this branch:
 ## Measuring it
 
 - `scripts/fight-sim.mjs`: hundreds of fights without a browser, scripted players (masher, good, passive,
-  turtle, power) through the real input, rules and AI: win rates, lengths, blows, blocks.
+  turtle, power) through the real input, rules and AI: win rates, lengths, blows, blocks. `--lineups quests` is every
+  fight of the side quests and jobs with the gear and the allies the player has there; run it after touching a
+  profile or a quest's fight (a quest fight wants a careful bot to win at least two in three on Normalis). It
+  flatters the player against Nereus: `scripts/playtest-nereus.mjs` plays him in the real game.
 - `scripts/fight-lab.mjs --run job.mjs`: the real game stepped frame by frame: film strips, a trace of every
   frame (weapon, body, time scale), sounds and hits by frame.
 

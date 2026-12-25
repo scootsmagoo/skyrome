@@ -166,7 +166,7 @@ const npcs: NpcDef[] = [
     disposition: 'friendly',
     // A free volunteer from Capua, nineteen: a light first beard.
     appearance: {
-      sex: 'male', age: 'young', build: 'slight', height: 1.66, skin: '#ddb48f',
+      sex: 'male', age: 'young', build: 'slight', height: 1.63, skin: '#ddb48f',
       hair: { style: 'cropped', color: '#4a3424' }, beard: 'stubble',
       garments: [{ kind: 'subligaculum', color: '#efe9dc' }, { kind: 'balteus', color: '#5a3c24' }],
       footwear: 'barefoot', weapon: 'gladius', shield: { model: 'scutum', color: '#8e2a1e', emblem: 'wreath' },

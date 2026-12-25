@@ -44,6 +44,7 @@ import type { RAPIER } from '../../core/Physics';
 import { ProximityColliders, type ColliderHost } from './proximity';
 import { TreeLayer } from './trees';
 import { placeTrees } from './vegetation';
+import { quayTest } from '../terrain/riverbanks';
 import { lite } from '../../gfx/mobileLite';
 import { clearUp, collectSoon } from '../../gfx/collect';
 import { uploadBatchesNow } from './uploadNow';
@@ -224,7 +225,11 @@ export async function buildCity(
   // ---- 5. trees and grass (vegetation materials clone the textured library materials)
   await whenTexturesLoaded().catch(() => {});
   const trees = new TreeLayer({ near: 45, far: 1000, thinFrom: 200, minKeep: 0.12 });
-  for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inHome, inHome)) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
+  const onQuay = quayTest(hm.features?.rivers ?? [], hm.features?.quays ?? []);
+  for (const sp of placeTrees(plan, cityBounds, hm.waterLevelY, 31, inHome, inHome)) {
+    if (sp.species === 'reeds' && onQuay(sp.x / WORLD_SCALE, sp.z / WORLD_SCALE)) continue; // (they came up through the paving)
+    trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
+  }
   for (const sp of [...life.trees, ...commons.trees, ...commons.plots.flatMap(plotTrees)]) trees.add(sp.species, sp.x, H(sp.x, sp.z), sp.z, { scale: sp.scale });
   const yardSpecies = ['fig', 'laurel', 'umbrella_pine', 'cypress', 'olive', 'fig'] as const;
   for (const r of blocks) {

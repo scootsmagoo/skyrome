@@ -207,6 +207,11 @@ export function buildStoneBridge(b: MeshBuilder, frame: THREE.Matrix4, inp: Brid
       slopedBox(d, style.trim, u0, y0 - 0.12, u1, y1 - 0.12, sv0, sv1, hi ? 0.32 : 0.26);
     }
   }
+  // A travertine sill let into the street at each foot, where the paving ends.
+  for (const [u, dir] of [[L.start, 1], [L.end, -1]] as const) {
+    const y = deckAt(deck, u);
+    d.span(style.trim, u - dir * 0.3, Math.min(y - 0.3, ground(u - dir * 0.3) - 0.3), -half, u + dir * 0.12, y + 0.012, half);
+  }
   // Solid sides under the ramps and abutments (so nobody walks into the bridge body).
   for (let i = 0; i < runs.length - 1; i++) {
     const [u0, y0] = runs[i];

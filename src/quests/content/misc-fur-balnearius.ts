@@ -32,7 +32,7 @@
  */
 import * as THREE from 'three';
 import { fight, groundAt, hint, placePosition, say, stage, unstage } from '../../content/director';
-import { hasItem, takeItem } from '../../content/questkit';
+import { hasItem, isPlayer, noFightOn, takeItem } from '../../content/questkit';
 import { between } from '../../content/hours';
 import { Sequence, stageTicker } from '../../content/sequence';
 import type { Game } from '../../core/Game';
@@ -583,6 +583,12 @@ function finish(q: QuestContext, how: 'confront' | 'report' | 'own' | 'curse') {
   q.setFlag('bath-ending', how);
 }
 
+/** He won. It can be had out with him again, or some other way. */
+function onTheSteps(q: QuestContext) {
+  q.notify('You wake up on the steps of the baths. Nicanor has put your things beside you. Nothing is missing.');
+  q.setStage('choose');
+}
+
 export default defineQuest({
   id: QUEST_ID,
   title: 'The Bath Thief',
@@ -780,6 +786,7 @@ export default defineQuest({
     },
     'time:hour': (q) => {
       maybeWatch(q);
+      if (q.stage === 'fight' && noFightOn(q)) q.setStage('choose'); // walked away from it
       // Left in the street, a bundle of cloaks does not lie there long.
       if (q.stage === 'follow' && !chase && num(q.vars.bx) !== undefined && (q.game.time?.totalHours ?? 0) - (num(q.vars.bt) ?? Infinity) >= BUNDLE_HOURS) {
         removeThing('bath-bundle');
@@ -796,9 +803,11 @@ export default defineQuest({
       }
     },
     'actor:yielded': (q, e) => {
+      if (q.stage === 'fight' && isPlayer(e.actorId)) return onTheSteps(q);
       if (q.stage === 'fight' && e.actorId.split('~')[0] === NICANOR) q.setStage('done-confront');
     },
     'actor:killed': (q, e) => {
+      if (q.stage === 'fight' && isPlayer(e.victimId)) return onTheSteps(q);
       if (e.victimId.split('~')[0] !== NICANOR) return;
       if (q.stage === 'fight' && !e.tags?.includes('dead')) q.setStage('done-confront');
       else if (['choose', 'fight', 'curse', 'own'].includes(q.stage)) q.setStage('fail-dead');
@@ -811,6 +820,7 @@ export default defineQuest({
       deskOut = false;
       removeThing('bath-pegs');
       removeThing('bath-bundle');
+      if (q.stage === 'fight') q.setStage('choose'); // nobody's fists are in a save
       if (q.stage !== 'curse') attend(q);
       if (q.stage !== 'start') {
         if (q.flag('bath-optio') === undefined) q.setFlag('bath-optio', 'theirs');

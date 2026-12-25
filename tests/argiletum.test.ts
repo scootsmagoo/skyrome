@@ -37,19 +37,24 @@ it('three people abreast walk out of the Forum of Nerva into the Forum', () => {
       boxes.push({ inv: m.invert(), half: c.half, of: id });
     }
   }
-  /** Whose wall is within `r` of a point at the height of a person's chest. */
-  const wall = (x: number, z: number, r: number) => {
-    const y = Math.max(hm.heightAt(x, z), 0) + 1.6;
+  /** Whose wall is within `r` of a point at the height of a person's chest (`up` metres over the ground). */
+  const wall = (x: number, z: number, r: number, up = 1.6) => {
+    const y = Math.max(hm.heightAt(x, z), 0) + up;
     for (const b of boxes) {
       const p = new THREE.Vector3(x, y, z).applyMatrix4(b.inv);
       if (Math.hypot(Math.max(0, Math.abs(p.x) - b.half.x), Math.max(0, Math.abs(p.z) - b.half.z)) < r && Math.abs(p.y) < b.half.y) return b.of;
     }
     return null;
   };
+  // The lane beside it, up to Trajan's forum, begins between the Forum of Caesar's corner and the wall: no column in it.
+  const free = (way: number[][], r: number, up?: number) => {
+    for (let i = 1; i < way.length; i++) for (let k = 0; k <= 1; k += 0.1) {
+      const x = way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k, z = way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k;
+      expect(wall(x, z, r, up), `${x.toFixed(1)}, ${z.toFixed(1)}`).toBeNull();
+    }
+  };
+  free([[83.2, -39.5], [82.6, -42], [82.3, -43.5], [83.4, -45], [85.2, -46.6]], 0.7);
+  free([[83.2, -39.5], [83.2, -42]], 0.5, 0.4); // (its pedestal)
   // The way the quest route is drawn.
-  const way = [[73, -30.6], [68.6, -27.6], [63, -26], [59, -21]];
-  for (let i = 1; i < way.length; i++) for (let k = 0; k <= 1; k += 0.1) {
-    const x = way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k, z = way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k;
-    expect(wall(x, z, 1), `${x.toFixed(1)}, ${z.toFixed(1)}`).toBeNull();
-  }
+  free([[73, -30.6], [68.6, -27.6], [63, -26], [59, -21]], 1);
 });

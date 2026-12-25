@@ -1380,6 +1380,23 @@ describe('misc-meta-sudans-rixa: Brawl at the Fountain', () => {
     expect(status(w2, 'misc-meta-sudans-rixa')!.stage).toBe('after');
   });
 
+  it('gone off in the middle of it and come back: whoever is not down is at it again', () => {
+    const w = rixaWorld();
+    talk(w, 'npc-bassulus', 'The big shield wins');
+    close(w);
+    const first = w.spawned.length;
+    expect(first).toBeGreaterThan(1);
+    kill(w, 'rixa-parm-a');
+    goTo(w, 'shrine-venus-cloacina');
+    goTo(w, 'meta-sudans');
+    const back = w.spawned.slice(first).map((s) => s.opts.id!.split('~')[0]);
+    expect(back).toContain('rixa-parm-b');
+    expect(back).not.toContain('rixa-parm-a');
+    kill(w, 'rixa-parm-b');
+    kill(w, 'npc-anicetus');
+    expect(status(w, 'misc-meta-sudans-rixa')!.stage).toBe('after');
+  });
+
   it('a Rhetoric check calms them (peacemaker), walking away does nothing, a failed check starts the brawl', () => {
     const w = rixaWorld();
     w.rpg.dialogue.rng = { next: () => 0.01 };
@@ -1650,6 +1667,30 @@ describe('misc-venus-cloacina: What Venus Hides', () => {
     expect(status(w, 'misc-venus-cloacina')).toMatchObject({ completed: true, stage: 'done' });
     expect(w.rpg.inventory.denarii).toBe(before + 30);
     expect(w.rpg.standing.fame('dist-forum-romanum')).toBe(10);
+  });
+
+  it('ran for it and came back: whoever is not down waits on the quay again, once', () => {
+    const w = world({ actors: [] });
+    w.rpg.quests.restore({});
+    w.rpg.quests.start('misc-venus-cloacina');
+    w.rpg.quests.setStage('misc-venus-cloacina', 'rex');
+    expect(w.spawned).toHaveLength(3);
+    kill(w, 'cloaca-gang-a');
+    w.actors.add('cloaca-gang-b').add('cloaca-gang-c');
+    goTo(w, 'cloaca-maxima-outlet');
+    expect(w.spawned).toHaveLength(3); // still standing there
+    goTo(w, 'shrine-venus-cloacina');
+    w.actors.clear();
+    goTo(w, 'cloaca-maxima-outlet');
+    expect(w.spawned.slice(3).map((s) => s.opts.id?.split('~')[0])).toEqual(['cloaca-gang-b', 'cloaca-gang-c']);
+    kill(w, w.spawned[3].opts.id!);
+    kill(w, w.spawned[4].opts.id!);
+    expect(w.spawned.at(-1)!.opts.id).toBe('npc-rex-cloacae');
+    goTo(w, 'shrine-venus-cloacina');
+    goTo(w, 'cloaca-maxima-outlet');
+    expect(w.spawned.filter((s) => s.opts.id === 'npc-rex-cloacae')).toHaveLength(2);
+    kill(w, 'npc-rex-cloacae');
+    expect(status(w, 'misc-venus-cloacina')!.stage).toBe('cache');
   });
 
   it('the Rex can be talked down (Persuade 55) and the quest stays playable without combat', () => {

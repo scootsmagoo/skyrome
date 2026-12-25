@@ -1,5 +1,6 @@
 /**
- * People who stand between the camera and a fight, or right in front of the lens, are drawn see-through.
+ * People who stand between the camera and a fight, or right in front of the lens, are drawn see-through; so is the
+ * player with the lens in his back or his head (a corner, a crowd), fight or no fight.
  *
  * Materials are shared by the whole crowd, so nothing in them changes: a faded person's meshes are drawn after the
  * other solid ones and blended by the GPU's constant alpha (state set round their own draw calls). No new
@@ -31,6 +32,8 @@ interface Faded {
 
 /** After the sky (world/sky/SkyDome.ts, 1e9): what shows through must be there already. */
 const LAST = 2e9;
+/** With no fight on only people this near the lens matter (m, along x and z). */
+const CAMERA_REACH = 1.6;
 const NO_COLOR = new THREE.Color(0, 0, 0);
 
 /** Nearest the segment a–b comes to the upright axis of a person standing at `p`. */
@@ -46,6 +49,9 @@ export function besideLine(a: THREE.Vector3Like, b: THREE.Vector3Like, p: THREE.
 /** How solid somebody `d` metres from the lens is drawn. */
 export const nearSolid = (d: number) => THREE.MathUtils.smoothstep(d, FADE.gone, FADE.near);
 
+/** The same for the player, who is meant to stand near it: he thins out late, and is gone when the lens is inside him. */
+export const selfSolid = (d: number) => Math.max(0.25, nearSolid(d + 0.35)) * THREE.MathUtils.smoothstep(d, 0.4, 0.75);
+
 export class PeopleFade {
   private readonly faded = new Map<THREE.Object3D, Faded>();
   private stamp = 0;
@@ -56,28 +62,28 @@ export class PeopleFade {
   }
 
   /**
-   * `eye`: the camera; `player`, `foe`: the two to be seen; `people`: everybody about. The player only thins out
-   * when the lens is in his back.
+   * `eye`: the camera; `player`, `foe`: the two to be seen (no foe: nobody is in the way of anything, only at the
+   * lens); `people`: everybody about.
    */
   update(dt: number, eye: THREE.Vector3Like, player: THREE.Object3D, foe: THREE.Object3D | null, people: readonly Actor[]) {
     this.stamp++;
     const me = player.position;
-    if (foe) {
-      for (const p of people) {
-        const root = p.root;
-        if (root === player || !p.avatar) continue;
-        const at = root.position;
-        if (Math.abs(at.x - me.x) > FADE.reach || Math.abs(at.z - me.z) > FADE.reach) continue;
-        let want = nearSolid(besideLine(eye, eye, at));
-        if (want > FADE.between && root !== foe) {
-          a.set(me.x, me.y + 1.1, me.z);
-          b.set(foe.position.x, foe.position.y + 1.3, foe.position.z);
-          if (this.before(eye, a, at) || this.before(eye, b, at)) want = FADE.between;
-        }
-        this.toward(root, want, dt);
+    const reach = foe ? FADE.reach : CAMERA_REACH;
+    const mid = foe ? me : eye;
+    for (const p of people) {
+      const root = p.root;
+      if (root === player || !p.avatar) continue;
+      const at = root.position;
+      if (Math.abs(at.x - mid.x) > reach || Math.abs(at.z - mid.z) > reach) continue;
+      let want = nearSolid(besideLine(eye, eye, at));
+      if (foe && want > FADE.between && root !== foe) {
+        a.set(me.x, me.y + 1.1, me.z);
+        b.set(foe.position.x, foe.position.y + 1.3, foe.position.z);
+        if (this.before(eye, a, at) || this.before(eye, b, at)) want = FADE.between;
       }
-      this.toward(player, Math.max(0.25, nearSolid(besideLine(eye, eye, me) + 0.35)), dt);
+      this.toward(root, want, dt);
     }
+    this.toward(player, selfSolid(besideLine(eye, eye, me)), dt);
     for (const [root, f] of this.faded) if (f.seen !== this.stamp) this.toward(root, 1, dt);
   }
 

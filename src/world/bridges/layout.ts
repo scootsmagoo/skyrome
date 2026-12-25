@@ -201,13 +201,15 @@ export function layoutBridge(inp: LayoutInput): BridgeLayout {
   while (end < length + 80 && env(end) > ground(end) + 0.08) end += step;
   const raw: [number, number][] = [];
   for (let x = start; x <= end + 1e-6; x += step) raw.push([x, Math.max(env(x), ground(x) + 0.05)]);
-  // Smooth over ~3 m (round the kinks of the cone envelope), then re-clamp.
+  // Smooth over ~3 m (round the kinks of the cone envelope), then re-clamp. Towards an end the window closes, or the
+  // ramp's foot would take the height of the way behind it and hang over the street.
   const win = 3;
   const deck: [number, number][] = raw.map(([x], i) => {
     let s = 0;
     let c = 0;
-    for (let k = -win; k <= win; k++) {
-      const p = raw[Math.min(raw.length - 1, Math.max(0, i + k))];
+    const w = Math.min(win, i, raw.length - 1 - i);
+    for (let k = -w; k <= w; k++) {
+      const p = raw[i + k];
       s += p[1];
       c++;
     }

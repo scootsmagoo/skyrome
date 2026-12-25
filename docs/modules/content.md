@@ -192,6 +192,12 @@ puts somebody (the NPCs stand there). Rapier's queries only see the colliders th
 `installContent` steps the physics a tenth of a millisecond first: everything was built behind the loading screen.
 Places buried in the world's geometry (the Subura's fallback block today) get nothing until they have a street.
 
+A prompt needs a clear way from the player's own body, not only from the camera (`withinReach`, `src/interaction/Interactions.ts`):
+nothing is used through a wall, a floor or a parapet in third person.
+
+A lost quest fight always leaves a way on: `foesGone(q, key)` (spawned foes that left with the player's back turned) and
+`noFightOn(q)` (named people) in `questkit.ts` tell a quest to put them up again or to ask again, also after a load.
+
 Every prompt has something to see (`src/content/standins.ts`, merged per 150 m cell into one mesh per material, the
 cells' meshes then batched together (`content:batches`, one multi-draw per material: ~10 draws in the Forum instead of
 44, phase 3; `?lodoff=standinbatch` keeps the meshes) and

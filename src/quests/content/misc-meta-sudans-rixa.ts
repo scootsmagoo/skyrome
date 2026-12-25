@@ -21,7 +21,7 @@
  */
 import { beat, fight, hint, say, spawnEnemy } from '../../content/director';
 import { attendFountain, lamb, leaveFountain, patrol, untilGone } from '../../content/fountain-fight';
-import { addFoe, beatenCount, beatFoe, foes, isPlayer } from '../../content/questkit';
+import { addFoe, beatenCount, beatFoe, foes, foesGone, isPlayer } from '../../content/questkit';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-meta-sudans-rixa';
@@ -224,6 +224,10 @@ export default defineQuest({
         }
         if (e.nodeId === 'lawClear') q.completeObjective('law');
       }
+    },
+    // Gone off in the middle of it and come back: they are still at it.
+    'location:entered': (q, e) => {
+      if (q.stage === 'rixa' && e.locationId === 'meta-sudans' && q.game.combat && foesGone(q, 'foes')) brawl(q, downed(q));
     },
     // Leaving the valley with the watch unspoken to: they never saw the player. No fine.
     'location:exited': (q, e) => {

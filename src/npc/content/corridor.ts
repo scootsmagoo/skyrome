@@ -74,8 +74,8 @@ const npcs: NpcDef[] = [
     disposition: 'neutral',
     combat: archetype('miles-urbanus'),
     appearance: {
-      sex: 'male', age: 'adult', build: 'muscular', height: 1.72, skin: '#c99a72',
-      hair: { style: 'cropped', color: '#4a3424' }, beard: 'none',
+      sex: 'male', age: 'adult', build: 'stocky', height: 1.69, skin: '#ddb48f',
+      hair: { style: 'cropped', color: '#8a5f38' }, beard: 'stubble',
       garments: [{ kind: 'tunica', color: '#e2dac6' }, { kind: 'sagum', color: '#9e3b2e' }],
       footwear: 'caligae',
       armor: { helmet: { kind: 'imperial-italic', metal: 'iron' }, body: { kind: 'lorica-hamata', metal: 'iron' } },
@@ -119,9 +119,9 @@ const npcs: NpcDef[] = [
     dialogue: 'npc-gaudens',
     disposition: 'friendly',
     appearance: {
-      sex: 'male', age: 'adult', build: 'slight', height: 1.62, skin: '#8e5e3e',
-      hair: { style: 'curly-short', color: '#1b1612' }, beard: 'none',
-      garments: [{ kind: 'tunica-short', color: '#7a6248' }],
+      sex: 'male', age: 'middle', build: 'slight', height: 1.59, skin: '#8e5e3e',
+      hair: { style: 'receding', color: '#4a4440' }, beard: 'none',
+      garments: [{ kind: 'tunica-short', color: '#8c8a72' }],
       footwear: 'barefoot',
     },
     barks: ['Mind your feet.', 'That’s mine up to the crack.', 'Heads! …No, it’s only water.', 'Who drinks this much soup?'],
