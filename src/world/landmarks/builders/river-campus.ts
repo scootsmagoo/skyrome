@@ -18,7 +18,7 @@ import { buildPlaza } from '../../../arch/fabric';
 import { placeProp } from '../../../arch/props';
 import type { MaterialId } from '../../../gfx/materialIds';
 import type { LandmarkBuilder, LandmarkContext, Spot } from '../types';
-import { altar, centredTemple, draw, farBoxes, fittedTemple, friezeInscription, gableRoof, insideAny, neighbourFootprints, riverEnv, roadCorridors, simpleColonnade, spot } from './river-kit';
+import { altar, centredTemple, draw, farBoxes, fittedTemple, friezeInscription, gableRoof, insideAny, neighbourFootprints, riverEnv, pavingCorridors, roadCorridors, simpleColonnade, spot } from './river-kit';
 import { LampList, riverLife } from './river-life';
 
 // ------------------------------------------------------------------ Apollo Sosianus
@@ -302,11 +302,12 @@ function circusFlaminius(ctx: LandmarkContext) {
   const nb = neighbourFootprints(ctx, env, { grow: 3 });
   const roads = roadCorridors(ctx, env, 0.6);
   const blocked = [...nb.map((n) => n.poly), ...roads];
+  const unpaved = [...nb.map((n) => n.poly), ...pavingCorridors(ctx, env)];
   const area: V2[] = [[-W / 2, -L / 2], [W / 2, -L / 2], [W / 2, L / 2], [-W / 2, L / 2]];
   // A beaten gravel track down the middle (the Ludi Taurei are run here), paved margins.
-  buildPlaza(b, [[-W / 2 + 7, -L / 2 + 4], [W / 2 - 7, -L / 2 + 4], [W / 2 - 7, L / 2 - 4], [-W / 2 + 7, L / 2 - 4]], (x, z) => ctx.groundAt(x, z), { material: 'gravel', exclude: blocked, collide: true, lift: 0.12, cell: 3 });
+  buildPlaza(b, [[-W / 2 + 7, -L / 2 + 4], [W / 2 - 7, -L / 2 + 4], [W / 2 - 7, L / 2 - 4], [-W / 2 + 7, L / 2 - 4]], (x, z) => ctx.groundAt(x, z), { material: 'gravel', exclude: unpaved, collide: true, lift: 0.12, cell: 3 });
   for (const sx of [-1, 1]) {
-    buildPlaza(b, [[sx * (W / 2 - 7), -L / 2 + 4], [sx * (W / 2 - 1), -L / 2 + 4], [sx * (W / 2 - 1), L / 2 - 4], [sx * (W / 2 - 7), L / 2 - 4]], (x, z) => ctx.groundAt(x, z), { material: 'paving_travertine', exclude: blocked, collide: true, lift: 0.14, cell: 3 });
+    buildPlaza(b, [[sx * (W / 2 - 7), -L / 2 + 4], [sx * (W / 2 - 1), -L / 2 + 4], [sx * (W / 2 - 1), L / 2 - 4], [sx * (W / 2 - 7), L / 2 - 4]], (x, z) => ctx.groundAt(x, z), { material: 'paving_travertine', exclude: unpaved, collide: true, lift: 0.14, cell: 3 });
   }
   void area;
   const clear = (x: number, z: number, r: number) => {

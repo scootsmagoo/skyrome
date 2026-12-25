@@ -10,7 +10,7 @@ import type { MaterialId } from '../../gfx/materialIds';
 import { Rng } from '../../core/Rng';
 import { KERB } from '../../core/traversal';
 import { castsShadow } from './shadow';
-import { ensurePositive, polygonBounds, pointInPolygon, polylineLength, resamplePolyline, subtractPolygons } from './polygon';
+import { convexParts, ensurePositive, polygonBounds, pointInPolygon, polylineLength, resamplePolyline, subtractPolygons } from './polygon';
 import type { HeightFn, Polygon, Vec2 } from './types';
 
 export interface StreetSpec {
@@ -73,6 +73,15 @@ interface Strip { mat: MaterialId; expect: Expect }
 /** Width (m) of the walkable apron where a paved street's sidewalk meets the ground, and where a lane does. */
 export const APRON = 0.9;
 export const LANE_APRON = 0.6;
+/**
+ * The edge course of a lane laid across other paving (`apronMaterial`): a flat band this wide, standing COURSE_RISE over the lane's
+ * edge, with a face of its own. It sloped down to the ground like an apron, through the paving beside it: the two planes met at a
+ * hair's angle, and the line where they crossed ran in teeth.
+ */
+export const COURSE = 0.34;
+const COURSE_RISE = 0.03;
+/** How far beyond its half width a lane is drawn. */
+export const laneEdge = (spec: Pick<StreetSpec, 'apronMaterial'>) => (spec.apronMaterial ? COURSE : LANE_APRON);
 /** An apron ends this far (m) above the ground, not under it or flush: ground within 2 cm of the paving is a flaw the crawl counts (a lip of 2 cm rides over). */
 export const APRON_FLUSH = 0.022;
 /** Where the edge is all earth it lies this much over the drawn ground instead: a 2 cm lip of earth on earth, its face in shade, was a black line along the street. */
@@ -134,12 +143,13 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
     push(hw + sw + APRON, -lift + APRON_FLUSH, 1, apronMat, 'up');
   } else {
     // A lane's edges run out to the ground in a walkable apron too (the old 5 cm edge was a step of the lane's lift).
-    const apronMat = spec.apronMaterial ?? roadMat;
-    push(-hw - LANE_APRON, -lift + APRON_FLUSH, 1);
-    push(-hw, 0.0, EARTH_LANE, apronMat, 'up');
+    const apronMat = spec.apronMaterial ?? roadMat, built = !!spec.apronMaterial, out = laneEdge(spec);
+    const rim = built ? COURSE_RISE : -lift + APRON_FLUSH, rimEarth = built ? 0 : 1, edge = built ? EARTH_GUTTER : EARTH_LANE;
+    push(-hw - out, rim, rimEarth);
+    push(-hw, 0.0, edge, apronMat, 'up');
     push(0, 0.05, 0, roadMat, 'up');
-    push(hw, 0.0, EARTH_LANE, roadMat, 'up');
-    push(hw + LANE_APRON, -lift + APRON_FLUSH, 1, apronMat, 'up');
+    push(hw, 0.0, edge, roadMat, 'up');
+    push(hw + out, rim, rimEarth, apronMat, 'up');
   }
 
   // A conformed street is split where the ground folds anyway: it needs cross-sections only every
@@ -198,8 +208,10 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
         const s = strips[k];
         if (s.expect === 'up') {
           const mat = mouth(i, Math.abs(prof[k].off) > Math.abs(prof[k + 1].off) ? prof[k + 1].off : prof[k].off) ? roadMat : s.mat;
-          sheet.tri(V[i][k], V[i][k + 1], V[i + 1][k + 1], mat);
-          sheet.tri(V[i][k], V[i + 1][k + 1], V[i + 1][k], mat);
+          // (A built edge, `apronMaterial`, is part of the road.)
+          const low = !spec.apronMaterial && (k === 0 || k === strips.length - 1);
+          sheet.tri(V[i][k], V[i][k + 1], V[i + 1][k + 1], mat, true, low);
+          sheet.tri(V[i][k], V[i + 1][k + 1], V[i + 1][k], mat, true, low);
         } else {
           // A kerb face: from the lower of its two profile points up to the higher, facing the carriageway.
           const lo = prof[k].y <= prof[k + 1].y ? k : k + 1, hi = lo === k ? k + 1 : k;
@@ -219,11 +231,11 @@ export function buildStreet(b: MeshBuilder, spec: StreetSpec, heightAt: HeightFn
         const mat = strips[k].expect === 'up' ? strips[k].mat : null;
         if (!mat) continue;
         if (sgn > 0) {
-          sheet.tri(V[i][k], W[k], W[k + 1], mat);
-          sheet.tri(V[i][k], W[k + 1], V[i][k + 1], mat);
+          sheet.tri(V[i][k], W[k], W[k + 1], mat, true, true);
+          sheet.tri(V[i][k], W[k + 1], V[i][k + 1], mat, true, true);
         } else {
-          sheet.tri(V[i][k], V[i][k + 1], W[k + 1], mat);
-          sheet.tri(V[i][k], W[k + 1], W[k], mat);
+          sheet.tri(V[i][k], V[i][k + 1], W[k + 1], mat, true, true);
+          sheet.tri(V[i][k], W[k + 1], W[k], mat, true, true);
         }
       }
     };
@@ -342,8 +354,8 @@ function streetFrame(spec: StreetSpec): { pts: Vec2[]; nor: Vec2[]; miter: numbe
 export function streetFootprint(spec: StreetSpec, core = false): Vec2[][] {
   const paved = (spec.kind ?? 'paved') === 'paved';
   const hw = (spec.roadWidth ?? (paved ? 5.0 : 3.2)) / 2;
-  // The core: the carriageway and the sidewalks, without the aprons that slope down to the ground.
-  const reach = core ? (paved ? hw + (spec.sidewalk ?? 1.8) : hw) : paved ? hw + (spec.sidewalk ?? 1.8) + APRON : hw + LANE_APRON;
+  // The core: the carriageway and the sidewalks, without the aprons that slope down to the ground (a built edge does not).
+  const reach = core ? (paved ? hw + (spec.sidewalk ?? 1.8) : spec.apronMaterial ? hw + COURSE : hw) : paved ? hw + (spec.sidewalk ?? 1.8) + APRON : hw + laneEdge(spec);
   const { pts, nor, miter } = streetFrame(spec);
   const side = (i: number, s: number): Vec2 => [pts[i][0] + nor[i][0] * s * reach * miter[i], pts[i][1] + nor[i][1] * s * reach * miter[i]];
   const out: Vec2[][] = [];
@@ -566,6 +578,11 @@ export interface ConformOpts {
   ground?: GroundGrid | null;
   /** The convex pieces of the surfaces that win this place, near a box: the sheet is cut away inside them. */
   cut?: CutFn | null;
+  /**
+   * The same for what wins the place from the aprons and bevels alone (a monument's own paving beside a street): they are not drawn
+   * there, and the body ends in a face of its own. They still collide: one walks down from the sidewalk as before.
+   */
+  yield?: CutFn | null;
   /** Is the ground beside paved too? There an apron stays stone to its edge: a strip of earth between two pavings is nobody's. */
   stone?: ((x: number, z: number) => boolean) | null;
   /** Open edges that get no skirt: seams where the same surface goes on in the next piece or cell. */
@@ -604,6 +621,10 @@ interface STri {
   c: SV;
   mat: MaterialId;
   col: boolean;
+  /** An apron or a bevel: it gives way to `ConformOpts.yield` too. */
+  low?: boolean;
+  /** Collides, but is not drawn (what `yield` took of an apron). */
+  ghost?: boolean;
 }
 
 /** A vertical face along p → q: bottom at the vertices' own heights, top at tp / tq above the ground, looking along (nx, nz). */
@@ -630,8 +651,8 @@ export class Sheet {
   v(x: number, z: number, off: number, e = 0): SV {
     return { x, z, off, h: this.H(x, z), e };
   }
-  tri(a: SV, b: SV, c: SV, mat: MaterialId, collide = true) {
-    this.tris.push({ a, b, c, mat, col: collide });
+  tri(a: SV, b: SV, c: SV, mat: MaterialId, collide = true, low = false) {
+    this.tris.push({ a, b, c, mat, col: collide, low });
   }
   wall(p: SV, q: SV, topP: number, topQ: number, mat: MaterialId, nx: number, nz: number, collide = true) {
     if (topP - p.off < 1e-4 && topQ - q.off < 1e-4) return;
@@ -864,15 +885,16 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   const out: STri[] = [];
   /** Slivers under 1 mm tall in plan (a split point on or by the opposite edge): they draw nothing and are not split, but they still join their edges. */
   const flat: STri[] = [];
+  let low = false;
   const refine = (a: SV, bb: SV, c: SV, mat: MaterialId, col: boolean, depth: number): void => {
     const cr = (bb.x - a.x) * (c.z - a.z) - (bb.z - a.z) * (c.x - a.x);
     const l2 = Math.max((bb.x - a.x) ** 2 + (bb.z - a.z) ** 2, (c.x - bb.x) ** 2 + (c.z - bb.z) ** 2, (a.x - c.x) ** 2 + (a.z - c.z) ** 2);
     if (cr * cr < 1e-6 * l2) {
-      flat.push({ a, b: bb, c, mat, col });
+      flat.push({ a, b: bb, c, mat, col, low });
       return;
     }
     if (depth >= MAX_DEPTH) {
-      out.push({ a, b: bb, c, mat, col });
+      out.push({ a, b: bb, c, mat, col, low });
       return;
     }
     const d = depth + 1;
@@ -895,7 +917,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
         refine(a, bb, m, mat, col, d);
         refine(bb, c, m, mat, col, d);
         refine(c, a, m, mat, col, d);
-      } else out.push({ a, b: bb, c, mat, col });
+      } else out.push({ a, b: bb, c, mat, col, low });
       return;
     }
     // Rotate so the split edges come first: (A, B) always, and (B, C) when two are split.
@@ -929,6 +951,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   for (const t of sheet.tris) {
     // Skip triangles with no area in plan (a vertical strip): walls carry those.
     if (Math.abs((t.b.x - t.a.x) * (t.c.z - t.a.z) - (t.b.z - t.a.z) * (t.c.x - t.a.x)) < 1e-9) continue;
+    low = !!t.low;
     refine(t.a, t.b, t.c, t.mat, t.col, 0);
   }
   const walls: SWall[] = [];
@@ -955,7 +978,17 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     use(ek(t.c, t.a));
   }
   const seam = o.seam ?? null;
-  const cut = o.cut ?? null;
+  // (Only sheets with something to give way to pay for it.)
+  const sheetBox = o.yield && sheet.tris.length ? sheet.tris.reduce((m, t) => [Math.min(m[0], t.a.x, t.b.x, t.c.x), Math.min(m[1], t.a.z, t.b.z, t.c.z), Math.max(m[2], t.a.x, t.b.x, t.c.x), Math.max(m[3], t.a.z, t.b.z, t.c.z)], [Infinity, Infinity, -Infinity, -Infinity]) : null;
+  const giveWay = sheetBox && o.yield!(sheetBox[0], sheetBox[1], sheetBox[2], sheetBox[3]).length ? o.yield! : null;
+  const cut = o.cut ?? (giveWay ? () => [] : null);
+  /** The edges of the aprons: the body beside one that has given way ends there. */
+  const lowEdge = new Set<number>();
+  if (giveWay) for (const l of [out, flat]) for (const t of l) if (t.low) lowEdge.add(ek(t.a, t.b)).add(ek(t.b, t.c)).add(ek(t.c, t.a));
+  const gone = (u: SV, v: SV, nx: number, nz: number) => {
+    const c = giveWay!(Math.min(u.x, v.x) - 0.01, Math.min(u.z, v.z) - 0.01, Math.max(u.x, v.x) + 0.01, Math.max(u.z, v.z) + 0.01);
+    return c.length > 0 && [0.1, 0.5, 0.9].some((f) => { const x = u.x + (v.x - u.x) * f + nx * 0.003, z = u.z + (v.z - u.z) * f + nz * 0.003; return c.some((q) => inConv(q, x, z)); });
+  };
   const open: OpenEdge[] = [];
   const outward = (u: SV, v: SV, cx: number, cz: number): [number, number] => {
     let nx = v.z - u.z, nz = -(v.x - u.x);
@@ -967,15 +1000,29 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
   let kept: STri[] = out;
   if (cut) kept = [];
   for (const t of out) {
-    const hit = cut ? cut(Math.min(t.a.x, t.b.x, t.c.x) - 0.01, Math.min(t.a.z, t.b.z, t.c.z) - 0.01, Math.max(t.a.x, t.b.x, t.c.x) + 0.01, Math.max(t.a.z, t.b.z, t.c.z) + 0.01) : null;
+    const x0 = Math.min(t.a.x, t.b.x, t.c.x) - 0.01, z0 = Math.min(t.a.z, t.b.z, t.c.z) - 0.01, x1 = Math.max(t.a.x, t.b.x, t.c.x) + 0.01, z1 = Math.max(t.a.z, t.b.z, t.c.z) + 0.01;
+    let hit = cut ? cut(x0, z0, x1, z1) : null;
+    const slabs = giveWay && t.low ? giveWay(x0, z0, x1, z1) : null;
+    if (slabs?.length) {
+      // What the slabs take of it still collides.
+      if (t.col) {
+        let rest: SV[][] = [[t.a, t.b, t.c]];
+        for (const c of hit ?? []) { const next: SV[][] = []; for (const P of rest) subtractConv(P, c, next); rest = next; }
+        for (const P of rest) if (polyArea(P) >= 1e-5) for (let k = 1; k + 1 < P.length; k++) kept.push({ a: P[0], b: P[k], c: P[k + 1], mat: t.mat, col: true, ghost: true });
+      }
+      hit = [...(hit ?? []), ...slabs];
+    }
+    const col = t.col && !slabs?.length;
     if (!hit || !hit.length) {
       if (cut) kept.push(t);
       const cx = (t.a.x + t.b.x + t.c.x) / 3, cz = (t.a.z + t.b.z + t.c.z) / 3;
       for (let k = 0; k < 3; k++) {
         const u = k === 0 ? t.a : k === 1 ? t.b : t.c, v = k === 0 ? t.b : k === 1 ? t.c : t.a;
-        if (edgeUse.get(ek(u, v)) !== 1 || seam?.(u, v)) continue;
+        const key = ek(u, v), beside = !!giveWay && !t.low && lowEdge.has(key);
+        if ((edgeUse.get(key) !== 1 && !beside) || seam?.(u, v)) continue;
         const [nx, nz] = outward(u, v, cx, cz);
-        open.push({ u, v, nx, nz, mat: t.mat });
+        if (beside && !gone(u, v, nx, nz)) continue;
+        open.push({ u, v, nx, nz, mat: t.mat, cut: beside });
       }
       continue;
     }
@@ -989,7 +1036,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     const sides = [[t.a, t.b], [t.b, t.c], [t.c, t.a]] as const;
     for (const P of pieces) {
       if (polyArea(P) < 1e-5) continue;
-      for (let k = 1; k + 1 < P.length; k++) kept.push({ a: P[0], b: P[k], c: P[k + 1], mat: t.mat, col: t.col });
+      for (let k = 1; k + 1 < P.length; k++) kept.push({ a: P[0], b: P[k], c: P[k + 1], mat: t.mat, col });
       let cx = 0, cz = 0;
       for (const v of P) {
         cx += v.x / P.length;
@@ -1006,7 +1053,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
         else {
           // Beyond this edge: another piece of the sheet, or the place a winning surface took.
           const px = (u.x + v.x) / 2 + nx * 0.003, pz = (u.z + v.z) / 2 + nz * 0.003;
-          isOpen = hit.some((c) => inConv(c, px, pz));
+          isOpen = hit.some((c) => inConv(c, px, pz)) || (!!giveWay && !t.low && !!side && lowEdge.has(ek(side[0], side[1])) && gone(u, v, nx, nz));
         }
         if (isOpen) open.push({ u, v, nx, nz, mat: t.mat, cut: !(side && edgeUse.get(ek(side[0], side[1])) === 1) });
       }
@@ -1137,7 +1184,7 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
       }
       const ring: SV[] = [t.a, ...ab, t.b, ...bc, t.c, ...ca];
       const g: SV = { x: (t.a.x + t.b.x + t.c.x) / 3, z: (t.a.z + t.b.z + t.c.z) / 3, off: (t.a.off + t.b.off + t.c.off) / 3, h: (t.a.h + t.b.h + t.c.h) / 3, e: (t.a.e + t.b.e + t.c.e) / 3 };
-      for (let k = 0; k < ring.length; k++) healedTris.push({ a: g, b: ring[k], c: ring[(k + 1) % ring.length], mat: t.mat, col: t.col });
+      for (let k = 0; k < ring.length; k++) healedTris.push({ a: g, b: ring[k], c: ring[(k + 1) % ring.length], mat: t.mat, col: t.col, ghost: t.ghost });
     }
     if (vgrid.size) kept = healedTris;
     // An open edge split so gets its skirt piece by piece.
@@ -1242,9 +1289,11 @@ export function emitSheet(b: MeshBuilder, sheet: Sheet, o: ConformOpts = {}): Sh
     const ny = (t.c.x - t.a.x) * (t.b.z - t.a.z) - (t.b.x - t.a.x) * (t.c.z - t.a.z);
     const p1 = ny >= 0 ? t.b : t.c, p2 = ny >= 0 ? t.c : t.b;
     const y1 = ny >= 0 ? yb : yc, y2 = ny >= 0 ? yc : yb;
-    arr(t.mat).push(t.a.x, ya, t.a.z, p1.x, y1, p1.z, p2.x, y2, p2.z);
-    earth(t.mat).push(t.a.e, p1.e, p2.e);
-    tris++;
+    if (!t.ghost) {
+      arr(t.mat).push(t.a.x, ya, t.a.z, p1.x, y1, p1.z, p2.x, y2, p2.z);
+      earth(t.mat).push(t.a.e, p1.e, p2.e);
+      tris++;
+    }
     if (collide && t.col) colTri(cv(t.a.x, ya, t.a.z), cv(p1.x, y1, p1.z), cv(p2.x, y2, p2.z));
     const cx = (t.a.x + t.b.x + t.c.x) / 3, cz = (t.a.z + t.b.z + t.c.z) / 3;
     maxDev = Math.max(maxDev, Math.abs(H(cx, cz) - (t.a.h + t.b.h + t.c.h) / 3));
@@ -1397,8 +1446,8 @@ export function buildConformPlaza(b: MeshBuilder, poly: Polygon, heightAt: Heigh
     if (!bevelled[k]) continue;
     const a = ring[k], e = ring[(k + 1) % N], i = edgeOf[k];
     const a2 = outer(k, i), e2 = outer(k + 1, i);
-    sheet.tri(a, a2, e2, mat, col);
-    sheet.tri(a, e2, e, mat, col);
+    sheet.tri(a, a2, e2, mat, col, true);
+    sheet.tri(a, e2, e, mat, col, true);
   }
   // Wedges between two bevels at a corner.
   for (let k = 0; k < N; k++) {
@@ -1449,8 +1498,75 @@ export interface PlazaOpts {
   exclude?: Polygon[];
 }
 
+/** Largest gap (m) a monument's paving leaves against the ground: less than it is laid over it (0.05 at least). */
+const PLAZA_TOL = 0.03;
+
+/**
+ * A monument's paving (`b.paving`): the cells of `buildPlaza`, but refined to the ground like the city's own. Its corners alone stood on
+ * the ground, and wherever it rose between them the terrain, a road or a forecourt came through the slabs in ragged patches.
+ */
+function groundPlaza(b: MeshBuilder, poly: Polygon, heightAt: HeightFn, o: PlazaOpts) {
+  const mat = o.material ?? 'paving_travertine', lift = o.lift ?? 0.07, cell = o.cell ?? 2.5, skirt = o.skirt ?? 0.4, collide = o.collide ?? true;
+  const holes = (o.exclude ?? []).filter((h) => h.length >= 3), holeBounds = holes.map((h) => polygonBounds(h));
+  const { minX, minZ, maxX, maxZ } = polygonBounds(poly);
+  const sheet = new Sheet(heightAt);
+  // One vertex a place and height, so that neighbours split alike.
+  const seen = new Map<string, SV>();
+  const v = (p: Vec2, off: number) => {
+    const k = `${Math.round(p[0] * 1e5)},${Math.round(p[1] * 1e5)},${off}`;
+    let u = seen.get(k);
+    if (!u) {
+      const at = seen.get(k.slice(0, k.lastIndexOf(',') + 1));
+      u = sheet.v(at?.x ?? p[0], at?.z ?? p[1], off);
+      seen.set(k, u);
+      if (!at) seen.set(k.slice(0, k.lastIndexOf(',') + 1), u);
+    }
+    return u;
+  };
+  const paved = (x: number, z: number) => pointInPolygon([x, z], poly) && !holes.some((h) => pointInPolygon([x, z], h));
+  const bevel = skirt * 1.4;
+  /** The edge p → q of a piece: where nothing is paved beyond it, a bevel out and into the ground; round a hole a face down (nothing may reach into a hole). */
+  const rim = (p: Vec2, q: Vec2) => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (skirt <= 0 || l < 1e-5) return;
+    const nx = (q[1] - p[1]) / l, nz = -(q[0] - p[0]) / l, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+    const right = paved(mx + nx * 0.05, mz + nz * 0.05), left = paved(mx - nx * 0.05, mz - nz * 0.05);
+    if (right === left) return;
+    const sg = right ? -1 : 1, ox = nx * sg, oz = nz * sg;
+    if (holes.some((h) => pointInPolygon([mx + ox * 0.05, mz + oz * 0.05], h))) sheet.wall(v(p, lift - skirt), v(q, lift - skirt), lift, lift, mat, ox, oz, false);
+    else {
+      const a = v(p, lift), c = v(q, lift), a2 = v([p[0] + ox * bevel, p[1] + oz * bevel], -0.1), c2 = v([q[0] + ox * bevel, q[1] + oz * bevel], -0.1);
+      sheet.tri(a, a2, c2, mat, !!o.bevelCollide);
+      sheet.tri(a, c2, c, mat, !!o.bevelCollide);
+    }
+  };
+  for (let x = minX; x < maxX - 1e-6; x += cell) {
+    const x1 = Math.min(maxX, x + cell);
+    let run = NaN; // (whole cells in a row are one piece of the register)
+    const close = (z: number) => { if (run === run) b.paving!([[x, run], [x1, run], [x1, z], [x, z]]); run = NaN; };
+    for (let z = minZ; z < maxZ - 1e-6; z += cell) {
+      const z1 = Math.min(maxZ, z + cell);
+      const corners: Vec2[] = [[x, z], [x1, z], [x1, z1], [x, z1]];
+      const whole = corners.every((c) => pointInPolygon(c, poly));
+      const piece = whole ? corners : clipToCell(poly, x, z, x1, z1);
+      const near = holes.filter((_, i) => holeBounds[i].maxX > x && holeBounds[i].minX < x1 && holeBounds[i].maxZ > z && holeBounds[i].minZ < z1);
+      if (whole && !near.length) { if (run !== run) run = z; } else close(z);
+      if (piece.length < 3) continue;
+      for (const pc of near.length ? subtractPolygons(piece, near) : [piece]) {
+        if (pc.length < 3) continue;
+        if (!whole || near.length) for (const c of convexParts(pc)) b.paving!(c);
+        for (const t of THREE.ShapeUtils.triangulateShape(pc.map((p) => new THREE.Vector2(p[0], p[1])), [])) sheet.tri(v(pc[t[0]], lift), v(pc[t[1]], lift), v(pc[t[2]], lift), mat);
+        for (let i = 0; i < pc.length; i++) rim(pc[i], pc[(i + 1) % pc.length]);
+      }
+    }
+    close(maxZ);
+  }
+  emitSheet(b, sheet, { tol: PLAZA_TOL, skirts: false, collide });
+}
+
 /** A paved (or yard) surface over an arbitrary polygon (minus `exclude` holes), draped on the terrain. */
 export function buildPlaza(b: MeshBuilder, poly: Polygon, heightAt: HeightFn, o: PlazaOpts = {}) {
+  if (b.paving) return groundPlaza(b, poly, heightAt, o);
   const mat = o.material ?? 'paving_travertine';
   const lift = o.lift ?? 0.07;
   const cell = o.cell ?? 2.5;

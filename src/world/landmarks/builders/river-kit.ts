@@ -21,6 +21,7 @@ import { footprintPolygon, type Heightmap, type TerrainRiver } from '../../terra
 import { chain, resolveQuays, type ResolvedQuay } from '../../terrain/riverbanks';
 import { QUAY, stationAt } from '../../water/quays';
 import { bridgeLayoutFor } from '../../bridges';
+import { roadDims } from '../../city/plan';
 import type { LandmarkBuilder, LandmarkContext, LandmarkData, Spot } from '../types';
 
 export const builders: LandmarkBuilder[] = [];
@@ -107,16 +108,21 @@ function radius(lm: Pick<LandmarkData, 'center' | 'footprint'>): number {
   return r;
 }
 
+/** What the paving of an open square leaves to the streets: up to under the edge course of a paved road (streets.ts COURSE), so no gap of bare ground runs between them. */
+export function pavingCorridors(ctx: LandmarkContext, env: RiverEnv): V2[][] {
+  return roadCorridors(ctx, env, 0.6, (r) => { const d = roadDims(r); return d.style === 'paved' ? d.carriage / 2 + 0.15 : (r.width * ctx.S) / 2 + 0.6; });
+}
+
 /**
  * Atlas roads near this landmark as local corridors (one quad per segment, game metres), widened
  * by `extra` game metres each side: open squares leave them to the street builders.
  */
-export function roadCorridors(ctx: LandmarkContext, env: RiverEnv, extra = 0.6): V2[][] {
+export function roadCorridors(ctx: LandmarkContext, env: RiverEnv, extra = 0.6, halfOf?: (road: (typeof atlas.ROADS)[number]) => number): V2[][] {
   const self = ctx.lm;
   const r0 = radius(self) + 40;
   const out: V2[][] = [];
   for (const road of atlas.ROADS) {
-    const half = (road.width * ctx.S) / 2 + extra;
+    const half = halfOf?.(road) ?? (road.width * ctx.S) / 2 + extra;
     for (let i = 0; i < road.points.length - 1; i++) {
       const [ax, az] = road.points[i];
       const [bx, bz] = road.points[i + 1];

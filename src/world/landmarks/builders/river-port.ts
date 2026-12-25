@@ -17,7 +17,7 @@ import type { MaterialId } from '../../../gfx/materialIds';
 import type { MeshBuilder } from '../../../gfx/MeshBuilder';
 import type { Rng } from '../../../core/Rng';
 import type { LandmarkBuilder, LandmarkContext, Spot } from '../types';
-import { boat, bridgeCorridors, draw, fence, gableRoof, insideAny, neighbourFootprints, quayEdge, quayFrame, riverEnv, roadCorridors, spot, V, type BoatKind, type QuayEdge, type QuayPoint, type RiverEnv } from './river-kit';
+import { boat, bridgeCorridors, draw, fence, gableRoof, insideAny, neighbourFootprints, quayEdge, quayFrame, riverEnv, pavingCorridors, roadCorridors, spot, V, type BoatKind, type QuayEdge, type QuayPoint, type RiverEnv } from './river-kit';
 import { LampList, riverLife } from './river-life';
 import { bovine, emitBronze } from './river-sculpt';
 import { Livestock } from '../livestock';
@@ -40,7 +40,7 @@ function forumBoarium(ctx: LandmarkContext) {
   const roads = roadCorridors(ctx, env, 0.6);
   const bridges = bridgeCorridors(ctx, env, 45);
   const blocked = [...nb.map((n) => n.poly), ...roads, ...bridges];
-  buildPlaza(b, poly, (x, z) => ctx.groundAt(x, z), { material: 'paving_travertine', exclude: blocked, collide: true, lift: 0.1, cell: 2 });
+  buildPlaza(b, poly, (x, z) => ctx.groundAt(x, z), { material: 'paving_travertine', exclude: [...nb.map((n) => n.poly), ...pavingCorridors(ctx, env), ...bridges], collide: true, lift: 0.1, cell: 2 });
   const taken: V2[][] = [];
   const inPoly = (x: number, z: number) => insideAny(x, z, [poly]);
   const clear = (x: number, z: number, r: number) => {

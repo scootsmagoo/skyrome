@@ -240,8 +240,8 @@ function densityAt(plan: CityPlan, x: number, z: number) {
 const UNDER = new Set<number>([K.LANDMARK, K.ROAD, K.STREET, K.PIAZZA, K.PLAZA, K.WALL, K.FREE]);
 
 /** The paving of the cells of one square of the plan [ix0, ix1) x [iz0, iz1), as sheets (one a material). */
-export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: readonly [number, number, number, number], o: { cut: ConformOpts['cut']; ground: GroundGrid | null; drop: ConformOpts['drop'] }) {
-  const g = plan.grid, { nx, cell } = g, P = plan.forecourts!.paved;
+export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: readonly [number, number, number, number], o: { cut: ConformOpts['cut']; ground: GroundGrid | null; drop: ConformOpts['drop']; /** The cells to lay (default the plan's own). */ paved?: Uint8Array }) {
+  const g = plan.grid, { nx, cell } = g, P = o.paved ?? plan.forecourts!.paved;
   const X = (i: number) => g.x0 + ((i % nx) + 0.5) * cell, Z = (i: number) => g.z0 + (Math.floor(i / nx) + 0.5) * cell;
   const alley = (i: number) => g.cls[i] === K.STREET && plan.streets[g.owner[i]]?.kind === 'alley';
   const closed = (i: number) => g.cls[i] === K.LANDMARK || g.cls[i] === K.FREE || g.cls[i] === K.WALL;
@@ -300,7 +300,7 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
   // (Cells of the next square of the plan go on from here, and other materials beside: no skirt between them.)
   const on = (x: number, z: number) => { const i = g.index(x, z); return i >= 0 && mine(i) > 0; };
   // (No skirts: its edge is a finger over the ground at most, or under a neighbour. They were a fifth of all the streets' triangles.)
-  for (const [m, s] of sheets) emitSheet(b, s, { ...o, cut: m < 8 ? o.cut : null, skirts: false, seam: (p, r) => { const mx = (p.x + r.x) / 2, mz = (p.z + r.z) / 2, l = Math.hypot(r.x - p.x, r.z - p.z) || 1, ex = ((r.z - p.z) / l) * 0.05, ez = (-(r.x - p.x) / l) * 0.05; return on(mx + ex, mz + ez) && on(mx - ex, mz - ez); } });
+  for (const [m, s] of sheets) emitSheet(b, s, { ground: o.ground, drop: o.drop, cut: m < 8 ? o.cut : null, skirts: false, seam: (p, r) => { const mx = (p.x + r.x) / 2, mz = (p.z + r.z) / 2, l = Math.hypot(r.x - p.x, r.z - p.z) || 1, ex = ((r.z - p.z) / l) * 0.05, ez = (-(r.x - p.x) / l) * 0.05; return on(mx + ex, mz + ez) && on(mx - ex, mz - ez); } });
 }
 
 /** The squares of `n` cells of the plan that have any of it: [ix0, ix1, iz0, iz1]. */

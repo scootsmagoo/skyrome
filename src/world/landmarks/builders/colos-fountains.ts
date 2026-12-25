@@ -99,6 +99,7 @@ function buildMetaSudans(ctx: LandmarkContext): LandmarkBuild {
   const plaza = lathe(new ProfileBuilder(Rb + 4.5, plazaLow - 0.05).to(Rb + 4.5, 0.08).to(0.0, 0.08).build(), { segments: seg });
   b.add(plaza, 'paving_travertine', undefined, { castShadow: false });
   b.collider({ kind: 'cylinder', center: new THREE.Vector3(0, 0.04, 0), halfHeight: 0.04, radius: Rb + 4.5 });
+  ctx.paving?.(Array.from({ length: seg }, (_, k) => [Math.sin((k / seg) * Math.PI * 2) * (Rb + 4.5), Math.cos((k / seg) * Math.PI * 2) * (Rb + 4.5)] as const));
   // Basin: low marble rim (seat height), water surface, a step inside.
   const rim = lathe(new ProfileBuilder(Rb + 0.1, 0.0).to(Rb + 0.1, 0.62).to(Rb + 0.05, 0.68).to(Rb - 0.4, 0.68).to(Rb - 0.45, 0.62).to(Rb - 0.45, 0.25).build(), { segments: seg });
   b.add(rim, 'marble');

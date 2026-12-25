@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/Rng';
 import { withAuditSource } from '../../dev/audit/geomAudit';
-import { APRON, END_APRON, LANE_APRON, buildConformPlaza, buildStairs, buildStreet, inConv, makeConv, streetFootprint, type Conv, type ConformOpts, type GroundGrid, type StreetSpec } from '../../arch/fabric/streets';
+import { APRON, END_APRON, LANE_APRON, laneEdge, buildConformPlaza, buildStairs, buildStreet, inConv, makeConv, streetFootprint, type Conv, type ConformOpts, type GroundGrid, type StreetSpec } from '../../arch/fabric/streets';
 import { Draw } from '../../arch/fabric/draw';
 import { compitalShrine } from '../../arch/fabric/shrines';
 import { lacus } from '../../arch/fabric/fountain';
@@ -26,6 +26,7 @@ import type { Polygon, Vec2 } from '../../arch/fabric/types';
 import { KERB } from '../../core/traversal';
 import { LIFT } from './datum';
 import { fbm2 } from '../../arch/vegetation/geom';
+import { slabAt, slabsIn } from './slabs';
 import { courtSquares, layForecourts } from './forecourts';
 import { K, distToPoly, offsetPoly, polyBounds, pointInPoly } from './raster';
 import { flightHeights, inRects, rectsBounds, type Bounds, type CityPlan, type PlanRoad, type PlanStreet, type PlanPiazza, type RetainingRun } from './plan';
@@ -228,7 +229,7 @@ function chunks(s0: number, s1: number, max: number): [number, number][] {
 function footReach(spec: StreetSpec): number {
   const paved = (spec.kind ?? 'paved') === 'paved';
   const hw = (spec.roadWidth ?? (paved ? 5 : 3.2)) / 2;
-  return paved ? hw + (spec.sidewalk ?? 1.8) + APRON : hw + LANE_APRON;
+  return paved ? hw + (spec.sidewalk ?? 1.8) + APRON : hw + laneEdge(spec);
 }
 
 /** A street turning back by at least this much (radians) between two of its points comes back on itself (a hairpin, a loop); less is a corner. */
@@ -668,11 +669,11 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
     return pts.length >= 2 && inArea(mid[0], mid[1]);
   };
   /** Conform options of the surface registered as `id`: cut where an outranking surface lies. */
-  const stone = (x: number, z: number) => { const i = plan.grid.index(x, z); return i >= 0 && !!plan.forecourts?.paved[i]; };
+  const stone = (x: number, z: number) => { const i = plan.grid.index(x, z); return (i >= 0 && !!plan.forecourts?.paved[i]) || slabAt(x, z); };
   const hidden = (x: number, z: number) => { const i = plan.grid.index(x, z), c = i < 0 ? K.OUTSIDE : plan.grid.cls[i]; return i >= 0 && (!!plan.forecourts?.paved[i] || c === K.FREE || c === K.LANDMARK); };
   const conformOf = (id: number): ConformOpts => {
     const order = pave.order(id);
-    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), ground, drop, stone, hidden };
+    return { cut: (a, b, c, d) => pave.convs(a, b, c, d, order, id, true), yield: slabsIn, ground, drop, stone, hidden };
   };
 
   // ---- junction squares
@@ -747,7 +748,7 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
           const capStart = k === 0 || !pieceBuilt(road.points, pieces[k - 1]), capEnd = k === pieces.length - 1 || !pieceBuilt(road.points, pieces[k + 1]);
           const dips = (mouths.get(ri) ?? []).filter((m) => m.s > p0 - m.w && m.s < p1 + m.w).map((m) => ({ s: m.s - p0, side: m.side, w: m.w }));
           // Registered by what it draws (the same cross-sections), so what it outranks is cut round it exactly.
-          const spec = roadPieceSpec(road, c, pts, capStart, capEnd, dips, {}, c === 'open' && besideSquare(plan, pts, (road.carriage + road.sidewalk) / 2 + LANE_APRON + 0.6));
+          const spec = roadPieceSpec(road, c, pts, capStart, capEnd, dips, {}, c === 'open' && besideSquare(plan, pts, road.half + 0.7));
           // (between houses a footpath is cobbled with the ground beside it, forecourts.ts)
           if (spec.roadMaterial === 'dirt' && pts.filter((p) => stone(p[0], p[1])).length * 2 > pts.length) spec.roadMaterial = 'cobbles';
           const id = inArea(mid[0], mid[1]) ? pave.addPieces(RANK.road, streetFootprint(spec), streetFootprint(spec, true)) : -1;
@@ -1071,12 +1072,11 @@ export function streetWork(plan: CityPlan, H: HeightFn, areas: Bounds | Bounds[]
       if (p.length >= 3) under.add(RANK.block, p as Vec2[], 0);
     }
     const cut: ConformOpts['cut'] = (a, b, c, d) => {
-      const p = pave.convs(a, b, c, d, 0, -1, 'all'), q = under.convs(a, b, c, d, 0);
-      return !q.length ? p : !p.length ? q : p.concat(q);
+      return pave.convs(a, b, c, d, 0, -1, 'all').concat(under.convs(a, b, c, d, 0), slabsIn(a, b, c, d));
     };
     for (const box of courtSquares(plan)) {
       const g = plan.grid;
-      add(g.x0 + ((box[0] + box[1]) / 2) * g.cell, g.z0 + ((box[2] + box[3]) / 2) * g.cell, T('forecourts', (b) => layForecourts(b, plan, H, box, { cut, ground, drop })));
+      add(g.x0 + ((box[0] + box[1]) / 2) * g.cell, g.z0 + ((box[2] + box[3]) / 2) * g.cell, T('forecourts', (b) => layForecourts(b, plan, H, box, { cut, ground, drop, paved: openRoadPaving(plan) })));
     }
   }
   pave.pack();
@@ -1200,6 +1200,34 @@ export function countryVerge(plan: CityPlan): Uint8Array {
     });
   }
   verges.set(plan, out);
+  return out;
+}
+
+const opens = new WeakMap<CityPlan, Uint8Array>();
+/**
+ * The paving of the forecourts with the sides of the open roads in it (`Forecourts.paved`, by cell): between a square and a
+ * road that crosses it the plan keeps the corridor of the road's sidewalks, which are not laid there. The square runs on over it, up to the road's edge.
+ */
+export function openRoadPaving(plan: CityPlan): Uint8Array {
+  const done = opens.get(plan);
+  if (done) return done;
+  const g = plan.grid, P = plan.forecourts!.paved, out = P.slice();
+  for (const road of plan.roads) {
+    if (road.style !== 'paved') continue;
+    const { smp, ctx } = roadContexts(plan, road);
+    const r = road.half + 0.7, n = Math.ceil(r / g.cell);
+    smp.forEach(({ p }, k) => {
+      const c = g.index(p[0], p[1]);
+      if (ctx[k] !== 'open' || c < 0) return;
+      for (let b = -n; b <= n; b++)
+        for (let a = -n; a <= n; a++) {
+          const i = c + b * g.nx + a;
+          if (g.cls[i] !== K.ROAD || out[i]) continue;
+          for (const q of [1, -1, g.nx, -g.nx, 2, -2, 2 * g.nx, -2 * g.nx, g.nx + 1, g.nx - 1, 1 - g.nx, -g.nx - 1]) if (P[i + q]) { out[i] = P[i + q]; break; }
+        }
+    });
+  }
+  opens.set(plan, out);
   return out;
 }
 
@@ -1533,8 +1561,9 @@ function roadPieceSpec(road: PlanRoad, ctx: string, pts: Vec2[], capStart: boole
     Object.assign(spec, { kind: 'paved', roadWidth: road.carriage, sidewalk: road.sidewalk, curb: KERB, dips });
   } else if (road.style === 'paved' && ctx === 'open') {
     // Where an open road crosses a square's paving its edge is a travertine course, not a basalt
-    // bevel; across open ground the basalt sinks under the earth (EARTH_K).
-    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage + road.sidewalk, roadMaterial: 'paving_basalt', apronMaterial: onSquare ? 'travertine' : undefined });
+    // bevel; across open ground the basalt sinks under the earth (EARTH_K). It is as wide as the carriageway in
+    // town, so the course runs on in line with the kerbs (half a sidewalk wider, the line jumped at every change).
+    Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: 'paving_basalt', apronMaterial: onSquare ? 'travertine' : undefined });
   } else if (road.style === 'paved') {
     Object.assign(spec, { kind: 'lane', roadWidth: road.carriage, roadMaterial: 'paving_basalt' });
   } else {
