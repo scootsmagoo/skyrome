@@ -19,11 +19,12 @@
  * Never takes the tracker from a running main quest.
  */
 import { between } from '../../content/hours';
-import { fight, say, stage, unstage } from '../../content/director';
+import { fight, say, stage, unstage, walkTo } from '../../content/director';
 import { addFoe, beatFoe, isPlayer, noFightOn } from '../../content/questkit';
 import { atReal } from '../../content/places';
 import type { LocationDef } from '../../npc/types';
 import type { ItemDef } from '../../rpg/types';
+import { walkable } from '../play';
 import { defineQuest, type QuestContext } from '../types';
 
 export const QUEST_ID = 'misc-servus-aesculapii';
@@ -122,6 +123,22 @@ function startBrawl(q: QuestContext) {
   }
 }
 
+/** Stichus gets out of the way of it, to one side (his men can't get at the player with him in between). */
+function standAside(q: QuestContext) {
+  const me = q.game.player?.position;
+  if (!me) return;
+  const d = Math.hypot(BRIDGEHEAD.x - me.x, BRIDGEHEAD.z - me.z) || 1;
+  const side = { x: -(BRIDGEHEAD.z - me.z) / d, z: (BRIDGEHEAD.x - me.x) / d };
+  // the side the men don't stand on is as good as the other: whichever has ground nearest to where he would go
+  const spots = [6, -6].map((k) => {
+    const want = { x: BRIDGEHEAD.x + side.x * k, z: BRIDGEHEAD.z + side.z * k };
+    const at = walkable(q.game, want);
+    return { at, off: Math.hypot(at.x - want.x, at.z - want.z) };
+  });
+  const to = spots[spots[0].off <= spots[1].off ? 0 : 1].at;
+  walkTo(q.game, STEWARD, { x: to.x, y: me.y, z: to.z }, 2.4);
+}
+
 /** Beaten, or gone off in the middle of it: they will be there another day. */
 function leftInTheRoad(q: QuestContext, beaten = true) {
   if (beaten) q.notify('They left you lying in the road. Stichus will be back at the third hour.');
@@ -214,6 +231,9 @@ export default defineQuest({
           q.setStage(w[1]);
         }
       }
+    },
+    'dialogue:ended': (q, e) => {
+      if (e.dialogueId === 'dlg-daos-steward' && q.stage === 'fight') standAside(q);
     },
     'location:entered': (q, e) => {
       if ((e.locationId === 'pons-fabricius' || e.locationId === FOOT) && q.stage === 'bridge' && bridgeHours(q)) stageSteward(q);
