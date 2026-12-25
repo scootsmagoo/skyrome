@@ -186,6 +186,7 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
   /** Open ground (an alley is trodden earth too): what the paving thins out to. */
   const bare = (i: number) => !mine(i) && (alley(i) || !UNDER.has(g.cls[i])) && !landmarkPaved(X(i), Z(i));
   const closed = (i: number) => g.cls[i] === K.LANDMARK || g.cls[i] === K.FREE || g.cls[i] === K.WALL;
+  const steep = (x: number, z: number) => { const e = cell; return Math.hypot(H(x + e, z) - H(x - e, z), H(x, z + e) - H(x, z - e)) / (2 * e) > 0.38; };
   const sheets = new Map<number, Sheet>();
   const verts = new Map<string, ReturnType<Sheet['v']>>();
   /** The corner at the low x, low z of cell (ix, iz). */
@@ -193,21 +194,24 @@ export function layForecourts(b: MeshBuilder, plan: CityPlan, H: HeightFn, box: 
     const key = `${m},${ix},${iz}`;
     let v = verts.get(key);
     if (v) return v;
-    const x = g.x0 + ix * cell, z = g.z0 + iz * cell;
-    let d = 9, wall = 0, trod = 0, inside = true;
+    let x = g.x0 + ix * cell, z = g.z0 + iz * cell;
+    let n4 = 0, sx = 0, sz = 0, d = 9, wall = 0, trod = 0, inside = true;
     for (let bz = -3; bz < 3; bz++) for (let bx = -3; bx < 3; bx++) {
       const i = (iz + bz) * nx + ix + bx, r = Math.max(bx < 0 ? -bx - 1 : bx, bz < 0 ? -bz - 1 : bz);
       if (r < d && bare(i)) d = r;
       if (r === 0 && closed(i)) wall++;
       if (r === 0 && alley(i)) trod++;
-      if (r === 0 && !mine(i)) inside = false;
+      if (r === 0) { if (mine(i)) { n4++; sx += bx + 0.5; sz += bz + 0.5; } else inside = false; }
     }
+    // (A rim that runs askew to the plan's cells runs straight, not in teeth.)
+    if (d === 0 && (n4 === 1 || n4 === 3)) { const k = n4 === 1 ? cell / 2 : -cell / 2; x += sx * k; z += sz * k; }
     // 1 at the edge of open ground, gone four metres in; patches everywhere, more at the foot of a wall.
     const n = fbm2(x * 0.17, z * 0.17, 61), fine = fbm2(x * 0.42 + 9, z * 0.42, 62);
     let e = d === 0 ? 1 : d === 1 ? 0.2 + 0.6 * n : d === 2 ? 0.5 * n : 0;
     e = Math.max(e, Math.min(0.8, Math.max(0, (n - (trod ? 0.57 : 0.62)) * 3.2) + (fine - 0.5) * 0.6), wall ? 0.3 + 0.35 * fine : 0);
     // (Its last edge is all earth, under the wall or the road: where there is no wall after all, a yard's mouth, it fades there.)
-    if (!inside) e = 1;
+    // (Beside steps the bank is no trodden earth: there the stones stop.)
+    if (!inside) e = d === 0 && steep(x, z) ? 0.5 : 1;
     v = s.v(x, z, d === 0 || !inside ? EARTH_LIP : LIFT, Math.max(0, Math.min(1, e)));
     verts.set(key, v);
     return v;
