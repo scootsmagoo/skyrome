@@ -184,6 +184,8 @@ game.combat.danger.trigger('vicus-tuscus-south'); // stage a night mugging now
   strikes nobody alive but reaches a body hacks another part off it. The player is never
   dismembered. `game.combat.gore.dismember(id, part)` takes a part off on demand (scripted
   executions); `game.combat.gore.blood.burst(at, dir, n)` spills blood for any module.
+  With gore *Off* a hit raises dust from the clothes instead. The blade's trace, the sparks, the chips off a shield and the
+  point of contact belong to `src/fx` (docs/modules/fx.md).
 - **Yields nobody decides.** A foe who yields to the player gets the spare/rob/arrest/kill choice
   put to the player (the prompt, a moment after the player's last swing), also when the very first
   blow caused it. A passer-by the player set upon just kneels: look at them and press E (*Decide*)
@@ -324,8 +326,8 @@ smooth noise, fading 1.8/s). Striking nods the view into the blow and punches th
 First person gets about a third of it. The hit marker flashes round the crosshair (red for a kill),
 a landed blow shoves its target back 0.3 m (power 0.8 m), and blade hits on or by the player get a
 body thump under the flesh sound. The reaction clip starts 0.05 s in, so the frame the world stops on
-shows a body giving way; blood (some of it on the near side) and the sparks of a stopped blade
-(`gore/sparks.ts`) fly on real time through the stop; the swish of the swing comes 0.08 s before the
+shows a body giving way; blood (some of it on the near side) and what flies off a stopped blade
+(`src/fx`, docs/modules/fx.md) fly on real time through the stop; the swish of the swing comes 0.08 s before the
 blow, not on top of it.
 
 **Lock-on.** X picks the target nearest the screen centre within 15 m and ±35°, X again cycles left

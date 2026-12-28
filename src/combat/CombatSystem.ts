@@ -56,6 +56,7 @@ import { lineOfSight, navProbe } from './navProbe';
 import { FightHints, hintText } from './hints';
 import { StreetRing } from './ring';
 import { RagdollSystem } from '../physics/ragdoll/RagdollSystem';
+import { installFx } from '../fx';
 import { GoreSystem } from './gore/GoreSystem';
 import { adoptProfile, resolveSpawn, type NpcLike } from './spawnSpec';
 import { Combatant, type CombatView } from './Combatant';
@@ -2085,6 +2086,8 @@ export function installCombat(game: Game, opts: InstallCombatOptions = {}): Comb
   game.combat = sys;
   game.addSystem(sys);
   sys.attachHud();
+  // Dust, sparks and the traces of blades (src/fx), before the gore that asks for them.
+  installFx(game, () => game.combat?.core ?? null);
   // Blood and severed limbs (Settings → Gameplay → Gore); needs a scene with a canvas.
   if (typeof document !== 'undefined') sys.gore = game.addSystem(new GoreSystem(game, sys.core, () => sys.rngNext()));
   // Active ragdolls for deaths, knockouts and knockdowns (physics/ragdoll).

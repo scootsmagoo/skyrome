@@ -16,7 +16,7 @@ import { Layer, RAPIER, groups } from '../../core/Physics';
 import type { Combatant } from '../Combatant';
 import type { CombatCore } from '../CombatCore';
 import { BloodFx } from './blood';
-import { SparkFx } from './sparks';
+import { impactsFor } from '../../fx/contact';
 import { sever, type SeveredPiece } from './dismember';
 import { chooseParts, dropletsFor, type GoreLevel, type Part } from './limbs';
 
@@ -39,14 +39,15 @@ interface Piece {
 
 const tmp = new THREE.Vector3();
 const dir = new THREE.Vector3();
+const at0 = new THREE.Vector3();
+const light = new THREE.Color();
 
 export class GoreSystem implements System {
   readonly name = 'gore';
   /** After combat (20): blows of this step are in. */
   readonly priority = 22;
   readonly blood: BloodFx;
-  private readonly sparks: SparkFx;
-  /** Real time of the last update (blood and sparks don't wait for the hit-stop). */
+  /** Real time of the last update (blood doesn't wait for the hit-stop). */
   private realAt = 0;
   private readonly pieces: Piece[] = [];
   private readonly severed = new Map<string, Set<Part>>();
@@ -63,15 +64,14 @@ export class GoreSystem implements System {
     // The city's paving is drawn up to 10 cm above the terrain collider (world/city/roads.ts LIFT).
     const city = () => (game as unknown as { city?: { coversGround?(x: number, z: number): boolean } }).city;
     this.blood = new BloodFx(game.physics, rng, (x, z) => (city()?.coversGround?.(x, z) ? 0.105 : 0));
-    this.sparks = new SparkFx(rng);
-    game.scene.add(this.blood.group, this.sparks.points);
+    game.scene.add(this.blood.group);
     const ev = game.events;
     this.offs.push(
       ev.on('combat:hit', (e) => this.onHit(e)),
       ev.on('actor:killed', (e) => {
         if (e.tags?.includes('dead')) this.schedulePool(e.victimId, 0.9);
       }),
-      ev.on('combat:parry', (e) => this.onStopped(e.attackerId, e.defenderId, 34)),
+      ev.on('combat:parry', (e) => this.onStopped(e.attackerId, e.defenderId, 1.2)),
       ev.on('combat:swing', (e) => this.onSwing(e)),
       ev.on('save:loaded', () => this.clear()),
     );
@@ -81,25 +81,29 @@ export class GoreSystem implements System {
     return this.game.settings.data.gore ?? 'ultra';
   }
 
-  /** Steel on steel, or on the rim of a shield: sparks where the weapons meet, halfway between the two. */
-  private onStopped(attackerId: string, defenderId: string, n: number) {
+  /** A blow stopped: chips and dust off a shield, sparks where steel meets steel (src/fx draws them), at the place the weapons meet. */
+  private onStopped(attackerId: string, defenderId: string, power: number) {
+    const fx = this.game.fx;
     const att = this.core.get(attackerId);
     const def = this.core.get(defenderId);
-    if (!def || !att || dir.subVectors(att.position as THREE.Vector3, def.position as THREE.Vector3).lengthSq() < 1e-6) return;
+    if (!fx || !def || !att || dir.subVectors(att.position as THREE.Vector3, def.position as THREE.Vector3).lengthSq() < 1e-6) return;
     dir.y = 0;
     const d = dir.length();
     dir.divideScalar(d || 1);
-    const wood = (w: { class: string; practice?: boolean }) => w.class === 'blunt' || w.class === 'unarmed' || !!w.practice;
-    const steel = !wood(att.weapon) && (!!def.shield || !wood(def.weapon));
+    const steel = (w: { class: string; practice?: boolean }) => w.class !== 'blunt' && w.class !== 'unarmed' && !w.practice;
     const k = Math.min(0.62, d * 0.45);
     tmp.set(def.position.x + dir.x * k, def.position.y + 1.32 * (def.body.height / 1.8), def.position.z + dir.z * k);
-    this.sparks.burst(tmp, dir.x, dir.z, n, steel, steel ? 4.2 : 2.2);
+    fx.stoppedAt(att, def, tmp);
+    dir.negate();
+    const kinds = impactsFor({ stopped: true, shield: !!def.shield, steelAttack: steel(att.weapon), steelGuard: steel(def.weapon), fists: att.weapon.class === 'unarmed', blunt: false, gore: this.level });
+    // Beside the chips the rim's sparks are few.
+    for (const kind of kinds) fx.impact(kind, tmp, dir, kind === 'sparks' && kinds.length > 1 ? power * 0.35 : power);
   }
 
   private onHit(e: { attackerId: string; targetId: string; damage: number; blocked: boolean; parried: boolean; power: boolean; kind?: string }) {
-    if (e.blocked && !e.parried) this.onStopped(e.attackerId, e.targetId, e.power ? 22 : 12);
+    if (e.blocked && !e.parried) this.onStopped(e.attackerId, e.targetId, e.power ? 1 : 0.6);
     const level = this.level;
-    if (level === 'off' || e.blocked || e.parried || !(e.damage > 0)) return;
+    if (e.blocked || e.parried || !(e.damage > 0)) return;
     const def = this.core.get(e.targetId);
     const att = this.core.get(e.attackerId);
     if (!def || !att) return;
@@ -111,6 +115,16 @@ export class GoreSystem implements System {
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(att.heading), 0, Math.cos(att.heading));
     dir.normalize();
     tmp.set(def.position.x - dir.x * 0.12, def.position.y + (e.kind === 'riposte' && !blunt ? 1.02 : 1.25) * s, def.position.z - dir.z * 0.12); // (a riposte is a thrust, low)
+    const fx = this.game.fx;
+    if (fx) {
+      // Where the blade really met the body, and what answers there: cloth, blood (with the gore off, dust alone).
+      const at = e.kind === 'arrow' ? at0.copy(tmp).addScaledVector(dir, -def.body.radius * 0.7) : fx.contact(att, def, at0);
+      // (A cut comes down: by the time it counts the blade is past the place it opened, which is also the one the eye can see over the striker's back.)
+      if (e.kind !== 'riposte') at.y = Math.max(at.y, def.position.y + 1.3 * s);
+      for (const kind of impactsFor({ stopped: false, shield: false, steelAttack: !blunt, steelGuard: false, blunt, gore: level })) fx.impact(kind, at, dir, e.power ? 1 : 0.6);
+      tmp.y = at.y;
+    }
+    if (level === 'off') return;
     dir.y = 0.35;
     const n = dropletsFor(e.damage, blunt, level);
     const ground = this.blood.groundBelow(def.position.x, def.position.y + 0.5, def.position.z);
@@ -121,7 +135,7 @@ export class GoreSystem implements System {
     const side = this.rng() < 0.5 ? 1 : -1;
     const sx = -dir.z * side;
     const sz = dir.x * side;
-    this.blood.burst({ x: tmp.x - dir.x * r, y: tmp.y + 0.08, z: tmp.z - dir.z * r }, { x: sx * 0.9 - dir.x * 0.25, y: 0.55, z: sz * 0.9 - dir.z * 0.25 }, near, e.power ? 3.2 : 2.4, 0.45, splat, ground.y);
+    this.blood.burst(fx ? at0 : { x: tmp.x - dir.x * r, y: tmp.y + 0.08, z: tmp.z - dir.z * r }, { x: sx * 0.9 - dir.x * 0.25, y: 0.75, z: sz * 0.9 - dir.z * 0.25 }, near, e.power ? 3.4 : 2.7, 0.45, splat, ground.y);
     // …the rest goes out behind.
     this.blood.burst({ x: tmp.x + dir.x * r, y: tmp.y, z: tmp.z + dir.z * r }, dir, n - near, e.power ? 4.4 : 3.2, 0.5, splat, ground.y);
     // A splat or two on the ground behind the victim.
@@ -281,13 +295,16 @@ export class GoreSystem implements System {
       pc.piece.group.position.set(t.x, t.y, t.z);
       pc.piece.group.quaternion.set(r.x, r.y, r.z, r.w);
     }
-    // Blood and sparks fly while the hit-stop holds the fighters: that is when the blow is looked at.
+    // Blood flies while the hit-stop holds the fighters: that is when the blow is looked at.
     const now = this.game.elapsed;
     const real = Math.min(0.05, Math.max(0, now - this.realAt));
     this.realAt = now;
-    this.blood.setExposure(this.game.renderer?.toneMappingExposure ?? 1);
+    const cam = this.game.camera;
+    if (this.blood.droplets && cam && this.game.fx) {
+      const at = this.game.player?.position ?? cam.position;
+      this.blood.setLight(this.game.fx.lightAt(at.x, at.y + 1, at.z, light), (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, this.game.canvas.height));
+    }
     this.blood.update(this.game.paused ? 0 : Math.max(dt, real * 0.7));
-    this.sparks.update(real);
   }
 
   private remove(pc: Piece) {
@@ -311,7 +328,6 @@ export class GoreSystem implements System {
   clear() {
     while (this.pieces.length) this.remove(this.pieces[0]);
     this.blood.clear();
-    this.sparks.clear();
     this.severed.clear();
     this.pooled.clear();
     this.pendingPools.length = 0;
@@ -321,7 +337,6 @@ export class GoreSystem implements System {
     this.clear();
     for (const off of this.offs) off();
     this.blood.dispose();
-    this.sparks.dispose();
   }
 }
 

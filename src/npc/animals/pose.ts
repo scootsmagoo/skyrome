@@ -93,6 +93,9 @@ const TAU = Math.PI * 2;
 /** Turns of the face an animal tries when its mouth does not get somewhere. */
 const FACES = [-0.2, -0.4, -0.6, 0.2, 0.5, 0.8];
 
+/** Hears of every hoof and paw that comes down in a walk or a run (world place, m/s): the dust under them (src/fx). */
+export const hooves: { onPlant: ((x: number, y: number, z: number, speed: number) => void) | null } = { onPlant: null };
+
 export interface PoseWorld {
   /** The animal's world matrix (column-major, uniform scale). */
   matrix: ArrayLike<number>;
@@ -295,6 +298,7 @@ export class AnimalPose {
           l.up = false;
           toWorld([l.foot[0], 0, l.foot[2] + (stride * g.duty) / 2 - p * stride], l.at);
           ground(l.at);
+          hooves.onPlant?.(l.at[0], l.at[1], l.at[2], this.speed);
         } else if (!down && !l.up) {
           l.up = true;
           l.from = [...l.at];
