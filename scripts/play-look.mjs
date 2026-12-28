@@ -33,6 +33,8 @@ const BEATS = [
   { name: 'valley', at: [330, 154], to: [10, -6], hour: 11, run: 800 },
   { name: 'gold', at: [330, 154], to: [-9, 4], hour: 18.3, run: 800 },
   { name: 'gold-street', at: [271, -165], to: [-9, 5], hour: 18, run: 800 },
+  { name: 'sunset', at: [60, 6], to: [-14, -1.5], hour: 18.6, run: 800 },
+  { name: 'morning', at: [271, -165], to: [9, -5], hour: 6.4, run: 800 },
   { name: 'dusk', at: [26, 0], to: [-14, 1], hour: 19.6, run: 400 },
   { name: 'night', at: [271, -165], to: [-9, 5], hour: 22, run: 600 },
   { name: 'dawn', at: [318, 588], to: [-6, -9], hour: 5.6, run: 600 },
