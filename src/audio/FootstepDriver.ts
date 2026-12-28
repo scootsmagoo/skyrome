@@ -52,6 +52,12 @@ export interface FootstepOptions {
   near?: (p: { x: number; y: number; z: number }) => boolean;
 }
 
+/**
+ * Whoever else wants the steps (the dust and splashes of src/fx): the walker, the ground, the gait, which foot (null when only
+ * the rhythm is known), 0..1 how hard, and whether it was a landing.
+ */
+export type StepListener = (source: FootstepSource, surface: Surface, gait: Gait, side: 'L' | 'R' | null, strength: number, landing: boolean) => void;
+
 /** Surfaces where hobnails ring. */
 const HARD: ReadonlySet<Surface> = new Set<Surface>(['stone', 'marble', 'cobbles', 'wood']);
 /** The ground under a walker changes slowly: look it up again only after this many meters. */
@@ -76,6 +82,9 @@ export class FootstepDriver {
   /** Last surface stepped on (for debugging / HUD). */
   surface: Surface = 'stone';
   steps = 0;
+  /** Told of every step near enough to matter, with the ground it fell on (FootstepSystem.onStep). */
+  onStep: StepListener | null = null;
+  private side: 'L' | 'R' | null = null;
   private phase = 0.5;
   private wasGrounded = true;
   private airTime = 0;
@@ -97,7 +106,9 @@ export class FootstepDriver {
     this.sinceContact = 0;
     const g: Gait | undefined = gait === 'sneak' ? 'sneak' : gait === 'run' || gait === 'sprint' ? 'run' : gait === 'walk' ? 'walk' : undefined;
     // A soft touch (a foot settling) is quieter, a hard plant fuller.
+    this.side = side;
     this.footPlant(g, 0.55 + 0.45 * Math.min(1, Math.max(0, strength)));
+    this.side = null;
   };
 
   constructor(
@@ -152,6 +163,7 @@ export class FootstepDriver {
     }
     const surface = this.ground();
     const g = gait ?? gaitFor(s);
+    this.onStep?.(this.source, surface, g, this.side, Math.min(1, volume), false);
     const position = this.where();
     // A little different every time: the engine adds pitch and gain spread, this adds the weight of the step.
     const vol = this.volume * volume * (0.9 + 0.2 * this.random());
@@ -201,6 +213,7 @@ export class FootstepDriver {
       const surface = this.ground();
       const impact = Math.min(1, Math.max(0, (-this.minVy - 2) / 10));
       if (this.airTime > 0.25 || this.minVy < -4) {
+        this.onStep?.(this.source, surface, 'run', null, impact, true);
         this.play(`land.${surface}`, { position: this.where(), volume: this.volume * (0.55 + 0.45 * impact) });
         if (this.voice && impact > 0.6) this.play(`vox.pain.${this.voice}`, { position: this.where(), volume: this.volume * 0.8 });
         this.steps++;

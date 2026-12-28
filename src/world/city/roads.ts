@@ -602,9 +602,9 @@ export function cityPavingAt(x: number, z: number): { id: number; rank: number; 
   return p.shapes.filter((s) => p.piecesOf(s).some((c) => inConv(c, x, z))).map((s) => ({ id: s.id, rank: Math.floor(s.order / 1e6), w: s.w, pts: (globalThis as { __pts?: boolean }).__pts ? s.pts.map((q) => [+q[0].toFixed(2), +q[1].toFixed(2)]) : undefined })).sort((a, b) => b.rank - a.rank);
 }
 
-/** Does a street surface of the city (road, junction, piazza, minor street) cover (x, z)? */
-export function cityPavedAt(x: number, z: number): boolean {
-  return lastPaving ? lastPaving.any(x, z) : false;
+/** Does a street surface of the city (road, junction, piazza, minor street) cover (x, z)? From `RANK.lane` up they are of stone. */
+export function cityPavedAt(x: number, z: number, minRank: number = RANK.alley): boolean {
+  return lastPaving ? lastPaving.any(x, z, -1, minRank) : false;
 }
 
 // ---------------------------------------------------------------- work generation

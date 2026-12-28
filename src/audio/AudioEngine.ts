@@ -24,7 +24,7 @@ import { LOOPS, SOUNDS, bakeRate, forget, getVariants, isBaked, requestBake, set
 import { packPcm, unpackPcm } from './pcm16';
 import { Rand, dbToGain } from './dsp/core';
 import { REVERBS, impulseResponse, type ReverbPreset } from './dsp/reverb';
-import { FootstepDriver, type FootstepOptions, type FootstepSource, type Surface } from './FootstepDriver';
+import { FootstepDriver, type FootstepOptions, type FootstepSource, type StepListener, type Surface } from './FootstepDriver';
 import { DEFAULT_SPATIAL, SOFT_CLIP_RANGE, airCutoff, distanceGain, distanceWetness, pickVariant, planVoice, sliderToGain, softClipCurve, type VoiceSlot } from './mix';
 import { MusicDirector } from './music/MusicDirector';
 import { musicSamples } from './music/samples';
@@ -1428,6 +1428,9 @@ export class FootstepSystem {
   /** The ground under (x, y, z): set by the game (terrain and what is built on it); stone until then. */
   surfaceAt: (x: number, y: number, z: number) => Surface = () => 'stone';
 
+  /** Hears of every step near the listener, with its ground: dust and splashes (src/fx/ActionFx.ts). */
+  onStep: StepListener | null = null;
+
   constructor(private readonly engine: AudioEngine) {}
 
   attach(source: FootstepSource, opts: FootstepOptions = {}): FootstepDriver & { detach(): void } {
@@ -1446,6 +1449,7 @@ export class FootstepSystem {
       },
       { ...opts, surfaceAt, near: opts.spatial === false ? undefined : near },
     ) as FootstepDriver & { detach(): void };
+    d.onStep = (from, surface, gait, side, strength, landing) => this.onStep?.(from, surface, gait, side, strength, landing);
     d.detach = () => {
       this.drivers.delete(d);
       d.release();

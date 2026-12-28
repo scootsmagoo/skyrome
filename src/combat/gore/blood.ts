@@ -1,8 +1,8 @@
 /**
  * Blood: droplets, splats and pools.
  *
- * - Droplets: one THREE.Points of up to MAX_DROPS particles (one draw call), moved on the CPU with
- *   gravity and drag. They fall to the ground height sampled once per burst (or per spurt) and
+ * - Droplets: one instanced draw of up to MAX_DROPS streaks, moved on the CPU with gravity and drag and
+ *   drawn along their flight (a drop at 4 m/s is a line to the eye, not a bead hanging in the air). They fall to the ground height sampled once per burst (or per spurt) and
  *   some of them leave a splat where they land.
  * - Splats and pools: one InstancedMesh of flat, lit decals (one draw call) over a ring buffer of
  *   MAX_DECALS, so the oldest blood goes first. Pools grow slowly under the dead.
@@ -17,19 +17,50 @@ const GRAVITY = -9.8;
 const DOWN = { x: 0, y: -1, z: 0 };
 const DROP = new THREE.Color(0x8c0b08);
 
+/** A drop's width (m), and how much of its flight (s) is seen at once. */
+const DROP_WIDTH = 0.019;
+const DROP_STREAK = 0.013;
+
 /**
- * Droplets (and sparks) that fly at the camera: no bigger than at 3 m, and gone just before it, or
- * a drop half a metre from the eye is a red disc across the fight. (three's points.glsl: `scale` is half
- * the canvas' height, `size` metres.)
+ * Drops that fly at the camera are gone just before it, or one half a metre from the eye is a red bar across the fight.
+ * Never thinner than a pixel or so: a far one pales instead of flickering.
  */
-export function smallAtTheEye(m: THREE.PointsMaterial): THREE.PointsMaterial {
-  m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = min(gl_PointSize, size * scale / 3.0) * smoothstep(0.45, 1.1, -mvPosition.z);
-	#include <logdepthbuf_vertex>`);
-  };
-  m.customProgramCacheKey = () => 'small-at-the-eye';
-  return m;
+const DROP_VERT = /* glsl */ `
+attribute vec3 aPos;
+attribute vec3 aVel;
+uniform float uPixel;
+varying vec2 vUv2;
+void main() {
+  vec3 toCam = cameraPosition - aPos;
+  float d = max(length(toCam), 1e-3);
+  toCam /= d;
+  float s = length(aVel);
+  vec3 along = s > 1e-3 ? aVel / s : vec3(0.0, 1.0, 0.0);
+  vec3 side = cross(along, toCam);
+  float sl = length(side);
+  side = sl > 1e-3 ? side / sl : vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  // No two alike: a few fat drops among fine ones (drag keeps a drop's bearing, so its size holds).
+  float r = fract(sin(dot(aVel.xz / max(length(aVel.xz), 1e-4), vec2(127.1, 311.7))) * 437.585);
+  // (Close to the eye, in first person, no wider in the picture than from three steps back.)
+  float wide = max(min(${DROP_WIDTH.toFixed(4)}, d * 0.0075) * (0.35 + r * r), uPixel * d * 1.8) * smoothstep(0.45, 1.1, d);
+  float len = max(wide, min(0.07, s * ${DROP_STREAK.toFixed(4)}) * sl);
+  vec3 w = aPos + side * position.x * wide + cross(toCam, side) * (position.y - 0.5) * len;
+  vUv2 = position.xy * 2.0;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }
+`;
+const DROP_FRAG = /* glsl */ `
+uniform vec3 uColor;
+varying vec2 vUv2;
+void main() {
+  // Round at the head, drawn out behind.
+  float w = mix(0.35, 1.0, smoothstep(-1.0, 0.5, vUv2.y)) * sqrt(max(0.0, 1.0 - max(0.0, vUv2.y - 0.4) * max(0.0, vUv2.y - 0.4) / 0.36));
+  if (abs(vUv2.x) > w) discard;
+  gl_FragColor = vec4(uColor, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
 
 export interface Spurt {
   anchor: THREE.Object3D;
@@ -69,7 +100,7 @@ export class BloodFx {
   private readonly floor = new Float32Array(MAX_DROPS);
   private readonly splatChance = new Float32Array(MAX_DROPS);
   private count = 0;
-  private readonly points: THREE.Points;
+  private readonly points: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private readonly decals: THREE.InstancedMesh;
   private next = 0;
   private used = 0;
@@ -88,15 +119,16 @@ export class BloodFx {
     private readonly surfaceLift: (x: number, z: number) => number = () => 0,
   ) {
     this.group.name = 'blood';
-    const geo = new THREE.BufferGeometry();
-    const attr = new THREE.BufferAttribute(this.pos, 3);
-    attr.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('position', attr);
-    geo.setDrawRange(0, 0);
-    this.points = new THREE.Points(
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    for (const [name, a] of [['aPos', this.pos], ['aVel', this.vel]] as const) geo.setAttribute(name, new THREE.InstancedBufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.instanceCount = 0;
+    this.points = new THREE.Mesh(
       geo,
-      smallAtTheEye(new THREE.PointsMaterial({ color: DROP, size: 0.036, sizeAttenuation: true, map: dropTexture(), alphaTest: 0.45, transparent: false })),
+      new THREE.ShaderMaterial({ name: 'blood:drops', uniforms: { uColor: { value: DROP.clone() }, uPixel: { value: 0.0015 } }, vertexShader: DROP_VERT, fragmentShader: DROP_FRAG, side: THREE.DoubleSide, fog: false }),
     );
+    this.points.visible = false;
     this.points.frustumCulled = false;
     this.points.name = 'blood:drops';
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -122,9 +154,11 @@ export class BloodFx {
     this.group.add(this.points, this.decals);
   }
 
-  /** The drops are unlit: at night, with the eye wide open (`exposure`, 1 by day), they would glow. */
-  setExposure(exposure: number) {
-    (this.points.material as THREE.PointsMaterial).color.copy(DROP).multiplyScalar(Math.pow(Math.max(1, exposure), -1.4));
+  /** The light the drops are in this frame (one colour for all: they fly about a fight's width), and metres per pixel 1 m off. */
+  setLight(light: THREE.Color, pixel = 0.0015) {
+    const u = this.points.material.uniforms;
+    (u.uColor.value as THREE.Color).copy(DROP).multiply(light);
+    u.uPixel.value = pixel;
   }
 
   /** Ground height under a point (searching down from just above it), or `fallback`. */
@@ -271,9 +305,15 @@ export class BloodFx {
       i++;
     }
     const geo = this.points.geometry;
-    geo.setDrawRange(0, this.count);
-    (geo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = this.count > 0;
+    geo.instanceCount = this.count;
     this.points.visible = this.count > 0;
+    if (this.count)
+      for (const name of ['aPos', 'aVel']) {
+        const a = geo.getAttribute(name) as THREE.InstancedBufferAttribute;
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, this.count * 3);
+        a.needsUpdate = true;
+      }
     // Pools.
     for (let i = this.pools.length - 1; i >= 0; i--) {
       const pl = this.pools[i];
@@ -295,6 +335,7 @@ export class BloodFx {
 
   clear() {
     this.count = 0;
+    this.points.visible = false;
     this.spurts.length = 0;
     this.pools.length = 0;
     this.used = 0;
@@ -306,28 +347,11 @@ export class BloodFx {
   dispose() {
     this.group.removeFromParent();
     this.points.geometry.dispose();
-    (this.points.material as THREE.PointsMaterial).map?.dispose();
-    (this.points.material as THREE.Material).dispose();
+    this.points.material.dispose();
     this.decals.geometry.dispose();
     (this.decals.material as THREE.MeshStandardMaterial).map?.dispose();
     (this.decals.material as THREE.Material).dispose();
   }
-}
-
-/** A round droplet sprite. */
-function dropTexture(): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(16, 16, 2, 16, 16, 15);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.7, 'rgba(255,255,255,1)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 32, 32);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
 
 /** An irregular splat: a wet core, smaller drops around it and a few streaks (white; tinted per instance). */
