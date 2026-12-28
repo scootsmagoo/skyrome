@@ -78,7 +78,8 @@ Dev scene: `?scene=sky` (see the parameters at the top of `src/scenes/sky.ts`: `
   horizon (aerial-perspective blue), brightened toward the sun. Hearth smoke thickens it at dawn and
   dusk, and valleys get morning mist around sunrise.
 - **Exposure**: partial eye adaptation (`exposure ∝ light^−0.42`, 0.55–2.5), smoothed over ~1 s.
-  Computed analytically, so there's no GPU readback.
+  Computed analytically, so there's no GPU readback. On top of it the eye adapts to the picture itself
+  (the meter, below).
 - `sky.lampFactor` (0 by day → 1 at night or under dark skies), `sky.daylight`, `sky.isNight`,
   `sky.sunDir`, `sky.moonDir`, `sky.ephemeris`, `sky.lighting`, `sky.weatherState`, `sky.weatherParams`.
 - `sky.indoor` (0..1): set by an interiors module/trigger to dim the sky ambient, stop rain and
@@ -259,6 +260,29 @@ weather changes (~0.3 ms each time).
   are stopped by `finite3()` in the composite and the bloom prefilter.
 - Facade weathering and the foliage cards are in `docs/modules/fabric.md` and
   `src/gfx/textures/shaderPatch.ts` (SK_FACADE, planar wall noise).
+
+### Art direction (2026-12): what a player sees most
+
+Measured on real play, beat by beat (`scripts/play-look.mjs`; run two or three beats per process, several at
+once). This section wins where it differs from the older ones above.
+
+- **The eye adapts to the picture** (`gfx/post/meter.ts`, `METER_*_FRAG`): the frame is reduced to 24×14 cells of
+  log brightness, then to one texel that eases toward its target (opens at 2.0/s, closes at 3.5/s), read in the
+  composite's vertex shader. No readback; about 0.05 ms at 1080p. By day it only opens (up to 1.4 stops: a shaded
+  lane is shade, not night) and never closes for marble in the sun; at night it moves less. A full turn of the camera
+  in 12 s moves it 0.00 stops in the Forum, 0.4 in a lane, 0.85 at night at the most. `resetAdaptation()` on a cut.
+- **Shade is lit by the walls round it.** `BOUNCE` 0.6, `SKY_FILL_CONTRAST` 0.6, `EXPOSURE.reference` 2.7. Noon shade
+  in the Subura had a median of 28 of 255.
+- **Occlusion without the soot** (`ao.ts`): exponential, blurred only along one surface, coloured by what it darkens
+  (multi-bounce), and spared where the sun falls.
+- **Shadows touch the feet.** `planeBias()` in `gfx/chunkPatches.ts` tilts the soft shadow's samples with the receiving
+  surface, so `SINGLE_BIAS` went from 0.0006 to 0.0001 and High's radius from 3 to 1.7 with no stripes
+  (`look-banding.mjs`: 0.116 against 0.136 at 11:00). Skinned bodies keep a looser bias (`lenientBodies()`).
+  `?lodoff=planebias` is the old way.
+- **Lamps** light in warm white, not orange (`eyeWhite()` in `LightPool.ts`); the flame itself keeps its colour.
+- **Grade**: contrast 0.2 with half the curve below mid grey, `shadowDesat` 0.16, vignette 0.14, warm highlights.
+- **Fair-weather clouds**: placement is one broad noise and the edge is fine noise eaten out of it. One threshold on
+  the lot cut a 20 % sky to scraps with hard outlines. Cover above 0.6 is the old deck, unchanged.
 
 ## Known issues / next steps
 
