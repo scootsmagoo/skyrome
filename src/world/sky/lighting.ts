@@ -21,6 +21,8 @@ export const SKY_GAIN = 3.6;
  * basalt street in shade read cyan-blue (the "bluish ramp" by the Pons Aemilius).
  */
 export const SKY_FILL_CONTRAST = 0.42;
+/** Share of the sunlit ground's and walls' light that comes back as fill: what makes shade in a street warm and legible. */
+export const BOUNCE = 0.6;
 /** Night fill so moonless nights are dark but playable. */
 export const NIGHT_FILL = 0.045;
 /** The moonlit sky is shown darker than the sunlit one (night vision is dim and blue-grey). */
@@ -323,10 +325,14 @@ export function computeLighting(inp: LightingInput, out?: Lighting): Lighting {
   for (let i = 0; i < 3; i++) groundRad[i] = (GROUND_ALBEDO[i] * (directH * normMax(sunT, tmp)[i] + skyIrr)) / Math.PI;
   const hemiSky: RGB = normMax(effSky, [0, 0, 0]);
   const hemiGround: RGB = normMax(groundRad, [0, 0, 0]);
+  // Off several walls in turn, and mixed with the sky's light on the way: a low sun's bounce is honey, not amber.
+  const gl = luminance(hemiGround);
+  for (let i = 0; i < 3; i++) hemiGround[i] += (gl - hemiGround[i]) * 0.3;
   const nightFill = NIGHT_FILL * night * (1 - 0.4 * overcast);
   // Night fill is blue-grey moonlit air.
   for (let i = 0; i < 3; i++) hemiSky[i] = hemiSky[i] * (1 - night) + [0.62, 0.72, 1][i] * night;
-  const hemiIntensity = 0.07 * skyIrr + 0.35 * luminance(groundRad) * Math.PI + nightFill * Math.PI;
+  // By day a street is lit by its own sunlit walls and paving as much as by the sky (BOUNCE): warm, and mostly from the sides.
+  const hemiIntensity = 0.07 * skyIrr + BOUNCE * luminance(groundRad) * Math.PI + nightFill * Math.PI;
 
   // --- The same fill as spherical harmonics: the sky's gradient (and sunward warmth) above, ground bounce below.
   const sh = projectSH(
@@ -377,7 +383,7 @@ export function computeLighting(inp: LightingInput, out?: Lighting): Lighting {
   for (let i = 0; i < 3; i++) fogUp[i] = ring[i] * (1 - veilFog * 0.5) + ringL * veilFog * 0.5;
   // Hearth smoke over the city at dawn and dusk, mist in the valleys around sunrise.
   const h = inp.hour;
-  const smoke = Math.exp(-Math.pow((h - 7) / 1.4, 2)) * 0.55 + Math.exp(-Math.pow((h - 19.5) / 1.6, 2)) * 0.45;
+  const smoke = Math.exp(-Math.pow((h - 7) / 1.4, 2)) * 0.55 + Math.exp(-Math.pow((h - 19) / 1.7, 2)) * 0.9;
   const mist = Math.exp(-Math.pow((h - 5.6) / 1.2, 2));
   const fogDensity = w.fog * (1 + smoke * (1 - w.rain * 0.5)) * (1 + mist * 1.6);
   const fogFalloff = 0.012 + mist * 0.05;

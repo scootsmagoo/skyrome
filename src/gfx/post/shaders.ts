@@ -83,6 +83,63 @@ void main() {
 `;
 
 /**
+ * Eye adaptation, in two small passes. The first boils the scene down to METER_W x METER_H cells of log2 brightness; the
+ * second averages them (the ground and the walls ahead count for more than the sky) into ONE texel that remembers the
+ * last frame's and eases toward the new value. A step from the sunlit Forum into a lane opens the eye by up to a stop or
+ * so; by night the range is small, so night stays night. The result is a multiplier on the sky's own exposure.
+ */
+export const METER_W = 24;
+export const METER_H = 14;
+export const METER_CELL_FRAG = /* glsl */ `
+uniform sampler2D tColor;
+uniform float uExposure;
+varying vec2 vUv;
+void main() {
+  vec2 cell = 1.0 / vec2(${METER_W}.0, ${METER_H}.0);
+  float s = 0.0;
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+    vec3 c = texture2D(tColor, vUv + (vec2(float(x), float(y)) - 1.5) * 0.25 * cell).rgb * uExposure;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    s += l > 0.0 && l < 60000.0 ? log2(clamp(l, 0.002, 4.0)) : -3.0;   // a NaN or an infinity counts as mid grey
+  }
+  gl_FragColor = vec4(s / 16.0, 0.0, 0.0, 1.0);
+}
+`;
+export const METER_FRAG = /* glsl */ `
+uniform sampler2D tCells;
+uniform sampler2D tLast;
+uniform float uTarget;    // log2 brightness the eye is content with
+uniform vec2 uRange;      // stops: darkest, brightest correction
+uniform float uDt;        // seconds since the last frame; < 0: start afresh
+void main() {
+  float sum = 0.0, w = 0.0;
+  for (int y = 0; y < ${METER_H}; y++) for (int x = 0; x < ${METER_W}; x++) {
+    vec2 p = (vec2(float(x), float(y)) + 0.5) / vec2(${METER_W}.0, ${METER_H}.0);
+    float k = (1.0 - 0.75 * smoothstep(0.45, 0.8, p.y)) * (1.0 - 0.5 * smoothstep(0.2, 0.5, abs(p.x - 0.5)));
+    sum += texture2D(tCells, p).r * k;
+    w += k;
+  }
+  float want = clamp((uTarget - sum / w) * 0.62, uRange.x, uRange.y);
+  float last = texture2D(tLast, vec2(0.5)).r;
+  if (uDt < 0.0 || !(last > -8.0 && last < 8.0)) last = want;
+  // Into the light quickly, into the dark more slowly, as an eye does.
+  float ev = last + (want - last) * (1.0 - exp(-max(uDt, 0.0) * (want < last ? 3.5 : 2.0)));
+  gl_FragColor = vec4(ev, 0.0, 0.0, 1.0);
+}
+`;
+/** The composite's vertex shader: the triangle, and the adaptation as a multiplier. */
+export const COMPOSITE_VERT = /* glsl */ `
+uniform sampler2D tAdapt;
+varying vec2 vUv;
+flat varying float vAdapt;
+void main() {
+  vUv = uv;
+  vAdapt = exp2(texture2D(tAdapt, vec2(0.5)).r);
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+/**
  * Final composite: scene + bloom → exposure + tone mapping → vignette → sRGB → the grade, a 3D
  * LUT built in code (saturation, split toning: warm highlights, cool shadows, contrast) → dither.
  * TONEMAP: 0 ACES, 1 AgX, 2 Neutral. With FXAA after it, alpha carries luma (uLumaOut); on the screen alpha is 1.
@@ -104,6 +161,7 @@ uniform float uSaturation;   // the weather's (rain is greyer); the grade proper
 uniform highp sampler3D tLut;
 uniform float uTime;
 varying vec2 vUv;
+flat varying float vAdapt;  // the eye's adaptation (METER_FRAG), read once per corner
 #include <tonemapping_pars_fragment>
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -122,11 +180,18 @@ void main() {
     vec2 a = texture2D(tAo, vUv).rg;
     // Draped cloth writes alpha 0 (real/garments/clothMaterial.ts): its folds carry their own baked occlusion,
     // and the screen-space estimate smeared dark blotches over white wool.
-    c *= mix(1.0, a.r * mix(1.0, a.g, uContact), texture2D(tColor, vUv).a);
+    // What is hidden from the sky is not hidden from the sun, and light between two warm walls comes out warm (Jimenez's
+    // multi-bounce fit): sunlit pixels keep most of their light, and shade deepens toward the surface's own colour, not to soot.
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)) * toneMappingExposure;
+    float ao = mix(a.r, 1.0, 0.65 * smoothstep(0.12, 0.6, lum));
+    vec3 al = clamp(c / max(max(c.r, max(c.g, c.b)), 1e-4), 0.0, 1.0) * 0.6;
+    vec3 bounced = max(vec3(ao), ((ao * (2.0404 * al - 0.3324) + (-4.7951 * al + 0.6417)) * ao + (2.7552 * al + 0.6903)) * ao);
+    c *= mix(vec3(1.0), bounced * mix(1.0, a.g, uContact), texture2D(tColor, vUv).a);
   }
   if (uShafts > 0.0) c += texture2D(tShafts, vUv).rgb * uShafts;
   // Bloom was built from exposed color; un-expose so tone mapping treats both alike.
   if (uBloomOn > 0.5) c += finite3(texture2D(tBloom, vUv).rgb) * (uBloom / max(toneMappingExposure, 1e-4));
+  c *= vAdapt;
   #if TONEMAP == 0
     c = ACESFilmicToneMapping(c);
   #elif TONEMAP == 1

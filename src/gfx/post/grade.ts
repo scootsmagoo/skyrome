@@ -14,7 +14,7 @@ export interface GradeLutParams {
   saturation: number;
   /** How much of that saturation the deepest shadows give up (0..1): film-like, keeps shade from going garish. */
   shadowDesat: number;
-  /** S-curve strength on the encoded value (0 = none). */
+  /** S-curve strength on the encoded value (0 = none); half as strong below middle grey. */
   contrast: number;
   /** Linear multipliers for shadows and highlights (split toning). */
   shadowTint: [number, number, number];
@@ -47,7 +47,8 @@ export function gradeColor(r: number, g: number, b: number, p: GradeLutParams, o
   const e = [linearToSrgb(Math.min(1, lr)), linearToSrgb(Math.min(1, lg)), linearToSrgb(Math.min(1, lb))];
   for (let i = 0; i < 3; i++) {
     let v = e[i];
-    v = v + (v * v * (3 - 2 * v) - v) * p.contrast;
+    // The S-curve's lower half at half strength: it brightens the lights by the full amount and leaves detail in the shade.
+    v = v + (v * v * (3 - 2 * v) - v) * p.contrast * (v < 0.5 ? 0.45 : 1);
     // Toe: black is a very dark blue-grey, not nothing.
     v = v + p.toe * (1 - smooth(0, 0.12, v)) * [0.8, 0.95, 1.2][i];
     e[i] = Math.min(1, Math.max(0, v));

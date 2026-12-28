@@ -107,6 +107,16 @@ interface Slot {
   next: Entry | null;
 }
 
+/**
+ * An oil flame is deep orange, but not to an eye that has sat by one for a minute: it takes the flame for nearly white, and
+ * sees red cloth red and skin as skin. So what a flame lights gets this much of its colour back; the flame itself stays orange.
+ */
+const EYE_WHITE = 0.38;
+function eyeWhite(c: THREE.Color): THREE.Color {
+  const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  return c.setRGB(c.r + (y - c.r) * EYE_WHITE, c.g + (y - c.g) * EYE_WHITE, c.b + (y - c.b) * EYE_WHITE, THREE.LinearSRGBColorSpace);
+}
+
 const DEFAULT_COLOR = new THREE.Color(0xff9a50);
 /** Real lights dimmer than this (level × daylight factor) leave the pool. */
 const MIN_ACTIVE_LEVEL = 0.05;
@@ -307,7 +317,7 @@ export class LightPool implements System {
         continue;
       }
       l.position.copy(e.position);
-      l.color.copy(e.color);
+      eyeWhite(l.color.copy(e.color));
       l.distance = e.distance;
       const f = flicker(this.time, e.seed * 100, e.flicker);
       s.base = e.intensity * e.level * e.dayL * f;

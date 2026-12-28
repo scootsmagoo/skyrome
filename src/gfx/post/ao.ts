@@ -120,7 +120,8 @@ void main() {
     #endif
     occ += c;
   }
-  float ao = max(0.0, 1.0 - uIntensity * 2.0 * occ / float(N_S));
+  // An exponential instead of a straight line: a deep corner tends to a dark tone and never becomes a black smear.
+  float ao = exp(-uIntensity * 2.0 * occ / float(N_S));
   #ifdef AO_MASK_ALWAYS
   if (texture2D(tMask, vUv).a < 0.5) ao = 1.0;
   #else
@@ -153,7 +154,9 @@ void main() {
   for (int y = -AO_BLUR_R; y <= AO_BLUR_R; y++) {
     for (int x = -AO_BLUR_R; x <= AO_BLUR_R; x++) {
       vec4 t = texture2D(tAo, vUv + vec2(float(x), float(y)) * uTexel * AO_BLUR_STEP);
-      float w = 1.0 / (1.0 + abs(dist(t) - z0) * 8.0 / max(1.0, z0 * 0.05));
+      // Squared, against a tolerance of centimetres: the dark inside a doorway stays there and does not bleed onto the wall beside it.
+      float dz = (dist(t) - z0) / (0.03 + 0.02 * z0);
+      float w = 1.0 / (1.0 + dz * dz);
       sum += t.rg * w;
       wsum += w;
     }

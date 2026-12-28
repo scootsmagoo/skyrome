@@ -19,7 +19,7 @@ export interface WeatherParams {
   cloudDark: number;
   /** Aerosol (Mie) density multiplier: 1 ≈ optical depth 0.005 (pristine); 3.5 clear summer air; 16 milky haze. */
   haze: number;
-  /** Ground-level fog extinction (1/m): clear summer air ≈ 0.0012. */
+  /** Ground-level fog extinction (1/m): clear air over a city of hearths ≈ 0.0016. */
   fog: number;
   /** Multiplier on direct sun/moon light. */
   sun: number;
@@ -36,7 +36,7 @@ export interface WeatherParams {
 }
 
 export const WEATHER_PRESETS: Record<WeatherState, WeatherParams> = {
-  clear: { cloudCover: 0.22, cirrus: 0.35, cloudDark: 0, haze: 3.5, fog: 0.0011, sun: 1, shadow: 1, rain: 0, wind: 3, lightning: 0, saturation: 1 },
+  clear: { cloudCover: 0.22, cirrus: 0.35, cloudDark: 0, haze: 3.5, fog: 0.0016, sun: 1, shadow: 1, rain: 0, wind: 3, lightning: 0, saturation: 1 },
   hazy: { cloudCover: 0.1, cirrus: 0.4, cloudDark: 0, haze: 16, fog: 0.003, sun: 0.82, shadow: 0.85, rain: 0, wind: 1.5, lightning: 0, saturation: 0.92 },
   overcast: { cloudCover: 0.97, cirrus: 0, cloudDark: 0.25, haze: 10, fog: 0.0024, sun: 0.12, shadow: 0.25, rain: 0, wind: 5, lightning: 0, saturation: 0.8 },
   rain: { cloudCover: 1, cirrus: 0, cloudDark: 0.6, haze: 14, fog: 0.0055, sun: 0.04, shadow: 0.1, rain: 1, wind: 7, lightning: 0, saturation: 0.72 },

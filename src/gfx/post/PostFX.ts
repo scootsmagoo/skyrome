@@ -3,6 +3,7 @@
  * half resolution and below):
  *
  *   scene → HDR target (half float, 4× MSAA when antialias is on)
+ *         → meter: the picture's brightness in one remembered texel, the eye's adaptation (24×14 cells, then 1×1)
  *         → bloom: 5 downsamples (13-tap, Karis-averaged threshold) + 4 tent upsamples
  *         → composite to screen: tone mapping (AgX/ACES/Neutral) + grade + vignette + dither
  *         → FXAA (only when MSAA is off; the composite then goes through an 8-bit target)
@@ -16,7 +17,8 @@ import { SHAFT_BLUR_FRAG, SHAFT_MASK_FRAG } from './shafts';
 import { aoDefault, shaftsDefault } from '../../core/graphics';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import type { Game, System } from '../../core/Game';
-import { COMPOSITE_FRAG, DOWNSAMPLE_FRAG, POST_VERT, UPSAMPLE_FRAG } from './shaders';
+import { COMPOSITE_FRAG, COMPOSITE_VERT, DOWNSAMPLE_FRAG, METER_CELL_FRAG, METER_FRAG, METER_H, METER_W, POST_VERT, UPSAMPLE_FRAG } from './shaders';
+import { meterFor } from './meter';
 import { buildGradeLutHalf, goldenHour, LUT_SIZE, type GradeLutParams } from './grade';
 
 declare module '../../core/Game' {
@@ -90,15 +92,15 @@ export class PostFX implements System {
   bloomKnee = 0.6;
   bloomRadius = 1;
   toneMap: ToneMap;
-  /** A warm Mediterranean grade: honeyed highlights, cool and slightly greyer shadows. */
+  /** A warm Mediterranean grade: honeyed highlights, shade that is cooler but keeps its colour. */
   readonly grade: GradeParams = {
     saturation: 1.06,
-    shadowDesat: 0.42,
-    contrast: 0.22,
+    shadowDesat: 0.16,
+    contrast: 0.2,
     toe: 0.012,
-    shadowTint: new THREE.Color(0.96, 0.995, 1.04),
+    shadowTint: new THREE.Color(0.97, 0.995, 1.05),
     highlightTint: new THREE.Color(1.07, 1.0, 0.9),
-    vignette: 0.22,
+    vignette: 0.14,
   };
   /** Multiplier from the weather (rain is greyer). */
   weatherSaturation = 1;
@@ -137,6 +139,14 @@ export class PostFX implements System {
   private contactStrength = 0;
   private contactLight = new THREE.Vector3();
   private sunNdc = new THREE.Vector3();
+  private meterCells: THREE.WebGLRenderTarget;
+  /** This frame's adaptation and the last one's (swapped every frame). */
+  private adapt: THREE.WebGLRenderTarget[];
+  private meterCellMat: THREE.ShaderMaterial;
+  private meterMat: THREE.ShaderMaterial;
+  private meterAt = -1;
+  /** Eye adaptation on/off (A/B shots: `game.post.adaptEnabled = false`). */
+  adaptEnabled = true;
   private size = new THREE.Vector2();
   private originalRender: () => void;
   private unsub: () => void;
@@ -168,6 +178,9 @@ export class PostFX implements System {
     this.shaftA = new THREE.WebGLRenderTarget(1, 1, shaftOpts);
     this.shaftB = new THREE.WebGLRenderTarget(1, 1, shaftOpts);
     this.ldr = new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const meterOpts = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, colorSpace: THREE.LinearSRGBColorSpace };
+    this.meterCells = new THREE.WebGLRenderTarget(METER_W, METER_H, meterOpts);
+    this.adapt = [new THREE.WebGLRenderTarget(1, 1, meterOpts), new THREE.WebGLRenderTarget(1, 1, meterOpts)];
     for (let i = 0; i < BLOOM_LEVELS; i++) {
       this.mips.push(
         new THREE.WebGLRenderTarget(1, 1, {
@@ -250,13 +263,27 @@ export class PostFX implements System {
       uniforms: { tMask: { value: null }, uSun: { value: new THREE.Vector2() }, uDensity: { value: 0.9 } },
       fragmentShader: SHAFT_BLUR_FRAG,
     });
+    this.meterCellMat = new THREE.ShaderMaterial({
+      ...common,
+      name: 'MeterCells',
+      uniforms: { tColor: { value: null }, uExposure: { value: 1 } },
+      fragmentShader: METER_CELL_FRAG,
+    });
+    this.meterMat = new THREE.ShaderMaterial({
+      ...common,
+      name: 'Meter',
+      uniforms: { tCells: { value: null }, tLast: { value: null }, uTarget: { value: -3 }, uRange: { value: new THREE.Vector2(0, 0) }, uDt: { value: -1 } },
+      fragmentShader: METER_FRAG,
+    });
     this.compMat = new THREE.ShaderMaterial({
       ...common,
+      vertexShader: COMPOSITE_VERT,
       name: 'Composite',
       defines: { TONEMAP: TONEMAP_DEFINE[this.toneMap] },
       uniforms: {
         tColor: { value: null },
         tBloom: { value: null },
+        tAdapt: { value: null },
         tAo: { value: null },
         uLumaOut: { value: 0 },
         uAoOn: { value: 0 },
@@ -396,6 +423,32 @@ export class PostFX implements System {
     this.game.renderer.render(this.scene, this.camera);
   }
 
+  /** Start the adaptation afresh at the next frame (a cut: a teleport, a loaded save). */
+  resetAdaptation() {
+    this.meterAt = -1;
+  }
+
+  private meter(exposure: number) {
+    const now = performance.now();
+    const L = this.game.sky?.lighting;
+    const m = meterFor(L ? L.daylight : 1, this.game.sky?.indoor ?? 0);
+    const mu = this.meterMat.uniforms;
+    const range = mu.uRange.value as THREE.Vector2;
+    if (this.adaptEnabled) range.set(m.down, m.up);
+    else range.set(0, 0);
+    mu.uTarget.value = m.target;
+    // After a long gap (a load, a hidden window) the eye has had its time.
+    mu.uDt.value = this.meterAt < 0 || now - this.meterAt > 1500 ? -1 : (now - this.meterAt) / 1000;
+    this.meterAt = now;
+    this.meterCellMat.uniforms.tColor.value = this.hdr.texture;
+    this.meterCellMat.uniforms.uExposure.value = exposure;
+    this.pass(this.meterCellMat, this.meterCells);
+    mu.tCells.value = this.meterCells.texture;
+    mu.tLast.value = this.adapt[0].texture;
+    this.pass(this.meterMat, this.adapt[1]);
+    this.adapt.reverse();
+  }
+
   render() {
     const { renderer, scene, camera } = this.game;
     if (!this.enabled) {
@@ -424,6 +477,9 @@ export class PostFX implements System {
     const autoClear = renderer.autoClear;
     renderer.autoClear = false;
     const exposure = renderer.toneMappingExposure;
+
+    // 1b. The eye adapts to what it sees (not on a frame drawn while the game stands still: nothing has changed but the clock).
+    this.meter(exposure);
 
     // 2. Ambient occlusion at half resolution from the scene's depth, then an edge-keeping blur.
     if (this.aoEnabled) {
@@ -498,6 +554,7 @@ export class PostFX implements System {
     const cu = this.compMat.uniforms;
     cu.tColor.value = this.hdr.texture;
     cu.tBloom.value = this.mips[0].texture;
+    cu.tAdapt.value = this.adapt[0].texture;
     cu.tAo.value = this.aoBlur.texture;
     cu.uAoOn.value = this.aoEnabled ? 1 : 0;
     cu.uContact.value = this.contactStrength;
@@ -552,6 +609,10 @@ export class PostFX implements System {
     this.compMat.dispose();
     this.lut.dispose();
     this.fxaaMat.dispose();
+    this.meterCells.dispose();
+    for (const t of this.adapt) t.dispose();
+    this.meterCellMat.dispose();
+    this.meterMat.dispose();
     this.shaftA.dispose();
     this.shaftB.dispose();
     this.shaftMaskMat.dispose();
