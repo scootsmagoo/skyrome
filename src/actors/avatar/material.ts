@@ -104,10 +104,13 @@ vec3 avTint3 = vec3(1.0);
     vec2 f = fract(g) - 0.5;
     float r = length(f * vec2(1.0, 1.25));
     float ring = smoothstep(0.18, 0.3, r) * (1.0 - smoothstep(0.38, 0.5, r));
-    float fade = 1.0 - smoothstep(0.25, 0.7, length(fwidth(g)));
+    // Rings finer than two pixels sparkle like a broken screen: gone sooner, into a dull uneven iron.
+    float fade = 1.0 - smoothstep(0.15, 0.42, length(fwidth(g)));
     avH = ring * fade;
-    avTint = mix(0.78, 0.6 + 0.5 * ring, fade);
-    avRough = (1.0 - ring) * 0.25 * fade;
+    float rows = 0.5 + 0.5 * sin(uv.y * 420.0);
+    float rowFade = 1.0 - smoothstep(0.8, 2.0, fwidth(uv.y) * 420.0);
+    avTint = mix(0.68 + 0.12 * av_noise(uv * vec2(90.0, 140.0)) + 0.16 * (rows - 0.5) * rowFade, 0.6 + 0.5 * ring, fade);
+    avRough = mix(0.16, (1.0 - ring) * 0.25, fade);
     avBump = 0.9;
   } else if (avPat > 1.5 && avPat < 2.5) {
     // Scales: rows overlapping downward, ~14 x 20 mm.
@@ -247,6 +250,43 @@ vec3 avTint3 = vec3(1.0);
 }
 `;
 
+/**
+ * Form in the shade. The fill light on a body is nearly the same from every side, so whoever has the sun behind them (the
+ * hero, most of the time) was one flat shape. In a real street more of the sky is open on one side than on the other:
+ * across the sun and from above the fill is a third stronger and a little cooler, on the other side warmer and weaker.
+ * Fixed to the world, so nothing slides over a body as the camera turns. For every material people wear.
+ */
+export const FORM_LIGHT = /* glsl */ `
+#if NUM_DIR_LIGHTS > 0
+{
+  vec3 flUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  vec3 flSide = cross(flUp, directionalLights[0].direction);
+  float flK = clamp(dot(normal, flSide * (0.85 / max(length(flSide), 0.05)) + flUp * 0.4), -1.0, 1.0);
+  reflectedLight.indirectDiffuse *= (1.0 + 0.36 * flK) * mix(vec3(1.05, 1.0, 0.93), vec3(0.96, 1.0, 1.06), 0.5 + 0.5 * flK);
+}
+#endif
+`;
+
+/**
+ * A lamp behind somebody lights only the slivers of them that turn away from the eye: a pixel or two of glare along every
+ * arm and down the side of every pleat, stepped like a saw where the triangle ends. Of a lamp (not the sun) that stands
+ * behind the body the edge keeps a third: a rim, not a wire. `blEdge` multiplies the light.
+ */
+export const BACKLIGHT = /* glsl */ `
+	float blEdge = 1.0;
+	#if NUM_DIR_LIGHTS > 0
+	if ( directLight.direction != directionalLights[ 0 ].direction )
+	#endif
+		blEdge = mix( 1.0, 0.3 + 0.7 * smoothstep( 0.05, 0.6, dot( geometryNormal, geometryViewDir ) ), saturate( - 1.6 * dot( geometryViewDir, directLight.direction ) ) );
+`;
+/** three.js's first line of the direct light (head.test checks it is still there), with the edge in it. */
+export const LIT_LINE = 'vec3 irradiance = dotNL * directLight.color;';
+export const LIT_SOFT = `${BACKLIGHT}	vec3 irradiance = dotNL * blEdge * directLight.color;`;
+
+/** The line of three.js's direct light that gives the gloss, and a ceiling on it for all but metal (real/skin.ts has the why). */
+export const GLOSS_LINE = 'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;';
+const GLOSS_CEILING = 'reflectedLight.directSpecular += irradiance * min(specularBRDF, vec3(mix(0.28, 1.6, material.metalness))) * material.multiScatteringCompensation;';
+
 /** The shared character material (created once). */
 export function avatarMaterial(): THREE.MeshStandardMaterial {
   if (shared) return shared;
@@ -261,18 +301,22 @@ export function avatarMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>\nuniform float avMark;\n${FRAG_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_PATTERN}\ndiffuseColor.rgb *= avTint * avTint3;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.25, 0.19), avDust);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(vSurf.x + avRough, 0.04, 1.0);`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = (vPat < 2.5 || (vPat > 6.5 && vPat < 7.5)) ? vSurf.y : 0.0;`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = (vPat < 2.5 || (vPat > 6.5 && vPat < 7.5)) ? vSurf.y : 0.0;\n// Iron is painted a shade blue, and under a blue sky it came out navy: grey.\nif (metalnessFactor > 0.5 && diffuseColor.b > diffuseColor.r) diffuseColor.rgb = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.24, 1.2, 1.13);`)
       .replace(
         '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>\nif (avBump > 0.0) { normal = av_perturb(-vViewPosition, normal, vec2(dFdx(avH), dFdy(avH)) * avBump, faceDirection); }`,
+        `#include <normal_fragment_maps>\nif (avBump > 0.0) { normal = av_perturb(-vViewPosition, normal, vec2(dFdx(avH), dFdy(avH)) * avBump, faceDirection); }\n// (a triangle seen on its very edge has none: it came out as a white dot)\nif (!(dot(normal, normal) > 0.5)) normal = normalize(vViewPosition);`,
       )
+      .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(LIT_LINE, LIT_SOFT).replace(GLOSS_LINE, GLOSS_CEILING))
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = mix(0.4, 1.0, metalnessFactor);')
+      // Iron mirrors the zenith's deep blue and looked enamelled: polished by hand and seen among walls and people, it is grey.
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${FORM_LIGHT}\nif (metalnessFactor > 0.0) {\n  vec3 avSeen = reflectedLight.indirectSpecular / max(material.specularColorBlended, vec3(0.02));\n  reflectedLight.indirectSpecular *= mix(vec3(1.0), dot(avSeen, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.03, 1.0, 0.95) / max(avSeen, vec3(1e-4)), 0.85);\n}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vPat < 0.5 ? vSurf.w : 0.0) * 3.0;`)
       // Alpha 0 marks characters for the post chain (only while it renders the scene: AO_MARK): screen-space AO
       // neither darkens them nor is cast by them (gfx/post/ao.ts); their folds and creases carry their own shading.
       // Materials that need alpha keep it.
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifndef AV_KEEP_ALPHA\ngl_FragColor.a *= 1.0 - avMark;\n#endif');
   };
-  m.customProgramCacheKey = () => 'skyrome-avatar-v7';
+  m.customProgramCacheKey = () => 'skyrome-avatar-v11';
   shared = m;
   return m;
 }

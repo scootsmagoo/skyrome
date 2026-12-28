@@ -27,6 +27,8 @@ let shell: THREE.MeshStandardMaterial | null = null;
 const WEAVE = /* glsl */ `
 float rcSheen = 0.0;
 float rcAo = 1.0;
+float rcWhite = 0.0;
+vec2 rcRumple = vec2(0.0);   // slope of the crumple along the cloth's two threads
 // Derivatives are taken in uniform control flow (outside the pattern branch), then used inside it.
 vec2 rcUv = av_uv();
 vec2 rcGw = rcUv / 0.0028;
@@ -46,8 +48,10 @@ if (vPat > 2.5 && vPat < 3.5 || (vPat > 4.5 && vPat < 5.5)) {
   avRough = 0.0;
   float dye = av_noise(rcUv * 7.0);
   avTint = (0.985 + 0.03 * dye) * (1.0 - 0.03 * fade * (1.0 - weave));
-  // Undyed wool is never paper white: the brightest albedos are eased down so folds keep their shading.
-  avTint *= 1.0 - 0.32 * smoothstep(0.4, 0.8, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+  // Undyed wool is never paper white: the brightest albedos are eased down so folds keep their shading. Mostly in the
+  // sun, where they burned out; in the shade a white toga eased as far was grey.
+  rcWhite = smoothstep(0.4, 0.8, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+  avTint *= 1.0 - 0.16 * rcWhite;
   rcSheen = lin ? 0.5 : 0.32;
 }
 `;
@@ -59,6 +63,7 @@ if (vPat > 2.5 && vPat < 3.5 || (vPat > 4.5 && vPat < 5.5)) {
  * is a shade darker, and the baked occlusion (surf.y) shades the folds' creases. Runs after WEAVE.
  */
 const BAKED = /* glsl */ `
+float rcCloseBy = 1.0 - smoothstep(7.0, 13.0, vViewPosition.z);
 vec2 rbGw = vCloth.zw / 0.0028;
 vec2 rbGl = vCloth.zw / 0.0016;
 float rbFadeW = 1.0 - smoothstep(0.22, 0.65, length(fwidth(rbGw)));
@@ -77,7 +82,8 @@ if (vPat > 11.5 && vPat < 13.5) {
   avBump = lin ? 0.12 : 0.2;
   float dye = av_noise(vCloth.zw * 7.0);
   avTint = (0.985 + 0.03 * dye) * (1.0 - 0.03 * fade * (1.0 - weave));
-  avTint *= 1.0 - 0.32 * smoothstep(0.4, 0.8, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+  rcWhite = smoothstep(0.4, 0.8, dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
+  avTint *= 1.0 - 0.16 * rcWhite;
 #ifdef CLOTH_YARN
   // Hand-spun yarn: threads thick and thin, paler and darker, run a hand's length along warp and weft. Unlike the
   // weave (3 mm, gone at two metres) this still tells cloth from paint across a room.
@@ -85,6 +91,13 @@ if (vPat > 11.5 && vPat < 13.5) {
   float yarn = (warp + weft - 1.0) * (1.0 - smoothstep(0.35, 1.1, length(fwidth(vCloth.zw)) * 180.0));
   avTint *= 1.0 + (lin ? 0.13 : 0.2) * yarn;
   avH += 0.9 * yarn;
+  // Worn cloth is never quite smooth between its folds: a soft crumple a hand across, and a smaller one on it.
+  if (rcCloseBy > 0.0) {
+    vec3 c1 = rc_crumple(vCloth.zw * mat2(4.6, 2.9, -2.9, 4.6)), c2 = rc_crumple(vCloth.zw * mat2(9.0, -10.5, 10.5, 9.0) + 7.0);
+    float k = (lin ? 0.75 : 1.0) * rcCloseBy;
+    rcRumple = (mat2(4.6, 2.9, -2.9, 4.6) * c1.yz * 0.014 + mat2(9.0, -10.5, 10.5, 9.0) * c2.yz * 0.0035) * k;
+    avTint *= 1.0 + 0.1 * (c1.x * 0.6 + c2.x * 0.4 - 0.5) * k;
+  }
 #endif
   float band = vTrim.w > 0.0 ? 1.0 - smoothstep(vTrim.w - rbAa, vTrim.w + rbAa, vCloth.x) : 0.0;
   diffuseColor.rgb = mix(diffuseColor.rgb, vTrim.rgb, band);
@@ -187,15 +200,44 @@ if (layerMark > 0.2 || (layerMark > 0.02 && layerMark < 0.05)) {
 /** After the lights: lit cloth brightens toward grazing angles; baked occlusion darkens the creases. */
 const SHEEN = /* glsl */ `
 if (rcAo < 0.999) {
-  reflectedLight.indirectDiffuse *= rcAo;
+  reflectedLight.indirectDiffuse *= rcAo * (0.45 + 0.55 * rcAo);
   reflectedLight.indirectSpecular *= rcAo;
   reflectedLight.directDiffuse *= mix(1.0, rcAo, 0.5);
 }
+reflectedLight.directDiffuse *= 1.0 - 0.19 * rcWhite;
 if (rcSheen > 0.0) {
-  float rcRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
-  reflectedLight.directDiffuse *= 1.0 + rcRim * rcSheen;
-  reflectedLight.indirectDiffuse *= 1.0 + rcRim * rcSheen * 0.6;
+  // The nap: loose fibres at the edge of a fold catch the light round it, paler than the cloth. It is what parts a
+  // brown cloak from a brown wall in the shade.
+  float rcRim = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+  rcRim *= rcRim * rcRim;
+  vec3 rcNap = mix(vec3(1.0), 0.18 / max(diffuseColor.rgb, vec3(0.04)), 0.3);
+  reflectedLight.directDiffuse *= 1.0 + rcRim * rcSheen * rcNap;
+  reflectedLight.indirectDiffuse *= 1.0 + rcRim * rcSheen * 1.4 * rcNap;
 }
+`;
+
+/** Smooth noise and its slope (Quilez), so the crumple needs no screen derivatives of a height (they come in blocks of 2 by 2). */
+const CRUMPLE_PARS = /* glsl */ `
+vec3 rc_crumple(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  float a = av_hash(i), b = av_hash(i + vec2(1.0, 0.0)), c = av_hash(i + vec2(0.0, 1.0)), d = av_hash(i + vec2(1.0, 1.0));
+  return vec3(a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y, du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx));
+}
+`;
+/** The crumple as a true slope (metres over metres), so it is the same from near and far. */
+const RUMPLE = /* glsl */ `
+#ifdef CLOTH_YARN
+{
+  float hx = dot(rcRumple, dFdx(vCloth.zw)), hy = dot(rcRumple, dFdy(vCloth.zw));
+  if (hx != 0.0 || hy != 0.0) {
+    vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+    vec3 r1 = cross(py, normal), r2 = cross(normal, px);
+    float det = dot(px, r1) * faceDirection;
+    normal = normalize(abs(det) * normal - sign(det) * (hx * r1 + hy * r2));
+  }
+}
+#endif
 `;
 
 /** The clavi: stripes drawn per pixel from the bind-pose x (a vertex attribute), so they are crisp lines. */
@@ -213,6 +255,7 @@ function patch(shader: { vertexShader: string; fragmentShader: string }, withCov
     // Cloth has no gloss: the grazing reflection of a smooth surface (F90 = 1) is what made it look like plastic.
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif (rcSheen > 0.0) {\n  material.specularColor *= 0.4;\n  material.specularColorBlended *= 0.4;\n  material.specularF90 *= 0.15;\n}')
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${SHEEN}`);
+  if (!withCover) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `${RUMPLE}\n#include <normal_fragment_maps>`);
   if (!withCover) {
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -222,7 +265,7 @@ function patch(shader: { vertexShader: string; fragmentShader: string }, withCov
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = cloth;\nvTrim = trim;\nvClavus = clavus;')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${LEG_PUSH}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${LAYER_DEPTH}`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCloth;\nvarying vec4 vTrim;\nvarying vec4 vClavus;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vCloth;\nvarying vec4 vTrim;\nvarying vec4 vClavus;`).replace('void main() {', `${CRUMPLE_PARS}\nvoid main() {`);
     return;
   }
   shader.vertexShader = shader.vertexShader
@@ -261,7 +304,7 @@ function make(name: string, withCover: boolean): THREE.MeshStandardMaterial {
     base.onBeforeCompile(shader, renderer);
     patch(shader, withCover);
   };
-  m.customProgramCacheKey = () => `skyrome-${name}-v14`;
+  m.customProgramCacheKey = () => `skyrome-${name}-v18`;
   return m;
 }
 
