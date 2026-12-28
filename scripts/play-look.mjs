@@ -39,6 +39,7 @@ const BEATS = [
   { name: 'night', at: [271, -165], to: [-9, 5], hour: 22, run: 600 },
   { name: 'dawn', at: [318, 588], to: [-6, -9], hour: 5.6, run: 600 },
   { name: 'rain', at: [26, 0], to: [20, 12], hour: 13, weather: 'rain', run: 1200 },
+  { name: 'rain-west', at: [26, 0], to: [-14, 1], hour: 16, weather: 'rain', run: 1200 },
   { name: 'overcast', at: [271, -165], to: [3, 9], hour: 13, weather: 'overcast', run: 700 },
   { name: 'talk', at: [26, 0], to: [20, 12], hour: 10, talk: true },
   { name: 'fight', query: 'scene=arena&enemy=grassator&audio=0', fight: true },
@@ -92,7 +93,7 @@ async function play(b) {
         const game = window.__skyrome.game;
         game.console?.exec('tgm on');
         game.console?.exec(`sethour ${b.hour}`);
-        if (b.weather) { game.sky.weather.auto = false; game.sky.setWeather(b.weather, 0); } else { game.sky.weather.auto = false; game.sky.setWeather('clear', 0); }
+        if (b.weather) { game.sky.weather.auto = false; game.sky.setWeather(b.weather, 0); game.sky.weather.wetness = b.weather === 'rain' ? 1 : 0; } else { game.sky.weather.auto = false; game.sky.setWeather('clear', 0); }
         const p = game.player;
         const yaw = Math.atan2(-b.to[0], -b.to[1]);
         p.teleport({ x: b.at[0], y: (game.heightmap?.heightAt(b.at[0], b.at[1]) ?? 10) + 0.3, z: b.at[1] }, yaw + Math.PI);
