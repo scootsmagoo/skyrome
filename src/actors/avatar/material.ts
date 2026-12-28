@@ -301,7 +301,7 @@ export function avatarMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <common>', `#include <common>\nuniform float avMark;\n${FRAG_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_PATTERN}\ndiffuseColor.rgb *= avTint * avTint3;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.25, 0.19), avDust);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(vSurf.x + avRough, 0.04, 1.0);`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = (vPat < 2.5 || (vPat > 6.5 && vPat < 7.5)) ? vSurf.y : 0.0;\n// Iron is painted a shade blue, and under a blue sky it came out navy: grey.\nif (metalnessFactor > 0.5 && diffuseColor.b > diffuseColor.r) diffuseColor.rgb = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.24, 1.2, 1.13);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = (vPat < 2.5 || (vPat > 6.5 && vPat < 7.5)) ? clamp(vSurf.y, 0.0, 1.0) : 0.0;\n// Iron is painted a shade blue, and under a blue sky it came out navy: grey.\nif (metalnessFactor > 0.5 && diffuseColor.b > diffuseColor.r) diffuseColor.rgb = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.24, 1.2, 1.13);`)
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>\nif (avBump > 0.0) { normal = av_perturb(-vViewPosition, normal, vec2(dFdx(avH), dFdy(avH)) * avBump, faceDirection); }\n// (a triangle seen on its very edge has none: it came out as a white dot)\nif (!(dot(normal, normal) > 0.5)) normal = normalize(vViewPosition);`,
@@ -309,14 +309,14 @@ export function avatarMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(LIT_LINE, LIT_SOFT).replace(GLOSS_LINE, GLOSS_CEILING))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = mix(0.4, 1.0, metalnessFactor);')
       // Iron mirrors the zenith's deep blue and looked enamelled: polished by hand and seen among walls and people, it is grey.
-      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${FORM_LIGHT}\nif (metalnessFactor > 0.0) {\n  vec3 avSeen = reflectedLight.indirectSpecular / max(material.specularColorBlended, vec3(0.02));\n  reflectedLight.indirectSpecular *= mix(vec3(1.0), dot(avSeen, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.03, 1.0, 0.95) / max(avSeen, vec3(1e-4)), 0.85);\n}`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${FORM_LIGHT}\nif (metalnessFactor > 0.0) {\n  vec3 avOf = max(material.specularColorBlended, vec3(0.02));\n  vec3 avSeen = max(reflectedLight.indirectSpecular, vec3(0.0)) / avOf;\n  reflectedLight.indirectSpecular = mix(avSeen, dot(avSeen, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.03, 1.0, 0.95), 0.85) * avOf;\n}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vPat < 0.5 ? vSurf.w : 0.0) * 3.0;`)
       // Alpha 0 marks characters for the post chain (only while it renders the scene: AO_MARK): screen-space AO
       // neither darkens them nor is cast by them (gfx/post/ao.ts); their folds and creases carry their own shading.
       // Materials that need alpha keep it.
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n#ifndef AV_KEEP_ALPHA\ngl_FragColor.a *= 1.0 - avMark;\n#endif');
   };
-  m.customProgramCacheKey = () => 'skyrome-avatar-v11';
+  m.customProgramCacheKey = () => 'skyrome-avatar-v12';
   shared = m;
   return m;
 }
