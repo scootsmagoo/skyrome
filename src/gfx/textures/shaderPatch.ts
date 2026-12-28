@@ -20,6 +20,15 @@
  *   has an outline: runs under sills, lost plaster and the like have a place and a cause, and are
  *   decals the builders put there (arch/fabric/stains.ts).
  *
+ * - SK_WALL: what makes a house wall more than its sheet, laid out along the wall in metres. Brick (2): every
+ *   brick a shade of its own, courses laid from one cartload (long level bands), stretches rebuilt later with
+ *   toothed edges, a few overfired ones, all of it set in step with the picture's own courses. Plaster (1): the
+ *   trowel's soft waves in the light, patches limewashed again, and the grease of hands and carts at hip height.
+ * - SK_SHINE: paving takes its polish from use. The stones the picture shows as worn turn smooth where people
+ *   walk; joints, dusty stones and the sides stay dull, so a low sun runs along the walked line stone by stone.
+ *
+ * - SK_POLISH: marble that has kept its polish has a clear soft highlight; weathered patches are matt and honey-coloured.
+ *
  * - SK_SPECAA: specular anti-aliasing. The roughness is widened by the screen-space variance of the
  *   shading normal (Tokuyoshi/Kaplanis), so a normal-mapped stone far away stops sparkling and the
  *   highlight on a distant column stays a highlight instead of crawling.
@@ -66,6 +75,17 @@ float skEdgeK = 0.0;
 #endif
 float skPuddleK = 0.0;
 float skWearK = 0.0;
+#ifdef SK_SHINE
+uniform vec4 skShine; // the picture's roughness of a polished and of a dull stone, the polish's own roughness, strength
+#endif
+#ifdef SK_POLISH
+uniform float skPolish;
+float skMatt = 0.0;
+#endif
+#ifdef SK_WALL
+vec3 skTilt = vec3( 0.0 ); // how the wall's face leans here (world)
+float skGrease = 0.0;
+#endif
 #ifdef SK_WEATHER
 uniform float skWeather;
 #endif
@@ -95,6 +115,12 @@ float skNoise( vec3 x ) {
 float skNoise2( vec2 p ) {
   return texture2D( skNoiseTex, p * ( 1.0 / 32.0 ) ).r;
 }
+// The same with its slope along x and y (.yz, per unit of p) and an independent value (.w): smooth relief
+// without screen derivatives, flattened by the mips when it gets too small to see.
+vec4 skNoise2D( vec2 p ) {
+  vec4 t = texture2D( skNoiseTex, p * ( 1.0 / 32.0 ) );
+  return vec4( t.r, ( t.gb - 0.5 ) * 4.0, t.a );
+}
 `;
 
 /** Writes `vSkWorld`, the vertex in the world, for plain, instanced and batched meshes. */
@@ -112,6 +138,47 @@ export const VERTEX_WORLD = /* glsl */ `
 }
 `;
 
+/** SK_WALL, inside SK_WEATHER's block (its wall coordinates, before the dirt goes on). */
+const WALL = /* glsl */ `
+    #ifdef SK_WALL
+    {
+      vec3 skTw = vec3( skT.x, 0.0, skT.y );
+      #if SK_WALL == 2 && defined( USE_MAP )
+        // (40 courses of 6 cm to a repeat of the brick picture, procedural.ts testaceum)
+        float skCr = vMapUv.y * 40.0;
+        float skRw = floor( skCr );
+        float skYq = ( skRw + 0.5 ) * 0.06;
+        // One reading a brick: rows are a lattice step apart, so neighbours above and below are strangers.
+        vec2 skBp = vec2( skU * 3.4, skCr ) / 32.0;
+        vec4 skBr = textureGrad( skNoiseTex, vec2( skU * 3.4 + skRw * 19.7, skRw ) / 32.0, dFdx( skBp ), dFdy( skBp ) );
+        float skB1 = skBr.r - 0.5;
+        diffuseColor.rgb *= vec3( 1.0 ) + skB1 * vec3( 0.24, 0.2, 0.12 );
+        diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.8, 0.74, 0.74 ), smoothstep( 0.84, 0.9, skBr.a ) );
+        // Cartloads: long level bands, a little redder or yellower.
+        float skLd = skNoise2( vec2( skU * 0.11 + 3.0, skYq * 0.85 ) ) - 0.5;
+        diffuseColor.rgb *= vec3( 1.0 ) + skLd * vec3( 0.46, 0.66, 0.8 );
+        // Rebuilt: fresher brick in paler mortar, its edge toothed into the old courses.
+        float skRb = skNoise2( vec2( skU * 0.36 + 11.0, skYq * 0.42 + 5.0 ) ) + ( skBr.a - 0.5 ) * 0.09;
+        skRb = smoothstep( 0.63, 0.645, skRb );
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.16, 1.18, 1.14 ) + vec3( 0.03, 0.024, 0.014 ), skRb );
+        // Each brick sits its own way.
+        skTilt = ( skTw * ( skBr.a - 0.5 ) + vec3( 0.0, 1.0, 0.0 ) * skB1 ) * 0.12;
+      #else
+        vec4 skW1 = skNoise2D( vec2( skU * 0.9, vSkWorld.y * 1.1 ) + 61.0 );
+        vec4 skW2 = skNoise2D( vec2( skU * 3.1, vSkWorld.y * 2.6 ) + 23.0 );
+        skTilt = -( ( skTw * skW1.y + vec3( 0.0, 1.0, 0.0 ) * skW1.z ) * 0.05 + ( skTw * skW2.y + vec3( 0.0, 1.0, 0.0 ) * skW2.z ) * 0.045 );
+        // Limewashed again in places, and faded in others.
+        float skLw = skNoise2( vec2( skU * 0.33 + 9.0, vSkWorld.y * 0.42 ) ) + ( skW2.x - 0.5 ) * 0.07;
+        diffuseColor.rgb *= 1.0 + 0.08 * smoothstep( 0.54, 0.68, skLw ) - 0.1 * smoothstep( 0.46, 0.3, skLw );
+        // Hands, shoulders and carts: greasy and a little shiny from hip to shoulder.
+        float skHd = ( skH - 1.15 ) / 0.5;
+        skGrease = skG0 * exp( -skHd * skHd ) * smoothstep( 0.42, 0.78, skN1 * 0.7 + skW2.w * 0.3 );
+        diffuseColor.rgb *= vec3( 1.0 ) - skGrease * vec3( 0.2, 0.24, 0.3 );
+      #endif
+      skTilt *= skVert;
+    }
+    #endif`;
+
 const MAP_FRAGMENT = /* glsl */ `
 #ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D( map, vMapUv );
@@ -127,7 +194,7 @@ const MAP_FRAGMENT = /* glsl */ `
   #endif
   #ifdef SK_CALM
     // Courses thinner than a pixel leave dashes and shimmer: far off the wall keeps its colour, not its bricks.
-    sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, skMean, skCalm * smoothstep( 9.0, 45.0, distance( vSkWorld, cameraPosition ) ) );
+    sampledDiffuseColor.rgb = mix( sampledDiffuseColor.rgb, skMean, skCalm * mix( 0.2, 1.0, smoothstep( 3.0, 34.0, distance( vSkWorld, cameraPosition ) ) ) );
   #endif
   diffuseColor *= sampledDiffuseColor;
 #endif
@@ -138,6 +205,13 @@ ${STONE_COLOR}
   float skB = skNoise( vSkWorld * 0.035 + 31.0 );
   diffuseColor.rgb *= 1.0 + skMacro * ( skA * 2.0 - 1.0 );
   diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( 0.96, 0.98, 1.03 ), vec3( 1.04, 1.0, 0.94 ), skB ), clamp( skMacro * 6.0, 0.0, 1.0 ) );
+}
+#endif
+#ifdef SK_POLISH
+{
+  // Weather takes the polish in broad patches and leaves a honey patina there; between them the stone is still white and smooth.
+  skMatt = smoothstep( 0.36, 0.68, skNoise( vSkWorld * 0.7 + 11.0 ) * 0.6 + skNoise( vSkWorld * 0.19 + 3.0 ) * 0.4 );
+  diffuseColor.rgb *= mix( vec3( 1.02, 1.0, 0.975 ), vec3( 0.985, 0.94, 0.865 ), skMatt );
 }
 #endif
 #ifdef SK_MOTTLE
@@ -225,6 +299,7 @@ ${STONE_COLOR}
     // One coarse and one fine reading of the wall's own noise carry all the patterns below.
     float skN1 = skNoise2( vec2( skU * 0.55, vSkWorld.y * 0.8 ) + 3.0 );
     float skN2 = skNoise2( skWc * 3.7 + 29.0 );
+    ${WALL}
     // The splash zone: rain throws the street's dirt up the wall. A dun film that covers brick and
     // joint alike, thickest at the foot, thinning out over 0.5 to 1.3 m in spatters.
     float skTop = 0.45 + 0.85 * skN1;
@@ -235,7 +310,13 @@ ${STONE_COLOR}
     // Rising damp: the wall is a shade darker up to a tide line that wanders at knee to hip height.
     float skTide = 0.35 + 1.1 * skNoise2( vec2( skU * 0.31, 7.0 ) ) + 0.18 * ( skN2 - 0.5 );
     float skWet = 1.0 - smoothstep( skTide - 0.22, skTide, skH );
-    diffuseColor.rgb *= 1.0 - 0.14 * skWet * skG0;
+    #if defined( SK_WALL ) && SK_WALL == 2
+      diffuseColor.rgb *= 1.0 - 0.3 * skWet * skG0;
+      // Salts dry out white along the tide line.
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.37, 0.31 ), 0.3 * skG0 * smoothstep( 0.4, 0.75, skN2 ) * smoothstep( 0.3, 0.02, abs( skH - skTide - 0.08 ) ) );
+    #else
+      diffuseColor.rgb *= 1.0 - 0.14 * skWet * skG0;
+    #endif
     // The last handspan stays wet, and goes green-black where it does.
     float skDamp = ( 1.0 - smoothstep( 0.02, 0.16 + 0.22 * skN2, skH ) ) * skG0;
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.6, 0.62, 0.52 ), min( skDamp, 1.0 ) );
@@ -244,7 +325,9 @@ ${STONE_COLOR}
       // Faded, chalky paint high up where the sun and rain reach.
       float skFade = smoothstep( 3.5, 11.0, skH ) * ( skGroundGrid.w > 0.0 ? 1.0 : 0.0 ) * skVert;
       float skLum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( skLum ) * 1.1 + 0.02, 0.22 * skFade * ( 0.5 + skN1 ) );
+      // (most on the faces that look south and west)
+      float skSun = 0.55 + 0.45 * dot( skN.xz, vec2( -0.45, 0.89 ) );
+      diffuseColor.rgb = mix( diffuseColor.rgb, vec3( skLum ) * vec3( 1.16, 1.1, 1.0 ) + 0.02, 0.34 * skSun * skFade * ( 0.5 + skN1 ) );
     }
     #endif
     // Old rain on the open wall: soft clouding, drawn out downward and faint. The runs that start at
@@ -270,6 +353,34 @@ ${THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity', '* aoMapIntensity
   reflectedLight.indirectSpecular *= 1.0 - 0.46 * skEdgeK;
 #endif`;
 
+const ROUGHNESS = /* glsl */ `
+#include <roughnessmap_fragment>
+#if defined( SK_SHINE ) && defined( USE_ROUGHNESSMAP )
+{
+  // Where feet go: broad runs through the square (a street's sides are earth already: SK_EDGE).
+  float skWk = smoothstep( 0.12, 0.8, skNoise( vec3( vSkWorld.x * 0.16, 0.0, vSkWorld.z * 0.16 ) + 23.0 ) );
+  // Read mostly from a coarse mip: a stone is worn as a whole; its own blots at full strength looked like wet patches.
+  float skPl = 1.0 - smoothstep( skShine.x, skShine.y, mix( texelRoughness.g, texture2D( roughnessMap, vRoughnessMapUv, 4.0 ).g, 0.65 ) );
+  roughnessFactor = mix( roughnessFactor, skShine.z, skPl * ( 0.35 + 0.65 * skWk ) * skShine.w );
+}
+#endif
+#ifdef SK_POLISH
+  roughnessFactor = mix( roughnessFactor, mix( 0.24, 0.62, skMatt ), skPolish );
+#endif
+#ifdef SK_WALL
+  roughnessFactor = mix( roughnessFactor, 0.55, skGrease * 0.7 );
+#endif
+#ifdef SK_WEAR
+  roughnessFactor *= 1.0 - 0.25 * skWearK;
+#endif
+#ifdef SK_PUDDLE
+  roughnessFactor = mix( roughnessFactor, 0.07, skPuddleK );
+#endif
+#ifdef SK_EDGE
+  roughnessFactor = mix( roughnessFactor, 0.95, skEdgeK );
+#endif
+`;
+
 /** three's normal_fragment_maps with the detail layer and the specular-AA roughness widening folded in. */
 function normalFragmentMaps(): string {
   let c: string = THREE.ShaderChunk.normal_fragment_maps;
@@ -289,6 +400,9 @@ function normalFragmentMaps(): string {
 #endif
 #ifdef SK_EDGE
   normal = normalize( mix( normal, nonPerturbedNormal, skEdgeK * 0.8 ) );
+#endif
+#ifdef SK_WALL
+  normal = normalize( normal + ( viewMatrix * vec4( skTilt, 0.0 ) ).xyz );
 #endif
 #ifdef SK_GRAIN
 {
@@ -335,23 +449,28 @@ const NO_PUDDLE = typeof location !== 'undefined' && new URLSearchParams(locatio
 
 let noiseTex: THREE.DataTexture | null = null;
 
-/** A 256² periodic value-noise texture (32 lattice cells, smooth between them), four independent channels. */
+/** A 256² periodic value-noise texture (32 lattice cells, smooth between them): the value, its slope along x and y (0.5 = level, 4 a unit), and a second, independent value. */
 function skNoiseTexture(): THREE.DataTexture {
   if (noiseTex) return noiseTex;
   const N = 256, CELLS = 32, K = N / CELLS;
   const data = new Uint8Array(N * N * 4);
   let seed = 0x9e3779b9;
   const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (let c = 0; c < 4; c++) {
+  for (const c of [0, 3]) {
     const lat = new Float32Array(CELLS * CELLS);
     for (let i = 0; i < lat.length; i++) lat[i] = rnd();
     const at = (i: number, j: number) => lat[(j % CELLS) * CELLS + (i % CELLS)];
     for (let y = 0; y < N; y++) {
-      const fy = y / K, iy = Math.floor(fy), ty = fy - iy, uy = ty * ty * (3 - 2 * ty);
+      const fy = y / K, iy = Math.floor(fy), ty = fy - iy, uy = ty * ty * (3 - 2 * ty), vy = 6 * ty * (1 - ty);
       for (let x = 0; x < N; x++) {
-        const fx = x / K, ix = Math.floor(fx), tx = fx - ix, ux = tx * tx * (3 - 2 * tx);
-        const a = at(ix, iy), b = at(ix + 1, iy), cc = at(ix, iy + 1), d = at(ix + 1, iy + 1);
-        data[(y * N + x) * 4 + c] = Math.round((a + (b - a) * ux + (cc - a) * uy + (a - b - cc + d) * ux * uy) * 255);
+        const fx = x / K, ix = Math.floor(fx), tx = fx - ix, ux = tx * tx * (3 - 2 * tx), vx = 6 * tx * (1 - tx);
+        const a = at(ix, iy), b = at(ix + 1, iy), cc = at(ix, iy + 1), d = at(ix + 1, iy + 1), e = a - b - cc + d;
+        const o = (y * N + x) * 4;
+        data[o + c] = Math.round((a + (b - a) * ux + (cc - a) * uy + e * ux * uy) * 255);
+        if (c === 0) {
+          data[o + 1] = Math.round((0.5 + (vx * (b - a + e * uy)) / 4) * 255);
+          data[o + 2] = Math.round((0.5 + (vy * (cc - a + e * ux)) / 4) * 255);
+        }
       }
     }
   }
@@ -402,7 +521,7 @@ export function setWeatherGround(tex: THREE.Texture | null, g: { minX: number; m
  */
 export function applyShaderPatch(
   material: THREE.MeshStandardMaterial,
-  opts: { macro?: number; detile?: boolean; contrast?: number; calm?: number; mean?: readonly number[]; weather?: number; detail?: number; mottle?: number; wear?: number; grain?: number; facade?: boolean; puddle?: number; edge?: number; ashlar?: AshlarSpec; tile?: readonly [number, number]; vein?: { color: THREE.Color; amount: number }; metal?: boolean },
+  opts: { macro?: number; detile?: boolean; contrast?: number; calm?: number; mean?: readonly number[]; weather?: number; detail?: number; mottle?: number; wear?: number; grain?: number; facade?: boolean; wall?: 'plaster' | 'brick'; shine?: readonly [number, number, number, number]; polish?: number; puddle?: number; edge?: number; ashlar?: AshlarSpec; tile?: readonly [number, number]; vein?: { color: THREE.Color; amount: number }; metal?: boolean },
 ) {
   const macro = opts.macro ?? 0;
   const weather = opts.weather ?? 0;
@@ -434,6 +553,9 @@ export function applyShaderPatch(
     ...(opts.metal ? { SK_METAL: '' } : {}),
     // Painted plaster and brick fade high up.
     ...(weather > 0 && opts.facade ? { SK_FACADE: '' } : {}),
+    ...(weather > 0 && opts.wall ? { SK_WALL: opts.wall === 'brick' ? 2 : 1 } : {}),
+    ...(opts.shine ? { SK_SHINE: '' } : {}),
+    ...(opts.polish ? { SK_POLISH: '' } : {}),
   };
   const uniform = { value: macro };
   const contrastU = { value: contrast };
@@ -446,6 +568,8 @@ export function applyShaderPatch(
   const grainU = { value: grain };
   const puddleU = { value: puddle };
   const edgeU = { value: edge };
+  const polishU = { value: opts.polish ?? 0 };
+  const shineU = { value: { x: opts.shine?.[0] ?? 0, y: opts.shine?.[1] ?? 1, z: opts.shine?.[2] ?? 1, w: opts.shine?.[3] ?? 0 } };
   const ash = opts.ashlar;
   const tileU = { value: { x: opts.tile?.[0] ?? 2, y: opts.tile?.[1] ?? 2 } };
   const ashU = { value: { x: ash?.block[0] ?? 1, y: ash?.block[1] ?? 1, z: (ash?.joint ?? 0) / 2, w: ash?.tone ?? 0 } };
@@ -467,6 +591,8 @@ export function applyShaderPatch(
     shader.uniforms.skWear = wearU;
     shader.uniforms.skGrain = grainU;
     shader.uniforms.skPuddle = puddleU;
+    shader.uniforms.skShine = shineU;
+    shader.uniforms.skPolish = polishU;
     if (edge > 0) {
       shader.uniforms.skEdge = edgeU;
       shader.uniforms.skEarth = EARTH.tex;
@@ -485,10 +611,10 @@ export function applyShaderPatch(
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${SHELTER_PARS}\n${NOISE}${STONE_PARS}`)
       .replace('#include <map_fragment>', STONE_BLOCKS + MAP_FRAGMENT)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SK_WEAR\nroughnessFactor *= 1.0 - 0.25 * skWearK;\n#endif\n#ifdef SK_PUDDLE\nroughnessFactor = mix( roughnessFactor, 0.07, skPuddleK );\n#endif\n#ifdef SK_EDGE\nroughnessFactor = mix( roughnessFactor, 0.95, skEdgeK );\n#endif')
+      .replace('#include <roughnessmap_fragment>', ROUGHNESS)
       .replace('#include <lights_fragment_end>', METAL_ENV + SHELTER_FILL + '#include <lights_fragment_end>')
       .replace('#include <normal_fragment_maps>', normalFragmentMaps())
       .replace('#include <aomap_fragment>', EDGE_AO);
   };
-  material.customProgramCacheKey = () => 'skyrome-macro-v14';
+  material.customProgramCacheKey = () => 'skyrome-macro-v15';
 }

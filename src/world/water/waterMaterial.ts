@@ -12,8 +12,8 @@
  *   plus two wind-ripple layers; they flatten with distance so far water doesn't sparkle.
  * - Sun glints: a sharp extra specular lobe of the key light on top of the GGX highlight.
  * - Murk: the sky reflection is tinted and damped (`uReflect`) and light scattered back out of the
- *   silt (`uMurk`) is added whatever the view angle, so the river stays *flavus* at the grazing
- *   angles a walker sees it at instead of turning into a blue-grey mirror.
+ *   silt (`uMurk`) is added, so the river stays *flavus* at the angles a walker sees it at instead of
+ *   turning into a blue-grey mirror; along the surface part of it gives way to sky and dark banks.
  */
 import * as THREE from 'three';
 import { FOAM_PARS, foamUniforms } from './foam';
@@ -207,6 +207,16 @@ reflectedLight.indirectDiffuse += uMurk * material.diffuseColor * ( irradiance +
 #if NUM_DIR_LIGHTS > 0
 reflectedLight.indirectDiffuse += uMurk * 0.22 * material.diffuseColor * directionalLights[ 0 ].color * max( directionalLights[ 0 ].direction.y, 0.0 );
 #endif
+{
+  // Seen along the surface the sky lies on the silt: the body gives way to the mirror as the view flattens, and
+  // what comes off at the lowest angles is the dark of the banks and the town, not open sky.
+  float wF = pow( 1.0 - clamp( dot( normal, geometryViewDir ), 0.0, 1.0 ), 2.4 );
+  float wUp = ( vec4( reflect( - geometryViewDir, normal ), 0.0 ) * viewMatrix ).y;
+  reflectedLight.indirectSpecular *= mix( vec3( 1.0 ), mix( vec3( 1.4, 1.25, 1.05 ), vec3( 3.6, 3.8, 4.3 ), smoothstep( 0.03, 0.3, wUp ) ), wF );
+  float wBody = 1.0 - 0.7 * wF;
+  reflectedLight.directDiffuse *= wBody;
+  reflectedLight.indirectDiffuse *= wBody;
+}
 #if NUM_DIR_LIGHTS > 0
 {
   vec3 wR = reflect( - geometryViewDir, normal );
@@ -232,7 +242,7 @@ export function createWaterMaterial(u: WaterUniforms): THREE.MeshStandardMateria
       .replace('#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( wNormal, 0.0 ) ).xyz );')
       .replace('#include <lights_fragment_end>', FRAGMENT_GLINT);
   };
-  m.customProgramCacheKey = () => 'skyrome-water-v5';
+  m.customProgramCacheKey = () => 'skyrome-water-v6';
   return m;
 }
 

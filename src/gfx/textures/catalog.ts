@@ -77,6 +77,12 @@ export interface MaterialRecipe {
   edge?: number;
   /** A house front: its paint fades high up (needs `weather`). */
   facade?: boolean;
+  /** What the wall is built of, for what its sheet cannot hold: bricks, courses and repairs, or the trowel's waves (needs `weather`). */
+  wall?: 'plaster' | 'brick';
+  /** Marble: how much of its polish it has kept (0..1). It goes matt and honey-coloured where weather has worked on it. */
+  polish?: number;
+  /** Polished by use: the roughness map's value of a worn stone and of a dull one, the polish's roughness, strength 0..1. */
+  shine?: readonly [number, number, number, number];
   /** A decal cut from the `wall_decal` atlas: a lit patch of wall, or a stain that only darkens. */
   decal?: 'damage' | 'stain';
   /** Leaf sprays cut out of the `leaves` atlas (leafPatch.ts): colour and outline, no other map. */
@@ -95,13 +101,13 @@ export const STREET_EARTH = 0x877760;
 export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // stone
   // White marble's scanned veining is softened (contrast) so forms in shade read before the veins.
-  marble: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.5, weather: 0.15, mottle: 0.05, grain: 0.25 },
+  marble: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.55, weather: 0.15, mottle: 0.05, grain: 0.2, polish: 1 },
   // The same stone as wall masonry (Luna blocks in 0.6 m courses): MeshBuilder.box picks it for wall-sized boxes.
-  marble_ashlar: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.2, mottle: 0.04, grain: 0.25, ashlar: { block: [1.5, 0.6], joint: 0.012, tone: 0.1 } },
+  marble_ashlar: { set: 'marble', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.2, mottle: 0.04, grain: 0.25, polish: 0.6, ashlar: { block: [1.5, 0.6], joint: 0.012, tone: 0.1 } },
   // (a vein of no strength: the three veined marbles share their programs)
-  marble_veined: { set: 'marble_veined', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.15, vein: { color: 0, amount: 0 } },
-  marble_giallo: { set: 'marble_veined', tile: 1.6, normal: 0.6, macro: 0.08, contrast: 0.7, weather: 0.1, vein: { color: 0x9c4a2c, amount: 0.7 } },
-  marble_pavonazzetto: { set: 'marble_veined', tile: 2.0, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.1, vein: { color: 0x5e3350, amount: 0.8 } },
+  marble_veined: { set: 'marble_veined', tile: 2.4, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.15, polish: 1, vein: { color: 0, amount: 0 } },
+  marble_giallo: { set: 'marble_veined', tile: 1.6, normal: 0.6, macro: 0.08, contrast: 0.7, weather: 0.1, polish: 1, vein: { color: 0x9c4a2c, amount: 0.7 } },
+  marble_pavonazzetto: { set: 'marble_veined', tile: 2.0, normal: 0.6, macro: 0.05, contrast: 0.6, weather: 0.1, polish: 1, vein: { color: 0x5e3350, amount: 0.8 } },
   porphyry: { proc: 'porphyry', tile: 0.8, macro: 0.04 },
   // Procedural travertine (laminae, voids along the bedding), drawn for a 2.4 × 1.2 m repeat and cut
   // into blocks by the shader: smooth as in AD 113 (the pockmarks are medieval).
@@ -113,20 +119,20 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // masonry / plaster
   // Procedural opus testaceum (long thin bricks in thick mortar); the photo set was modern brick.
   // Not normalised: a tint would turn the grey mortar red. MATERIAL_BASE.brick is the texture's mean.
-  brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.1, mottle: 0, calm: 0.6, normal: 0.65, weather: 0.8, detail: 0, grain: 0.4, facade: true },
+  brick: { proc: 'testaceum', tile: 2.4, normalize: false, macro: 0.1, mottle: 0, calm: 0.6, normal: 0.65, weather: 0.8, detail: 0, grain: 0.4, facade: true, wall: 'brick' },
   reticulatum: { proc: 'reticulatum', tile: 0.85, macro: 0.08, weather: 0.6 },
   concrete: { set: 'concrete', tile: 2.2, macro: 0.1, weather: 0.8, grain: 1 },
-  plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true },
-  plaster_cream: { set: 'plaster', tile: 2.5, macro: 0.07, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true },
-  plaster_ochre: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true },
-  plaster_red: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 0.9, grain: 0.08, facade: true },
-  plaster_dark: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 0.6, grain: 0.08, facade: true },
+  plaster_white: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true, wall: 'plaster' },
+  plaster_cream: { set: 'plaster', tile: 2.5, macro: 0.07, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true, wall: 'plaster' },
+  plaster_ochre: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 1, grain: 0.08, facade: true, wall: 'plaster' },
+  plaster_red: { set: 'plaster', tile: 2.5, macro: 0.08, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 0.9, grain: 0.08, facade: true, wall: 'plaster' },
+  plaster_dark: { set: 'plaster', tile: 2.5, macro: 0.06, normal: 0.1, contrast: 0.4, detail: 0, mottle: 0.03, weather: 0.6, grain: 0.08, facade: true, wall: 'plaster' },
   stucco_painted: { proc: 'stucco', tile: [3.2, 3.2], macro: 0.04, normalize: false, weather: 0.8 },
   // roofs & metal
   // Drawn by tools/roof-tiles.py in step with the ribs and courses of arch/fabric/roof.ts.
   roof_tile: { set: 'roof_tile', tile: 3.36, macro: 0.12, detail: 0, grain: 0.5 },
-  gilded_bronze: { proc: 'gilded', tile: 1.2, normalize: false },
-  bronze: { proc: 'bronze', tile: 1.2, normalize: false },
+  gilded_bronze: { proc: 'gilded', tile: 1.2, normalize: false, roughness: 0.23 },
+  bronze: { proc: 'bronze', tile: 1.2, normalize: false, roughness: 0.3 },
   iron: { proc: 'metal', tile: 1.0 },
   lead: { proc: 'metal', tile: 1.5 },
   terracotta: { set: 'plaster', tile: 1.5, normal: 0.5, macro: 0.16, roughness: 0.92 },
@@ -142,10 +148,10 @@ export const MATERIAL_RECIPES: Record<MaterialId, MaterialRecipe> = {
   // ground
   // paving_basalt (blocks of 45-90 cm, 5 m repeat) and paving_travertine (slabs of 1.2-2.7 m, 7.5 m repeat) are made by
   // tools/ground-textures.py; not normalised: their colours are as meant. Cobbles are fist-and-a-half stones (2.4 m repeat).
-  paving_basalt: { set: 'paving_basalt', tile: 5, normalize: false, roughness: 0.62, macro: 0.1, mottle: 0.05, wear: 0.4, grain: 0.35, detail: 0.35, puddle: 0.5, edge: 1 },
+  paving_basalt: { set: 'paving_basalt', tile: 5, normalize: false, roughness: 0.62, macro: 0.1, mottle: 0.05, wear: 0.4, grain: 0.35, detail: 0.35, puddle: 0.5, edge: 1, shine: [0.6, 0.78, 0.32, 0.9] },
   // The slabs' polish and wear are drawn per slab, so no streaky shader wear.
-  paving_travertine: { set: 'paving_travertine', tile: 7.5, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.25 },
-  cobbles: { set: 'cobbles', tile: 2.4, macro: 0.1, wear: 0.5, grain: 0.7, puddle: 0.5, edge: 1 },
+  paving_travertine: { set: 'paving_travertine', tile: 7.5, normalize: false, macro: 0.09, mottle: 0.05, grain: 0.4, detail: 0.4, puddle: 0.12, shine: [0.58, 0.8, 0.3, 0.9] },
+  cobbles: { set: 'cobbles', tile: 2.4, macro: 0.1, wear: 0.5, grain: 0.7, puddle: 0.5, edge: 1, shine: [0.45, 0.7, 0.4, 0.7] },
   gravel: { set: 'gravel', tile: 3, macro: 0.1, detile: true, puddle: 0.4, edge: 1 },
   dirt: { set: 'dirt', tile: 2.8, macro: 0.12, detile: true, puddle: 0.3, edge: 1 },
   grass: { set: 'grass', tile: 2.4, macro: 0.14, detile: true },

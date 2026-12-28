@@ -12,6 +12,7 @@ import { installPostFX, type PostOptions } from '../../gfx/post';
 import { installLightPool, type LightPoolOptions } from '../lights';
 import { installSkyFog } from './fog';
 import { installWetness } from './wet';
+import { WetReflections } from './wetReflections';
 import { type SkyOptions, SkySystem } from './SkySystem';
 
 export interface InstallSkyOptions extends SkyOptions {
@@ -30,6 +31,9 @@ export function installSky(game: Game, opts: InstallSkyOptions = {}): SkySystem 
   game.addSystem(sky);
   if (opts.lights !== false && !game.lights) installLightPool(game, typeof opts.lights === 'object' ? opts.lights : {});
   if (opts.post !== false && !game.post) installPostFX(game, typeof opts.post === 'object' ? opts.post : {});
+  const wet = new WetReflections(game);
+  game.addSystem(wet);
+  if (game.post) game.post.surface = wet.apply.bind(wet);
   return sky;
 }
 
