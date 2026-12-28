@@ -30,7 +30,8 @@ Dev scene: `?scene=sky` (see the parameters at the top of `src/scenes/sky.ts`: `
 | `src/world/sky/SkyEnvironment.ts` | IBL: sky → 128² cube → PMREM, throttled (≥ 0.4 s apart, only when the sky changed, at least every 20 s). |
 | `src/world/sky/shadows.ts` | The single shadow-casting key light (sun by day, moon by night) and its shadow fitting. |
 | `src/world/sky/fog.ts` | Global fog shader-chunk patch: exponential height fog with sun in-scattering for all built-in materials. |
-| `src/world/sky/wet.ts` | Global wet-surface patch for Standard/Physical materials (darker, glossier when raining). |
+| `src/world/sky/wet.ts` | Global wet-surface patch for Standard/Physical materials: darker stone, a film, puddles on level ground, rings from drops. |
+| `src/world/sky/wetReflections.ts` | What wet ground mirrors, from the picture itself (High only, only while wet; `game.getSystem('wet-reflections').enabled`). |
 | `src/world/sky/Rain.ts` | Rain streaks: one instanced draw call, GPU-animated, wrapped in world space around the camera. |
 | `src/world/sky/stars.ts` | ~100 brightest stars (J2000, precessed to AD 113) as point sprites; galactic frame for the Milky Way. |
 | `src/world/sky/SkySystem.ts` | The System that ties everything together each frame (priority 105, after the camera rig). |
@@ -283,6 +284,12 @@ once). This section wins where it differs from the older ones above.
 - **Grade**: contrast 0.2 with half the curve below mid grey, `shadowDesat` 0.16, vignette 0.14, warm highlights.
 - **Fair-weather clouds**: placement is one broad noise and the edge is fine noise eaten out of it. One threshold on
   the lot cut a 20 % sky to scraps with hard outlines. Cover above 0.6 is the old deck, unchanged.
+
+- **Wet ground.** Stone wets in about 25 s of rain (it was 45). On High, puddles mirror the town, the people and the
+  sky by a half-resolution ray through the depth buffer: 0.13 to 0.19 ms while wet, nothing when dry, and nothing is
+  compiled before the first rain (worst frame when it starts: 26 ms, the same as in the dry). Materials write how much
+  of a mirror they are into the scene's alpha (1 = none). Medium and Low reflect the environment map's sky only.
+  `PostFX.surface` is the one hook.
 
 ## Known issues / next steps
 
