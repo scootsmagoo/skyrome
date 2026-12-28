@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { skipDarkPointLights } from './chunkPatches';
+import { lenientBodies, originalChunks, planeBias, skipDarkPointLights } from './chunkPatches';
 
 /** three.js's loop unrolling (WebGLProgram's unrollLoops), as the compiled shader will see it. */
 function unroll(src: string, n: number) {
@@ -42,5 +42,20 @@ describe('skipDarkPointLights', () => {
 
   it('leaves an unknown chunk alone', () => {
     expect(skipDarkPointLights('void main() {}')).toBeNull();
+  });
+});
+
+describe('planeBias', () => {
+  it("fits this three.js: five samples follow the receiver's plane, in the soft-shadow branch only", () => {
+    const src = originalChunks.shadowmap_pars_fragment ?? THREE.ShaderChunk.shadowmap_pars_fragment;
+    const out = src.includes('skyTap') ? src : planeBias(src);
+    expect(out).not.toBeNull();
+    expect(out!.match(/skyTap\( shadowCoord/g)).toHaveLength(5);
+    expect(out!.slice(out!.indexOf('SHADOWMAP_TYPE_VSM'))).not.toContain('skySlope');
+    expect(lenientBodies(THREE.ShaderChunk.shadowmap_vertex)).toContain('USE_SKINNING');
+  });
+  it('leaves an unknown chunk alone', () => {
+    expect(planeBias('float getShadow() {}')).toBeNull();
+    expect(lenientBodies('')).toBeNull();
   });
 });

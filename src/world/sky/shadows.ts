@@ -37,22 +37,19 @@ export interface ShadowPreset {
  */
 export const SHADOW_PRESETS: Record<Exclude<ShadowQuality, 'off'>, ShadowPreset> = {
   low: { mode: 'single', mapSize: 1024, extent: 80, distance: 0, radius: 1.5 },
-  high: { mode: 'single', mapSize: 3072, extent: 100, distance: 0, radius: 3 },
+  high: { mode: 'single', mapSize: 3072, extent: 100, distance: 0, radius: 1.7 },
 };
 /** Two cascades of 2048² (near ~0-30 m, far to 110 m): ?shadowmode=cascade. */
 export const CASCADE_PRESET: ShadowPreset = { mode: 'cascade', mapSize: 2048, extent: 0, distance: 110, radius: 2.5 };
 
 /**
- * Depth bias of the single shadow box. The game renders a reversed depth buffer (Game.ts), where three r186's
- * PCF adds the bias unflipped: the old -0.00025 pushed every receiver INTO its own shadow map, so flat ground
- * (the Forum's paving, plaza floors, wall bases) was part-shadowed by itself in bands: the owner's banding on
- * all shadowed ground, in both shadow modes and with post off. A positive bias lifts the receivers off the map
- * (the depth range is 2 x LIGHT_DISTANCE = 520 m, so 0.0006 is about 0.3 m along the light; contact shadows
- * keep their size, the lit side of a caster just stops shadowing itself). scripts/audit/look-banding.mjs
- * measures it: every value from +0.0005 to +0.002 gives 20 % of the old stripe energy; +0.0002 and 0 are
- * worse than the old value, so the plateau is entered well above zero. The 30 Hz re-render does not change it.
+ * Depth bias of the single shadow box, toward the light (positive in either depth direction: gfx/chunkPatches.ts
+ * `planeBias`, which also lets every sample follow the receiver's plane). The depth range is 2 x LIGHT_DISTANCE = 520 m,
+ * so 0.0001 is about 5 cm along the light. It was 0.0006 (0.3 m) while the soft shadow compared a disc of samples with one
+ * depth: less than that striped the Forum's paving (scripts/audit/look-banding.mjs measures it), and that much took the
+ * shadow off everything lower than a shin.
  */
-export const SINGLE_BIAS = 0.0006;
+export const SINGLE_BIAS = 0.0001;
 
 /** Distance from the focus to the light along its direction; the shadow depth range spans 2×. */
 const LIGHT_DISTANCE = 260;
