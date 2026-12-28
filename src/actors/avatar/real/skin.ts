@@ -3,7 +3,7 @@
  *
  * Skin is a MeshStandardMaterial (baked tangent-space normal map and AO map per LOD) patched in
  * onBeforeCompile with:
- *   - wrap lighting: light that scatters past the terminator, tinted red by the blood under the skin;
+ *   - light that scatters past the terminator, the red of it furthest (skinScatter), and the baked relief's own shadows;
  *   - a procedural pore / micro-variation detail normal from the bind-pose position (fades out with
  *     distance through screen-space derivatives, so it never shimmers);
  *   - soft large-scale blotches and a warm shift in the creases (where the AO map is dark).
@@ -19,10 +19,14 @@ import { AO_MARK } from '../../../gfx/post/ao';
 import { MARK_MAX } from './bodyFit';
 import { hairAlphaToCoverage, onHairAlphaToCoverage } from './head/hairConfig';
 import { PARAM_SLOT, patchDeform } from './deform';
+import { FORM_LIGHT, GLOSS_LINE, LIT_LINE, LIT_SOFT } from '../material';
 
 const SKIN_PARS = /* glsl */ `
 varying vec3 vRest;
 varying vec3 vRestN;
+vec3 skSmooth;         // the normal without the pores and the baked relief: what blood-red light, which travels furthest, sees
+float skOcc = 1.0;     // the baked occlusion here
+float skScatter = 1.0; // how far light travels under this skin (an ear, a nose: far)
 float sk_hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float sk_noise(vec3 x) {
   vec3 i = floor(x), f = fract(x);
@@ -121,9 +125,8 @@ const skinAo = (paint: boolean) => /* glsl */ `
 		vec3 kc = 2.7552 * rho + 0.6903;
 		float x = mix( 0.16, 1.0, ambientOcclusion );
 		reflectedLight.indirectDiffuse *= max( vec3( x ), ( ( x * ka + kb ) * x + kc ) * x );
-		// What the shadow map is too coarse for (under the brow, the nose, the jaw): deep creases get less sun too.
-		reflectedLight.directDiffuse *= mix( vec3( 0.55, 0.42, 0.38 ), vec3( 1.0 ), smoothstep( 0.05, 0.8, ambientOcclusion ) );
 	}
+	${FORM_LIGHT}
 	#if defined( USE_ENVMAP ) && defined( STANDARD )
 		reflectedLight.indirectSpecular *= computeSpecularOcclusion( saturate( dot( geometryNormal, geometryViewDir ) ), ambientOcclusion, material.roughness );
 	#endif
@@ -141,6 +144,32 @@ function markForAo(shader: THREE.WebGLProgramParametersWithUniforms) {
     .replace('#include <common>', '#include <common>\nuniform float avMark;')
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= 1.0 - avMark;');
 }
+
+/** The line of three.js's direct light that skin replaces (skin.test: it must still be there). */
+export const SKIN_LAMBERT = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+/**
+ * A lamp behind somebody made their outline ten times brighter than their lit side (the microfacet model runs away where
+ * both the light and the eye graze the surface), and each pixel of it shone through the antialiasing as a jagged orange
+ * edge. A face has a rim, not a wire: the gloss has a ceiling.
+ */
+const SKIN_GLOSS_SOFT = 'reflectedLight.directSpecular += irradiance * min( specularBRDF, vec3( 0.28 ) );';
+/**
+ * Light in skin. It enters, goes red on the way and comes out a few millimetres on: past the terminator the red reaches
+ * furthest, then the green, and red light sees the soft form of the face where blue sees every bump. A smooth maximum
+ * per colour instead of max(0, cos). What the relief hides from a light that comes in low (the socket under the brow, the
+ * side of the nose, the corner of the mouth) goes dark by the baked occlusion, to blood, not to soot.
+ */
+const skinScatter = (paint: boolean) => /* glsl */ `{
+		float skRaw = dot( geometryNormal, directLight.direction );
+		float skSoft = dot( skSmooth, directLight.direction );
+		vec3 skNL = mix( vec3( skRaw ), vec3( skSoft ), vec3( 0.7, 0.35, 0.15 ) );
+		vec3 skW = vec3( 0.28, 0.15, 0.1 ) * skScatter;
+		vec3 skLit = 0.5 * ( skNL + sqrt( skNL * skNL + skW * skW ) ) * saturate( 1.0 + skNL );
+		float skSeen = saturate( abs( skRaw ) + 2.0 * skOcc * skOcc - 1.0 );
+		skLit *= mix( vec3( 0.4, 0.2, 0.15 ), vec3( 1.0 ), skSeen );
+		reflectedLight.directDiffuse += skLit * blEdge * directLight.color * BRDF_Lambert( material.diffuseContribution );
+		${paint ? PAINT_THIN : ''}
+	}`;
 
 function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: SkinPaint) {
   if (paint) {
@@ -168,19 +197,9 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
     .replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>' + SELF_SHADOW);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + SKIN_PARS + (paint ? PAINT_PARS : ''))
-    // Wrap lighting in the direct term (a copy of three's RE_Direct_Physical with a scatter term).
     .replace(
       '#include <lights_physical_pars_fragment>',
-      THREE.ShaderChunk.lights_physical_pars_fragment.replace(
-        'vec3 irradiance = dotNL * directLight.color;',
-        `vec3 irradiance = dotNL * directLight.color;
-	{
-		float rawNL = dot( geometryNormal, directLight.direction );
-		float wrap = saturate( ( rawNL + 0.5 ) / 1.5 ) * saturate( ( rawNL + 0.5 ) / 1.5 );
-		reflectedLight.directDiffuse += directLight.color * max( wrap - dotNL * dotNL, 0.0 ) * 0.42 * vec3( 1.0, 0.42, 0.28 ) * material.diffuseColor * RECIPROCAL_PI;
-		${paint ? PAINT_THIN : ''}
-	}`,
-      ),
+      THREE.ShaderChunk.lights_physical_pars_fragment.replace(LIT_LINE, LIT_SOFT).replace(GLOSS_LINE, SKIN_GLOSS_SOFT).replace(SKIN_LAMBERT, skinScatter(!!paint)),
     )
     .replace(
       '#include <color_fragment>',
@@ -191,6 +210,7 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
         diffuseColor.rgb *= 0.93 + 0.14 * bl;
         #ifdef USE_AOMAP
           float skAo = texture2D( aoMap, vAoMapUv ).r;
+          skOcc = skAo;
           diffuseColor.rgb *= mix(vec3(0.84, 0.64, 0.58), vec3(1.0), smoothstep(0.2, 0.9, skAo));
         #endif
         ${paint ? `// Elbows, knees, knuckles, soles: more blood, less of the skin's own yellow (bodyFit.ts).
@@ -198,12 +218,13 @@ function patchSkin(shader: THREE.WebGLProgramParametersWithUniforms, paint?: Ski
       }
       ${paint ? PAINT_COLOR : ''}`,
     )
-    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + (paint ? PAINT_SPEC : ''))
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 0.8;\nmaterial.specularF90 = 0.6;\n' + (paint ? PAINT_SPEC : ''))
     .replace('#include <aomap_fragment>', skinAo(!!paint))
     .replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
       ${paint ? '// Where the baked relief is wrong, the mesh alone (bodyFit.ts).\n      normal = normalize( mix( normal, nonPerturbedNormal, clamp( vMark * 1.1, 0.0, 1.0 ) ) );' : ''}
+      skSmooth = normalize( nonPerturbedNormal );
       {
         // Detail normal: pores and micro-bumps, triplanar-free (the rest-pose position is smooth).
         vec3 q = vRest;
@@ -253,7 +274,7 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
   if (!m) {
     m = new THREE.MeshStandardMaterial({
       color: srgb(color).clone(),
-      roughness: 0.62,
+      roughness: 0.54,
       metalness: 0,
       normalMap: maps.normal,
       normalScale: new THREE.Vector2(1, 1),
@@ -265,7 +286,7 @@ export function skinMaterial(key: string, color: string, maps: SkinMaps, paint?:
       patchSkin(s, paint);
       markForAo(s);
     };
-    m.customProgramCacheKey = () => (paint ? 'real-skin-v6-paint' : 'real-skin-v6');
+    m.customProgramCacheKey = () => (paint ? 'real-skin-v9-paint' : 'real-skin-v9');
     skinCache.set(k, m);
     if (paint) {
       setFine(m);
@@ -410,8 +431,8 @@ function patchEye(shader: THREE.WebGLProgramParametersWithUniforms, look: { iris
         // Catchlight: the bright sky reflected in the tear film (a soft window above and in front).
         vec3 rv = reflect( - normalize( vViewPosition ), normalize( normal ) );
         vec3 sky = normalize( vec3( -0.22, 0.38, 0.9 ) );
-        float cl = pow( max( dot( rv, sky ), 0.0 ), 220.0 );
-        outgoingLight += vec3( 0.9, 0.92, 1.0 ) * cl * 0.55 * ( 1.0 - eyLid );
+        float cl = pow( max( dot( rv, sky ), 0.0 ), 110.0 );
+        outgoingLight += vec3( 0.9, 0.92, 1.0 ) * cl * 0.8 * ( 1.0 - eyLid );
       }
       #include <opaque_fragment>`,
     );
@@ -434,7 +455,7 @@ export function eyeMaterial(iris: string, skin = '#c89a78', lids: EyeOpening = f
       patchEye(s, look);
       markForAo(s);
     };
-    m.customProgramCacheKey = () => 'real-eye-v4';
+    m.customProgramCacheKey = () => 'real-eye-v5';
     m.name = `eye:${k}`;
     eyeCache.set(k, m);
   }

@@ -186,7 +186,12 @@ attribute (a severed head) reads w = 1 and falls back to the pose. Lip colour co
 
 **Skin light** (`real/skin.ts`). `SELF_SHADOW`: skin looks for its sun shadow 5 cm toward the sun, because a texel of the
 map is centimetres and a nose or brow in it fell on the cheek as a hard patch. `skinAo`: multi-bounce occlusion with a
-floor (the linear term went below zero at our intensity: black ear holes), and deep creases take less sun. Skin and eyes
+floor (the linear term went below zero at our intensity: black ear holes). `skinScatter`: light runs past the terminator,
+red farthest (more where the head is thin: ears, nostrils), and the baked occlusion shades direct light too, tinted to
+blood. `FORM_LIGHT` (`avatar/material.ts`) gives the light of the sky a direction, so a face in the shade keeps its shape.
+`BACKLIGHT` and the gloss ceilings there keep a lamp behind somebody from drawing them round with bright pixels. Hair,
+skin and cloth replace lines of three's own lighting chunk; `skin.test.ts` says so when an update rewords one. Look at
+people with `node scripts/people-look.mjs` (the same six, in sun, shade and at night, at the player's cameras). Skin and eyes
 write the post chain's character mark (`AO_MARK`), so screen-space AO does not darken them a second time. Pores, mottle
 and moles are the `SK_FINE` define, left out on the Low tier.
 

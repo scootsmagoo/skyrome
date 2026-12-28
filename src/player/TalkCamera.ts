@@ -61,16 +61,20 @@ export const TALK_CAMERA = {
   gesture: 3.1,
   letter: 0.055,
   /** By day the picture is opened up so much for somebody who stands in the shade (exposure). */
-  shade: 1.7,
+  shade: 1.2,
   /** After dark it is closed again for a face that lamps throw more than this on (a torch at arm's length burns it out), down to `least`. */
   glare: 2.2,
   least: 0.3,
   /**
    * The light on the speaker's face: `night` after dark (a street is nearly black without it), a little paler
-   * light by `day` in the shade. What falls on them already (a lamp on the table) is taken off it. It hangs so far
-   * `out` toward the camera and so far `up`: nearer, and it burns a spot into a cloak.
+   * light by `day` in the shade, or with the sun behind them (what a pale wall or the paving throws back). What falls on them already (a lamp on the table) is taken off it. It hangs so far
+   * `out` from them and so far `up` (nearer, and it burns a spot into a cloak), and never by the camera: a light from
+   * where the eye is shows no brow, no nose and no cheek. It stands so far to the `side` of the way they face (rad), on
+   * the side away from the camera or where the lamps that are there shine from, so the near cheek turns into the shade.
+   * After dark that shade gets a little of the night `sky` (`fill`), where the light pool is large enough for it; where it
+   * is not (Low), the one lamp stands half way round to the camera and makes sure of `alone` (share of `night`) on the shaded cheek.
    */
-  lamp: { night: 2.2, day: 1.2, warm: 0xffe2c4, pale: 0xfff3e4, out: 1.5, up: 0.9, distance: 6 },
+  lamp: { night: 2.15, day: 1, warm: 0xffd8b0, pale: 0xfff3e4, out: 1.4, up: 1, side: 0.6, distance: 6, sky: 0xa8bef5, fill: 0.38, alone: 0.45 },
 };
 
 type V3 = { x: number; y: number; z: number };
@@ -182,10 +186,13 @@ export class TalkCamera implements System {
   /** Who stood in the way at the last cut, and is left out of the picture until the next. */
   private absent: Actor[] = [];
   private lamp: LightHandle | null = null;
+  private skylight: LightHandle | null = null;
   /** The sky's own exposure setting, while this one is on top of it. */
   private bias: number | null = null;
   /** The one in the picture stands in the shade (or the sun is down). */
   private shaded = false;
+  /** How much the camera sees their unlit side: the sun behind them (0..1). */
+  private against = 0;
 
   constructor(
     private readonly game: Game,
@@ -231,7 +238,7 @@ export class TalkCamera implements System {
     let s = this.subjectOf(want, view);
     if (!s) s = this.subjectOf((want = this.subject || 'npc'), view) ?? this.subjectOf((want = 'npc'), view);
     if (!s || Math.hypot(s.at.x - p.position.x, s.at.z - p.position.z) > TALK_CAMERA.reach) {
-      this.lamp?.setEnabled(false);
+      this.unlight();
       this.current = null;
       return;
     }
@@ -397,7 +404,7 @@ export class TalkCamera implements System {
   private leave() {
     this.showAll();
     this.expose(null, null);
-    this.lamp?.setEnabled(false);
+    this.unlight();
     // The two who talked stay face to face; the others go back to what they were doing.
     const npc = this.game.actors?.get(this.npcId);
     for (const [a, h] of this.turned)
@@ -420,6 +427,7 @@ export class TalkCamera implements System {
     this.bias ??= sky.exposureBias;
     const sun = sky.sunDir;
     const shaded = (this.shaded = !!at && !sky.indoor && (sun.y < 0.03 || !!this.game.physics.raycast(at, sun, 90, Layer.World)));
+    this.against = at && from && !this.shaded ? clamp(-1.6 * other.set(from.x - at.x, 0, from.z - at.z).normalize().dot(sun), 0, 1) : 0;
     const lamps = at && from ? this.falls(at, from) : 0;
     const dark = sky.indoor ? 1 : sky.lampFactor;
     const dim = lamps > TALK_CAMERA.glare ? Math.max(TALK_CAMERA.least, TALK_CAMERA.glare / lamps) : 1;
@@ -434,21 +442,43 @@ export class TalkCamera implements System {
     return this.game.lights?.at?.(at, this.lamp, other.set(from.x - at.x, from.y - at.y, from.z - at.z).normalize()) ?? 0;
   }
 
+  private unlight() {
+    this.lamp?.setEnabled(false);
+    this.skylight?.setEnabled(false);
+  }
+
   private shine(s: Subject, from: V3) {
     const { at } = s;
     const { lights, sky } = this.game;
-    const { night, day, warm, pale, out, up, distance } = TALK_CAMERA.lamp;
+    const { night, day, warm, pale, out, up, side, distance, sky: night_, fill, alone } = TALK_CAMERA.lamp;
     this.lamp ??= lights?.request({ position: at, distance, intensity: 0, dayScale: 1, glow: 0, priority: 4 }) ?? null;
     if (!this.lamp) return;
     const dark = clamp(sky?.lampFactor ?? 1, 0, 1);
-    const want = sky?.indoor ? night : (this.shaded ? day : 0) * (1 - dark) + night * dark;
-    const lit = want - this.falls(at, from);
-    this.lamp.setEnabled(lit > 0.05);
-    if (lit <= 0.05) return;
-    dir.set(from.x - at.x, 0, from.z - at.z).normalize();
+    const want = sky?.indoor ? night : day * (this.shaded ? 1 : this.against) * (1 - dark) + night * dark;
+    let least = 0;
     // Over somebody who lies down it hangs where the camera is: there are people standing round them.
     if (s.near) dir.set(from.x, from.y, from.z);
-    else dir.set(at.x + dir.x * out, at.y + up, at.z + dir.z * out);
+    else {
+      const cam = Math.atan2(from.x - at.x, from.z - at.z);
+      const far = wrapAngle(cam - s.face) > 0 ? -1 : 1;
+      let a = s.face + side * far;
+      const f = cam - far * 0.7;
+      if ((lights?.count ?? 0) <= 4) {
+        a += wrapAngle(cam - a) * 0.5 * dark;
+        least = want * alone * dark - this.falls(at, dir.set(at.x + Math.sin(f), at.y + 0.5, at.z + Math.cos(f)));
+      }
+      if (dark > 0.05 && !sky?.indoor && (lights?.count ?? 0) > 4) {
+        this.skylight ??= lights!.request({ position: at, distance: 4.5, intensity: 0, color: night_, dayScale: 1, glow: 0, priority: 4 });
+        this.skylight.setEnabled(true);
+        this.skylight.setPosition({ x: at.x + Math.sin(f) * 1.8, y: at.y + 0.5, z: at.z + Math.cos(f) * 1.8 });
+        this.skylight.setIntensity(fill * dark * 3.5);
+      } else this.skylight?.setEnabled(false);
+      dir.set(at.x + Math.sin(a) * out, at.y + up, at.z + Math.cos(a) * out);
+    }
+    // The lamps that are there count where this one would shine: on the side of the face it is for.
+    const lit = Math.max(want - this.falls(at, dir), least);
+    this.lamp.setEnabled(lit > 0.05);
+    if (lit <= 0.05) return;
     this.lamp.setPosition(dir);
     this.lamp.setIntensity(lit * dir.distanceToSquared(at as THREE.Vector3));
     this.lamp.setColor(dark > 0.5 || sky?.indoor ? warm : pale);

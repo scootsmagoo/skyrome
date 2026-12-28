@@ -19,6 +19,7 @@ import { hairAlphaToCoverage, onHairAlphaToCoverage } from './hairConfig';
 import { HAIR_GAIN } from './cards';
 import { HAIR_UV, hairTexture } from './hairTexture';
 import { patchDeform } from '../deform';
+import { FORM_LIGHT, GLOSS_LINE, LIT_LINE } from '../../material';
 
 export { setHairAlphaToCoverage } from './hairConfig';
 
@@ -46,12 +47,13 @@ float hrShift = 0.0;
 float hrOpen = 1.0;
 float hrCurl = 0.0;
 float hrAngle = 0.5;
+float hrEdge = 0.0;
 `;
 
 /** The two lines of three.js's direct light the hair replaces (head.test: they must still be there). */
-export const LIT = 'vec3 irradiance = dotNL * directLight.color;';
+export const LIT = LIT_LINE;
 /** The mirror-like highlight: on a card that faces away (the normals are the head's) it blew up into white sparks. */
-export const GLOSS = 'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;';
+export const GLOSS = GLOSS_LINE;
 
 const KK = `vec3 hL = directLight.direction;
 	float hNL = saturate( ( dot( geometryNormal, hL ) + 0.3 ) / 1.3 );
@@ -71,7 +73,10 @@ const KK = `vec3 hL = directLight.direction;
 		float hd2 = dot( hT2, hH );
 		float hs1 = pow( max( 0.0, 1.0 - hd1 * hd1 ), 60.0 );
 		float hs2 = pow( max( 0.0, 1.0 - hd2 * hd2 ), 12.0 );
-		reflectedLight.directSpecular += directLight.color * ( vec3( 0.045 * hs1 ) + hrCol * 0.2 * hs2 ) * hNL * hrOpen;
+		reflectedLight.directSpecular += directLight.color * ( vec3( 0.055 * hs1 ) + ( hrCol * 0.4 + 0.004 ) * hs2 ) * hNL * hrOpen;
+		// A light behind the head shines through the outermost hairs.
+		float hBack = saturate( - dot( hL, geometryViewDir ) );
+		reflectedLight.directSpecular += directLight.color * ( hrCol + 0.006 ) * hBack * hBack * hBack * hrEdge;
 	}`;
 
 function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
@@ -93,8 +98,9 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
     .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(LIT, KK).replace(GLOSS, ''))
-    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.25;')
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = 0.25;\nhrEdge = pow2( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ) );')
     .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n${FORM_LIGHT}`)
     .replace(
       '#include <map_fragment>',
       `
@@ -111,7 +117,7 @@ function patchHair(shader: THREE.WebGLProgramParametersWithUniforms) {
           // Too far to see the windings, the light on them is their mean.
           hrCurl = hCurl * saturate( 1.6 - fwidth( vMapUv.y ) * 700.0 );
         #endif
-        hrOpen *= mix( 1.0, 0.25 + 0.6 * hrCurl, hCurl );
+        hrOpen *= mix( 1.0, 0.45 + 0.4 * hrCurl, hCurl );
         hrShift = mix( hrShift, 0.0, hCurl );
         // Tone (with the shadow between hairs), and a little of each hair's own colour.
         diffuseColor.rgb *= ${HAIR_GAIN.toFixed(1)} * hx.r * ( 0.8 + 0.4 * hTone );
@@ -177,6 +183,6 @@ export function hairMaterial(): THREE.MeshStandardMaterial {
     envMapIntensity: 0.55,
   });
   mat.onBeforeCompile = patchHair;
-  mat.customProgramCacheKey = () => 'real-hair-v10';
+  mat.customProgramCacheKey = () => 'real-hair-v13';
   return mat;
 }

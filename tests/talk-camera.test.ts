@@ -295,6 +295,27 @@ describe('TalkCamera', () => {
     w.run(0.1);
     expect(w.lit.at(-1)).toBe(false);
   });
+  it('gives the shaded cheek its own light: of the sky where the pool is large enough, else of the one lamp', () => {
+    for (const [count, lights] of [[8, 2], [4, 1]] as const) {
+      const w = world();
+      const on: boolean[] = [];
+      // A lamp on the far side lights that side only.
+      const at = (_p: unknown, _l: unknown, d: { x: number; z: number }) => (d.x * side.x + d.z * side.z > 0.35 ? 9 : 0);
+      const side = new THREE.Vector3();
+      Object.assign(w.game.lights, {
+        count,
+        at,
+        request: () => {
+          const i = on.push(false) - 1;
+          return { setPosition: (p: THREE.Vector3) => { if (i === 0) side.set(p.x, 0, p.z); }, setColor() {}, setIntensity() {}, setEnabled: (v: boolean) => (on[i] = v) };
+        },
+      });
+      w.say('npc');
+      w.run(0.1);
+      expect(on).toHaveLength(lights);
+      expect(on.at(-1)).toBe(true);
+    }
+  });
   it('lets somebody who sits stay sitting: the gesture is made on two feet', () => {
     const w = world();
     (w.by('npc').avatar as { anim: { idleLoop: string } }).anim.idleLoop = 'sit';

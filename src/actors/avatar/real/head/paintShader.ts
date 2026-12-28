@@ -93,7 +93,7 @@ export const PAINT_COLOR = /* glsl */ `
     float philtrum = exp(-pow(q.x / 0.0045, 2.0) - pow((q.y - (uFace.y - 0.017)) / 0.007, 2.0)) * fr;
     tint *= 1.0 - 0.05 * philtrum;
     // Oilier down the middle of the face, drier on the cheeks.
-    skRough = -0.11 * (nose + brow) + 0.05 * cheek;
+    skRough = -0.15 * (nose + 0.8 * brow) - 0.06 * chin + 0.05 * cheek;
     #ifdef SK_FINE
     // Living skin is not one colour: a fine mottle, and the pores (nose and cheeks) a shade darker.
     float close = smoothstep(0.0011, 0.0004, aa);
@@ -132,7 +132,7 @@ export const PAINT_COLOR = /* glsl */ `
     float near = smoothstep(0.0009, 0.0004, aa);
     vec3 lc = uLipC * mix(0.86, 1.03, smoothstep(0.001, -0.003, my)) * (1.0 - 0.16 * near * (creases - 0.5));
     col = mix(col, lc, inLip * mix(0.72, 0.85, uLook.x));
-    skRough -= 0.08 * inLip * smoothstep(0.002, -0.003, my);
+    skRough -= 0.18 * inLip * smoothstep(0.002, -0.003, my);
     skPaintH -= 0.12 * creases * inLip * near;
     float line = exp(-pow(my / max(0.00085, aa), 2.0)) * smoothstep(1.06, 0.86, lw) * fr;
     col *= mix(vec3(1.0), vec3(0.42, 0.26, 0.24), line * 0.8);
@@ -264,6 +264,7 @@ export const PAINT_COLOR = /* glsl */ `
     float nose = exp(-pow(length(vec3(q.x / 1.2, q.y - uFace.y - 0.002, (q.z - uFace.z + 0.004) / 1.5)) / 0.0105, 2.0));
     float wings = exp(-pow((ax - 0.014) / 0.006, 2.0) - pow((q.y - uFace.y) / 0.008, 2.0)) * smoothstep(uFace.z - 0.03, uFace.z - 0.01, q.z) * 0.8;
     skThin = clamp(ear + 0.16 * max(nose, wings), 0.0, 1.0) * inHead;
+    skScatter = 1.0 + 0.8 * skThin;
     // A little warmer where the skin is thin (a strong shift makes a painted, sunburnt nose).
     col = mix(col, col * vec3(1.08, 0.9, 0.86), clamp(ear + 0.4 * max(nose, wings), 0.0, 1.0) * inHead * 0.35);
   }
@@ -296,6 +297,7 @@ normal = normalize( mix( normal, nonPerturbedNormal, skLid ) );
 
 /** After the physical material is set up: the inside of the mouth reflects (almost) nothing. */
 export const PAINT_SPEC = /* glsl */ `
+skOcc = mix( skOcc, max( skOcc, 0.85 ), skLid );
 material.specularColor *= 1.0 - 0.9 * skCavity;
 material.specularColorBlended *= 1.0 - 0.9 * skCavity;
 material.specularF90 *= 1.0 - 0.9 * skCavity;

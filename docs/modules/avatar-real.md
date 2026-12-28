@@ -344,7 +344,8 @@ What changed, in the order a garment is made:
   uses it): avatarMaterial with the blotchy mottling replaced by a plain weave (wool 2.8 mm with a twill hint, linen
   1.6 mm with slubs) as height bump and thread shade, a whisper of dye variation, the very brightest albedos eased
   down so white wool keeps its folds, and a rim sheen (wool 0.32, linen 0.5) on the lit light. Weave, bump and sheen
-  fade with `fwidth` of the weave coordinates like the skin pores.
+  fade with `fwidth` of the weave coordinates like the skin pores. Shells also crumple (`RUMPLE`: soft noise bends the normal,
+  within 13 m, not on Low).
 - **Clavi** (narrow equestrian 2.6 cm, broad senatorial 5 cm). Painted on the body's vertices they came out ragged (a
   stripe narrower than the vertex spacing), so `paintBody` hands `paintTorso` a tunic without clavi and writes a
   `clavus` vec4 per vertex instead (bind-pose x, stripe centre, half width, flag 2 where the tunic shows: not under
