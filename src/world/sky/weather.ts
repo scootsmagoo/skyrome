@@ -81,7 +81,7 @@ export class WeatherController {
   private duration = 0;
   /** Current blended parameters (read every frame). */
   readonly params: WeatherParams;
-  /** Surface wetness 0..1, lags behind rain (wets in ~a minute, dries over several). */
+  /** Surface wetness 0..1, lags behind rain (wets in ~half a minute, dries over several). */
   wetness = 0;
   /** Automatic climate: picks a new state when the current one has lasted long enough. */
   auto = false;
@@ -129,7 +129,7 @@ export class WeatherController {
     }
     const p = this.params;
     const wetTarget = Math.min(1, p.rain);
-    const rate = wetTarget > this.wetness ? 1 / 45 : 1 / 240;
+    const rate = wetTarget > this.wetness ? 1 / 25 : 1 / 240;
     this.wetness += Math.sign(wetTarget - this.wetness) * Math.min(Math.abs(wetTarget - this.wetness), rate * dt);
 
     if (!this.auto) return null;

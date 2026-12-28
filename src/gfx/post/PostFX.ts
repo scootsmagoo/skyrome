@@ -145,6 +145,9 @@ export class PostFX implements System {
   private meterCellMat: THREE.ShaderMaterial;
   private meterMat: THREE.ShaderMaterial;
   private meterAt = -1;
+  /** Lays the wet ground's reflections into the scene's picture (world/sky/wetReflections.ts); null: none. */
+  surface: ((hdr: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, reversed: number, pass: (m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget) => void) => THREE.Texture) | null = null;
+  private readonly passInto = (m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget) => this.pass(m, t);
   /** Eye adaptation on/off (A/B shots: `game.post.adaptEnabled = false`). */
   adaptEnabled = true;
   private size = new THREE.Vector2();
@@ -428,7 +431,7 @@ export class PostFX implements System {
     this.meterAt = -1;
   }
 
-  private meter(exposure: number) {
+  private meter(exposure: number, picture: THREE.Texture) {
     const now = performance.now();
     const L = this.game.sky?.lighting;
     const m = meterFor(L ? L.daylight : 1, this.game.sky?.indoor ?? 0);
@@ -440,7 +443,7 @@ export class PostFX implements System {
     // After a long gap (a load, a hidden window) the eye has had its time.
     mu.uDt.value = this.meterAt < 0 || now - this.meterAt > 1500 ? -1 : (now - this.meterAt) / 1000;
     this.meterAt = now;
-    this.meterCellMat.uniforms.tColor.value = this.hdr.texture;
+    this.meterCellMat.uniforms.tColor.value = picture;
     this.meterCellMat.uniforms.uExposure.value = exposure;
     this.pass(this.meterCellMat, this.meterCells);
     mu.tCells.value = this.meterCells.texture;
@@ -478,8 +481,11 @@ export class PostFX implements System {
     renderer.autoClear = false;
     const exposure = renderer.toneMappingExposure;
 
+    // 1a. Wet ground mirrors the scene (High, while it is wet; otherwise this is the scene's own texture).
+    const picture = this.surface ? this.surface(this.hdr, camera, reversed, this.passInto) : this.hdr.texture;
+
     // 1b. The eye adapts to what it sees (not on a frame drawn while the game stands still: nothing has changed but the clock).
-    this.meter(exposure);
+    this.meter(exposure, picture);
 
     // 2. Ambient occlusion at half resolution from the scene's depth, then an edge-keeping blur.
     if (this.aoEnabled) {
@@ -510,7 +516,7 @@ export class PostFX implements System {
     if (shafts > 0) {
       const sun = { x: this.sunNdc.x * 0.5 + 0.5, y: this.sunNdc.y * 0.5 + 0.5 };
       const mu = this.shaftMaskMat.uniforms;
-      mu.tColor.value = this.hdr.texture;
+      mu.tColor.value = picture;
       mu.tDepth.value = this.hdr.depthTexture;
       mu.uSun.value.set(sun.x, sun.y);
       mu.uAspect.value = w / Math.max(1, h);
@@ -528,7 +534,7 @@ export class PostFX implements System {
       du.uThreshold.value = this.bloomThreshold;
       du.uKnee.value = this.bloomKnee;
       du.uExposure.value = exposure;
-      let src: THREE.Texture = this.hdr.texture;
+      let src: THREE.Texture = picture;
       let sw = w, sh = h;
       for (let i = 0; i < this.mips.length; i++) {
         du.tSrc.value = src;
@@ -552,7 +558,7 @@ export class PostFX implements System {
 
     // 3. Composite (+ FXAA when MSAA is off).
     const cu = this.compMat.uniforms;
-    cu.tColor.value = this.hdr.texture;
+    cu.tColor.value = picture;
     cu.tBloom.value = this.mips[0].texture;
     cu.tAdapt.value = this.adapt[0].texture;
     cu.tAo.value = this.aoBlur.texture;

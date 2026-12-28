@@ -108,7 +108,12 @@ export const STONE_NORMAL = /* glsl */ `
 /** Before lights_fragment_end. */
 export const METAL_ENV = /* glsl */ `
 #if defined( SK_METAL ) && defined( USE_ENVMAP )
-radiance *= 1.7;
+{
+  // What a metal mirrors has a shape: bright sky above, the dark band of the town along the horizon, lit ground
+  // below. The map holds only sky and ground, so statues came out one flat yellow.
+  float skRy = ( vec4( reflect( - geometryViewDir, normal ), 0.0 ) * viewMatrix ).y;
+  radiance *= 1.35 + 1.0 * smoothstep( 0.05, 0.7, skRy ) - 0.85 * exp( - 14.0 * ( skRy - 0.02 ) * ( skRy - 0.02 ) );
+}
 iblIrradiance *= 1.7;
 #endif
 `;
