@@ -203,17 +203,29 @@ uniform vec2 uCirrusOffset;
 uniform float uCirrus;
 vec2 cloudUv(vec3 dir) { return dir.xz / (dir.y + 0.12); }
 float cloudDensity(vec2 uv) {
-  vec2 q = uv * 1.6 + uCloudOffset;
-  // Domain warp: billowy, irregular outlines instead of round blobs.
-  vec2 w = vec2(vnoise(q * 0.9 + 3.1), vnoise(q * 0.9 - 7.7)) - 0.5;
-  float n = fbm5(q + w * 0.9);
   float cov = uCloudCover;
+  vec2 q = uv * 1.6 + uCloudOffset;
   // Large-scale variation so partial cover forms banks and clear gaps.
   float region = vnoise(uv * 0.23 + uCloudOffset * 0.15);
-  float th = 1.0 - cov * (0.75 + 0.5 * region) - 0.08 * cov * cov;
-  // Thin cover → wispy, soft-edged fair-weather clouds; thick cover → a solid deck.
-  float soft = mix(0.42, 0.14, smoothstep(0.2, 0.8, cov));
-  return clamp((n - th) / soft, 0.0, 1.0);
+  // Domain warp: billowy, irregular outlines instead of round blobs.
+  vec2 w = vec2(vnoise(q * 0.9 + 3.1), vnoise(q * 0.9 - 7.7)) - 0.5;
+  float deck = 0.0;
+  float heaped = smoothstep(0.35, 0.6, cov);
+  if (heaped > 0.0) {
+    float n = fbm5(q + w * 0.9);
+    float th = 1.0 - cov * (0.75 + 0.5 * region) - 0.08 * cov * cov;
+    deck = clamp((n - th) / mix(0.42, 0.14, smoothstep(0.2, 0.8, cov)), 0.0, 1.0);
+  }
+  if (heaped >= 1.0) return deck;
+  // Fair weather: where a cloud stands is one broad noise, its edge is fine noise eaten out of it.
+  // (One threshold on all of it cuts thin cover to its last peaks: scraps with hard outlines.)
+  vec2 h = q * 0.88 + w * 0.4;
+  float place = 0.7 * vnoise(h) + 0.3 * vnoise(ROT * h * 2.1 + 4.7);
+  float mass = smoothstep(0.0, 0.42, place - (0.84 - cov * (0.4 + 1.0 * region)));
+  if (mass <= 0.0) return deck * heaped;
+  float puff = fbm5(q * 2.3 + w * 0.6 + 11.3);
+  float fair = clamp((mass - (1.0 - puff) * 1.05) / 1.15, 0.0, 1.0);
+  return mix(fair, deck, heaped);
 }
 float cloudOpacity(vec3 dir) {
   if (dir.y <= 0.0 || uCloudCover <= 0.001) return 0.0;
