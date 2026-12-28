@@ -13,7 +13,7 @@ export interface Meter {
 }
 
 const DAY: Readonly<Meter> = { target: Math.log2(0.16), down: 0, up: 1.4 };
-const NIGHT: Readonly<Meter> = { target: Math.log2(0.045), down: -0.2, up: 0.85 };
+const NIGHT: Readonly<Meter> = { target: Math.log2(0.055), down: -0.2, up: 0.85 };
 /** Rooms have their own exposure already (SkySystem opens it by `indoor`); the meter only evens it out. */
 const INDOOR_UP = 0.7;
 

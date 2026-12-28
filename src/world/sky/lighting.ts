@@ -18,9 +18,10 @@ export const SKY_GAIN = 3.6;
 /**
  * How much of the sky's colour contrast the diffuse fill keeps (1 = all). Shade on a clear day is
  * lit by the whole sky and the warm walls around it, not by the zenith's deep blue alone: at 0.6 a
- * basalt street in shade read cyan-blue (the "bluish ramp" by the Pons Aemilius).
+ * basalt street in shade read cyan-blue (the "bluish ramp" by the Pons Aemilius), before streets had their walls' warm
+ * light too (BOUNCE); at 0.42 the shaded side of white marble in the open was a dead grey.
  */
-export const SKY_FILL_CONTRAST = 0.42;
+export const SKY_FILL_CONTRAST = 0.6;
 /** Share of the sunlit ground's and walls' light that comes back as fill: what makes shade in a street warm and legible. */
 export const BOUNCE = 0.6;
 /** Night fill so moonless nights are dark but playable. */
@@ -30,7 +31,7 @@ export const MOON_SKY_GAIN = 0.5;
 /** Sun disc radiance multiplier (HDR, feeds bloom). */
 export const SUN_DISC = 60;
 /** Exposure at noon, and the limits of eye adaptation. */
-export const EXPOSURE = { reference: 2.1, power: 0.42, min: 0.55, max: 3 };
+export const EXPOSURE = { reference: 2.7, power: 0.42, min: 0.55, max: 3 };
 
 export interface Lighting {
   /** Unit vector toward the key light (sun by day, moon by night). */

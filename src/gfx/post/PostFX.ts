@@ -92,14 +92,14 @@ export class PostFX implements System {
   bloomKnee = 0.6;
   bloomRadius = 1;
   toneMap: ToneMap;
-  /** A warm Mediterranean grade: honeyed highlights, shade that is cooler but keeps its colour. */
+  /** A Mediterranean grade: the sun's own warmth in the highlights (white marble stays white until the evening), shade that is cooler but keeps its colour. */
   readonly grade: GradeParams = {
     saturation: 1.06,
     shadowDesat: 0.16,
     contrast: 0.2,
     toe: 0.012,
     shadowTint: new THREE.Color(0.97, 0.995, 1.05),
-    highlightTint: new THREE.Color(1.07, 1.0, 0.9),
+    highlightTint: new THREE.Color(1.04, 1.0, 0.945),
     vignette: 0.14,
   };
   /** Multiplier from the weather (rain is greyer). */
@@ -590,7 +590,7 @@ export class PostFX implements System {
     const sunY = L && !L.keyIsMoon ? L.keyDir.y : -1;
     const gold = goldenHour(sunY, L ? L.keyIntensity : 0);
     const g = this.grade;
-    g.highlightTint.setRGB(1.07 + 0.07 * gold, 1.0 - 0.01 * gold, 0.9 - 0.1 * gold);
+    g.highlightTint.setRGB(1.04 + 0.09 * gold, 1.0 - 0.01 * gold, 0.945 - 0.13 * gold);
     g.saturation = 1.06 + 0.07 * gold;
   }
 
